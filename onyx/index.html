@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>O'Neills Onyx · A Tabletop Skirmish</title>
+<meta name="description" content="A tabletop skirmish on a black onyx table. Adventurers eat here.">
+<meta name="theme-color" content="#0f1c14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="../assets/img/favicon-32.png" type="image/png">
+<link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
+<link rel="preload" href="../assets/fonts/cinzel-decorative-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/cinzel-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="onyx.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff4cf"/><stop offset=".45" stop-color="#d2ac5c"/><stop offset="1" stop-color="#9a7735"/></linearGradient>
+  </defs>
+  <symbol id="i-gold" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="url(#gg)" stroke="#6f5522" stroke-width="1.2"/><circle cx="12" cy="12" r="6" fill="none" stroke="#6f5522" stroke-width="1"/><path d="M12 8.5l1.1 2.3 2.4.3-1.8 1.6.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.6 2.4-.3z" fill="#6f5522"/></symbol>
+  <symbol id="i-prov" viewBox="0 0 24 24"><g fill="url(#gg)" stroke="#6f5522" stroke-width=".9"><path d="M12 21V8"/><ellipse cx="12" cy="6" rx="2" ry="3.4"/><ellipse cx="8.6" cy="9.6" rx="1.7" ry="3" transform="rotate(-30 8.6 9.6)"/><ellipse cx="15.4" cy="9.6" rx="1.7" ry="3" transform="rotate(30 15.4 9.6)"/><ellipse cx="8.4" cy="14.2" rx="1.6" ry="2.8" transform="rotate(-38 8.4 14.2)"/><ellipse cx="15.6" cy="14.2" rx="1.6" ry="2.8" transform="rotate(38 15.6 14.2)"/></g><path d="M12 9v12" stroke="#6f5522" stroke-width="1.4"/></symbol>
+  <symbol id="i-sup" viewBox="0 0 24 24"><path d="M5 6h10v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" fill="url(#gg)" stroke="#6f5522" stroke-width="1.1"/><path d="M15 9h2.5a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H15" fill="none" stroke="#d2ac5c" stroke-width="2"/><path d="M4.5 6.5c.5-2 2.5-3 4-2.3C9.8 3 12.6 3 14 4.6c1.6-.2 2.2 1 1.6 2.2" fill="#f1e7cf" stroke="#9a7735" stroke-width=".8"/><path d="M8 10v8M12 10v8" stroke="#6f5522" stroke-width=".9"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3.2 8.3-7 10-3.8-1.7-7-5-7-10V6z" fill="url(#gg)" stroke="#6f5522" stroke-width="1.1"/><path d="M12 7v10M8 11h8" stroke="#6f5522" stroke-width="1.4"/></symbol>
+  <symbol id="i-hall" viewBox="0 0 24 24"><path d="M2 11L12 3l10 8" fill="none" stroke="url(#gg)" stroke-width="2.2"/><path d="M5 10v10h14V10" fill="url(#gg)" stroke="#6f5522"/><path d="M10 20v-5a2 2 0 0 1 4 0v5" fill="#0f1c14"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-snd" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="mute" d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+</svg>
+
+<canvas id="board" aria-label="Game board"></canvas>
+
+<div id="hud" class="game-ui">
+  <div class="res">
+    <span class="r" title="Gold"><svg class="ic" viewBox="0 0 24 24"><use href="#i-gold"/></svg><b id="r-gold">0</b></span>
+    <span class="r" title="Provisions"><svg class="ic" viewBox="0 0 24 24"><use href="#i-prov"/></svg><b id="r-prov">0</b></span>
+    <span class="r" title="Supply used / cap"><svg class="ic" viewBox="0 0 24 24"><use href="#i-sup"/></svg><b id="r-sup">0/6</b></span>
+  </div>
+  <div class="turn">Turn <b id="r-turn">1</b></div>
+  <div class="tools">
+    <button id="btn-snd" class="ib off" data-go="sound" aria-label="Sound off"><svg viewBox="0 0 24 24"><use href="#i-snd"/></svg></button>
+    <button class="ib" data-go="menu" aria-label="Menu"><svg viewBox="0 0 24 24"><use href="#i-menu"/></svg></button>
+  </div>
+</div>
+<div id="camtools" class="game-ui">
+  <button id="btn-zin" class="ib" aria-label="Zoom in"><svg viewBox="0 0 24 24"><use href="#i-plus"/></svg></button>
+  <button id="btn-zout" class="ib" aria-label="Zoom out"><svg viewBox="0 0 24 24"><use href="#i-minus"/></svg></button>
+  <button id="btn-home" class="ib" aria-label="Find my hero"><svg viewBox="0 0 24 24"><use href="#i-home"/></svg></button>
+</div>
+<div id="log" class="game-ui" aria-live="polite"></div>
+<div id="banner" class="game-ui"></div>
+<div id="tip" class="game-ui"></div>
+<div id="dock" class="game-ui">
+  <section id="panel"></section>
+  <div id="endbar">
+    <button id="btn-next">Next piece <span class="cnt" id="ready-n">0</span></button>
+    <button id="btn-end">End Turn</button>
+  </div>
+</div>
+<div id="dice" class="dice"><canvas width="170" height="170"></canvas><div class="dice-cap"></div></div>
+
+<!-- title -->
+<section id="title" class="screen open">
+  <div class="title-wrap">
+    <img class="t-logo" src="../assets/img/logo.webp" alt="O'Neills on Wheels emerald d20 crest" width="858" height="1147">
+    <h1><span>O'Neills</span> Onyx</h1>
+    <p class="t-sub">A tabletop skirmish of dice, heroes and hot suppers</p>
+    <img class="t-banner" src="../assets/img/banner.webp" alt="Adventurers Eat Here" width="573" height="99">
+    <canvas id="title-die" aria-hidden="true"></canvas>
+    <div class="t-btns">
+      <button class="btn gold" data-go="new">Roll for Initiative</button>
+      <button class="btn" id="btn-continue" data-go="continue" hidden>Continue your game</button>
+      <button class="btn" data-go="howto">How to Play</button>
+      <button class="btn ghost" data-go="sound"><span class="snd-label">Sound: Off</span></button>
+    </div>
+    <p class="t-foot"><a href="../">oneillsonwheels.net</a></p>
+  </div>
+</section>
+
+<!-- difficulty -->
+<section id="setup" class="screen">
+  <div class="sheet">
+    <h2>Choose your table</h2>
+    <p class="lead">How hungry is the Hollow Court tonight?</p>
+    <div class="diffs">
+      <button class="diff" data-go="diff-apprentice"><b>Apprentice</b><span>A gentle supper. The Court is slow to gather and short on coin.</span></button>
+      <button class="diff rec" data-go="diff-adventurer"><b>Adventurer</b><span>The house special. A fair fight, about fifteen minutes.</span></button>
+      <button class="diff" data-go="diff-legend"><b>Legend</b><span>Bring your own healer. The Court is rich, early and relentless.</span></button>
+    </div>
+    <button class="btn ghost" data-go="title">Back</button>
+  </div>
+</section>
+
+<!-- how to play -->
+<section id="howto" class="screen">
+  <div class="sheet scroll">
+    <h2>How to Play</h2>
+    <div class="knot-rule"></div>
+    <h4>The goal</h4>
+    <p>Topple <b>the Barrow Spire</b>, the cursed amethyst die at the far end of the table. Guard <b>O'Neills Tavern</b>, your emerald d20. If it falls, the kitchen closes and you lose.</p>
+    <h4>Your turn</h4>
+    <p>Tap one of your pieces. <b>Gold hexes</b> show where it can move and <b>dashed rings</b> mark foes in reach. Every piece can move once and act once each turn, in either order. When you're done, tap <b>End Turn</b>.</p>
+    <h4>Every swing is a d20</h4>
+    <p>Roll + the attacker's bonus. Meet or beat the target's <b>Armor (AC)</b> to hit. A <b>natural 20</b> is a critical hit and doubles the damage dice. A <b>natural 1</b> always fumbles.</p>
+    <h4>Gold and provisions</h4>
+    <p>Park any piece on a <b>gold mine</b> or <b>farmstead</b> to claim it. It keeps paying you every turn until the enemy steps on it. Gold and provisions buy troops; supply (the tankard) limits how many you can field. Larders raise it.</p>
+    <h4>The Tavern</h4>
+    <p>Tap the Tavern to <b>train</b> Shieldhands, Longbows, Hearth Mages and Ironhoof Riders, to <b>build</b> a Larder, Watchtower or Smithy, to open the <b>Great Hall</b>, and to read your <b>quests</b>. Fresh troops can act next turn.</p>
+    <h4>Your hero</h4>
+    <p><b>The Emerald Warden</b> levels up from victories (up to level 5) and learns <b>Cast-Iron Smite</b>, <b>Hearty Stew</b>, <b>Rallying Toast</b> and <b>Natural Twenty</b>. If the hero falls, the tavern patches them up in two turns.</p>
+    <h4>The wilds</h4>
+    <p>Wolves, bog wights and a <b>Moss Troll</b> guard the richest ground. Beat them for gold and hero XP. <b>Old ruins</b> can be searched with a d20 check: treasure, magic items, or a rusty trap.</p>
+    <h4>Terrain</h4>
+    <p><b>Forest</b> costs 2 move and gives +2 Armor. <b>Hills</b> cost 2 move and give archers and mages +1 range and +1 to hit. Water and crags block the way. You only see what your pieces can see.</p>
+    <h4>Controls</h4>
+    <p>Drag to look around the table, pinch or scroll to zoom. On a keyboard: <b>N</b> for the next piece, <b>Enter</b> to end the turn.</p>
+    <button class="btn gold" data-go="back">Got it</button>
+  </div>
+</section>
+
+<!-- in-game menu -->
+<section id="menu" class="screen">
+  <div class="sheet small">
+    <h2>Paused</h2>
+    <div class="knot-rule"></div>
+    <button class="btn gold" data-go="resume">Back to the table</button>
+    <button class="btn" data-go="howto">How to Play</button>
+    <button class="btn" data-go="sound"><span class="snd-label">Sound: Off</span></button>
+    <button class="btn" data-go="quick"><span class="quick-label">Dice: Full roll</span></button>
+    <button class="btn" data-go="restart">Restart this game</button>
+    <button class="btn ghost" data-go="title">Leave the table</button>
+    <p class="note">Your game saves at the start of every turn.</p>
+  </div>
+</section>
+
+<!-- result -->
+<section id="result" class="screen">
+  <div class="sheet small">
+    <img class="r-logo" src="../assets/img/logo-sm.webp" alt="" width="269" height="360">
+    <h2 id="result-title">Victory</h2>
+    <p class="lead" id="result-sub"></p>
+    <ul id="result-stats"></ul>
+    <button class="btn gold" data-go="restart">Play again</button>
+    <button class="btn" data-go="new">Change difficulty</button>
+    <button class="btn ghost" data-go="title">Title screen</button>
+  </div>
+</section>
+
+<script src="js/audio.js"></script>
+<script src="js/dice.js"></script>
+<script src="js/art.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

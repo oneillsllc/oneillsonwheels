@@ -1,0 +1,1218 @@
+/* O'Neills Onyx — a tabletop skirmish on a black onyx table. Rules, rendering, input, UI and the rival AI. */
+(function () {
+  "use strict";
+  const Art = window.OnyxArt, Dice = window.OnyxDice, Snd = window.OnyxAudio;
+  const SQ3 = Math.sqrt(3), R = 40, COLS = 11, ROWS = 17, MG = 74;
+  const WW = MG * 2 + SQ3 * R * (COLS + 0.5), WH = MG * 2 + R * 2 + 1.5 * R * (ROWS - 1);
+  const HALF = ["xx.f...f.xx", "x.p..T..g.x", "..f.....f..", ".g..h.h..p.", "f..r...c.ff", "..w.f..g...", ".c.....w.r.", "hgf.p..f..h", "..x.cGc.x.."];
+  const $ = (s) => document.querySelector(s);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const rand = (n) => 1 + Math.floor(Math.random() * n);
+  const d20 = () => rand(20);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, window.__onyxNoAnim ? 0 : ms));
+  const key = (c, r) => r * COLS + c;
+
+  // ---------------- data ----------------
+  const TER = {
+    ".": { name: "Meadow", cost: 1, info: "Open ground." },
+    f: { name: "Old Forest", cost: 2, info: "Costs 2 move. Pieces standing here get +2 Armor (magic ignores it)." },
+    h: { name: "Hills", cost: 2, info: "Costs 2 move. Archers and mages here get +1 range and +1 to hit." },
+    w: { name: "Still Water", cost: 99, info: "Impassable." },
+    x: { name: "Crag", cost: 99, info: "Impassable rock." },
+    g: { name: "Gold Mine", cost: 1, gold: 8, info: "+8 gold each turn to whoever holds it. Stand a piece on it to claim it." },
+    G: { name: "The Mother Lode", cost: 1, gold: 15, info: "+15 gold each turn. A Moss Troll sleeps on it." },
+    p: { name: "Farmstead", cost: 1, prov: 5, info: "+5 provisions each turn. Stand a piece on it to claim it." },
+    r: { name: "Old Ruins", cost: 1, info: "End a move here and search it with a d20 check. Fortune or a rusty trap." },
+  };
+  const UT = {
+    hero: { hp: 28, ac: 15, atk: 5, dmg: [1, 8, 3], mv: 4, rng: 1, sight: 4, sup: 0, xp: 80, bounty: 40, glyph: { p: "hero", e: "crown" }, names: { p: "The Emerald Warden", e: "The Pale Gourmand" } },
+    shield: { hp: 16, ac: 14, atk: 3, dmg: [1, 6, 2], mv: 3, rng: 1, sight: 3, sup: 1, cost: [30, 5], xp: 30, bounty: 8, glyph: "shield", names: { p: "Shieldhand", e: "Bone Thrall" }, desc: "Sturdy line-holders. Cheap and hard to shift." },
+    bow: { hp: 10, ac: 12, atk: 4, dmg: [1, 6, 1], mv: 3, rng: 3, sight: 4, sup: 1, cost: [35, 6], xp: 30, bounty: 8, glyph: "bow", names: { p: "Longbow", e: "Gloom Archer" }, desc: "Range 3. On a hill: +1 range, +1 to hit." },
+    mage: { hp: 9, ac: 11, atk: 5, dmg: [1, 8, 2], mv: 3, rng: 2, sight: 4, sup: 2, cost: [45, 8], magic: true, xp: 40, bounty: 12, glyph: "mage", names: { p: "Hearth Mage", e: "Hex Weaver" }, desc: "Range 2. Hearth-fire ignores forest cover." },
+    rider: { hp: 20, ac: 15, atk: 4, dmg: [1, 8, 3], mv: 5, rng: 1, sight: 4, sup: 2, cost: [60, 12], req: "hall", xp: 45, bounty: 15, glyph: "rider", names: { p: "Ironhoof Rider", e: "Grave Hound" }, desc: "Move 5. +3 damage on a charge of 3+ hexes. Needs the Great Hall." },
+    heart: { hp: 70, ac: 12, atk: 3, dmg: [1, 6, 1], mv: 0, rng: 2, sight: 4, bld: 1, names: { p: "O'Neills Tavern", e: "The Barrow Spire" } },
+    larder: { hp: 18, ac: 12, mv: 0, sight: 2, bld: 1, cost: [35, 0], glyph: "barrel", names: { p: "Larder" }, desc: "+4 supply and +3 provisions each turn." },
+    tower: { hp: 24, ac: 14, atk: 4, dmg: [1, 6, 1], mv: 0, rng: 2, sight: 4, bld: 1, cost: [45, 0], glyph: "tower", names: { p: "Watchtower" }, desc: "Looses an arrow at a foe within 2 hexes at the end of your turn." },
+    smithy: { hp: 20, ac: 12, mv: 0, sight: 2, bld: 1, cost: [60, 10], glyph: "anvil", names: { p: "Smithy" }, desc: "All your troops get +1 to hit and +1 damage." },
+    wight: { hp: 10, ac: 11, atk: 3, dmg: [1, 6, 0], rng: 1, sight: 1, xp: 30, bounty: 10, glyph: "wisp", names: { n: "Bog Wight" } },
+    wolf: { hp: 14, ac: 12, atk: 4, dmg: [1, 6, 1], rng: 1, sight: 1, xp: 40, bounty: 15, glyph: "claw", names: { n: "Barrow Wolf" } },
+    troll: { hp: 32, ac: 13, atk: 5, dmg: [1, 10, 3], rng: 1, sight: 1, xp: 90, bounty: 45, glyph: "troll", names: { n: "Moss Troll" } },
+  };
+  const HALL = { cost: [90, 20], desc: "Upgrade the Tavern: +30 HP, +6 gold each turn, and Ironhoof Riders." };
+  const ABIL = {
+    smite: { lv: 1, cd: 3, names: { p: "Cast-Iron Smite", e: "Grave Bite" }, desc: "Strike an adjacent foe with advantage (roll two d20, keep the best). On a hit: +1d6 damage and the foe is stunned for a turn." },
+    stew: { lv: 2, cd: 4, names: { p: "Hearty Stew", e: "Rot Feast" }, desc: "Heal the hero and every ally within 2 hexes for 2d6 + level." },
+    toast: { lv: 3, cd: 5, free: 1, names: { p: "Rallying Toast", e: "Barrow Dirge" }, desc: "Free action. Every one of your pieces gets +2 to hit this turn, and pieces that haven't moved get +1 move." },
+    nat20: { lv: 4, cd: 6, free: 1, names: { p: "Natural Twenty", e: "Natural Twenty" }, desc: "Free action. The hero's next attack this turn is an automatic critical hit." },
+  };
+  const ITEMS = {
+    skillet: { name: "Ring of the Iron Skillet", ac: 1, desc: "+1 Armor" },
+    whisk: { name: "The Gilded Whisk", atk: 1, desc: "+1 to hit" },
+    boots: { name: "Boots of the Long Supper Road", mv: 1, desc: "+1 move" },
+    ladle: { name: "The Gilded Ladle", dmg: 2, desc: "+2 damage" },
+  };
+  const LEVELS = [0, 60, 150, 270, 420];
+  const DIFF = {
+    apprentice: { name: "Apprentice", inc: 0.8, wave: 6, waveTurn: 16, supMax: 10, forge: 9, hall: 12, start: 50 },
+    adventurer: { name: "Adventurer", inc: 1.0, wave: 5, waveTurn: 13, supMax: 14, forge: 7, hall: 9, start: 60 },
+    legend: { name: "Legend", inc: 1.3, wave: 4, waveTurn: 10, supMax: 20, forge: 5, hall: 7, start: 80 },
+  };
+  const RUMORS = [
+    "A travelling bard swears the gumbo here once raised a man from the dead. He was only napping.",
+    "The Hollow Court has been seen sniffing round the bread ovens again.",
+    "Talk at the bar: the Moss Troll will trade the Mother Lode for a good biscuit. It will not.",
+    "The cook says the stew is “mostly” beef. Nobody asks about the rest.",
+    "Somebody carved “nat 20” into the bar top. The owner left it there.",
+    "Word is the Pale Gourmand wants our recipe book. He'll have to roll for it.",
+    "A Barrow Wolf was seen dragging off a whole wheel of cheese. Respect.",
+    "A regular's tip: forests are good cover, hills are good sightlines.",
+    "The bones out north rattle louder at night. Keep the lanterns lit.",
+    "New menu every week. Adventurers eat here.",
+    "The dishwasher claims he once out-rolled a dragon. He rolled a 3.",
+    "Gold buys troops, provisions feed them. Hold the farmsteads.",
+  ];
+
+  // ---------------- hex helpers ----------------
+  function center(c, r) { return { x: MG + SQ3 * R * (c + 0.5 * (r & 1)) + (SQ3 * R) / 2, y: MG + R + 1.5 * R * r }; }
+  function toCube(c, r) { const x = c - (r - (r & 1)) / 2, z = r; return [x, -x - z, z]; }
+  function hexDist(a, b) { const A = toCube(a.c, a.r), B = toCube(b.c, b.r); return Math.max(Math.abs(A[0] - B[0]), Math.abs(A[1] - B[1]), Math.abs(A[2] - B[2])); }
+  const NB = [[[1, 0], [0, -1], [-1, -1], [-1, 0], [-1, 1], [0, 1]], [[1, 0], [1, -1], [0, -1], [-1, 0], [0, 1], [1, 1]]];
+  function nbrs(c, r) { return NB[r & 1].map(([dc, dr]) => [c + dc, r + dr]).filter(([x, y]) => x >= 0 && y >= 0 && x < COLS && y < ROWS); }
+  function pick(wx, wy) {
+    const px = wx - MG - (SQ3 * R) / 2, py = wy - MG - R;
+    const q = ((SQ3 / 3) * px - (1 / 3) * py) / R, rr = ((2 / 3) * py) / R;
+    let x = q, z = rr, y = -x - z, rx = Math.round(x), ry = Math.round(y), rz = Math.round(z);
+    const dx = Math.abs(rx - x), dy = Math.abs(ry - y), dz = Math.abs(rz - z);
+    if (dx > dy && dx > dz) rx = -ry - rz; else if (dy > dz) ry = -rx - rz; else rz = -rx - ry;
+    const r = rz, c = rx + (r - (r & 1)) / 2;
+    if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return null;
+    return { c, r };
+  }
+  function rowStr(r) { return r >= 8 ? HALF[16 - r] : HALF[r].split("").reverse().join("").replace("T", "S"); }
+
+  // ---------------- state ----------------
+  let G = null, sel = null, mode = null, reachInfo = null, idSeq = 1;
+  const tileAt = (c, r) => (G && c >= 0 && r >= 0 && c < COLS && r < ROWS ? G.map[key(c, r)] : null);
+  const unitAt = (c, r) => G.units.find((u) => u.c === c && u.r === r) || null;
+  const heart = (side) => G.units.find((u) => u.type === "heart" && u.side === side);
+  const isBld = (u) => !!UT[u.type].bld;
+  function uname(u) { const n = UT[u.type].names; return n[u.side] || n.p || n.n; }
+  function glyphOf(u) { const g = UT[u.type].glyph; return typeof g === "object" ? g[u.side] : g; }
+
+  function makeUnit(side, type, c, r, extra) {
+    const b = UT[type];
+    const u = Object.assign({ id: idSeq++, side, type, c, r, hp: b.hp, mhp: b.hp, moved: false, acted: false, movedDist: 0, stun: 0, cd: {}, buff: {}, items: [], xp: 0, lv: 1 }, extra || {});
+    G.units.push(u);
+    return u;
+  }
+  function st(u) {
+    const b = UT[u.type], P = G.P[u.side];
+    let atk = b.atk || 0, dmg = b.dmg ? b.dmg.slice() : null, ac = b.ac, mv = b.mv || 0, rng = b.rng || 0, sight = b.sight || 2;
+    if (u.type === "hero") { atk += u.lv - 1; dmg[2] += u.lv - 1; }
+    if (P && P.forge && !b.bld && dmg) { atk++; dmg[2]++; }
+    for (const it of u.items) { const I = ITEMS[it]; ac += I.ac || 0; atk += I.atk || 0; if (dmg) dmg[2] += I.dmg || 0; mv += I.mv || 0; }
+    if (u.buff.toast) atk += 2;
+    if (u.buff.mv) mv += u.buff.mv;
+    return { atk, dmg, ac, mv, rng, sight };
+  }
+  function effRange(u) { const s = st(u); const t = tileAt(u.c, u.r); return s.rng + (s.rng > 1 && t.t === "h" ? 1 : 0); }
+  function supplyUsed(side) { return G.units.filter((u) => u.side === side).reduce((a, u) => a + (UT[u.type].sup || 0), 0); }
+  function supplyCap(side) {
+    if (side === "p") return Math.min(18, 6 + 4 * G.units.filter((u) => u.side === "p" && u.type === "larder").length);
+    const D = DIFF[G.diff];
+    return Math.min(D.supMax, 6 + 2 * Math.floor(G.turn / 3));
+  }
+  function income(side) {
+    let g = 10, p = 4;
+    for (const t of G.map) if (t.owner === side) { g += TER[t.t].gold || 0; p += TER[t.t].prov || 0; }
+    if (G.P[side].hall) g += 6;
+    p += 3 * G.units.filter((u) => u.side === side && u.type === "larder").length;
+    if (side === "e") { const k = DIFF[G.diff].inc; g = Math.round(g * k); p = Math.round(p * k); }
+    return { g, p };
+  }
+
+  function newGame(diff) {
+    idSeq = 1;
+    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G.P.p = { gold: 60, prov: 20, forge: false, hall: false, heroDown: 0, hero: null };
+    G.P.e = { gold: DIFF[diff].start, prov: 20, forge: false, hall: false, heroDown: 0, hero: null };
+    for (let r = 0; r < ROWS; r++) {
+      const row = rowStr(r);
+      for (let c = 0; c < COLS; c++) {
+        let ch = row[c], t = ch;
+        if ("TSc".includes(ch)) t = ".";
+        G.map.push({ c, r, t, owner: null, searched: false });
+        if (ch === "T") makeUnit("p", "heart", c, r);
+        if (ch === "S") makeUnit("e", "heart", c, r);
+        if (ch === "c") makeUnit("n", r === 8 ? "wight" : "wolf", c, r);
+        if (ch === "G") makeUnit("n", "troll", c, r);
+      }
+    }
+    G.explored = new Array(COLS * ROWS).fill(0);
+    const T = heart("p"), S = heart("e");
+    G.P.p.hero = makeUnit("p", "hero", T.c, T.r - 1);
+    makeUnit("p", "shield", T.c - 1, T.r - 1); makeUnit("p", "shield", T.c + 1, T.r); makeUnit("p", "bow", T.c - 1, T.r);
+    G.P.e.hero = makeUnit("e", "hero", S.c, S.r + 1);
+    makeUnit("e", "shield", S.c + 1, S.r + 1); makeUnit("e", "shield", S.c - 1, S.r); makeUnit("e", "bow", S.c + 1, S.r);
+    if (diff === "legend") makeUnit("e", "bow", S.c, S.r + 2);
+    G.quests = [
+      { id: "mines", name: "The Hungry Mine", desc: "Hold 3 gold mines at once.", reward: "+50 gold", done: false },
+      { id: "creeps", name: "Wolves at the Larder", desc: "Defeat 3 wild beasts (wights, wolves or the troll).", reward: "+40 provisions, +50 hero XP", done: false },
+      { id: "ruins", name: "The Lost Recipe", desc: "Search 2 old ruins.", reward: "The Gilded Ladle (+2 hero damage)", done: false },
+      { id: "spire", name: "Supper for the Court", desc: "Topple the Barrow Spire at the far end of the table.", reward: "Victory", done: false },
+    ];
+  }
+
+  // ---------------- visibility ----------------
+  let vis = new Uint8Array(COLS * ROWS), fogDirty = true;
+  function computeVis() {
+    vis = new Uint8Array(COLS * ROWS);
+    for (const u of G.units) {
+      if (u.side !== "p") continue;
+      const s = st(u).sight;
+      for (const t of G.map) if (hexDist(u, t) <= s) { vis[key(t.c, t.r)] = 1; G.explored[key(t.c, t.r)] = 1; }
+    }
+    fogDirty = true;
+  }
+  const seen = (c, r) => !!vis[key(c, r)];
+  const unitSeen = (u) => u.side === "p" || seen(u.c, u.r);
+
+  // ---------------- movement ----------------
+  function reach(u) {
+    const S = st(u), best = new Map(), prev = new Map(), start = key(u.c, u.r);
+    best.set(start, 0);
+    const q = [[0, u.c, u.r]];
+    while (q.length) {
+      q.sort((a, b) => a[0] - b[0]);
+      const [d, c, r] = q.shift();
+      if (d > best.get(key(c, r))) continue;
+      for (const [nc, nr] of nbrs(c, r)) {
+        const t = tileAt(nc, nr), cost = TER[t.t].cost;
+        if (cost > 9) continue;
+        const o = unitAt(nc, nr);
+        if (o && (o.side !== u.side || isBld(o))) continue;
+        const nd = d + cost, k = key(nc, nr);
+        if (nd > S.mv) continue;
+        if (best.has(k) && best.get(k) <= nd) continue;
+        best.set(k, nd); prev.set(k, key(c, r)); q.push([nd, nc, nr]);
+      }
+    }
+    const res = new Map();
+    for (const [k, d] of best) { if (k === start) continue; const c = k % COLS, r = (k / COLS) | 0; if (!unitAt(c, r)) res.set(k, d); }
+    return { res, prev, start };
+  }
+  function pathTo(info, k) { const p = []; let cur = k; while (cur !== undefined && cur !== info.start) { p.unshift(cur); cur = info.prev.get(cur); } return p.map((kk) => ({ c: kk % COLS, r: (kk / COLS) | 0 })); }
+  function canTarget(a, d) {
+    if (d.side === a.side) return false;
+    if (a.side === "p" && !seen(d.c, d.r)) return false;
+    return hexDist(a, d) <= effRange(a);
+  }
+  function targetsFrom(a) { return G.units.filter((d) => canTarget(a, d)); }
+
+  // ---------------- animation & effects ----------------
+  const FX = { float: [], shots: [], rings: [] };
+  function tween(ms, fn) {
+    return new Promise((res) => {
+      if (window.__onyxNoAnim || ms <= 0) { fn(1); res(); return; }
+      const t0 = performance.now();
+      (function step(now) { const t = Math.min(1, Math.max(0, (now - t0) / ms)); fn(t); if (t < 1) requestAnimationFrame(step); else res(); })(t0);
+    });
+  }
+  function floatText(c, r, text, col, big) { const p = center(c, r); FX.float.push({ x: p.x, y: p.y - 18, text, col: col || "#f0d48e", t0: performance.now(), dur: big ? 1500 : 1100, big }); }
+  function ring(c, r, col) { const p = center(c, r); FX.rings.push({ x: p.x, y: p.y, col, t0: performance.now(), dur: 700 }); }
+  async function animMove(u, path, fast) {
+    const show = path.some((p) => seen(p.c, p.r)) || u.side === "p";
+    if (!show || window.__onyxNoAnim) return;
+    let prev = center(u.c, u.r);
+    for (const p of path) {
+      const nx = center(p.c, p.r), from = prev;
+      Snd.play("step");
+      await tween(fast ? 85 : 115, (t) => { const e = t * t * (3 - 2 * t); u.ax = from.x + (nx.x - from.x) * e; u.ay = from.y + (nx.y - from.y) * e - Math.sin(t * Math.PI) * 6; });
+      prev = nx;
+    }
+    u.ax = u.ay = undefined;
+  }
+  async function lunge(a, d) {
+    if (window.__onyxNoAnim) return;
+    const A = center(a.c, a.r), D = center(d.c, d.r);
+    if (effRange(a) > 1 && hexDist(a, d) > 1) {
+      const shot = { x0: A.x, y0: A.y, x1: D.x, y1: D.y, t: 0, side: a.side };
+      FX.shots.push(shot);
+      await tween(260, (t) => (shot.t = t));
+      FX.shots.splice(FX.shots.indexOf(shot), 1);
+    } else {
+      await tween(200, (t) => { const k = Math.sin(t * Math.PI) * 0.38; a.ax = A.x + (D.x - A.x) * k; a.ay = A.y + (D.y - A.y) * k; });
+      a.ax = a.ay = undefined;
+    }
+  }
+  function focus(c, r) {
+    const p = center(c, r), s = toScreen(p.x, p.y), m = 80;
+    const v = viewCenter();
+    if (s.x < m || s.y < m + 40 || s.x > v.x * 2 - m || s.y > v.y * 2 - 56 - m) camTween(p.x, p.y);
+  }
+
+  // ---------------- log & banner ----------------
+  function log(msg, cls) {
+    G.log.push({ msg, cls: cls || "" });
+    if (G.log.length > 60) G.log.shift();
+    const el = $("#log"); if (!el) return;
+    const d = document.createElement("div"); d.className = "line " + (cls || ""); d.innerHTML = msg;
+    el.appendChild(d);
+    while (el.children.length > 4) el.removeChild(el.firstChild);
+    setTimeout(() => d.classList.add("old"), 5000);
+  }
+  function banner(big, small, ms) {
+    const b = $("#banner");
+    b.innerHTML = `<div class="b-big">${big}</div>${small ? `<div class="b-small">${small}</div>` : ""}`;
+    b.classList.remove("show"); void b.offsetWidth; b.classList.add("show");
+    return sleep(ms || 1100);
+  }
+
+  // ---------------- combat ----------------
+  async function attack(a, d, o) {
+    o = o || {};
+    const A = st(a), D = st(d), ta = tileAt(a.c, a.r), td = tileAt(d.c, d.r);
+    let bonus = A.atk; const notes = [];
+    if (A.rng > 1 && ta.t === "h" && !isBld(a)) { bonus += 1; notes.push("high ground"); }
+    if (A.rng > 1 && hexDist(a, d) === 1 && !isBld(a)) { bonus -= 2; notes.push("point-blank"); }
+    let ac = D.ac;
+    if (td.t === "f" && !isBld(d) && !UT[a.type].magic) { ac += 2; notes.push("forest cover"); }
+    const r1 = d20(), r2 = o.adv ? d20() : 0;
+    let roll = o.adv ? Math.max(r1, r2) : r1;
+    const auto = !!a.buff.nat20;
+    if (auto) { roll = 20; a.buff.nat20 = false; }
+    const crit = roll === 20, fumble = roll === 1;
+    const hit = crit || (!fumble && roll + bonus >= ac);
+    let dmg = 0;
+    if (hit) {
+      const [n, s, b] = A.dmg, nn = crit ? n * 2 : n;
+      for (let i = 0; i < nn; i++) dmg += rand(s);
+      dmg += b;
+      if (o.extra) { dmg += rand(6); if (crit) dmg += rand(6); }
+      if (a.type === "rider" && a.movedDist >= 3) { dmg += 3; notes.push("charge"); }
+      dmg = Math.max(1, dmg);
+    }
+    const show = unitSeen(a) || unitSeen(d);
+    const kind = crit ? "crit" : fumble ? "fumble" : hit ? "hit" : "miss";
+    const sgn = bonus >= 0 ? "+" : "−";
+    const line = (o.adv ? `${r1} & ${r2}, keep ${roll}` : auto ? "Natural Twenty" : `${roll}`) + ` ${sgn} ${Math.abs(bonus)} = ${roll + bonus} vs AC ${ac}` + (notes.length ? ` <i>(${notes.join(", ")})</i>` : "");
+    const verdict = crit ? `Critical! ${dmg} damage` : fumble ? "Fumble!" : hit ? `Hit · ${dmg} damage` : "Miss";
+    if (show) {
+      focus(d.c, d.r);
+      await Dice.roll({ value: roll, title: `${uname(a)} <em>vs</em> ${uname(d)}`, line, verdict, kind, quick: a.side !== "p" || o.quick, tint: a.side === "e" ? [92, 60, 128] : a.side === "n" ? [84, 96, 90] : null });
+      await lunge(a, d);
+    }
+    if (hit) {
+      d.hp -= dmg;
+      if (crit && a.side === "p") G.stats.crits++;
+      if (show) { floatText(d.c, d.r, crit ? `${dmg}!` : `${dmg}`, crit ? "#fff4cf" : "#f0d48e", crit); Snd.play(crit ? "crit" : "hit"); }
+      if (o.stun && d.hp > 0 && !isBld(d)) { d.stun = 1; if (show) floatText(d.c, d.r, "Stunned", "#f1e7cf"); }
+      if (d.hp <= 0) await kill(d, a);
+    } else if (show) { floatText(d.c, d.r, fumble ? "Fumble" : "Miss", "#f1e7cf"); Snd.play("miss"); }
+    if (show && fumble && a.side === "p") log(`${uname(a)} fumbles. The dice gods are not amused.`);
+    return { hit, dmg, crit };
+  }
+  async function kill(d, a) {
+    const i = G.units.indexOf(d); if (i < 0) return;
+    G.units.splice(i, 1);
+    const seenIt = d.side === "p" || seen(d.c, d.r);
+    if (seenIt) ring(d.c, d.r, "#f1e7cf");
+    if (sel === d) sel = null;
+    if (d.type === "heart") { await endGame(d.side === "e"); return; }
+    if (a && (a.side === "p" || a.side === "e")) {
+      const b = UT[d.type];
+      const xp = b.xp || 0;
+      if (xp) grantXP(a.side, a.type === "hero" ? xp : Math.round(xp * 0.5));
+      if (b.bounty) { G.P[a.side].gold += b.bounty; if (a.side === "p") { floatText(d.c, d.r, `+${b.bounty} gold`, "#d2ac5c"); Snd.play("coin"); } }
+      if (a.side === "p") { G.stats.kills++; if (d.side === "n") G.stats.creeps++; }
+    }
+    if (d.side === "p" && !isBld(d)) G.stats.lost++;
+    if (d.type === "smithy") G.P.p.forge = false;
+    if (d.type === "hero") {
+      G.P[d.side].heroDown = 2;
+      if (d.side === "p") log(`<b>The Emerald Warden falls!</b> The tavern patches them up. Back in 2 turns.`, "warn");
+      else if (seenIt || (a && a.side === "p")) log(`<b>The Pale Gourmand crumbles</b> into a pile of crumbs. He'll be back in 2 turns.`, "good");
+    } else if (seenIt) {
+      if (d.side === "p") log(`Your ${uname(d)} has fallen.`, "warn");
+      else if (a && a.side === "p") log(`${uname(a)} defeats a ${uname(d)}.`, "good");
+    }
+    computeVis();
+    checkQuests();
+  }
+  function grantXP(side, amt) {
+    const h = G.P[side].hero; if (!h || !amt) return;
+    h.xp += amt;
+    while (h.lv < 5 && h.xp >= LEVELS[h.lv]) {
+      h.lv++; h.mhp += 6; h.hp = Math.min(h.mhp, h.hp + 10);
+      const ab = Object.entries(ABIL).find(([, v]) => v.lv === h.lv);
+      if (side === "p") {
+        log(`<b>Level ${h.lv}!</b> The Emerald Warden grows stronger${ab ? `: <b>${ab[1].names.p}</b> learned` : ""}.`, "good");
+        Snd.play("level");
+        if (G.units.includes(h)) { ring(h.c, h.r, "#f0d48e"); floatText(h.c, h.r, `Level ${h.lv}`, "#fff4cf", true); }
+      }
+    }
+  }
+  function heal(u, amt, show) {
+    const before = u.hp; u.hp = Math.min(u.mhp, u.hp + amt);
+    if (show && u.hp > before) { floatText(u.c, u.r, `+${u.hp - before}`, "#9fd59a"); ring(u.c, u.r, "#6aa66f"); }
+  }
+
+  // ---------------- actions ----------------
+  function capture(u) {
+    const t = tileAt(u.c, u.r);
+    if (!(TER[t.t].gold || TER[t.t].prov) || t.owner === u.side || u.side === "n") return;
+    const prev = t.owner; t.owner = u.side;
+    if (u.side === "p") { log(`You claim the <b>${TER[t.t].name}</b>.`, "good"); Snd.play("coin"); floatText(u.c, u.r, "Claimed", "#f0d48e"); }
+    else if (prev === "p") log(`The Hollow Court seized your <b>${TER[t.t].name}</b>.`, "warn");
+    checkQuests();
+  }
+  async function moveUnit(u, c, r, info) {
+    info = info || reach(u);
+    const k = key(c, r);
+    if (!info.res.has(k)) return false;
+    const path = pathTo(info, k);
+    await animMove(u, path, u.side !== "p");
+    u.movedDist = info.res.get(k);
+    u.c = c; u.r = r; u.moved = true;
+    capture(u);
+    computeVis();
+    return true;
+  }
+  async function playerAttack(u, t, o) { u.acted = true; await attack(u, t, o); }
+  async function searchRuins(u) {
+    const t = tileAt(u.c, u.r);
+    if (t.t !== "r" || t.searched || u.acted) return;
+    u.acted = true; t.searched = true;
+    const bonus = u.type === "hero" ? 2 : 0;
+    const roll = d20(), tot = roll + bonus;
+    let verdict, kind = "check";
+    if (roll === 20) { G.P.p.gold += 80; G.P.p.prov += 20; verdict = "A dragon's pantry! +80 gold, +20 provisions"; kind = "crit"; }
+    else if (tot >= 15) {
+      const free = Object.keys(ITEMS).filter((k) => k !== "ladle" && !u.items.includes(k));
+      if (u.type === "hero" && free.length) { const it = free[Math.floor(Math.random() * free.length)]; u.items.push(it); verdict = `Found: ${ITEMS[it].name} (${ITEMS[it].desc})`; }
+      else { G.P.p.gold += 50; verdict = "A buried strongbox: +50 gold"; }
+      kind = "hit";
+    } else if (tot >= 10) { G.P.p.gold += 35; verdict = "Old coins in the rubble: +35 gold"; kind = "hit"; }
+    else if (tot >= 5) { G.P.p.prov += 15; verdict = "A sealed root cellar: +15 provisions"; kind = "hit"; }
+    else { const dm = rand(6) + 2; u.hp -= dm; verdict = `A rusted trap snaps shut: ${dm} damage`; kind = "miss"; }
+    await Dice.roll({ value: roll, title: `${uname(u)} searches the ruins`, line: `${roll}${bonus ? ` + ${bonus}` : ""} = ${tot}`, verdict, kind });
+    log(verdict + ".", kind === "miss" ? "warn" : "good");
+    G.stats.ruins++;
+    if (u.hp <= 0) await kill(u, null);
+    else if (kind !== "miss") Snd.play("coin");
+    checkQuests();
+  }
+  async function useAbility(u, id, target) {
+    const A = ABIL[id];
+    u.cd[id] = A.cd + 1;
+    const nm = A.names[u.side];
+    if (id === "smite") { u.acted = true; if (u.side === "p" || unitSeen(target)) log(`${uname(u)} uses <b>${nm}</b>!`); await attack(u, target, { adv: true, extra: true, stun: true }); }
+    if (id === "stew") {
+      u.acted = true;
+      const amt = rand(6) + rand(6) + u.lv;
+      const show = unitSeen(u);
+      if (show) { log(`${uname(u)} serves up <b>${nm}</b>: allies heal ${amt}.`, u.side === "p" ? "good" : ""); Snd.play("heal"); }
+      for (const o of G.units) if (o.side === u.side && !isBld(o) && hexDist(o, u) <= 2) heal(o, amt, show);
+      await sleep(400);
+    }
+    if (id === "toast") {
+      for (const o of G.units) if (o.side === u.side && !isBld(o)) { o.buff.toast = true; if (!o.moved) o.buff.mv = 1; }
+      if (u.side === "p") { log(`<b>${nm}!</b> Raise a tankard: +2 to hit for everyone this turn.`, "good"); Snd.play("level"); ring(u.c, u.r, "#f0d48e"); }
+    }
+    if (id === "nat20") { u.buff.nat20 = true; if (u.side === "p") { log(`<b>Natural Twenty</b> readied: the next swing can't miss.`, "good"); Snd.play("crit"); ring(u.c, u.r, "#fff4cf"); } }
+  }
+  function spawnSpot(side) {
+    const h = heart(side);
+    for (let d = 1; d <= 2; d++) {
+      const opts = G.map.filter((t) => hexDist(t, h) === d && TER[t.t].cost < 9 && !unitAt(t.c, t.r));
+      if (opts.length) { opts.sort((a, b) => (side === "p" ? a.r - b.r : b.r - a.r)); return opts[0]; }
+    }
+    return null;
+  }
+  function canAfford(side, cost) { const P = G.P[side]; return P.gold >= cost[0] && P.prov >= cost[1]; }
+  function train(side, type) {
+    const b = UT[type], P = G.P[side];
+    if (!canAfford(side, b.cost)) return null;
+    if (b.req === "hall" && !P.hall) return null;
+    if (supplyUsed(side) + b.sup > supplyCap(side)) return null;
+    const spot = spawnSpot(side); if (!spot) return null;
+    P.gold -= b.cost[0]; P.prov -= b.cost[1];
+    const u = makeUnit(side, type, spot.c, spot.r, { moved: true, acted: true });
+    if (side === "p") { G.stats.trained++; Snd.play("build"); ring(spot.c, spot.r, "#d2ac5c"); log(`A <b>${uname(u)}</b> joins from the tavern. Ready next turn.`); computeVis(); }
+    return u;
+  }
+  function buildSpots() {
+    const h = heart("p"); if (!h) return [];
+    return G.map.filter((t) => hexDist(t, h) <= 2 && hexDist(t, h) >= 1 && t.t === "." && !unitAt(t.c, t.r));
+  }
+  function build(type, t) {
+    const b = UT[type];
+    if (!canAfford("p", b.cost)) return;
+    G.P.p.gold -= b.cost[0]; G.P.p.prov -= b.cost[1];
+    makeUnit("p", type, t.c, t.r);
+    if (type === "smithy") G.P.p.forge = true;
+    Snd.play("build"); ring(t.c, t.r, "#d2ac5c");
+    log(`The ${UT[type].names.p} is raised.`, "good");
+    computeVis();
+  }
+  function upgradeHall(side) {
+    const P = G.P[side];
+    if (P.hall || !canAfford(side, HALL.cost)) return;
+    P.gold -= HALL.cost[0]; P.prov -= HALL.cost[1]; P.hall = true;
+    const h = heart(side); h.mhp += 30; h.hp += 30;
+    if (side === "p") { Snd.play("build"); ring(h.c, h.r, "#f0d48e"); log(`<b>The Great Hall</b> opens: more gold and Ironhoof Riders.`, "good"); }
+  }
+
+  // ---------------- quests ----------------
+  function checkQuests() {
+    if (!G || G.over) return;
+    for (const q of G.quests) {
+      if (q.done) continue;
+      let ok = false;
+      if (q.id === "mines") ok = G.map.filter((t) => t.owner === "p" && TER[t.t].gold).length >= 3;
+      if (q.id === "creeps") ok = G.stats.creeps >= 3;
+      if (q.id === "ruins") ok = G.stats.ruins >= 2;
+      if (!ok) continue;
+      q.done = true;
+      if (q.id === "mines") G.P.p.gold += 50;
+      if (q.id === "creeps") { G.P.p.prov += 40; grantXP("p", 50); }
+      if (q.id === "ruins") { const h = G.P.p.hero; if (!h.items.includes("ladle")) h.items.push("ladle"); }
+      log(`<b>Quest complete: ${q.name}.</b> ${q.reward}.`, "quest");
+      Snd.play("level");
+    }
+  }
+
+  // ---------------- turn flow ----------------
+  function startTurn(side) {
+    G.side = side;
+    const P = G.P[side];
+    const h = heart(side);
+    for (const u of G.units) {
+      if (u.side !== side) continue;
+      u.moved = false; u.acted = false; u.movedDist = 0; u.buff = {};
+      for (const k in u.cd) if (u.cd[k] > 0) u.cd[k]--;
+      if (u.stun > 0) { u.stun--; u.moved = u.acted = true; }
+      if (!isBld(u) && h && hexDist(u, h) <= 1) u.hp = Math.min(u.mhp, u.hp + 4);
+      if (u.type === "hero") u.hp = Math.min(u.mhp, u.hp + 1);
+      if (isBld(u) && u.hp < u.mhp && u.type !== "heart") u.hp = Math.min(u.mhp, u.hp + 1);
+    }
+    if (P.heroDown > 0) {
+      P.heroDown--;
+      if (P.heroDown === 0) {
+        const s = spawnSpot(side);
+        if (s) {
+          const hr = P.hero; hr.hp = hr.mhp; hr.c = s.c; hr.r = s.r; hr.moved = hr.acted = false; hr.buff = {}; hr.cd = {}; hr.stun = 0;
+          G.units.push(hr);
+          if (side === "p") { log(`The Emerald Warden is back on their feet.`, "good"); ring(s.c, s.r, "#f0d48e"); }
+        } else P.heroDown = 1;
+      }
+    }
+    const inc = income(side);
+    P.gold += inc.g; P.prov += inc.p;
+    if (side === "e") {
+      const D = DIFF[G.diff];
+      if (!P.forge && G.turn >= D.forge) { P.forge = true; log(`Rumor: the Hollow Court lit a bone forge. Their troops hit harder.`, "warn"); }
+      if (!P.hall && G.turn >= D.hall && P.gold >= 40) { P.hall = true; P.gold -= 40; if (h) { h.mhp += 30; h.hp += 30; } log(`Rumor: grave hounds are howling around the Barrow Spire.`, "warn"); }
+    }
+    if (side === "p") for (const u of G.units) if (u.side === "n" && u.hp < u.mhp) u.hp = Math.min(u.mhp, u.hp + 2);
+    computeVis();
+    return inc;
+  }
+  async function structuresFire(side) {
+    for (const s of G.units.slice()) {
+      if (G.over) return;
+      if (s.side !== side || !isBld(s) || !UT[s.type].atk || !G.units.includes(s)) continue;
+      const foes = G.units.filter((d) => d.side !== side && d.side !== "n" && !isBld(d) && hexDist(s, d) <= UT[s.type].rng);
+      if (!foes.length) continue;
+      foes.sort((a, b) => a.hp - b.hp);
+      await attack(s, foes[0], { quick: true });
+    }
+  }
+  async function creepsAct() {
+    for (const c of G.units.slice()) {
+      if (G.over) return;
+      if (c.side !== "n" || !G.units.includes(c)) continue;
+      if (c.stun > 0) { c.stun--; continue; }
+      const foes = G.units.filter((d) => d.side !== "n" && !isBld(d) && hexDist(c, d) === 1);
+      if (!foes.length) continue;
+      foes.sort((a, b) => a.hp - b.hp);
+      await attack(c, foes[0], { quick: true });
+    }
+  }
+  async function enemyPhase() {
+    startTurn("e");
+    updateUI();
+    await banner("The Hollow Court stirs", "Their move…", 900);
+    await aiPlay("e");
+    if (G.over) return;
+    await structuresFire("e");
+    if (G.over) return;
+    await creepsAct();
+  }
+  async function beginPlayerTurn(first) {
+    const inc = startTurn("p");
+    G.rumor = (G.rumor + 1) % RUMORS.length;
+    if (!first) log(`<span class="rumor">${RUMORS[G.rumor]}</span>`);
+    log(`Turn ${G.turn}: +${inc.g} gold, +${inc.p} provisions.`);
+    Snd.play("horn");
+    save();
+    updateUI();
+    await banner(`Turn ${G.turn}`, "Your move, adventurer", 1000);
+    if (autoplayP) setTimeout(() => autoTurn(), 30);
+  }
+  async function endTurn() {
+    if (!G || G.busy || G.over || G.side !== "p") return;
+    sel = null; mode = null; reachInfo = null; tileInfo = null;
+    await run(async () => {
+      await structuresFire("p");
+      if (G.over) return;
+      await enemyPhase();
+      if (G.over) return;
+      G.turn++;
+      await beginPlayerTurn();
+    });
+  }
+  async function run(fn) {
+    G.busy = true; updateUI();
+    try { await fn(); } catch (e) { console.error(e); }
+    if (G) { G.busy = false; updateUI(); }
+  }
+  async function endGame(win) {
+    if (G.over) return;
+    G.over = true;
+    try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+    if (win) G.quests.find((q) => q.id === "spire").done = true;
+    Snd.play(win ? "win" : "lose");
+    await sleep(700);
+    const mins = Math.max(1, Math.round((Date.now() - G.stats.t0) / 60000));
+    const s = G.stats;
+    $("#result-title").textContent = win ? "Victory" : "The Tavern Falls";
+    $("#result-sub").textContent = win ? "The Barrow Spire cracks down the middle and rolls one last 1. Supper is served." : "The Hollow Court has raided the pantry. Dust off the dice and roll again.";
+    $("#result-stats").innerHTML = `<li><b>${G.turn}</b> turns</li><li><b>${mins}</b> min</li><li><b>${s.kills}</b> foes defeated</li><li><b>${s.crits}</b> critical hits</li><li><b>${s.trained}</b> troops trained</li><li>Hero level <b>${G.P.p.hero.lv}</b></li>`;
+    $("#result").classList.toggle("win", !!win);
+    show("result");
+    updateUI();
+  }
+
+  // ---------------- the rival AI ----------------
+  async function aiPlay(side) {
+    const foe = side === "e" ? "p" : "e";
+    const myHeart = heart(side), foeHeart = heart(foe);
+    if (!myHeart || !foeHeart) return;
+    if (side === "p") autoBuild();
+    aiBuy(side);
+    const D = DIFF[G.diff];
+    const army = G.units.filter((u) => u.side === side && !isBld(u) && u.type !== "hero");
+    const attackMode = army.length >= (side === "p" ? 5 : D.wave) || G.turn >= (side === "p" ? 13 : D.waveTurn);
+    const threats = G.units.filter((u) => u.side === foe && !isBld(u) && hexDist(u, myHeart) <= 5);
+    const claims = new Set();
+    const order = G.units.filter((u) => u.side === side && !isBld(u)).sort((a, b) => (st(a).rng > 1) - (st(b).rng > 1) || hexDist(a, foeHeart) - hexDist(b, foeHeart));
+    let i = 0;
+    for (const u of order) {
+      if (G.over) return;
+      if (!G.units.includes(u) || (u.moved && u.acted)) continue;
+      await aiUnit(u, { side, foe, myHeart, foeHeart, attackMode, threats, claims, idx: i++ });
+    }
+  }
+  function aiBuy(side) {
+    const P = G.P[side];
+    const want = { shield: 0.38, bow: 0.3, mage: 0.14, rider: 0.18 };
+    for (let n = 0; n < 4; n++) {
+      const mine = G.units.filter((u) => u.side === side && UT[u.type].cost && !isBld(u));
+      const tot = mine.length + 1;
+      const opts = Object.keys(want).filter((t) => (UT[t].req !== "hall" || P.hall) && canAfford(side, UT[t].cost) && supplyUsed(side) + UT[t].sup <= supplyCap(side));
+      if (!opts.length) break;
+      opts.sort((a, b) => (mine.filter((u) => u.type === a).length / tot - want[a]) - (mine.filter((u) => u.type === b).length / tot - want[b]));
+      if (!train(side, opts[0])) break;
+    }
+  }
+  function autoBuild() {
+    const P = G.P.p;
+    if (!P.hall && G.turn >= 6 && canAfford("p", HALL.cost)) upgradeHall("p");
+    let spots = buildSpots();
+    if (spots.length && supplyUsed("p") >= supplyCap("p") - 1 && supplyCap("p") < 18 && P.gold >= 70) build("larder", spots[0]);
+    spots = buildSpots();
+    if (spots.length && !P.forge && G.turn >= 8 && P.gold >= 100) build("smithy", spots[0]);
+  }
+  function targetValue(u, d, attackMode) {
+    const S = st(u);
+    let v = 10 + (1 - d.hp / d.mhp) * 20;
+    if (S.dmg && d.hp <= S.dmg[0] * S.dmg[1] * 0.6 + S.dmg[2]) v += 40;
+    if (d.type === "hero") v += 25;
+    if (d.type === "heart") v += attackMode ? 35 : 5;
+    if (d.side === "n") v -= 25;
+    if (isBld(d) && d.type !== "heart") v += 5;
+    return v;
+  }
+  async function aiUnit(u, ctx) {
+    const { side, foe, myHeart, foeHeart, attackMode, threats, claims } = ctx;
+    const S = st(u), hpFrac = u.hp / u.mhp;
+    let goal = null, creepOk = false;
+    if (u.type === "hero" && u.lv >= 2 && !u.cd.stew && !u.acted && hpFrac < 0.6) await useAbility(u, "stew");
+    if (u.type === "hero" && hpFrac < 0.35) goal = myHeart;
+    if (!goal && threats.length && hexDist(u, myHeart) <= 8 && (threats.length >= 2 || ctx.idx % 2 === 0)) goal = threats.slice().sort((a, b) => hexDist(a, u) - hexDist(b, u))[0];
+    if (!goal && u.type === "hero" && !attackMode && hpFrac > 0.55) {
+      const cr = G.units.filter((c) => c.side === "n" && (c.type !== "troll" || u.lv >= 3)).sort((a, b) => hexDist(a, u) - hexDist(b, u));
+      if (cr.length && hexDist(cr[0], u) <= 9) { goal = cr[0]; creepOk = true; }
+    }
+    if (!goal && attackMode) {
+      const near = G.units.filter((d) => d.side === foe && hexDist(d, u) <= 4).sort((a, b) => hexDist(a, u) - hexDist(b, u));
+      goal = near[0] || foeHeart;
+    }
+    let goalTile = null;
+    if (!goal) {
+      const res = G.map.filter((t) => (TER[t.t].gold || TER[t.t].prov) && t.owner !== side && !claims.has(key(t.c, t.r)) && !(unitAt(t.c, t.r) && unitAt(t.c, t.r).side === "n"));
+      res.sort((a, b) => hexDist(a, u) - (TER[a.t].gold ? 1 : 0) - (hexDist(b, u) - (TER[b.t].gold ? 1 : 0)));
+      if (res.length && hexDist(res[0], u) <= 10) { goalTile = res[0]; claims.add(key(goalTile.c, goalTile.r)); goal = goalTile; }
+    }
+    if (!goal) goal = foeHeart;
+    const tgtOk = (d) => d.side === foe || (d.side === "n" && (creepOk || hexDist(d, u) === 1));
+    const tgtsAt = (c, r) => {
+      const fake = { c, r }, tt = tileAt(c, r), rng = S.rng + (S.rng > 1 && tt.t === "h" ? 1 : 0);
+      return G.units.filter((d) => tgtOk(d) && hexDist(fake, d) <= rng);
+    };
+    if (!u.moved) {
+      const info = reach(u);
+      let best = null, bestS = -1e9;
+      const cands = [[key(u.c, u.r), 0], ...info.res];
+      for (const [k] of cands) {
+        const c = k % COLS, r = (k / COLS) | 0, t = tileAt(c, r);
+        let s = -hexDist({ c, r }, goal) * 10;
+        if (!u.acted) { const ts = tgtsAt(c, r); if (ts.length) s += 55 + Math.max(...ts.map((d) => targetValue(u, d, attackMode))); }
+        if (t.t === "f") s += 4;
+        if (S.rng > 1 && t.t === "h") s += 6;
+        if (S.rng > 1) s -= 12 * G.units.filter((d) => d.side === foe && !isBld(d) && st(d).rng === 1 && hexDist({ c, r }, d) === 1).length;
+        if (goalTile && c === goalTile.c && r === goalTile.r) s += 40;
+        if ((TER[t.t].gold || TER[t.t].prov) && t.owner !== side) s += 12;
+        if (u.type === "hero" && hpFrac < 0.35) s -= 20 * G.units.filter((d) => d.side === foe && hexDist({ c, r }, d) <= 2).length;
+        if (s > bestS) { bestS = s; best = k; }
+      }
+      if (best !== null && best !== key(u.c, u.r)) await moveUnit(u, best % COLS, (best / COLS) | 0, info);
+      else u.moved = true;
+    }
+    if (G.over || !G.units.includes(u) || u.acted) return;
+    const here = tileAt(u.c, u.r);
+    const ts = tgtsAt(u.c, u.r);
+    if (here.t === "r" && !here.searched && side === "e" && !ts.length) { here.searched = true; G.P[side].gold += 30; u.acted = true; return; }
+    if (!ts.length) { u.acted = true; return; }
+    ts.sort((a, b) => targetValue(u, b, attackMode) - targetValue(u, a, attackMode));
+    const t = ts[0];
+    if (u.type === "hero") {
+      if (u.lv >= 3 && !u.cd.toast && attackMode) await useAbility(u, "toast");
+      if (u.lv >= 4 && !u.cd.nat20 && (t.type === "heart" || t.type === "hero")) await useAbility(u, "nat20");
+      if (!u.cd.smite && hexDist(u, t) === 1 && !isBld(t)) { await useAbility(u, "smite", t); return; }
+    }
+    u.acted = true;
+    await attack(u, t);
+  }
+
+  // autoplay of the player side (used by the test harness only)
+  let autoplayP = false;
+  async function autoTurn() {
+    if (!autoplayP || !G || G.over || G.side !== "p" || G.busy) return;
+    await run(async () => { await aiPlay("p"); });
+    if (G && !G.over) await endTurn();
+  }
+
+  // ---------------- save ----------------
+  const SAVE_KEY = "onyx-save-v1";
+  function save() {
+    try {
+      const s = Object.assign({}, G, { busy: false });
+      s.heroObjs = { p: G.P.p.hero, e: G.P.e.hero };
+      localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+    } catch (e) {}
+  }
+  function load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (!s || s.v !== 1 || s.over) return false;
+      G = s;
+      for (const side of ["p", "e"]) { const ho = s.heroObjs[side]; const live = G.units.find((u) => u.id === ho.id); G.P[side].hero = live || ho; }
+      delete G.heroObjs;
+      idSeq = Math.max(...G.units.map((u) => u.id), G.P.p.hero.id, G.P.e.hero.id) + 1;
+      G.busy = false;
+      return true;
+    } catch (e) { return false; }
+  }
+  const hasSave = () => { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); return !!(s && s.v === 1 && !s.over); } catch (e) { return false; } };
+
+  // ---------------- rendering ----------------
+  const cvs = document.getElementById("board"), ctx = cvs.getContext("2d");
+  const view = { w: 0, h: 0, dpr: 1 };
+  const cam = { x: WW / 2, y: WH / 2, z: 1 };
+  let boardImg = null, fogCvs = null, TS = 2;
+  const FOGK = 0.22;
+  function resize() {
+    view.dpr = Math.min(2, window.devicePixelRatio || 1);
+    view.w = window.innerWidth; view.h = window.innerHeight;
+    cvs.width = Math.round(view.w * view.dpr); cvs.height = Math.round(view.h * view.dpr);
+    cvs.style.width = view.w + "px"; cvs.style.height = view.h + "px";
+    clampCam();
+  }
+  function fitZ() { return Math.min(view.w / WW, view.h / WH); }
+  function clampCam() {
+    cam.z = clamp(cam.z, Math.min(0.9, fitZ() * 0.9), 1.9);
+    const hw = view.w / 2 / cam.z, hh = view.h / 2 / cam.z;
+    const dk = document.getElementById("dock"), land = dk && dk.offsetWidth < view.w * 0.8;
+    const bot = dk && !land ? dk.offsetHeight : 0, right = dk && land ? dk.offsetWidth : 0;
+    cam.x = WW < hw * 2 - right / cam.z ? WW / 2 + right / 2 / cam.z : clamp(cam.x, hw - 40, WW - hw + 40 + right / cam.z);
+    cam.y = WH < hh * 2 - (bot + 56) / cam.z ? WH / 2 + (bot - 56) / 2 / cam.z : clamp(cam.y, hh - 70 - 56 / cam.z, WH - hh + 30 + bot / cam.z);
+  }
+  function viewCenter() {
+    const dk = document.getElementById("dock"), land = dk && dk.offsetWidth < view.w * 0.8;
+    const bot = dk && !land ? dk.offsetHeight : 0, right = dk && land ? dk.offsetWidth : 0;
+    return { x: (view.w - right) / 2, y: (56 + view.h - bot) / 2 };
+  }
+  function lookAt(x, y) { const v = viewCenter(); return { x: x + (view.w / 2 - v.x) / cam.z, y: y + (view.h / 2 - v.y) / cam.z }; }
+  function toScreen(x, y) { return { x: (x - cam.x) * cam.z + view.w / 2, y: (y - cam.y) * cam.z + view.h / 2 }; }
+  function toWorld(x, y) { return { x: (x - view.w / 2) / cam.z + cam.x, y: (y - view.h / 2) / cam.z + cam.y }; }
+  let camAnim = null;
+  function camTween(x0, y0) {
+    const L = lookAt(x0, y0), x = L.x, y = L.y;
+    const sx = cam.x, sy = cam.y, t0 = performance.now(), ms = window.__onyxNoAnim ? 0 : 380;
+    camAnim = (now) => { const t = ms ? Math.min(1, Math.max(0, (now - t0) / ms)) : 1, e = 1 - Math.pow(1 - t, 3); cam.x = sx + (x - sx) * e; cam.y = sy + (y - sy) * e; clampCam(); if (t >= 1) camAnim = null; };
+    if (!ms) camAnim(t0);
+  }
+  function initialCam() {
+    resize();
+    const portrait = view.w < 700;
+    cam.z = portrait ? clamp(view.w / 560, 0.6, 1.05) : clamp((view.h - 40) / (12 * 60), 0.62, 1.0);
+    const h = heart("p"), p = center(h.c, Math.max(0, h.r - (portrait ? 2.5 : 4)));
+    const L = lookAt(p.x, p.y); cam.x = L.x; cam.y = L.y; clampCam();
+  }
+  function buildBoard() {
+    TS = Math.min(2, view.dpr || 1) * (view.w < 700 ? 0.9 : 1);
+    const hexes = G.map.map((t) => Object.assign({ t: t.t, c: t.c, r: t.r }, center(t.c, t.r)));
+    boardImg = Art.board(WW, WH, TS, MG, hexes, R);
+    fogCvs = Art.mk(WW * FOGK, WH * FOGK);
+    fogDirty = true;
+  }
+  function drawFog() {
+    const f = fogCvs.getContext("2d");
+    f.setTransform(1, 0, 0, 1, 0, 0); f.clearRect(0, 0, fogCvs.width, fogCvs.height);
+    f.setTransform(FOGK, 0, 0, FOGK, 0, 0);
+    for (const t of G.map) {
+      const k = key(t.c, t.r); if (vis[k]) continue;
+      const p = center(t.c, t.r);
+      f.fillStyle = G.explored[k] ? "rgba(3,5,4,0.58)" : "rgba(3,5,4,0.93)";
+      Art.hexPath(f, p.x, p.y, R * 1.03); f.fill();
+    }
+    fogDirty = false;
+  }
+  const HPC = (f) => { const a = [210, 172, 92], b = [106, 166, 111], k = clamp(f, 0, 1); return `rgb(${(a[0] + (b[0] - a[0]) * k) | 0},${(a[1] + (b[1] - a[1]) * k) | 0},${(a[2] + (b[2] - a[2]) * k) | 0})`; };
+  function hpBar(x, y, w, f) {
+    ctx.fillStyle = "rgba(0,0,0,0.75)"; ctx.fillRect(x - w / 2 - 1.5, y - 1.5, w + 3, 7);
+    ctx.fillStyle = "#1b1a12"; ctx.fillRect(x - w / 2, y, w, 4);
+    ctx.fillStyle = HPC(f); ctx.fillRect(x - w / 2, y, w * clamp(f, 0, 1), 4);
+    ctx.fillStyle = "rgba(255,255,240,0.25)"; ctx.fillRect(x - w / 2, y, w * clamp(f, 0, 1), 1.2);
+  }
+  function hexOutline(x, y, r, fill, stroke, lw) { Art.hexPath(ctx, x, y, r); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 2; ctx.stroke(); } }
+  function pennant(x, y, side) {
+    const px = x + R * 0.42, py = y - R * 0.62;
+    ctx.strokeStyle = "rgba(0,0,0,0.6)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(px + 1, py + 2); ctx.lineTo(px + 1, py + 22); ctx.stroke();
+    ctx.strokeStyle = side === "p" ? "#d2ac5c" : "#b8b0c2"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py + 20); ctx.stroke();
+    const g = ctx.createLinearGradient(px, py, px + 14, py + 10);
+    if (side === "p") { g.addColorStop(0, "#3c8a5a"); g.addColorStop(1, "#1f3a29"); } else { g.addColorStop(0, "#7d5aa0"); g.addColorStop(1, "#2e1d42"); }
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + 15, py + 4); ctx.lineTo(px, py + 9); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = side === "p" ? "rgba(240,212,142,0.8)" : "rgba(220,212,230,0.7)"; ctx.lineWidth = 0.8; ctx.stroke();
+  }
+  let frames = 0;
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (!G || !boardImg || !document.body.classList.contains("in-game") && !document.querySelector("#menu.open")) return;
+    frames++;
+    if (camAnim) camAnim(now);
+    const d = view.dpr;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, cvs.width, cvs.height);
+    ctx.setTransform(d * cam.z, 0, 0, d * cam.z, d * (view.w / 2 - cam.x * cam.z), d * (view.h / 2 - cam.y * cam.z));
+    ctx.drawImage(boardImg, 0, 0, WW, WH);
+    const pulse = 0.5 + 0.5 * Math.sin(now / 320);
+    for (const t of G.map) {
+      if (!t.owner || !G.explored[key(t.c, t.r)]) continue;
+      const p = center(t.c, t.r);
+      hexOutline(p.x, p.y, R - 5, null, t.owner === "p" ? "rgba(210,172,92,0.75)" : "rgba(150,110,190,0.75)", 2);
+      pennant(p.x, p.y, t.owner);
+    }
+    for (const t of G.map) if (t.t === "r" && t.searched && G.explored[key(t.c, t.r)]) { const p = center(t.c, t.r); ctx.fillStyle = "rgba(0,0,0,0.35)"; Art.hexPath(ctx, p.x, p.y, R - 4); ctx.fill(); }
+    if (mode && mode.kind === "build") for (const t of buildSpots()) { const p = center(t.c, t.r); hexOutline(p.x, p.y, R - 4, `rgba(210,172,92,${0.12 + 0.12 * pulse})`, "rgba(240,212,142,0.9)", 2); }
+    const myTurn = G.side === "p" && !G.busy;
+    if (sel && reachInfo && myTurn) for (const [k] of reachInfo.res) { const c = k % COLS, r = (k / COLS) | 0, p = center(c, r); hexOutline(p.x, p.y, R - 4, "rgba(210,172,92,0.17)", "rgba(240,212,142,0.55)", 1.6); }
+    const tgts = sel && sel.side === "p" && !sel.acted && myTurn && UT[sel.type].atk && !isBld(sel) ? (mode && mode.kind === "smite" ? targetsFrom(sel).filter((t) => hexDist(t, sel) === 1 && !isBld(t)) : targetsFrom(sel)) : [];
+    const list = G.units.filter((u) => unitSeen(u)).sort((a, b) => a.r - b.r || a.c - b.c);
+    for (const u of list) {
+      const base = center(u.c, u.r), x = u.ax !== undefined ? u.ax : base.x, y = u.ay !== undefined ? u.ay : base.y;
+      if (u === sel) { const g = ctx.createRadialGradient(x, y, 4, x, y, R); g.addColorStop(0, `rgba(240,212,142,${0.25 + 0.2 * pulse})`); g.addColorStop(1, "rgba(240,212,142,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill(); }
+      if (u.type === "heart") {
+        if (u.side === "p") {
+          const im = Art.images.logo, h = R * 2.25, w = im ? (h * im.width) / im.height : h * 0.75;
+          const g = ctx.createRadialGradient(x, y - 6, 4, x, y - 6, R * 1.5); g.addColorStop(0, `rgba(60,170,105,${0.26 + 0.14 * pulse})`); g.addColorStop(1, "rgba(60,170,105,0)");
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - 6, R * 1.5, 0, 7); ctx.fill();
+          if (im) { ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.85)"; ctx.shadowBlur = 12; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 7; ctx.drawImage(im, x - w / 2, y - h * 0.62, w, h); ctx.restore(); }
+        } else {
+          const sp = Art.spire(R * 2.1, TS), g = ctx.createRadialGradient(x, y, 4, x, y, R * 1.4);
+          g.addColorStop(0, `rgba(130,90,170,${0.22 + 0.1 * pulse})`); g.addColorStop(1, "rgba(130,90,170,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R * 1.4, 0, 7); ctx.fill();
+          ctx.drawImage(sp, x - sp.ox, y - sp.oy - 6, sp.width / TS, sp.height / TS);
+        }
+        hpBar(x, y + R * 0.74, 58, u.hp / u.mhp);
+        continue;
+      }
+      const big = u.type === "hero" || u.type === "troll";
+      const r = big ? 26 : 21;
+      const spr = isBld(u) ? Art.plaque(u.side, glyphOf(u), 27, TS) : Art.token(u.side, glyphOf(u), r, TS, { studs: big });
+      const half = spr.width / TS / 2;
+      ctx.drawImage(spr, x - half, y - half - 2, half * 2, half * 2);
+      const spent = u.side === "p" && G.side === "p" && !isBld(u) && u.moved && u.acted;
+      if (spent) { ctx.fillStyle = "rgba(5,8,6,0.45)"; ctx.beginPath(); ctx.arc(x, y - 2, r, 0, 7); ctx.fill(); }
+      else if (u.side === "p" && G.side === "p" && !isBld(u) && !G.busy && u !== sel) { ctx.strokeStyle = `rgba(240,212,142,${0.25 + 0.25 * pulse})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y - 2, r + 2.5, 0, 7); ctx.stroke(); }
+      if (u.type === "hero") {
+        ctx.fillStyle = "#0f1c14"; ctx.beginPath(); ctx.arc(x + r * 0.78, y - r * 0.78, 8, 0, 7); ctx.fill();
+        ctx.strokeStyle = u.side === "p" ? "#d2ac5c" : "#b8b0c2"; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = u.side === "p" ? "#f0d48e" : "#e6e0ea"; ctx.font = "600 10px Cinzel, Georgia, serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(u.lv, x + r * 0.78, y - r * 0.78 + 0.5);
+      }
+      if (u.stun > 0) for (let i = 0; i < 3; i++) { const a = now / 300 + (i * Math.PI * 2) / 3; ctx.fillStyle = "#f0d48e"; ctx.beginPath(); ctx.arc(x + Math.cos(a) * 13, y - r - 4 + Math.sin(a) * 4, 2.2, 0, 7); ctx.fill(); }
+      if (u.buff && u.buff.nat20) { ctx.strokeStyle = `rgba(255,244,207,${0.4 + 0.5 * pulse})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y - 2, r + 4, 0, 7); ctx.stroke(); }
+      if (u.hp < u.mhp || u === sel) hpBar(x, y + r - 1, big ? 40 : 32, u.hp / u.mhp);
+    }
+    if (fogDirty) drawFog();
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(fogCvs, 0, 0, WW, WH);
+    for (const t of tgts) {
+      const p = center(t.c, t.r), rr = t.type === "heart" ? R * 0.95 : 27;
+      ctx.strokeStyle = `rgba(255,244,207,${0.55 + 0.4 * pulse})`; ctx.lineWidth = 2.5; ctx.setLineDash([6, 5]); ctx.lineDashOffset = -now / 40;
+      ctx.beginPath(); ctx.arc(p.x, p.y - 2, rr + 3, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (sel && G.units.includes(sel)) { const p = center(sel.c, sel.r); hexOutline(p.x, p.y, R - 2.5, null, `rgba(240,212,142,${0.7 + 0.3 * pulse})`, 2.5); }
+    for (const s of FX.shots) {
+      const x = s.x0 + (s.x1 - s.x0) * s.t, y = s.y0 + (s.y1 - s.y0) * s.t - Math.sin(s.t * Math.PI) * 30;
+      const c = s.side === "e" ? "200,170,230" : s.side === "n" ? "220,215,200" : "240,212,142";
+      const g = ctx.createRadialGradient(x, y, 0, x, y, 9);
+      g.addColorStop(0, `rgba(${c},1)`); g.addColorStop(1, `rgba(${c},0)`);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fill();
+    }
+    FX.rings = FX.rings.filter((o) => now - o.t0 < o.dur);
+    for (const o of FX.rings) { const t = Math.max(0, (now - o.t0) / o.dur); ctx.strokeStyle = o.col; ctx.globalAlpha = 1 - t; ctx.lineWidth = 3 * (1 - t) + 0.5; ctx.beginPath(); ctx.arc(o.x, o.y, 10 + t * 34, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
+    FX.float = FX.float.filter((o) => now - o.t0 < o.dur);
+    for (const o of FX.float) {
+      const t = Math.max(0, (now - o.t0) / o.dur);
+      ctx.globalAlpha = t < 0.75 ? 1 : 1 - (t - 0.75) / 0.25;
+      ctx.font = `600 ${o.big ? 22 : 16}px Cinzel, Georgia, serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.lineWidth = 4; ctx.strokeStyle = "rgba(6,10,8,0.9)"; ctx.strokeText(o.text, o.x, o.y - t * 30);
+      ctx.fillStyle = o.col; ctx.fillText(o.text, o.x, o.y - t * 30);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  // ---------------- input ----------------
+  const ptrs = new Map();
+  let drag = null, pinch = null;
+  cvs.addEventListener("pointerdown", (e) => {
+    try { cvs.setPointerCapture(e.pointerId); } catch (er) {}
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptrs.size === 1) drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false };
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), z: cam.z, mid: toWorld((a.x + b.x) / 2, (a.y + b.y) / 2) }; if (drag) drag.moved = true; }
+  });
+  cvs.addEventListener("pointermove", (e) => {
+    if (!ptrs.has(e.pointerId)) return;
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && ptrs.size >= 2) {
+      const [a, b] = [...ptrs.values()];
+      cam.z = clamp((pinch.z * Math.hypot(a.x - b.x, a.y - b.y)) / pinch.d, 0.3, 1.9);
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      cam.x = pinch.mid.x - (mx - view.w / 2) / cam.z; cam.y = pinch.mid.y - (my - view.h / 2) / cam.z; clampCam();
+    } else if (drag) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (Math.hypot(dx, dy) > 9) drag.moved = true;
+      if (drag.moved) { cam.x = drag.cx - dx / cam.z; cam.y = drag.cy - dy / cam.z; camAnim = null; clampCam(); }
+    }
+  });
+  const up = (e) => {
+    if (!ptrs.has(e.pointerId)) return;
+    ptrs.delete(e.pointerId);
+    if (ptrs.size < 2) pinch = null;
+    if (ptrs.size === 0) { if (drag && !drag.moved) tap(e.clientX, e.clientY); drag = null; }
+  };
+  cvs.addEventListener("pointerup", up);
+  cvs.addEventListener("pointercancel", (e) => { ptrs.delete(e.pointerId); drag = null; pinch = null; });
+  cvs.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const w = toWorld(e.clientX, e.clientY);
+    cam.z = clamp(cam.z * Math.exp(-e.deltaY * 0.0015), 0.3, 1.9);
+    cam.x = w.x - (e.clientX - view.w / 2) / cam.z; cam.y = w.y - (e.clientY - view.h / 2) / cam.z; clampCam();
+  }, { passive: false });
+
+  function selectUnit(u) {
+    sel = u; mode = null; tileInfo = null;
+    reachInfo = u && u.side === "p" && !u.moved && !isBld(u) && G.side === "p" ? reach(u) : null;
+    if (u) Snd.play("select");
+    updateUI();
+    if (u) keepVisible(u);
+  }
+  function keepVisible(u) {
+    const p = center(u.c, u.r), s = toScreen(p.x, p.y), v = viewCenter();
+    if (s.y > v.y * 2 - 56 - 40 || s.y < 90 || s.x < 30 || s.x > v.x * 2 - 30) camTween(p.x, p.y);
+  }
+  async function tap(sx, sy) {
+    if (!G || G.busy || G.over || G.side !== "p") return;
+    const w = toWorld(sx, sy), h = pick(w.x, w.y);
+    if (!h) { selectUnit(null); return; }
+    const t = tileAt(h.c, h.r), o = unitAt(h.c, h.r), oSeen = o && unitSeen(o);
+    if (mode && mode.kind === "build") {
+      if (buildSpots().some((s) => s.c === h.c && s.r === h.r)) { build(mode.type, t); mode = null; panelTab = "build"; sel = heart("p"); updateUI(); return; }
+      mode = null; updateUI(); return;
+    }
+    if (sel && sel.side === "p" && mode && mode.kind === "smite") {
+      if (o && oSeen && o.side !== "p" && hexDist(o, sel) === 1 && !isBld(o)) { const u = sel; await run(() => useAbility(u, "smite", o)); afterAct(u); return; }
+      mode = null; updateUI(); return;
+    }
+    if (sel && sel.side === "p" && !isBld(sel) && G.units.includes(sel)) {
+      if (o && oSeen && o.side !== "p" && !sel.acted && canTarget(sel, o)) { const u = sel; await run(() => playerAttack(u, o)); afterAct(u); return; }
+      if (!o && reachInfo && reachInfo.res.has(key(h.c, h.r))) { const u = sel; const info = reachInfo; reachInfo = null; await run(() => moveUnit(u, h.c, h.r, info)); afterAct(u); return; }
+    }
+    if (o && oSeen) { if (o === sel) { selectUnit(null); return; } selectUnit(o); return; }
+    sel = null; reachInfo = null; mode = null; tileInfo = t; Snd.play("click"); updateUI();
+  }
+  function afterAct(u) {
+    if (!G || G.over) return;
+    if (G.units.includes(u)) { sel = u; reachInfo = !u.moved ? reach(u) : null; } else { sel = null; reachInfo = null; }
+    mode = null; updateUI();
+    if (sel) keepVisible(sel);
+  }
+  function nextUnit() {
+    const ready = G.units.filter((u) => u.side === "p" && !isBld(u) && !(u.moved && u.acted));
+    if (!ready.length) { banner("Every piece has acted", "Tap End Turn", 900); return; }
+    const i = sel ? ready.indexOf(sel) : -1, u = ready[(i + 1) % ready.length];
+    selectUnit(u);
+    const p = center(u.c, u.r); camTween(p.x, p.y);
+  }
+
+  // ---------------- UI ----------------
+  let panelTab = "train", tileInfo = null;
+  const fmtDmg = (d) => `${d[0]}d${d[1]}${d[2] ? `+${d[2]}` : ""}`;
+  const icon = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+  const tokenURL = {};
+  function tokenImg(side, type) {
+    const k = side + type;
+    if (!tokenURL[k]) { const g = UT[type].glyph; const gn = typeof g === "object" ? g[side] : g; const c = UT[type].bld ? Art.plaque(side, gn, 27, 2) : Art.token(side, gn, 21, 2); tokenURL[k] = c.toDataURL(); }
+    return `<img class="tok" src="${tokenURL[k]}" alt="">`;
+  }
+  function costTxt(c) { return `${icon("gold")}${c[0]}${c[1] ? ` ${icon("prov")}${c[1]}` : ""}`; }
+  function updateUI() {
+    if (!G) return;
+    const P = G.P.p;
+    $("#r-gold").textContent = P.gold; $("#r-prov").textContent = P.prov;
+    $("#r-sup").textContent = `${supplyUsed("p")}/${supplyCap("p")}`;
+    $("#r-turn").textContent = G.turn;
+    const my = G.side === "p" && !G.busy && !G.over;
+    $("#btn-end").disabled = !my; $("#btn-next").disabled = !my;
+    document.body.classList.toggle("their-turn", !my);
+    const ready = G.units.filter((u) => u.side === "p" && !isBld(u) && !(u.moved && u.acted)).length;
+    $("#btn-end").classList.toggle("nudge", my && ready === 0);
+    $("#ready-n").textContent = ready;
+    renderPanel();
+    document.documentElement.style.setProperty("--dock-h", $("#dock").offsetHeight + "px");
+  }
+  function statChips(u) {
+    const s = st(u), chips = [`<span>${icon("heart")}${Math.max(0, u.hp)}/${u.mhp}</span>`, `<span title="Armor Class">AC ${s.ac}</span>`];
+    if (s.dmg) chips.push(`<span title="Attack bonus">ATK +${s.atk}</span>`, `<span title="Damage">DMG ${fmtDmg(s.dmg)}</span>`, `<span title="Range">RNG ${effRange(u)}</span>`);
+    if (s.mv) chips.push(`<span title="Move">MOVE ${s.mv}</span>`);
+    return `<div class="chips">${chips.join("")}</div>`;
+  }
+  function renderPanel() {
+    const el = $("#panel");
+    if (G.over) { el.innerHTML = ""; return; }
+    const u = sel && G.units.includes(sel) ? sel : null;
+    let h = "";
+    if (G.side !== "p" || G.busy && !u) {
+      h = `<div class="p-head"><div><h3>${G.side === "p" ? "Rolling…" : "The Hollow Court moves"}</h3><p class="sub">${G.side === "p" ? "The dice are on the table." : "Watch the table. Your turn is next."}</p></div></div>`;
+    } else if (mode && mode.kind === "build") {
+      h = `<div class="p-head"><div><h3>Place the ${UT[mode.type].names.p}</h3><p class="sub">Tap a glowing hex near the Tavern.</p></div></div><div class="acts"><button data-act="cancel">Cancel</button></div>`;
+    } else if (!u) {
+      if (tileInfo) {
+        const T = TER[tileInfo.t], own = tileInfo.owner === "p" ? "Held by you." : tileInfo.owner === "e" ? "Held by the Hollow Court." : "";
+        h = `<div class="p-head"><div><h3>${T.name}</h3><p class="sub">${T.info} <b>${own}</b>${tileInfo.t === "r" && tileInfo.searched ? " Already searched." : ""}</p></div></div>`;
+      } else {
+        h = `<div class="p-head"><div><h3>Your move</h3><p class="sub">Tap a piece to command it. Tap the Tavern to train troops and build.</p></div></div>`;
+      }
+    } else if (u.type === "heart" && u.side === "p") {
+      h = tavernPanel(u);
+    } else {
+      const mine = u.side === "p";
+      const lvl = u.type === "hero" ? ` · Level ${u.lv}${u.lv < 5 ? ` <span class="xp">${u.xp}/${LEVELS[u.lv]} XP</span>` : ""}` : "";
+      const who = mine ? "" : u.side === "e" ? "Hollow Court · " : "Wild beast · ";
+      let status = "";
+      if (mine && !isBld(u)) status = u.stun > 0 ? "Stunned" : u.moved && u.acted ? "Done this turn" : u.moved ? "Moved · can still act" : u.acted ? "Acted · can still move" : "Ready";
+      if (u.stun > 0 && !mine) status = "Stunned";
+      const img = u.type === "heart" ? "" : tokenImg(u.side, u.type);
+      h = `<div class="p-head">${img}<div><h3>${uname(u)}</h3><p class="sub">${who}${status}${lvl}</p></div></div>${statChips(u)}`;
+      if (u.items.length) h += `<p class="items">${u.items.map((i) => `<span>${ITEMS[i].name} <i>${ITEMS[i].desc}</i></span>`).join("")}</p>`;
+      if (UT[u.type].desc && (!mine || isBld(u))) h += `<p class="sub">${UT[u.type].desc}</p>`;
+      if (u.type === "heart" && u.side === "e") h += `<p class="sub">A cursed amethyst die that only ever rolls a 1. Bring it down to win.</p>`;
+      if (mine && !isBld(u)) {
+        const acts = [];
+        if (u.type === "hero") {
+          for (const [id, A] of Object.entries(ABIL)) {
+            if (u.lv < A.lv) { acts.push(`<button class="ab locked" disabled title="${A.desc}">${A.names.p}<small>Level ${A.lv}</small></button>`); continue; }
+            const cd = u.cd[id] || 0;
+            let can = !cd && !G.busy;
+            if (!A.free && u.acted) can = false;
+            if (id === "smite" && !targetsFrom(u).some((t) => hexDist(t, u) === 1 && !isBld(t))) can = false;
+            if (id === "nat20" && u.buff.nat20) can = false;
+            acts.push(`<button class="ab ${mode && mode.kind === id ? "on" : ""}" data-act="ab-${id}" ${can ? "" : "disabled"} title="${A.desc}">${A.names.p}<small>${cd ? `Ready in ${cd}` : A.free ? "Free action" : "Action"}</small></button>`);
+          }
+        }
+        const t = tileAt(u.c, u.r);
+        if (t.t === "r" && !t.searched) acts.push(`<button data-act="search" ${u.acted ? "disabled" : ""}>Search the Ruins<small>d20 check</small></button>`);
+        if (!(u.moved && u.acted)) acts.push(`<button data-act="rest">Hold<small>Done for this turn</small></button>`);
+        h += `<div class="acts">${acts.join("")}</div>`;
+        if (mode && mode.kind === "smite") h += `<p class="hint">Tap an adjacent foe to smite it.</p>`;
+        else if (u.type === "hero" && !u.acted && u.lv < 2) h += `<p class="hint">Press and hold an ability to read what it does.</p>`;
+        else if (!u.acted && !u.moved) h += `<p class="hint">Gold hexes: where it can move. Dashed rings: foes in reach.</p>`;
+      }
+    }
+    el.innerHTML = h;
+  }
+  function tavernPanel(u) {
+    const P = G.P.p;
+    let h = `<div class="p-head"><img class="tok logo-tok" src="../assets/img/logo-sm.webp" alt=""><div><h3>O'Neills Tavern</h3><p class="sub">Your heart and kitchen. If it falls, the game is lost.</p></div></div>${statChips(u)}`;
+    h += `<div class="tabs"><button data-tab="train" class="${panelTab === "train" ? "on" : ""}">Train</button><button data-tab="build" class="${panelTab === "build" ? "on" : ""}">Build</button><button data-tab="quests" class="${panelTab === "quests" ? "on" : ""}">Quests <span class="qn">${G.quests.filter((q) => q.done).length}/${G.quests.length}</span></button></div>`;
+    if (panelTab === "train") {
+      h += `<div class="cards">`;
+      for (const t of ["shield", "bow", "mage", "rider"]) {
+        const b = UT[t], locked = b.req === "hall" && !P.hall;
+        const full = supplyUsed("p") + b.sup > supplyCap("p");
+        const ok = !locked && !full && canAfford("p", b.cost) && !G.busy;
+        h += `<button class="card" data-act="train-${t}" ${ok ? "" : "disabled"}>${tokenImg("p", t)}<span class="c-name">${b.names.p}</span><span class="c-cost">${costTxt(b.cost)} · ${icon("sup")}${b.sup}</span><span class="c-desc">${locked ? "Needs the Great Hall." : full ? "Not enough supply. Build a Larder." : b.desc}</span></button>`;
+      }
+      h += `</div>`;
+    } else if (panelTab === "build") {
+      h += `<div class="cards">`;
+      const spots = buildSpots().length;
+      for (const t of ["larder", "tower", "smithy"]) {
+        const b = UT[t];
+        const lim = t === "smithy" && P.forge ? "Already built." : t === "larder" && supplyCap("p") >= 18 ? "Supply is maxed." : !spots ? "No room near the Tavern." : "";
+        const ok = !lim && canAfford("p", b.cost) && !G.busy;
+        h += `<button class="card" data-act="build-${t}" ${ok ? "" : "disabled"}>${tokenImg("p", t)}<span class="c-name">${b.names.p}</span><span class="c-cost">${costTxt(b.cost)}</span><span class="c-desc">${lim || b.desc}</span></button>`;
+      }
+      const ok = !P.hall && canAfford("p", HALL.cost) && !G.busy;
+      h += `<button class="card" data-act="hall" ${ok ? "" : "disabled"}><span class="tok hall-ic">${icon("hall")}</span><span class="c-name">Great Hall</span><span class="c-cost">${P.hall ? "Built" : costTxt(HALL.cost)}</span><span class="c-desc">${HALL.desc}</span></button>`;
+      h += `</div>`;
+    } else {
+      h += `<ul class="quests">${G.quests.map((q) => `<li class="${q.done ? "done" : ""}"><b>${q.name}</b> ${q.desc} <i>Reward: ${q.reward}</i></li>`).join("")}</ul>`;
+    }
+    return h;
+  }
+  $("#panel").addEventListener("click", async (e) => {
+    const tb = e.target.closest("[data-tab]");
+    if (tb) { panelTab = tb.dataset.tab; Snd.play("click"); renderPanel(); return; }
+    const b = e.target.closest("[data-act]");
+    if (!b || b.disabled || !G || G.busy || G.side !== "p") return;
+    const a = b.dataset.act;
+    Snd.play("click");
+    if (a === "cancel") { mode = null; sel = heart("p"); updateUI(); return; }
+    if (a.startsWith("train-")) { train("p", a.slice(6)); updateUI(); return; }
+    if (a.startsWith("build-")) { mode = { kind: "build", type: a.slice(6) }; reachInfo = null; sel = null; updateUI(); return; }
+    if (a === "hall") { upgradeHall("p"); updateUI(); return; }
+    const u = sel;
+    if (!u) return;
+    if (a === "rest") { u.moved = u.acted = true; reachInfo = null; nextOrStay(); return; }
+    if (a === "search") { await run(() => searchRuins(u)); afterAct(u); return; }
+    if (a.startsWith("ab-")) {
+      const id = a.slice(3);
+      if (id === "smite") { mode = mode && mode.kind === "smite" ? null : { kind: "smite" }; updateUI(); return; }
+      await run(() => useAbility(u, id)); afterAct(u); return;
+    }
+  });
+  // long-press / hover tooltip for ability buttons
+  let tipT = null;
+  $("#panel").addEventListener("pointerdown", (e) => { const b = e.target.closest("button[title]"); if (!b) return; clearTimeout(tipT); tipT = setTimeout(() => showTip(b), 450); });
+  ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => $("#panel").addEventListener(ev, () => clearTimeout(tipT)));
+  $("#panel").addEventListener("contextmenu", (e) => { if (e.target.closest("button[title]")) e.preventDefault(); });
+  function showTip(b) { const t = $("#tip"); t.textContent = b.getAttribute("title"); t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 3800); }
+  function nextOrStay() { const ready = G.units.filter((x) => x.side === "p" && !isBld(x) && !(x.moved && x.acted)); if (ready.length) nextUnit(); else { sel = null; updateUI(); } }
+
+  // ---------------- screens ----------------
+  function show(id) {
+    document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("open", s.id === id));
+    document.body.classList.toggle("in-game", !id && !!G);
+  }
+  function setSound(v) {
+    Snd.setOn(v);
+    document.querySelectorAll(".snd-label").forEach((e) => (e.textContent = v ? "Sound: On" : "Sound: Off"));
+    $("#btn-snd").classList.toggle("off", !v); $("#btn-snd").setAttribute("aria-label", v ? "Sound on" : "Sound off");
+  }
+  let fromGame = false;
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-go]");
+    if (!b) return;
+    const go = b.dataset.go;
+    Snd.play("click");
+    if (go === "new") show("setup");
+    if (go === "howto") { fromGame = !!(G && !G.over && (document.body.classList.contains("in-game") || $("#menu").classList.contains("open"))); show("howto"); }
+    if (go === "back") show(fromGame ? null : "title");
+    if (go === "title") { show("title"); refreshTitle(); }
+    if (go === "sound") setSound(!Snd.on);
+    if (go === "quick") { Dice.quick = !Dice.quick; document.querySelectorAll(".quick-label").forEach((x) => (x.textContent = Dice.quick ? "Dice: Quick" : "Dice: Full roll")); }
+    if (go === "menu") { if (G && !G.busy) show("menu"); }
+    if (go === "resume") show(null);
+    if (go === "restart") { const d = G ? G.diff : "adventurer"; start(d); }
+    if (go === "continue") { if (load()) { show(null); boot(true); } }
+    if (go.startsWith("diff-")) start(go.slice(5));
+  });
+  $("#btn-end").addEventListener("click", () => { Snd.play("click"); endTurn(); });
+  $("#btn-next").addEventListener("click", () => { Snd.play("click"); if (G && !G.busy) nextUnit(); });
+  $("#btn-home").addEventListener("click", () => { if (!G) return; const h = G.P.p.hero && G.units.includes(G.P.p.hero) ? G.P.p.hero : heart("p"); const p = center(h.c, h.r); camTween(p.x, p.y); });
+  $("#btn-zin").addEventListener("click", () => { cam.z = clamp(cam.z * 1.2, 0.3, 1.9); clampCam(); });
+  $("#btn-zout").addEventListener("click", () => { cam.z = clamp(cam.z / 1.2, 0.3, 1.9); clampCam(); });
+  window.addEventListener("resize", () => resize());
+  window.addEventListener("keydown", (e) => {
+    if (!G || !document.body.classList.contains("in-game")) return;
+    if (e.key === "Enter") endTurn();
+    if (e.key === "Tab" || e.key === "n") { e.preventDefault(); if (!G.busy) nextUnit(); }
+    if (e.key === "Escape") { mode = null; selectUnit(null); }
+  });
+
+  function refreshTitle() { $("#btn-continue").hidden = !hasSave(); }
+  async function start(diff) { newGame(diff); show(null); await boot(false); }
+  async function boot(resumed) {
+    sel = null; mode = null; reachInfo = null; tileInfo = null; panelTab = "train"; FX.float = []; FX.rings = []; FX.shots = [];
+    $("#log").innerHTML = "";
+    resize(); computeVis(); updateUI(); initialCam(); buildBoard();
+    if (resumed) { log(`Welcome back. Turn ${G.turn}.`); await banner(`Turn ${G.turn}`, "Your move, adventurer", 900); return; }
+    await run(async () => {
+      await banner("Roll for initiative", DIFF[G.diff].name + " difficulty", 1000);
+      let a, b;
+      do { a = d20(); b = d20(); } while (a === b);
+      await Dice.roll({ value: a, title: "Initiative · The Emerald Warden", line: `You rolled ${a}`, verdict: a > b ? "You act first" : "", kind: a > b ? "hit" : "check" });
+      await Dice.roll({ value: b, title: "Initiative · The Pale Gourmand", line: `They rolled ${b}`, verdict: b > a ? "The Hollow Court strikes first" : "You keep the first move", kind: "check", tint: [92, 60, 128], quick: true });
+      log(`<span class="rumor">${RUMORS[G.rumor]}</span>`);
+      if (b > a) { await enemyPhase(); if (G.over) return; }
+      await beginPlayerTurn(true);
+    });
+  }
+
+  // ---------------- boot ----------------
+  async function init() {
+    Dice.init($("#dice"));
+    let snd = false; try { snd = localStorage.getItem("onyx-sound") === "1"; } catch (e) {}
+    setSound(snd);
+    await Art.load({ logo: "../assets/img/logo-sm.webp", knot: "../assets/img/knot.png" });
+    if (document.fonts && document.fonts.load) { try { await Promise.all([document.fonts.load("600 20px Cinzel"), document.fonts.load('700 20px "Cinzel Decorative"'), document.fonts.load('500 20px "Cormorant Garamond"')]); } catch (e) {} }
+    resize();
+    Dice.idle($("#title-die"));
+    refreshTitle();
+    show("title");
+    requestAnimationFrame(frame);
+    document.body.classList.add("ready");
+  }
+  init();
+
+  // test hooks (harmless in play)
+  window.__onyx = {
+    get G() { return G; }, endTurn, start, nextUnit, heart, kill, endGame, center, toScreen, reach, unitAt, cam,
+    get frames() { return frames; },
+    setAuto(v) { autoplayP = !!v; if (v && G && G.side === "p" && !G.busy) autoTurn(); },
+    tapHex(c, r) { const p = center(c, r), s = toScreen(p.x, p.y); return tap(s.x, s.y); },
+    screenOf(c, r) { const p = center(c, r); return toScreen(p.x, p.y); },
+    focusHex(c, r) { const p = center(c, r); camTween(p.x, p.y); },
+  };
+})();
