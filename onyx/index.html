@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
 <link rel="preload" href="../assets/fonts/cinzel-decorative-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/cinzel-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="onyx.css">
+<link rel="stylesheet" href="onyx.css?v=u1">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -111,9 +111,17 @@
     <h4>Every swing is a d20</h4>
     <p>Roll + the attacker's bonus. Meet or beat the target's <b>Armor (AC)</b> to hit. A <b>natural 20</b> is a critical hit and doubles the damage dice. A <b>natural 1</b> always fumbles.</p>
     <h4>Gold and provisions</h4>
-    <p>Park any piece on a <b>gold mine</b> or <b>farmstead</b> to claim it. It keeps paying you every turn until the enemy steps on it. Gold and provisions buy troops; supply (the tankard) limits how many you can field. Larders raise it.</p>
+    <p>Park any piece on a <b>gold mine</b> or <b>farmstead</b> to claim it. A claimed tile pays a little every turn until the enemy steps on it. The real money comes from <b>Foragers</b>: a Forager standing on or next to a mine picks up 15 gold a turn (the Mother Lode 25, a farm 10 provisions) and carries up to 30. Walk it back next to your Tavern or a Larder and it unloads into your purse. Gold and provisions buy troops; supply (the tankard) limits how many you can field. Larders raise it.</p>
+    <h4>Workers and building</h4>
+    <p>Select a Forager to build next to it: a <b>Stone Wall</b> (blocks everyone until it is knocked down), a <b>Watchtower</b>, or a <b>Larder</b> (a drop-off point out in the field). Standing on open meadow, it can <b>raise a Farmstead</b>: it is ready two turns later, unless a foe tramples it first.</p>
+    <h4>Watchtowers</h4>
+    <p>Move a Longbow or Hearth Mage onto your Watchtower to climb in: <b>+2 range</b>, +1 to hit and +2 Armor. Foes can't hit the archer inside; they have to bring the tower down first.</p>
+    <h4>The Hearth Cook</h4>
+    <p>A healer, and no fighter. At the start of your turn it patches up the most hurt piece next to it, and its <b>Hearty Ladle</b> heals every ally beside it. Keep it behind the shield line.</p>
+    <h4>Last orders</h4>
+    <p>From turn 31 the tavern starts closing up: every piece hits a little harder each ten turns, so long games come to an end.</p>
     <h4>The Tavern</h4>
-    <p>Tap the Tavern to <b>train</b> Shieldhands, Longbows, Hearth Mages and Ironhoof Riders, to <b>build</b> a Larder, Watchtower or Smithy, to open the <b>Great Hall</b>, and to read your <b>quests</b>. Fresh troops can act next turn.</p>
+    <p>Tap the Tavern to <b>train</b> Foragers, Shieldhands, Longbows, Hearth Cooks, Hearth Mages and Ironhoof Riders, to <b>build</b> a Larder or Smithy, to open the <b>Great Hall</b>, and to read your <b>quests</b>. Fresh troops can act next turn.</p>
     <h4>Your hero</h4>
     <p><b>The Emerald Warden</b> levels up from victories (up to level 5) and learns <b>Cast-Iron Smite</b>, <b>Hearty Stew</b>, <b>Rallying Toast</b> and <b>Natural Twenty</b>. If the hero falls, the tavern patches them up in two turns.</p>
     <h4>The wilds</h4>
@@ -125,7 +133,7 @@
     <h4>2v2, four phones</h4>
     <p>Tap <b>Create 2v2</b>, share the code or link, and sit three more players — or have the host fill empty seats with a <b>computer</b>. Pick a side: <b>Team Emerald</b> or <b>Team Pale</b>, two to a team. You can play two humans against two computers, or sit a computer as a teammate. Turns go round the table, one team then the other. Each player has their own hero, gold and troops, and teammates share what they see. A player whose heart falls is out; a team loses when both its hearts fall. If someone drops off, the others see who the table is waiting for, and they can rejoin by reopening the link. If the host drops off during a computer's turn, the next human at the table takes over running it.</p>
     <h4>The tiles</h4>
-    <p>Tap a piece or an empty hex to read the ground it stands on — forest cover, high ground, a claimed mine or farm, and so on.</p>
+    <p>Tap a piece or an empty hex to read the ground it stands on — forest cover, high ground, a claimed mine or farm, a wall, a watchtower or a farm going up.</p>
     <h4>Controls</h4>
     <p>Drag to look around the table, pinch or scroll to zoom. On a keyboard: <b>N</b> for the next piece, <b>Enter</b> to end the turn. A speed toggle (Normal or Fast) paces the other side's moves; Normal is the default so you can watch the dice.</p>
     <button class="btn gold" data-go="back">Got it</button>
@@ -230,10 +238,10 @@
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.86.2/dist/umd/supabase.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/dice.js"></script>
-<script src="js/art.js"></script>
-<script src="js/net.js"></script>
-<script src="js/game.js"></script>
+<script src="js/audio.js?v=u1"></script>
+<script src="js/dice.js?v=u1"></script>
+<script src="js/art.js?v=u1"></script>
+<script src="js/net.js?v=u1"></script>
+<script src="js/game.js?v=u1"></script>
 </body>
 </html>

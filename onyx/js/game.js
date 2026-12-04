@@ -4,11 +4,14 @@
   const Art = window.OnyxArt, Dice = window.OnyxDice, Snd = window.OnyxAudio;
   const SQ3 = Math.sqrt(3), R = 40, MG = 74;
   let COLS = 11, ROWS = 17, WW = 0, WH = 0;
-  function setDims(cols) { COLS = cols || 11; ROWS = 17; WW = MG * 2 + SQ3 * R * (COLS + 0.5); WH = MG * 2 + R * 2 + 1.5 * R * (ROWS - 1); }
+  function setDims(cols, rows) { COLS = cols || 11; ROWS = rows || 17; WW = MG * 2 + SQ3 * R * (COLS + 0.5); WH = MG * 2 + R * 2 + 1.5 * R * (ROWS - 1); }
   setDims(11);
   const HALF = ["xx.f...f.xx", "x.p..T..g.x", "..f.....f..", ".g..h.h..p.", "f..r...c.ff", "..w.f..g...", ".c.....w.r.", "hgf.p..f..h", "..x.cGc.x.."];
   // four-base table for 2v2: 15 wide, built from the left half of each (mirrored) row
   const HALF4 = ["xxx.f...", "x.pT..g.", "..f.....", ".g..h.p.", "f..r...c", "..w.f.g.", ".c...r.w", "hgf.p..f", "x..x.c.G"].map((l) => l + l.slice(0, 7).split("").reverse().join(""));
+  // rules v2 (bigger tables): 13 x 21 for solo and 1v1, 17 x 21 for 2v2. Row 10 is the middle; the top half is the bottom half turned around.
+  const HALF2 = ["xx..f...f..xx", "x.p...h...g.x", "..g...T...p..", "...f.....f...", ".h...p.g...h.", "f..r..c...ff.", "..w.f...g....", ".g...h...w.r.", "..c..f.p..c..", "hgf...r...fgh", "..x.c.G.c.x.."];
+  const HALF42 = ["xxx..f...", "x.g...h..", "..p.T....", "...f..g..", ".h...p...", "f..r...cf", "..w.f.g..", ".c...h..w", "hgf.p....", ".r..c..h.", "x..x..c.G"].map((l) => l + l.slice(0, 8).split("").reverse().join(""));
   const $ = (s) => document.querySelector(s);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const rand = (n) => 1 + Math.floor(Math.random() * n);
@@ -28,6 +31,12 @@
     p: { name: "Farmstead", cost: 1, prov: 5, info: "+5 provisions each turn. Stand a piece on it to claim it." },
     r: { name: "Old Ruins", cost: 1, info: "End a move here and search it with a d20 check. Fortune or a rusty trap." },
   };
+  const TER2 = {
+    g: "Gold Mine. A Forager standing on or next to it gathers 15 gold a turn to haul home. Holding it also pays +2 gold a turn.",
+    G: "The Mother Lode. A Forager next to it gathers 25 gold a turn; holding it pays +5. A Moss Troll sleeps on it.",
+    p: "Farmstead. A Forager on or next to it gathers 10 provisions a turn to haul home. Holding it also pays +1 provision a turn.",
+    ".": "Open ground. Foragers can raise a new Farmstead here.",
+  };
   const UT = {
     hero: { hp: 28, ac: 15, atk: 5, dmg: [1, 8, 3], mv: 4, rng: 1, sight: 4, sup: 0, xp: 80, bounty: 40, glyph: { p: "hero", e: "crown" }, names: { p: "The Emerald Warden", e: "The Pale Gourmand", q: "The Jade Sentinel", f: "The Hollow Baker" } },
     shield: { hp: 16, ac: 14, atk: 3, dmg: [1, 6, 2], mv: 3, rng: 1, sight: 3, sup: 1, cost: [30, 5], xp: 30, bounty: 8, glyph: "shield", names: { p: "Shieldhand", e: "Bone Thrall" }, desc: "Sturdy line-holders. Cheap and hard to shift." },
@@ -37,6 +46,10 @@
     heart: { hp: 70, ac: 12, atk: 3, dmg: [1, 6, 1], mv: 0, rng: 2, sight: 4, bld: 1, names: { p: "O'Neills Tavern", e: "The Barrow Spire" } },
     larder: { hp: 18, ac: 12, mv: 0, sight: 2, bld: 1, cost: [35, 0], glyph: "barrel", names: { p: "Larder" }, desc: "+4 supply and +3 provisions each turn." },
     tower: { hp: 24, ac: 14, atk: 4, dmg: [1, 6, 1], mv: 0, rng: 2, sight: 4, bld: 1, cost: [45, 0], glyph: "tower", names: { p: "Watchtower" }, desc: "Looses an arrow at a foe within 2 hexes at the end of your turn." },
+    forager: { hp: 9, ac: 11, atk: 1, dmg: [1, 4, 0], mv: 4, rng: 1, sight: 3, sup: 1, cost: [25, 0], xp: 15, bounty: 6, glyph: "sack", names: { p: "Forager", e: "Gravedigger" }, desc: "Worker. Gathers gold and provisions next to mines and farms (carries 30) and hauls them home to the Tavern or a Larder. Builds walls, watchtowers, larders and new farmsteads." },
+    cook: { hp: 12, ac: 12, atk: 1, dmg: [1, 4, 0], mv: 3, rng: 1, sight: 3, sup: 1, cost: [35, 8], xp: 20, bounty: 8, glyph: "ladle", names: { p: "Hearth Cook", e: "Ghoul Cook" }, desc: "Healer. At the start of your turn heals the most hurt adjacent ally 3 HP. Hearty Ladle: heal every adjacent ally 1d6+2 (every 3 turns). Weak in a fight." },
+    wall: { hp: 22, ac: 15, mv: 0, sight: 1, bld: 1, cost: [15, 0], glyph: "wall", names: { p: "Stone Wall" }, desc: "Blocks movement for everyone. Foes have to break it to pass." },
+    watch: { hp: 26, ac: 14, mv: 0, sight: 4, bld: 1, cost: [45, 5], glyph: "tower", names: { p: "Watchtower" }, desc: "Move a Longbow or Mage onto it to climb in: +2 range, +1 to hit and +2 Armor. Foes must knock the tower down to reach it." },
     smithy: { hp: 20, ac: 12, mv: 0, sight: 2, bld: 1, cost: [60, 10], glyph: "anvil", names: { p: "Smithy" }, desc: "All your troops get +1 to hit and +1 damage." },
     wight: { hp: 10, ac: 11, atk: 3, dmg: [1, 6, 0], rng: 1, sight: 1, xp: 30, bounty: 10, glyph: "wisp", names: { n: "Bog Wight" } },
     wolf: { hp: 14, ac: 12, atk: 4, dmg: [1, 6, 1], rng: 1, sight: 1, xp: 40, bounty: 15, glyph: "claw", names: { n: "Barrow Wolf" } },
@@ -92,7 +105,11 @@
     if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return null;
     return { c, r };
   }
-  function rowStr(r) { const H = COLS === 15 ? HALF4 : HALF; return r >= 8 ? H[16 - r] : H[r].split("").reverse().join("").replace(/T/g, "S"); }
+  function rowStr(r) {
+    const H = G && G.rv >= 2 ? (COLS === 17 ? HALF42 : HALF2) : (COLS === 15 ? HALF4 : HALF);
+    const n = H.length * 2 - 1, mid = H.length - 1;
+    return r >= mid ? H[n - 1 - r] : H[r].split("").reverse().join("").replace(/T/g, "S");
+  }
 
   // ---------------- state ----------------
   let G = null, sel = null, mode = null, reachInfo = null, idSeq = 1;
@@ -145,9 +162,16 @@
   const isMine = (u) => !!(u && u.side === me());
   const isOnline = () => !!(G && G.mode === "online");
   const tileAt = (c, r) => (G && c >= 0 && r >= 0 && c < COLS && r < ROWS ? G.map[key(c, r)] : null);
-  const unitAt = (c, r) => G.units.find((u) => u.c === c && u.r === r) || null;
+  // the piece on a hex; an archer inside a watchtower sits on top of it
+  const unitAt = (c, r) => { let f = null; for (const u of G.units) if (u.c === c && u.r === r) { if (u.tw) return u; if (!f) f = u; } return f; };
   const heart = (side) => G.units.find((u) => u.type === "heart" && u.side === side);
   const isBld = (u) => !!UT[u.type].bld;
+  const rv2 = () => !!(G && G.rv >= 2);
+  const CARRY = 30, GATHER = { g: 15, G: 25, p: 10 }, PASSIVE = { g: 2, G: 5 }, RAISE = [30, 0], FB = ["wall", "watch", "larder"];
+  const supMax = () => (rv2() ? 22 : 18);
+  // "Last orders": from turn 31 every piece hits a little harder each 10 turns, so long games come to a close
+  const lastOrders = () => (rv2() && G.turn > 30 ? Math.min(3, Math.floor((G.turn - 21) / 10)) : 0);
+  const byId = (id) => G.units.find((x) => x.id === id) || null;
   function uname(u) { return nameFor(UT[u.type], u.side); }
   function glyphOf(u) { const g = UT[u.type].glyph; return typeof g === "object" ? (g[u.side] || g[team(u.side)]) : g; }
 
@@ -165,18 +189,24 @@
     for (const it of u.items) { const I = ITEMS[it]; ac += I.ac || 0; atk += I.atk || 0; if (dmg) dmg[2] += I.dmg || 0; mv += I.mv || 0; }
     if (u.buff.toast) atk += 2;
     if (u.buff.mv) mv += u.buff.mv;
+    if (u.tw) { rng += 2; ac += 2; atk += 1; sight += 1; }
+    const lo = lastOrders(); if (lo && dmg && !b.bld) { atk += lo; dmg[2] += lo; }
     return { atk, dmg, ac, mv, rng, sight };
   }
   function effRange(u) { const s = st(u); const t = tileAt(u.c, u.r); return s.rng + (s.rng > 1 && t.t === "h" ? 1 : 0); }
   function supplyUsed(side) { return G.units.filter((u) => u.side === side).reduce((a, u) => a + (UT[u.type].sup || 0), 0); }
   function supplyCap(side) {
-    if ((side === "p" || isOnline()) && !isBot(side)) return Math.min(18, 6 + 4 * G.units.filter((u) => u.side === side && u.type === "larder").length);
+    if ((side === "p" || isOnline()) && !isBot(side)) return Math.min(supMax(), (rv2() ? 8 : 6) + 4 * G.units.filter((u) => u.side === side && u.type === "larder").length);
     const D = DIFF[G.diff];
-    return Math.min(D.supMax, 6 + 2 * Math.floor(G.turn / 3));
+    const x = rv2() ? 3 : 0;
+    return Math.min(D.supMax + x, 6 + x + 2 * Math.floor(G.turn / 3));
   }
   function income(side) {
-    let g = 10, p = 4;
-    for (const t of G.map) if (t.owner === side) { g += TER[t.t].gold || 0; p += TER[t.t].prov || 0; }
+    let g = rv2() ? 8 : 10, p = rv2() ? 3 : 4;
+    for (const t of G.map) if (t.owner === side) {
+      if (rv2()) { if (t.t === "p") p += 1; else g += PASSIVE[t.t] || 0; }
+      else { g += TER[t.t].gold || 0; p += TER[t.t].prov || 0; }
+    }
     if (G.P[side].hall) g += 6;
     p += 3 * G.units.filter((u) => u.side === side && u.type === "larder").length;
     if ((side === "e" && !isOnline()) || isBot(side)) { const k = (DIFF[G.diff] || DIFF.adventurer).inc; g = Math.round(g * k); p = Math.round(p * k); }
@@ -197,13 +227,22 @@
     }
     const searched = t.t === "r" && t.searched ? " Already searched." : "";
     const lead = (opts && opts.standing) ? `Standing on <b>${T.name}</b>. ` : (opts && opts.omitName ? "" : `<b>${T.name}</b> `);
-    return `<p class="tile-line">${lead}${T.info}${own}${searched}</p>`;
+    return `<p class="tile-line">${lead}${tinfo(t, opts && opts.standing)}${own}${searched}</p>`;
+  }
+  function tinfo(t, standing) {
+    let s = (rv2() && TER2[t.t]) || TER[t.t].info;
+    if (t.raise) s += ` A new Farmstead is going up here: ready in ${t.raise.left} turn${t.raise.left > 1 ? "s" : ""}.`;
+    if (!standing) {
+      const b = G.units.find((u) => u.c === t.c && u.r === t.r && isBld(u) && u.type !== "heart");
+      if (b && unitSeen(b)) { s += ` <b>${uname(b)}</b> (${b.hp}/${b.mhp} HP): ${UT[b.type].desc}`; const g = b.g && byId(b.g); if (g) s += ` ${uname(g)} is inside.`; }
+    }
+    return s;
   }
 
   function newGame(diff) {
-    idSeq = 1;
-    G = { v: 1, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
-    G.P.p = { gold: 60, prov: 20, forge: false, hall: false, heroDown: 0, hero: null };
+    idSeq = 1; setDims(13, 21);
+    G = { v: 1, rv: 2, cols: 13, rows: 21, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G.P.p = { gold: 70, prov: 20, forge: false, hall: false, heroDown: 0, hero: null };
     G.P.e = { gold: DIFF[diff].start, prov: 20, forge: false, hall: false, heroDown: 0, hero: null };
     for (let r = 0; r < ROWS; r++) {
       const row = rowStr(r);
@@ -213,7 +252,7 @@
         G.map.push({ c, r, t, owner: null, searched: false });
         if (ch === "T") makeUnit("p", "heart", c, r);
         if (ch === "S") makeUnit("e", "heart", c, r);
-        if (ch === "c") makeUnit("n", r === 8 ? "wight" : "wolf", c, r);
+        if (ch === "c") makeUnit("n", r === (ROWS - 1) / 2 ? "wight" : "wolf", c, r);
         if (ch === "G") makeUnit("n", "troll", c, r);
       }
     }
@@ -224,6 +263,7 @@
     G.P.e.hero = makeUnit("e", "hero", S.c, S.r + 1);
     makeUnit("e", "shield", S.c + 1, S.r + 1); makeUnit("e", "shield", S.c - 1, S.r); makeUnit("e", "bow", S.c + 1, S.r);
     if (diff === "legend") makeUnit("e", "bow", S.c, S.r + 2);
+    for (const sd of ["p", "e"]) { const sp = spawnSpot(sd); if (sp) makeUnit(sd, "forager", sp.c, sp.r); }
     G.quests = [
       { id: "mines", name: "The Hungry Mine", desc: "Hold 3 gold mines at once.", reward: "+50 gold", done: false },
       { id: "creeps", name: "Wolves at the Larder", desc: "Defeat 3 wild beasts (wights, wolves or the troll).", reward: "+40 provisions, +50 hero XP", done: false },
@@ -233,18 +273,18 @@
   }
 
   function newGame4() {
-    idSeq = 1; setDims(15);
+    idSeq = 1; setDims(17, 21);
     const diff = (typeof net4 !== "undefined" && net4 && net4.diff) || "adventurer";
-    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", cols: 15, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 2, cols: 17, rows: 21, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     for (const sd of G.order) G.P[sd] = { gold: isBot(sd) ? (DIFF[G.diff] || DIFF.adventurer).start : 60, prov: 20, forge: false, hall: false, heroDown: 0, hero: null };
     for (let r = 0; r < ROWS; r++) {
       const row = rowStr(r);
       for (let c = 0; c < COLS; c++) {
         const ch = row[c];
         G.map.push({ c, r, t: "TSc".includes(ch) ? "." : ch, owner: null, searched: false });
-        if (ch === "T") makeUnit(c < 7 ? "p" : "q", "heart", c, r);
-        if (ch === "S") makeUnit(c < 7 ? "f" : "e", "heart", c, r);
-        if (ch === "c") makeUnit("n", r === 8 ? "wight" : "wolf", c, r);
+        if (ch === "T") makeUnit(c < COLS / 2 ? "p" : "q", "heart", c, r);
+        if (ch === "S") makeUnit(c < COLS / 2 ? "f" : "e", "heart", c, r);
+        if (ch === "c") makeUnit("n", r === (ROWS - 1) / 2 ? "wight" : "wolf", c, r);
         if (ch === "G") makeUnit("n", "troll", c, r);
       }
     }
@@ -259,6 +299,7 @@
         makeUnit(sd, "shield", T.c + 1, T.r + 1); makeUnit(sd, "shield", T.c - 1, T.r); makeUnit(sd, "bow", T.c + 1, T.r);
       }
     }
+    for (const sd of G.order) { const sp = spawnSpot(sd); if (sp) makeUnit(sd, "forager", sp.c, sp.r); }
   }
 
   // ---------------- visibility ----------------
@@ -277,7 +318,7 @@
 
   // ---------------- movement ----------------
   function reach(u) {
-    const S = st(u), best = new Map(), prev = new Map(), start = key(u.c, u.r);
+    const S = st(u), best = new Map(), prev = new Map(), start = key(u.c, u.r), tw = new Set();
     best.set(start, 0);
     const q = [[0, u.c, u.r]];
     while (q.length) {
@@ -287,21 +328,24 @@
       for (const [nc, nr] of nbrs(c, r)) {
         const t = tileAt(nc, nr), cost = TER[t.t].cost;
         if (cost > 9) continue;
-        const o = unitAt(nc, nr);
-        if (o && (team(o.side) !== team(u.side) || isBld(o))) continue;
+        const o0 = unitAt(nc, nr), o = o0 && o0.tw ? byId(o0.tw) || o0 : o0;
         const nd = d + cost, k = key(nc, nr);
+        if (o && (team(o.side) !== team(u.side) || isBld(o))) {
+          if (o.type === "watch" && o.side === u.side && !o.g && (u.type === "bow" || u.type === "mage") && nd <= S.mv && !(best.has(k) && best.get(k) <= nd)) { best.set(k, nd); prev.set(k, key(c, r)); tw.add(k); }
+          continue;
+        }
         if (nd > S.mv) continue;
         if (best.has(k) && best.get(k) <= nd) continue;
         best.set(k, nd); prev.set(k, key(c, r)); q.push([nd, nc, nr]);
       }
     }
     const res = new Map();
-    for (const [k, d] of best) { if (k === start) continue; const c = k % COLS, r = (k / COLS) | 0; if (!unitAt(c, r)) res.set(k, d); }
+    for (const [k, d] of best) { if (k === start) continue; const c = k % COLS, r = (k / COLS) | 0; if (!unitAt(c, r) || tw.has(k)) res.set(k, d); }
     return { res, prev, start };
   }
   function pathTo(info, k) { const p = []; let cur = k; while (cur !== undefined && cur !== info.start) { p.unshift(cur); cur = info.prev.get(cur); } return p.map((kk) => ({ c: kk % COLS, r: (kk / COLS) | 0 })); }
   function canTarget(a, d) {
-    if (team(d.side) === team(a.side)) return false;
+    if (team(d.side) === team(a.side) || d.tw) return false;
     if (isFriend(a) && !seen(d.c, d.r)) return false;
     return hexDist(a, d) <= effRange(a);
   }
@@ -431,6 +475,8 @@
   async function kill(d, a) {
     const i = G.units.indexOf(d); if (i < 0) return;
     G.units.splice(i, 1);
+    if (d.tw) { const T = byId(d.tw); if (T) T.g = null; }
+    if (d.g) { const g = byId(d.g); if (g) { g.tw = null; if (isFriend(g) || seen(g.c, g.r)) log(`The Watchtower falls; ${uname(g)} drops to the ground.`, isFriend(g) ? "warn" : "good"); } }
     const seenIt = isFriend(d) || seen(d.c, d.r);
     if (seenIt) ring(d.c, d.r, "#f1e7cf");
     if (sel === d) sel = null;
@@ -508,10 +554,18 @@
     rec({ type: "move", id: u.id, path, c, r, dist: info.res.get(k) });
     actor = u;
     if (!isMine(u) || G.replaying) { focus(u.c, u.r); await paceWait(); }
+    if (u.tw) { const T0 = byId(u.tw); if (T0) T0.g = null; u.tw = null; }
     await animMove(u, path, pace === "fast");
     u.movedDist = info.res.get(k);
     u.c = c; u.r = r; u.moved = true;
     capture(u);
+    if (rv2()) {
+      const T1 = G.units.find((x) => x.type === "watch" && x.c === c && x.r === r);
+      if (T1 && T1.side === u.side && !T1.g) { T1.g = u.id; u.tw = T1.id; if (unitSeen(u)) { ring(c, r, "#f0d48e"); if (isFriend(u)) log(`${uname(u)} climbs the Watchtower: +2 range.`, "good"); } }
+      const tt = tileAt(c, r);
+      if (tt.raise && team(tt.raise.side) !== team(u.side) && u.side !== "n") { const ow = tt.raise.side; delete tt.raise; if (sideFriend(ow)) log(`The enemy trampled your half-built Farmstead.`, "warn"); else if (isFriend(u)) log(`${uname(u)} tramples a half-built enemy Farmstead.`, "good"); }
+      forage(u, unitSeen(u));
+    }
     computeVis();
     if (!isMine(u) || G.replaying) await paceWait(pace === "fast" ? 0 : 80);
     return true;
@@ -608,6 +662,89 @@
     if (side === me()) { Snd.play("build"); ring(h.c, h.r, "#f0d48e"); log(`<b>The Great Hall</b> opens: more gold and Ironhoof Riders.`, "good"); }
   }
 
+  // ---------------- workers, cooks and building (rules v2) ----------------
+  function gatherSpot(u) {
+    let best = null;
+    for (const [c, r] of [[u.c, u.r], ...nbrs(u.c, u.r)]) {
+      const t = tileAt(c, r);
+      if (!GATHER[t.t] || (t.owner && team(t.owner) !== team(u.side))) continue;
+      const o = unitAt(c, r); if (o && team(o.side) !== team(u.side)) continue;
+      if (!best || GATHER[t.t] > GATHER[best.t]) best = t;
+    }
+    return best;
+  }
+  const isDepot = (d, side) => d.side === side && (d.type === "heart" || d.type === "larder");
+  function forage(u, show) {
+    if (!rv2() || u.type !== "forager" || !G.units.includes(u)) return;
+    const P = G.P[u.side]; u.cg = u.cg || 0; u.cp = u.cp || 0;
+    if ((u.cg || u.cp) && G.units.some((d) => isDepot(d, u.side) && hexDist(d, u) <= 1)) {
+      P.gold += u.cg; P.prov += u.cp;
+      if (show) { floatText(u.c, u.r, `+${u.cg} gold${u.cp ? ` +${u.cp} prov` : ""}`, "#d2ac5c"); Snd.play("coin"); }
+      if (isFriend(u)) log(`${uname(u)} hauls home ${u.cg ? `${u.cg} gold` : ""}${u.cg && u.cp ? " and " : ""}${u.cp ? `${u.cp} provisions` : ""}.`, "good");
+      if (isMine(u)) G.stats.hauled = (G.stats.hauled || 0) + u.cg + u.cp;
+      u.cg = 0; u.cp = 0;
+    }
+    if (u.gat) return;
+    const room = CARRY - u.cg - u.cp; if (room <= 0) return;
+    const t = gatherSpot(u); if (!t) return;
+    const amt = Math.min(room, GATHER[t.t]); u.gat = true;
+    if (t.t === "p") u.cp += amt; else u.cg += amt;
+    if (show) floatText(u.c, u.r, `+${amt} ${t.t === "p" ? "prov" : "gold"} carried`, "#f0d48e");
+  }
+  function fbSpots(u) {
+    return nbrs(u.c, u.r).map(([c, r]) => tileAt(c, r)).filter((t) => TER[t.t].cost < 9 && !"gGpr".includes(t.t) && !t.raise && !unitAt(t.c, t.r));
+  }
+  function fbuild(u, type, t, ev) {
+    const b = UT[type], P = G.P[u.side];
+    if (!ev && (u.acted || !canAfford(u.side, b.cost) || !fbSpots(u).some((x) => x === t))) return false;
+    P.gold -= b.cost[0]; P.prov -= b.cost[1]; u.acted = true;
+    makeUnit(u.side, type, t.c, t.r);
+    rec({ type: "fbuild", id: u.id, typ: type, c: t.c, r: t.r });
+    if (unitSeen(u)) { Snd.play("build"); ring(t.c, t.r, "#d2ac5c"); }
+    if (isFriend(u)) log(`${uname(u)} raises a <b>${nameFor(b, u.side)}</b>.`, "good");
+    computeVis();
+    return true;
+  }
+  function canRaise(u) {
+    const t = tileAt(u.c, u.r);
+    return rv2() && u.type === "forager" && !u.acted && t.t === "." && !t.raise && !t.owner && canAfford(u.side, RAISE) && !G.units.some((x) => x !== u && x.c === u.c && x.r === u.r);
+  }
+  function raiseFarm(u, ev) {
+    const t = tileAt(u.c, u.r);
+    if (!ev && !canRaise(u)) return false;
+    G.P[u.side].gold -= RAISE[0]; u.acted = true; t.raise = { side: u.side, left: 2 };
+    rec({ type: "raise", id: u.id, c: t.c, r: t.r });
+    if (unitSeen(u)) { Snd.play("build"); ring(t.c, t.r, "#9fd59a"); }
+    if (isFriend(u)) log(`${uname(u)} breaks ground for a <b>Farmstead</b>. Ready in 2 turns.`, "good");
+    return true;
+  }
+  const ladleName = (u) => (team(u.side) === "e" ? "Bone Broth" : "Hearty Ladle");
+  async function ladleHeal(u, amt) {
+    const show = unitSeen(u);
+    u.acted = true; u.cd.ladle = 3;
+    if (show) { log(`${uname(u)} serves the <b>${ladleName(u)}</b>: adjacent allies heal ${amt}.`, isFriend(u) ? "good" : ""); Snd.play("heal"); }
+    for (const o of G.units) if (o !== u && team(o.side) === team(u.side) && !isBld(o) && hexDist(o, u) === 1) heal(o, amt, show);
+    await sleep(350);
+  }
+  async function ladle(u) {
+    if (u.type !== "cook" || u.acted || u.cd.ladle) return;
+    const amt = rand(6) + 2;
+    rec({ type: "ladle", id: u.id, amt });
+    await ladleHeal(u, amt);
+  }
+  function rv2Start(side) {
+    const show = sideFriend(side);
+    for (const t of G.map) if (t.raise && t.raise.side === side && --t.raise.left <= 0) {
+      delete t.raise; t.t = "p"; t.owner = side; G.fb = (G.fb || 0) + 1;
+      if (show) { log(`A new <b>Farmstead</b> is ready.`, "good"); ring(t.c, t.r, "#9fd59a"); }
+    }
+    for (const u of G.units) if (u.side === side && u.type === "cook") {
+      const hurt = G.units.filter((o) => o !== u && team(o.side) === team(side) && !isBld(o) && hexDist(o, u) === 1 && o.hp < o.mhp).sort((a, b) => (b.mhp - b.hp) - (a.mhp - a.hp))[0];
+      if (hurt) heal(hurt, 3, unitSeen(hurt));
+    }
+    for (const u of G.units.slice()) if (u.side === side && u.type === "forager") forage(u, unitSeen(u));
+  }
+
   // ---------------- quests ----------------
   function checkQuests() {
     if (isTeams()) return;
@@ -635,7 +772,7 @@
     const h = heart(side);
     for (const u of G.units) {
       if (u.side !== side) continue;
-      u.moved = false; u.acted = false; u.movedDist = 0; u.buff = {};
+      u.moved = false; u.acted = false; u.movedDist = 0; u.buff = {}; if (u.gat) u.gat = false;
       for (const k in u.cd) if (u.cd[k] > 0) u.cd[k]--;
       if (u.stun > 0) { u.stun--; u.moved = u.acted = true; }
       if (!isBld(u) && h && hexDist(u, h) <= 1) u.hp = Math.min(u.mhp, u.hp + 4);
@@ -655,6 +792,8 @@
     }
     const inc = income(side);
     P.gold += inc.g; P.prov += inc.p;
+    if (rv2()) rv2Start(side);
+    if (rv2() && side === order()[0] && lastOrders() > (G.lo || 0)) { G.lo = lastOrders(); log(`<b>Last orders!</b> The tavern is closing: every piece gets +${G.lo} to hit and damage.`, "warn"); }
     if (side === "e" && !isOnline()) {
       const D = DIFF[G.diff];
       if (!P.forge && G.turn >= D.forge) { P.forge = true; log(`Rumor: the Hollow Court lit a bone forge. Their troops hit harder.`, "warn"); }
@@ -668,7 +807,7 @@
     for (const s of G.units.slice()) {
       if (G.over) return;
       if (s.side !== side || !isBld(s) || !UT[s.type].atk || !G.units.includes(s)) continue;
-      const foes = G.units.filter((d) => team(d.side) !== team(side) && d.side !== "n" && !isBld(d) && hexDist(s, d) <= UT[s.type].rng);
+      const foes = G.units.filter((d) => team(d.side) !== team(side) && d.side !== "n" && !isBld(d) && !d.tw && hexDist(s, d) <= UT[s.type].rng);
       if (!foes.length) continue;
       foes.sort((a, b) => a.hp - b.hp);
       await attack(s, foes[0], { quick: true });
@@ -679,7 +818,7 @@
       if (G.over) return;
       if (c.side !== "n" || !G.units.includes(c)) continue;
       if (c.stun > 0) { c.stun--; continue; }
-      const foes = G.units.filter((d) => d.side !== "n" && !isBld(d) && hexDist(c, d) === 1);
+      const foes = G.units.filter((d) => d.side !== "n" && !isBld(d) && !d.tw && hexDist(c, d) === 1);
       if (!foes.length) continue;
       foes.sort((a, b) => a.hp - b.hp);
       await attack(c, foes[0], { quick: true });
@@ -794,22 +933,33 @@
     if (side === "p" || isBot(side)) autoBuild(side);
     aiBuy(side);
     const D = DIFF[G.diff] || DIFF.adventurer;
-    const army = G.units.filter((u) => u.side === side && !isBld(u) && u.type !== "hero");
+    const army = G.units.filter((u) => u.side === side && !isBld(u) && u.type !== "hero" && u.type !== "forager" && u.type !== "cook");
     const wave = isBot(side) || side === "e";
     const attackMode = army.length >= (wave ? D.wave : 5) || G.turn >= (wave ? D.waveTurn : 13);
     const threats = G.units.filter((u) => team(u.side) !== team(side) && u.side !== "n" && !isBld(u) && hexDist(u, myHeart) <= 5);
-    const claims = new Set();
+    const claims = new Set(), fclaims = new Set();
     const order = G.units.filter((u) => u.side === side && !isBld(u)).sort((a, b) => (st(a).rng > 1) - (st(b).rng > 1) || hexDist(a, foeHeart) - hexDist(b, foeHeart));
     let i = 0;
     for (const u of order) {
       if (G.over) return;
       if (!G.units.includes(u) || (u.moved && u.acted)) continue;
-      await aiUnit(u, { side, foe, myHeart, foeHeart, attackMode, threats, claims, idx: i++ });
+      const cx = { side, foe, myHeart, foeHeart, attackMode, threats, claims, fclaims, idx: i++ };
+      if (rv2() && u.type === "forager") await aiForager(u, cx);
+      else if (rv2() && u.type === "cook") await aiCook(u, cx);
+      else await aiUnit(u, cx);
     }
   }
   function aiBuy(side) {
     const P = G.P[side];
     const want = { shield: 0.38, bow: 0.3, mage: 0.14, rider: 0.18 };
+    if (rv2()) {
+      const cnt = (t) => G.units.filter((u) => u.side === side && u.type === t).length;
+      const fit = (t) => canAfford(side, UT[t].cost) && supplyUsed(side) + UT[t].sup <= supplyCap(side);
+      const wantF = Math.min(G.diff === "legend" ? 4 : G.diff === "apprentice" ? 2 : 3, 1 + Math.floor(G.turn / 2));
+      for (let n = 0; n < 2 && cnt("forager") < wantF && fit("forager"); n++) train(side, "forager");
+      const fighters = G.units.filter((u) => u.side === side && !isBld(u) && !["hero", "forager", "cook"].includes(u.type)).length;
+      if (fighters >= 4 && cnt("cook") < (fighters >= 10 ? 2 : 1) && fit("cook")) train(side, "cook");
+    }
     for (let n = 0; n < 4; n++) {
       const mine = G.units.filter((u) => u.side === side && UT[u.type].cost && !isBld(u));
       const tot = mine.length + 1;
@@ -824,7 +974,7 @@
     const P = G.P[side]; if (!P) return;
     if (!P.hall && G.turn >= 6 && canAfford(side, HALL.cost)) upgradeHall(side);
     let spots = buildSpots(side);
-    if (spots.length && supplyUsed(side) >= supplyCap(side) - 1 && supplyCap(side) < 18 && P.gold >= 70) build("larder", spots[0], side);
+    if (spots.length && supplyUsed(side) >= supplyCap(side) - 1 && supplyCap(side) < supMax() && P.gold >= 70) build("larder", spots[0], side);
     spots = buildSpots(side);
     if (spots.length && !P.forge && G.turn >= 8 && P.gold >= 100) build("smithy", spots[0], side);
   }
@@ -853,7 +1003,8 @@
       if (cr.length && hexDist(cr[0], u) <= 9) { goal = cr[0]; creepOk = true; }
     }
     if (!goal && attackMode) {
-      const near = G.units.filter((d) => team(d.side) === team(foe) && d.side !== "n" && hexDist(d, u) <= 4).sort((a, b) => hexDist(a, u) - hexDist(b, u));
+      const late = rv2() && G.turn >= 28, later = rv2() && G.turn >= 36;
+      const near = G.units.filter((d) => team(d.side) === team(foe) && d.side !== "n" && hexDist(d, u) <= (later ? 1 : late ? 2 : 4)).sort((a, b) => hexDist(a, u) - hexDist(b, u));
       goal = near[0] || foeHeart;
     }
     let goalTile = null;
@@ -864,9 +1015,11 @@
     }
     if (!goal) goal = foeHeart;
     const tgtOk = (d) => (team(d.side) === team(foe) && d.side !== "n") || (d.side === "n" && (creepOk || hexDist(d, u) === 1));
+    const towerAt = (c, r) => rv2() && (u.type === "bow" || u.type === "mage") && G.units.some((x) => x.type === "watch" && x.side === side && x.c === c && x.r === r && (!x.g || x.g === u.id));
     const tgtsAt = (c, r) => {
-      const fake = { c, r }, tt = tileAt(c, r), rng = S.rng + (S.rng > 1 && tt.t === "h" ? 1 : 0);
-      return G.units.filter((d) => tgtOk(d) && hexDist(fake, d) <= rng);
+      const fake = { c, r }, tt = tileAt(c, r), inT = towerAt(c, r);
+      const rng = S.rng - (u.tw ? 2 : 0) + (inT ? 2 : 0) + (S.rng > 1 && tt.t === "h" ? 1 : 0);
+      return G.units.filter((d) => tgtOk(d) && !d.tw && hexDist(fake, d) <= rng);
     };
     if (!u.moved) {
       const info = reach(u);
@@ -878,6 +1031,7 @@
         if (!u.acted) { const ts = tgtsAt(c, r); if (ts.length) s += 55 + Math.max(...ts.map((d) => targetValue(u, d, attackMode))); }
         if (t.t === "f") s += 4;
         if (S.rng > 1 && t.t === "h") s += 6;
+        if (towerAt(c, r)) s += attackMode ? 10 : 45;
         if (S.rng > 1) s -= 12 * G.units.filter((d) => team(d.side) === team(foe) && !isBld(d) && st(d).rng === 1 && hexDist({ c, r }, d) === 1).length;
         if (goalTile && c === goalTile.c && r === goalTile.r) s += 40;
         if ((TER[t.t].gold || TER[t.t].prov) && t.owner !== side) s += 12;
@@ -903,6 +1057,91 @@
     await attack(u, t);
   }
 
+  // workers: gather, haul home, and now and then raise a farm, a wall or a watchtower
+  function aiForagerBuild(u, ctx) {
+    const { side, myHeart, foeHeart, threats } = ctx, P = G.P[side];
+    const spots = fbSpots(u).filter((t) => hexDist(t, myHeart) >= 2);
+    const nOf = (ty) => G.units.filter((x) => x.side === side && x.type === ty).length;
+    const dh = hexDist(u, myHeart);
+    if (spots.length && G.turn >= 4 && dh <= 4 && nOf("watch") < (G.turn >= 20 ? 2 : 1) && P.gold >= UT.watch.cost[0] + 35 && P.prov >= UT.watch.cost[1] + 6) {
+      spots.sort((a, b) => hexDist(a, foeHeart) - hexDist(b, foeHeart));
+      return fbuild(u, "watch", spots[0]);
+    }
+    if (spots.length && threats.length && dh <= 4 && nOf("wall") < 2 && P.gold >= UT.wall.cost[0] + 25) {
+      const th = threats.slice().sort((a, b) => hexDist(a, u) - hexDist(b, u))[0];
+      spots.sort((a, b) => hexDist(a, th) - hexDist(b, th));
+      if (hexDist(spots[0], th) <= 3) return fbuild(u, "wall", spots[0]);
+    }
+    if (P.prov < 30 && G.turn >= 3 && dh <= 6 && !G.map.some((t) => t.raise && t.raise.side === side) && P.gold >= RAISE[0] + 30 && canRaise(u)
+      && !G.units.some((x) => team(x.side) !== team(side) && x.side !== "n" && hexDist(x, u) <= 3)) return raiseFarm(u);
+    return false;
+  }
+  async function aiForager(u, ctx) {
+    const { side, myHeart } = ctx, P = G.P[side];
+    actor = u;
+    if (unitSeen(u)) focus(u.c, u.r);
+    await paceWait();
+    const danger = (c, r, d) => G.units.filter((x) => team(x.side) !== team(side) && !isBld(x) && UT[x.type].atk && hexDist({ c, r }, x) <= d).length;
+    if (!u.acted && aiForagerBuild(u, ctx)) await paceWait();
+    if (G.over || !G.units.includes(u)) return;
+    if (!u.moved) {
+      const carry = (u.cg || 0) + (u.cp || 0);
+      const deps = G.units.filter((d) => isDepot(d, side)).sort((a, b) => hexDist(a, u) - hexDist(b, u));
+      let goal = null;
+      if (carry >= CARRY * 0.5 || (carry > 0 && !gatherSpot(u))) goal = deps[0] || myHeart;
+      if (!goal) {
+        const wantProv = P.prov < 25;
+        const res = G.map.filter((t) => GATHER[t.t] && !(t.owner && team(t.owner) !== team(side)) && !ctx.fclaims.has(key(t.c, t.r))
+          && !(unitAt(t.c, t.r) && team(unitAt(t.c, t.r).side) !== team(side)) && danger(t.c, t.r, 2) === 0);
+        const dd = (t) => Math.min(...deps.map((d) => hexDist(d, t)));
+        res.sort((a, b) => (hexDist(a, u) + dd(a) * 0.6 - GATHER[a.t] / 6 - (wantProv && a.t === "p" ? 4 : 0)) - (hexDist(b, u) + dd(b) * 0.6 - GATHER[b.t] / 6 - (wantProv && b.t === "p" ? 4 : 0)));
+        if (res.length) { goal = res[0]; ctx.fclaims.add(key(goal.c, goal.r)); }
+        else goal = deps[0] || myHeart;
+      }
+      const info = reach(u);
+      let best = key(u.c, u.r), bestS = -1e9;
+      for (const [k] of [[key(u.c, u.r), 0], ...info.res]) {
+        const c = k % COLS, r = (k / COLS) | 0, t = tileAt(c, r);
+        const dg = hexDist({ c, r }, goal);
+        let s = -10 * Math.max(0, dg - 1) - dg * 0.5 - 30 * danger(c, r, 1) - 8 * danger(c, r, 3);
+        if (GATHER[t.t] && t.owner !== side && !(t.owner && team(t.owner) === team(side))) s += 4;
+        if (s > bestS) { bestS = s; best = k; }
+      }
+      if (best !== key(u.c, u.r)) await moveUnit(u, best % COLS, (best / COLS) | 0, info);
+      else { u.moved = true; forage(u, unitSeen(u)); }
+    }
+    if (G.over || !G.units.includes(u)) return;
+    if (!u.acted) aiForagerBuild(u, ctx);
+    u.acted = true;
+  }
+  // cooks: follow the wounded and ladle them back up
+  async function aiCook(u, ctx) {
+    const { side, foeHeart } = ctx;
+    actor = u;
+    if (unitSeen(u)) focus(u.c, u.r);
+    await paceWait();
+    const allies = G.units.filter((o) => o !== u && team(o.side) === team(side) && !isBld(o) && o.type !== "forager" && o.type !== "cook");
+    const danger = (c, r) => G.units.filter((x) => team(x.side) !== team(side) && !isBld(x) && UT[x.type].atk && hexDist({ c, r }, x) <= 1).length;
+    if (!u.moved && allies.length) {
+      const hurt = allies.filter((o) => o.mhp - o.hp >= 3 && hexDist(o, u) <= 8).sort((a, b) => (b.mhp - b.hp) - (a.mhp - a.hp));
+      const goal = hurt[0] || allies.slice().sort((a, b) => hexDist(a, u) + hexDist(a, foeHeart) * 0.5 - hexDist(b, u) - hexDist(b, foeHeart) * 0.5)[0];
+      const info = reach(u);
+      let best = key(u.c, u.r), bestS = -1e9;
+      for (const [k] of [[key(u.c, u.r), 0], ...info.res]) {
+        const c = k % COLS, r = (k / COLS) | 0, f = { c, r };
+        let s = -6 * Math.max(0, hexDist(f, goal) - 1) - 35 * danger(c, r);
+        for (const o of allies) if (hexDist(o, f) === 1) s += 2 + Math.min(10, o.mhp - o.hp);
+        if (s > bestS) { bestS = s; best = k; }
+      }
+      if (best !== key(u.c, u.r)) await moveUnit(u, best % COLS, (best / COLS) | 0, info);
+      else u.moved = true;
+    }
+    if (G.over || !G.units.includes(u) || u.acted) return;
+    const missing = allies.filter((o) => hexDist(o, u) === 1).reduce((a, o) => a + (o.mhp - o.hp), 0);
+    if (!u.cd.ladle && missing >= 5) { await ladle(u); return; }
+    u.acted = true;
+  }
+
   // autoplay of the player side (used by the test harness only)
   let autoplayP = false;
   async function autoTurn() {
@@ -924,6 +1163,7 @@
     try {
       const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (!s || s.v !== 1 || s.over) return false;
       G = s;
+      setDims(G.cols || 11, G.rows || 17);
       for (const side of ["p", "e"]) { const ho = s.heroObjs[side]; const live = G.units.find((u) => u.id === ho.id); G.P[side].hero = live || ho; }
       delete G.heroObjs;
       idSeq = Math.max(...G.units.map((u) => u.id), G.P.p.hero.id, G.P.e.hero.id) + 1;
@@ -937,7 +1177,7 @@
   const cvs = document.getElementById("board"), ctx = cvs.getContext("2d");
   const view = { w: 0, h: 0, dpr: 1 };
   const cam = { x: WW / 2, y: WH / 2, z: 1 };
-  let boardImg = null, fogCvs = null, TS = 2;
+  let boardImg = null, fogCvs = null, TS = 2, boardKey = "";
   const FOGK = 0.22;
   function resize() {
     view.dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -978,7 +1218,8 @@
     const L = lookAt(p.x, p.y); cam.x = L.x; cam.y = L.y; clampCam();
   }
   function buildBoard() {
-    TS = Math.min(2, view.dpr || 1) * (view.w < 700 ? 0.9 : 1);
+    TS = Math.min(2, view.dpr || 1) * (view.w < 700 ? 0.9 : 1) * (COLS * ROWS > 200 ? 0.85 : 1);
+    boardKey = `${COLS}x${ROWS}:${G.fb || 0}`;
     const hexes = G.map.map((t) => Object.assign({ t: t.t, c: t.c, r: t.r }, center(t.c, t.r)));
     boardImg = Art.board(WW, WH, TS, MG, hexes, R);
     fogCvs = Art.mk(WW * FOGK, WH * FOGK);
@@ -1019,6 +1260,7 @@
     requestAnimationFrame(frame);
     if (!G || !boardImg || !document.body.classList.contains("in-game") && !document.querySelector("#menu.open")) return;
     frames++;
+    if (boardKey !== `${COLS}x${ROWS}:${G.fb || 0}`) buildBoard();
     if (camAnim) camAnim(now);
     const d = view.dpr;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -1029,17 +1271,25 @@
     for (const t of G.map) {
       if (!t.owner || !G.explored[key(t.c, t.r)]) continue;
       const p = center(t.c, t.r);
-      hexOutline(p.x, p.y, R - 5, null, team(t.owner) === "p" ? "rgba(210,172,92,0.75)" : "rgba(150,110,190,0.75)", 2);
+      hexOutline(p.x, p.y, R - 4, null, "rgba(0,0,0,0.6)", 4.5);
+      hexOutline(p.x, p.y, R - 4, null, team(t.owner) === "p" ? "rgba(240,212,142,0.95)" : "rgba(196,160,236,0.95)", 2.4);
       pennant(p.x, p.y, t.owner);
     }
     for (const t of G.map) if (t.t === "r" && t.searched && G.explored[key(t.c, t.r)]) { const p = center(t.c, t.r); ctx.fillStyle = "rgba(0,0,0,0.35)"; Art.hexPath(ctx, p.x, p.y, R - 4); ctx.fill(); }
+    for (const t of G.map) if (t.raise && G.explored[key(t.c, t.r)]) {
+      const p = center(t.c, t.r);
+      hexOutline(p.x, p.y, R - 6, "rgba(106,166,111,0.16)", "rgba(159,213,154,0.7)", 1.5);
+      ctx.fillStyle = "#cfe8c8"; ctx.font = "600 10px Cinzel, Georgia, serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(`Farm · ${t.raise.left}`, p.x, p.y + R * 0.55);
+    }
+    if (mode && mode.kind === "fbuild" && sel && G.units.includes(sel)) for (const t of fbSpots(sel)) { const p = center(t.c, t.r); hexOutline(p.x, p.y, R - 4, `rgba(210,172,92,${0.12 + 0.12 * pulse})`, "rgba(240,212,142,0.9)", 2); }
     if (mode && mode.kind === "build") for (const t of buildSpots()) { const p = center(t.c, t.r); hexOutline(p.x, p.y, R - 4, `rgba(210,172,92,${0.12 + 0.12 * pulse})`, "rgba(240,212,142,0.9)", 2); }
     const myTurn = G.side === me() && !G.busy;
-    if (sel && reachInfo && myTurn) for (const [k] of reachInfo.res) { const c = k % COLS, r = (k / COLS) | 0, p = center(c, r); hexOutline(p.x, p.y, R - 4, "rgba(210,172,92,0.17)", "rgba(240,212,142,0.55)", 1.6); }
+    if (sel && reachInfo && myTurn) for (const [k] of reachInfo.res) { const c = k % COLS, r = (k / COLS) | 0, p = center(c, r); hexOutline(p.x, p.y, R - 4, "rgba(240,212,142,0.3)", "rgba(255,236,170,0.95)", 2.4); }
     const tgts = sel && isMine(sel) && !sel.acted && myTurn && UT[sel.type].atk && !isBld(sel) ? (mode && mode.kind === "smite" ? targetsFrom(sel).filter((t) => hexDist(t, sel) === 1 && !isBld(t)) : targetsFrom(sel)) : [];
-    const list = G.units.filter((u) => unitSeen(u)).sort((a, b) => a.r - b.r || a.c - b.c);
+    const list = G.units.filter((u) => unitSeen(u)).sort((a, b) => a.r - b.r || a.c - b.c || (a.tw ? 1 : 0) - (b.tw ? 1 : 0));
     for (const u of list) {
-      const base = center(u.c, u.r), x = u.ax !== undefined ? u.ax : base.x, y = u.ay !== undefined ? u.ay : base.y;
+      const base = center(u.c, u.r), x = u.ax !== undefined ? u.ax : base.x, y = (u.ay !== undefined ? u.ay : base.y) - (u.tw && u.ay === undefined ? 38 : 0);
       if (u === sel) { const g = ctx.createRadialGradient(x, y, 4, x, y, R); g.addColorStop(0, `rgba(240,212,142,${0.25 + 0.2 * pulse})`); g.addColorStop(1, "rgba(240,212,142,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill(); }
       if (u.type === "heart") {
         if (team(u.side) === "p") {
@@ -1055,8 +1305,14 @@
         hpBar(x, y + R * 0.74, 58, u.hp / u.mhp);
         continue;
       }
+      if (u.type === "wall" || u.type === "watch") {
+        const sp = u.type === "wall" ? Art.wallSprite(u.side, TS) : Art.towerSprite(u.side, TS), k = u.type === "watch" ? 0.8 : 0.9;
+        ctx.drawImage(sp, x - sp.ox * k, y - sp.oy * k, sp.w * k, sp.h * k);
+        if (u.hp < u.mhp || u === sel) hpBar(x, y + R * 0.6, 34, u.hp / u.mhp);
+        continue;
+      }
       const big = u.type === "hero" || u.type === "troll";
-      const r = big ? 26 : 21;
+      const r = big ? 26 : u.tw ? 15 : 21;
       const spr = isBld(u) ? Art.plaque(u.side, glyphOf(u), 27, TS) : Art.token(u.side, glyphOf(u), r, TS, { studs: big });
       const half = spr.width / TS / 2;
       ctx.drawImage(spr, x - half, y - half - 2, half * 2, half * 2);
@@ -1071,6 +1327,12 @@
         ctx.fillStyle = "#0f1c14"; ctx.beginPath(); ctx.arc(x + r * 0.78, y - r * 0.78, 8, 0, 7); ctx.fill();
         ctx.strokeStyle = team(u.side) === "p" ? "#d2ac5c" : "#b8b0c2"; ctx.lineWidth = 1.5; ctx.stroke();
         ctx.fillStyle = team(u.side) === "p" ? "#f0d48e" : "#e6e0ea"; ctx.font = "600 10px Cinzel, Georgia, serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(u.lv, x + r * 0.78, y - r * 0.78 + 0.5);
+      }
+      if (u.type === "forager" && (u.cg || u.cp) && isFriend(u)) {
+        const px = x - r * 0.78, py = y - r * 0.78;
+        ctx.fillStyle = "#0f1c14"; ctx.beginPath(); ctx.arc(px, py, 8.5, 0, 7); ctx.fill();
+        ctx.strokeStyle = u.cp && !u.cg ? "#9fd59a" : "#d2ac5c"; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = "#f0d48e"; ctx.font = "600 9px Cinzel, Georgia, serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(u.cg + u.cp, px, py + 0.5);
       }
       if (u.stun > 0) for (let i = 0; i < 3; i++) { const a = now / 300 + (i * Math.PI * 2) / 3; ctx.fillStyle = "#f0d48e"; ctx.beginPath(); ctx.arc(x + Math.cos(a) * 13, y - r - 4 + Math.sin(a) * 4, 2.2, 0, 7); ctx.fill(); }
       if (u.buff && u.buff.nat20) { ctx.strokeStyle = `rgba(255,244,207,${0.4 + 0.5 * pulse})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y - 2, r + 4, 0, 7); ctx.stroke(); }
@@ -1167,7 +1429,14 @@
     if (G.busy) return;
     const w = toWorld(sx, sy), h = pick(w.x, w.y);
     if (!h) { selectUnit(null); return; }
-    const t = tileAt(h.c, h.r), o = unitAt(h.c, h.r), oSeen = o && unitSeen(o);
+    const t = tileAt(h.c, h.r);
+    let o = unitAt(h.c, h.r);
+    if (o && o.tw && !isFriend(o)) o = byId(o.tw) || o;
+    const oSeen = o && unitSeen(o);
+    if (sel && isMine(sel) && mode && mode.kind === "fbuild") {
+      if (fbSpots(sel).some((s) => s.c === h.c && s.r === h.r)) { const u = sel; fbuild(u, mode.type, t); afterAct(u); return; }
+      mode = null; updateUI(); return;
+    }
     if (mode && mode.kind === "build") {
       if (buildSpots().some((s) => s.c === h.c && s.r === h.r)) { build(mode.type, t); mode = null; panelTab = "build"; sel = heart(me()); updateUI(); if (isOnline()) netSave(); return; }
       mode = null; updateUI(); return;
@@ -1178,7 +1447,7 @@
     }
     if (sel && isMine(sel) && !isBld(sel) && G.units.includes(sel)) {
       if (o && oSeen && !isFriend(o) && !sel.acted && canTarget(sel, o)) { const u = sel; await run(() => playerAttack(u, o)); afterAct(u); return; }
-      if (!o && reachInfo && reachInfo.res.has(key(h.c, h.r))) { const u = sel; const info = reachInfo; reachInfo = null; await run(() => moveUnit(u, h.c, h.r, info)); afterAct(u); return; }
+      if ((!o || (o.type === "watch" && !o.g)) && reachInfo && reachInfo.res.has(key(h.c, h.r))) { const u = sel; const info = reachInfo; reachInfo = null; await run(() => moveUnit(u, h.c, h.r, info)); afterAct(u); return; }
     }
     if (o && oSeen) { if (o === sel) { selectUnit(null); return; } selectUnit(o); return; }
     sel = null; reachInfo = null; mode = null; tileInfo = t; Snd.play("click"); updateUI();
@@ -1286,6 +1555,9 @@
       h = `<div class="p-head">${img}<div><h3>${uname(u)}</h3><p class="sub">${who}${status}${lvl}</p></div></div>${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
       if (u.items.length) h += `<p class="items">${u.items.map((i) => `<span>${ITEMS[i].name} <i>${ITEMS[i].desc}</i></span>`).join("")}</p>`;
       if (UT[u.type].desc && (!mine || isBld(u))) h += `<p class="sub">${UT[u.type].desc}</p>`;
+      if (u.tw) { const T = byId(u.tw); if (T) h += `<p class="sub">Inside a <b>Watchtower</b> (${T.hp}/${T.mhp} HP): +2 range, +1 to hit, +2 Armor. Foes must knock the tower down first.</p>`; }
+      if (u.type === "forager" && isFriend(u)) h += `<p class="sub">Carrying ${u.cg || 0} gold and ${u.cp || 0} provisions (holds ${CARRY}). Picks up from a mine or farm it stands on or next to, once a turn; unloads next to your Tavern or a Larder.</p>`;
+      if (u.type === "cook" && mine) h += `<p class="sub">Heals the most hurt adjacent ally 3 HP at the start of each of your turns.</p>`;
       if (u.type === "heart" && team(u.side) === "e") h += `<p class="sub">A cursed amethyst die that only ever rolls a 1. Bring it down to win.</p>`;
       if (mine && !isBld(u) && G.side === me() && !G.busy) {
         const acts = [];
@@ -1300,11 +1572,24 @@
             acts.push(`<button class="ab ${mode && mode.kind === id ? "on" : ""}" data-act="ab-${id}" ${can ? "" : "disabled"} title="${A.desc}">${A.names[u.side] || A.names[team(u.side)] || A.names.p}<small>${cd ? `Ready in ${cd}` : A.free ? "Free action" : "Action"}</small></button>`);
           }
         }
+        if (rv2() && u.type === "forager") {
+          const nsp = fbSpots(u).length;
+          acts.push(`<button data-act="raise" ${canRaise(u) ? "" : "disabled"} title="Stand on open meadow you or nobody holds. Takes 2 turns; if a foe steps on it first, it is lost.">Raise Farmstead<small>${costTxt(RAISE)} · 2 turns</small></button>`);
+          for (const ty of FB) {
+            const b = UT[ty], ok = !u.acted && nsp && canAfford(u.side, b.cost);
+            acts.push(`<button class="${mode && mode.kind === "fbuild" && mode.type === ty ? "on" : ""}" data-act="fb-${ty}" ${ok ? "" : "disabled"} title="${b.desc}">Build ${nameFor(b, u.side)}<small>${costTxt(b.cost)}</small></button>`);
+          }
+        }
+        if (rv2() && u.type === "cook") {
+          const cd = u.cd.ladle || 0;
+          acts.push(`<button data-act="ladle" ${!u.acted && !cd ? "" : "disabled"} title="Heal every adjacent ally 1d6+2. Ready again 3 turns later.">${ladleName(u)}<small>${cd ? `Ready in ${cd}` : "Heal adjacent allies"}</small></button>`);
+        }
         const t = tileAt(u.c, u.r);
         if (t.t === "r" && !t.searched) acts.push(`<button data-act="search" ${u.acted ? "disabled" : ""}>Search the Ruins<small>d20 check</small></button>`);
         if (!(u.moved && u.acted)) acts.push(`<button data-act="rest">Hold<small>Done for this turn</small></button>`);
-        h += `<div class="acts">${acts.join("")}</div>`;
+        h += `<div class="acts${acts.length > 3 ? " many" : ""}">${acts.join("")}</div>`;
         if (mode && mode.kind === "smite") h += `<p class="hint">Tap an adjacent foe to smite it.</p>`;
+        else if (mode && mode.kind === "fbuild") h += `<p class="hint">Tap a glowing hex next to the ${uname(u)} to build there.</p>`;
         else if (u.type === "hero" && !u.acted && u.lv < 2) h += `<p class="hint">Press and hold an ability to read what it does.</p>`;
         else if (!u.acted && !u.moved) h += `<p class="hint">Gold hexes: where it can move. Dashed rings: foes in reach.</p>`;
       }
@@ -1321,7 +1606,7 @@
     h += `<div class="tabs"><button data-tab="train" class="${panelTab === "train" ? "on" : ""}">Train</button><button data-tab="build" class="${panelTab === "build" ? "on" : ""}">Build</button>${isTeams() ? "" : `<button data-tab="quests" class="${panelTab === "quests" ? "on" : ""}">Quests <span class="qn">${G.quests.filter((q) => q.done).length}/${G.quests.length}</span></button>`}</div>`;
     if (panelTab === "train") {
       h += `<div class="cards">`;
-      for (const t of ["shield", "bow", "mage", "rider"]) {
+      for (const t of rv2() ? ["forager", "shield", "bow", "cook", "mage", "rider"] : ["shield", "bow", "mage", "rider"]) {
         const b = UT[t], locked = b.req === "hall" && !P.hall;
         const full = supplyUsed(me()) + b.sup > supplyCap(me());
         const ok = !locked && !full && canAfford(me(), b.cost) && !G.busy;
@@ -1331,15 +1616,16 @@
     } else if (panelTab === "build") {
       h += `<div class="cards">`;
       const spots = buildSpots().length;
-      for (const t of ["larder", "tower", "smithy"]) {
+      for (const t of rv2() ? ["larder", "smithy"] : ["larder", "tower", "smithy"]) {
         const b = UT[t];
-        const lim = t === "smithy" && P.forge ? "Already built." : t === "larder" && supplyCap(me()) >= 18 ? "Supply is maxed." : !spots ? "No room near your heart." : "";
+        const lim = t === "smithy" && P.forge ? "Already built." : t === "larder" && supplyCap(me()) >= supMax() ? "Supply is maxed." : !spots ? "No room near your heart." : "";
         const ok = !lim && canAfford(me(), b.cost) && !G.busy;
         h += `<button class="card" data-act="build-${t}" ${ok ? "" : "disabled"}>${tokenImg(me(), t)}<span class="c-name">${nameFor(b, me())}</span><span class="c-cost">${costTxt(b.cost)}</span><span class="c-desc">${lim || b.desc}</span></button>`;
       }
       const ok = !P.hall && canAfford(me(), HALL.cost) && !G.busy;
       h += `<button class="card" data-act="hall" ${ok ? "" : "disabled"}><span class="tok hall-ic">${icon("hall")}</span><span class="c-name">Great Hall</span><span class="c-cost">${P.hall ? "Built" : costTxt(HALL.cost)}</span><span class="c-desc">${HALL.desc}</span></button>`;
       h += `</div>`;
+      if (rv2()) h += `<p class="hint">Foragers build walls, watchtowers, larders and farmsteads out on the table: select one.</p>`;
     } else {
       h += `<ul class="quests">${G.quests.map((q) => `<li class="${q.done ? "done" : ""}"><b>${q.name}</b> ${q.desc} <i>Reward: ${q.reward}</i></li>`).join("")}</ul>`;
     }
@@ -1360,6 +1646,9 @@
     if (!u) return;
     if (a === "rest") { u.moved = u.acted = true; reachInfo = null; nextOrStay(); return; }
     if (a === "search") { await run(() => searchRuins(u)); afterAct(u); return; }
+    if (a === "raise") { raiseFarm(u); afterAct(u); return; }
+    if (a === "ladle") { await run(() => ladle(u)); afterAct(u); return; }
+    if (a.startsWith("fb-")) { const ty = a.slice(3); mode = mode && mode.kind === "fbuild" && mode.type === ty ? null : { kind: "fbuild", type: ty }; reachInfo = mode ? null : (!u.moved ? reach(u) : null); updateUI(); return; }
     if (a.startsWith("ab-")) {
       const id = a.slice(3);
       if (id === "smite") { mode = mode && mode.kind === "smite" ? null : { kind: "smite" }; updateUI(); return; }
@@ -1467,7 +1756,7 @@
 
   // ---------------- online play ----------------
   function packState() {
-    const snap = { v: G.v, diff: G.diff, turn: G.turn, side: G.side, over: G.over, winner: G.winner || null, map: G.map, units: G.units, P: Object.fromEntries(order().map((sd) => [sd, objP(sd)])), cols: G.cols || undefined, order: G.order || undefined, out: G.out || undefined, bots: G.bots || undefined, started: G.started || undefined, log: G.log.slice(-20), quests: G.quests, stats: G.stats, rumor: G.rumor, idSeq };
+    const snap = { v: G.v, diff: G.diff, turn: G.turn, side: G.side, over: G.over, winner: G.winner || null, map: G.map, units: G.units, P: Object.fromEntries(order().map((sd) => [sd, objP(sd)])), cols: G.cols || undefined, rows: G.rows || undefined, rv: G.rv || undefined, fb: G.fb || undefined, lo: G.lo || undefined, order: G.order || undefined, out: G.out || undefined, bots: G.bots || undefined, started: G.started || undefined, log: G.log.slice(-20), quests: G.quests, stats: G.stats, rumor: G.rumor, idSeq };
     return JSON.parse(JSON.stringify(snap));
   }
   function objP(side) {
@@ -1475,9 +1764,9 @@
     return { gold: P.gold, prov: P.prov, forge: P.forge, hall: P.hall, heroDown: P.heroDown, hero: h };
   }
   function unpackState(s) {
-    const wantCols = s.cols || 11;
-    const keepExplored = (G && G.explored && COLS === wantCols && G.explored.length === wantCols * ROWS) ? G.explored : null;
-    setDims(wantCols);
+    const wantCols = s.cols || 11, wantRows = s.rows || 17;
+    const keepExplored = (G && G.explored && COLS === wantCols && ROWS === wantRows && G.explored.length === wantCols * wantRows) ? G.explored : null;
+    setDims(wantCols, wantRows);
     G = JSON.parse(JSON.stringify(s));
     G.busy = false; G.mode = "online";
     G.localSide = (window._onyxSide || (OnyxNet.session() && OnyxNet.session().side) || "p");
@@ -1833,6 +2122,9 @@
     } else if (ev.type === "train") { train(ev.side, ev.typ); await paceWait(); }
     else if (ev.type === "build") { build(ev.typ, tileAt(ev.c, ev.r), ev.side); await paceWait(); }
     else if (ev.type === "hall") { upgradeHall(ev.side); await paceWait(); }
+    else if (ev.type === "fbuild") { const u = byId(ev.id), t = tileAt(ev.c, ev.r); if (u && t && !unitAt(t.c, t.r)) { focus(t.c, t.r); fbuild(u, ev.typ, t, ev); await paceWait(); } }
+    else if (ev.type === "raise") { const u = byId(ev.id); if (u) { focus(u.c, u.r); raiseFarm(u, ev); await paceWait(); } }
+    else if (ev.type === "ladle") { const u = byId(ev.id); if (u) { focus(u.c, u.r); await ladleHeal(u, ev.amt); } }
   }
   function wrapPath(u, ev) {
     const start = key(u.c, u.r), dest = key(ev.c, ev.r), prev = new Map(), res = new Map();
@@ -1884,6 +2176,8 @@
       get G() { return G; }, endTurn, start, nextUnit, heart, kill, endGame, center, toScreen, reach, unitAt, cam,
       get frames() { return frames; }, get vis() { return vis; }, get net4() { return net4; }, isTeams, team, isFriend, isBot, amController, newGame4, maybeRunBots, get pace() { return pace; }, setPace,
       packState, unpackState, me, isOnline,
+      makeUnit, moveUnit, fbuild, raiseFarm, ladle, forage, fbSpots, tileAt, st, effRange, canTarget, attack, selectUnit, updateUI, computeVis, save, load, hasSave, income, playerAttack, gatherSpot, supplyCap, train,
+      get dims() { return { COLS, ROWS, WW, WH }; }, get sel() { return sel; }, get mode() { return mode; }, tapScreen: (x, y) => tap(x, y), boot,
       setAuto(v) { autoplayP = !!v; if (v && G && G.side === me() && !G.busy) autoTurn(); },
       tapHex(c, r) { const p = center(c, r), s = toScreen(p.x, p.y); return tap(s.x, s.y); },
       screenOf(c, r) { const p = center(c, r); return toScreen(p.x, p.y); },

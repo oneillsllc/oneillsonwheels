@@ -248,6 +248,8 @@ h1 span { display: block; font-size: .5em; letter-spacing: .12em; }
   .chips span { flex: none; }
   .acts { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-top: 6px; padding-bottom: 2px; touch-action: pan-x; }
   .acts button { flex: 0 0 auto; min-width: 104px; }
+  .acts.many { flex-wrap: wrap; overflow: visible; }
+  .acts.many button { flex: 1 1 calc(33% - 6px); min-width: 0; padding-left: 4px; padding-right: 4px; }
   .cards { display: flex; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; touch-action: pan-x; }
   .card { flex: 0 0 172px; }
   .hint { font-size: .9rem; margin-top: 4px; }
