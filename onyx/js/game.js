@@ -1179,11 +1179,39 @@
   const cam = { x: WW / 2, y: WH / 2, z: 1 };
   let boardImg = null, fogCvs = null, TS = 2, boardKey = "";
   const FOGK = 0.22;
+  function syncViewport() {
+    const root = document.documentElement, vv = window.visualViewport;
+    const h = vv ? vv.height : window.innerHeight;
+    const top = vv ? vv.offsetTop : 0;
+    const bottom = Math.max(0, window.innerHeight - h - top);
+    root.style.setProperty("--vv-h", h + "px");
+    root.style.setProperty("--vv-top", top + "px");
+    root.style.setProperty("--vv-bottom", bottom + "px");
+    const hud = document.getElementById("hud"), seat = document.getElementById("seatbar"), dock = document.getElementById("dock");
+    const panel = document.getElementById("panel"), end = document.getElementById("endbar");
+    root.style.setProperty("--hud-h", ((hud && hud.offsetHeight) || 52) + "px");
+    root.style.setProperty("--seat-h", (seat && !seat.hidden && seat.offsetHeight ? seat.offsetHeight + 6 : 0) + "px");
+    if (dock && panel && end && document.body.classList.contains("in-game")) {
+      const padB = parseFloat(getComputedStyle(dock).paddingBottom) || 0;
+      const endH = end.offsetHeight + padB;
+      const cssMax = parseFloat(getComputedStyle(dock).maxHeight);
+      let budget;
+      if (isFinite(cssMax) && cssMax > 0) budget = cssMax;
+      else budget = dock.clientHeight || h;
+      panel.style.maxHeight = Math.max(80, budget - endH) + "px";
+      panel.classList.toggle("can-scroll", panel.scrollHeight > panel.clientHeight + 4);
+    } else if (panel) { panel.style.maxHeight = ""; panel.classList.remove("can-scroll"); }
+    if (dock) root.style.setProperty("--dock-h", dock.offsetHeight + "px");
+  }
   function resize() {
+    syncViewport();
+    const vv = window.visualViewport;
     view.dpr = Math.min(2, window.devicePixelRatio || 1);
-    view.w = window.innerWidth; view.h = window.innerHeight;
+    view.w = vv ? vv.width : window.innerWidth; view.h = vv ? vv.height : window.innerHeight;
     cvs.width = Math.round(view.w * view.dpr); cvs.height = Math.round(view.h * view.dpr);
     cvs.style.width = view.w + "px"; cvs.style.height = view.h + "px";
+    // keep the canvas aligned with the visual viewport when the browser chrome shifts it
+    if (vv) { cvs.style.left = vv.offsetLeft + "px"; cvs.style.top = vv.offsetTop + "px"; }
     clampCam();
   }
   function fitZ() { return Math.min(view.w / WW, view.h / WH); }
@@ -1495,7 +1523,8 @@
     $("#ready-n").textContent = ready;
     renderSeatBar();
     renderPanel();
-    document.documentElement.style.setProperty("--dock-h", $("#dock").offsetHeight + "px");
+    syncViewport();
+    requestAnimationFrame(syncViewport);
   }
   function renderSeatBar() {
     const el = $("#seatbar"); if (!el) return;
@@ -1712,6 +1741,10 @@
   $("#btn-zin").addEventListener("click", () => { cam.z = clamp(cam.z * 1.2, 0.3, 1.9); clampCam(); });
   $("#btn-zout").addEventListener("click", () => { cam.z = clamp(cam.z / 1.2, 0.3, 1.9); clampCam(); });
   window.addEventListener("resize", () => resize());
+  if (window.visualViewport) {
+    visualViewport.addEventListener("resize", () => resize());
+    visualViewport.addEventListener("scroll", () => resize());
+  }
   window.addEventListener("keydown", (e) => {
     if (!G || !document.body.classList.contains("in-game")) return;
     if (e.key === "Enter") endTurn();
@@ -2175,7 +2208,7 @@
     window.__onyx = {
       get G() { return G; }, endTurn, start, nextUnit, heart, kill, endGame, center, toScreen, reach, unitAt, cam,
       get frames() { return frames; }, get vis() { return vis; }, get net4() { return net4; }, isTeams, team, isFriend, isBot, amController, newGame4, maybeRunBots, get pace() { return pace; }, setPace,
-      packState, unpackState, me, isOnline,
+      packState, unpackState, me, isOnline, syncViewport,
       makeUnit, moveUnit, fbuild, raiseFarm, ladle, forage, fbSpots, tileAt, st, effRange, canTarget, attack, selectUnit, updateUI, computeVis, save, load, hasSave, income, playerAttack, gatherSpot, supplyCap, train,
       get dims() { return { COLS, ROWS, WW, WH }; }, get sel() { return sel; }, get mode() { return mode; }, tapScreen: (x, y) => tap(x, y), boot,
       setAuto(v) { autoplayP = !!v; if (v && G && G.side === me() && !G.busy) autoTurn(); },
