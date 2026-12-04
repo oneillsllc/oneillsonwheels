@@ -295,3 +295,11 @@ body.in-game #seatbar:not([hidden]) { display: flex; }
 #seatbar .pip.out { opacity: .2; text-decoration: line-through; }
 #seatbar .pip.away { outline: 1px dashed #f1e7cf; outline-offset: 2px; }
 #seatbar .seat-now { font: 600 .74rem var(--cin); letter-spacing: .08em; text-transform: uppercase; color: var(--gl); margin-left: 4px; }
+
+#diff4 { display: grid; gap: 6px; }
+#diff4 .diff-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+#diff4 .diff { min-height: 40px; padding: 6px 4px; font: 600 .72rem/1.1 var(--cin); letter-spacing: .08em; text-transform: uppercase; text-align: center; color: var(--cream); background: rgba(0,0,0,.3); border: 1px solid var(--gm); border-radius: 8px; }
+#diff4 .diff.rec, #diff4 .diff.on { border-color: var(--gold); color: var(--gl); box-shadow: 0 0 0 1px rgba(210,172,92,.4); }
+#diff4 .diff:disabled { opacity: .7; }
+.seat .btn.tiny, .team .btn.tiny { min-height: 34px; font-size: .78rem; padding: 4px; }
+#seatbar .pip.bot { border-style: dotted; }

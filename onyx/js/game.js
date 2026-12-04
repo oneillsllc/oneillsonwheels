@@ -105,6 +105,34 @@
   const isTeams = () => !!(G && G.order && G.order.length === 4);
   const order = () => (G && G.order) || ["p", "e"];
   const isOut = (s) => !!(G && G.out && G.out.includes(s));
+  function isBot(side) {
+    if (G && G.bots && G.bots.includes(side)) return true;
+    if (typeof net4 !== "undefined" && net4 && net4.bots && net4.sides) {
+      const i = net4.sides.indexOf(side);
+      return i >= 0 && !!net4.bots[i];
+    }
+    return false;
+  }
+  function botsFromNet(r) {
+    if (!r || !r.sides) return (G && G.bots) || [];
+    return r.sides.filter((sd, i) => r.bots && r.bots[i]);
+  }
+  function amController() {
+    const ses = typeof netSes === "function" ? netSes() : null;
+    if (!ses) return false;
+    const bots = (typeof net4 !== "undefined" && net4 && net4.bots) || [];
+    const away = (typeof net4 !== "undefined" && net4 && net4.away) || [];
+    const n = Math.max(4, bots.length, away.length, (net4 && net4.teams && net4.teams.length) || 0);
+    let best = 0;
+    for (let i = 0; i < n; i++) {
+      if (bots[i]) continue;
+      if (!away[i]) { best = i + 1; break; }
+    }
+    if (!best) {
+      for (let i = 0; i < n; i++) if (!bots[i]) { best = i + 1; break; }
+    }
+    return ses.seat === best || (ses.seat == null && best === 1);
+  }
   function nextSide(from) {
     const o = order(); let i = o.indexOf(from);
     for (let k = 0; k < o.length; k++) { i = (i + 1) % o.length; if (!isOut(o[i])) return o[i]; }
@@ -142,7 +170,7 @@
   function effRange(u) { const s = st(u); const t = tileAt(u.c, u.r); return s.rng + (s.rng > 1 && t.t === "h" ? 1 : 0); }
   function supplyUsed(side) { return G.units.filter((u) => u.side === side).reduce((a, u) => a + (UT[u.type].sup || 0), 0); }
   function supplyCap(side) {
-    if (side === "p" || isOnline()) return Math.min(18, 6 + 4 * G.units.filter((u) => u.side === side && u.type === "larder").length);
+    if ((side === "p" || isOnline()) && !isBot(side)) return Math.min(18, 6 + 4 * G.units.filter((u) => u.side === side && u.type === "larder").length);
     const D = DIFF[G.diff];
     return Math.min(D.supMax, 6 + 2 * Math.floor(G.turn / 3));
   }
@@ -151,7 +179,7 @@
     for (const t of G.map) if (t.owner === side) { g += TER[t.t].gold || 0; p += TER[t.t].prov || 0; }
     if (G.P[side].hall) g += 6;
     p += 3 * G.units.filter((u) => u.side === side && u.type === "larder").length;
-    if (side === "e" && !isOnline()) { const k = DIFF[G.diff].inc; g = Math.round(g * k); p = Math.round(p * k); }
+    if ((side === "e" && !isOnline()) || isBot(side)) { const k = (DIFF[G.diff] || DIFF.adventurer).inc; g = Math.round(g * k); p = Math.round(p * k); }
     return { g, p };
   }
   function tileExplored(t) {
@@ -206,8 +234,9 @@
 
   function newGame4() {
     idSeq = 1; setDims(15);
-    G = { v: 1, diff: "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", cols: 15, order: ["p", "e", "q", "f"], out: [], map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
-    for (const sd of G.order) G.P[sd] = { gold: 60, prov: 20, forge: false, hall: false, heroDown: 0, hero: null };
+    const diff = (typeof net4 !== "undefined" && net4 && net4.diff) || "adventurer";
+    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", cols: 15, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    for (const sd of G.order) G.P[sd] = { gold: isBot(sd) ? (DIFF[G.diff] || DIFF.adventurer).start : 60, prov: 20, forge: false, hall: false, heroDown: 0, hero: null };
     for (let r = 0; r < ROWS; r++) {
       const row = rowStr(r);
       for (let c = 0; c < COLS; c++) {
@@ -712,6 +741,7 @@
       G.turn++;
       await beginPlayerTurn();
     });
+    if (G && isOnline() && !G.over) await maybeRunBots();
   }
   async function run(fn) {
     G.busy = true; updateUI();
@@ -754,15 +784,20 @@
 
   // ---------------- the rival AI ----------------
   async function aiPlay(side) {
-    const foe = side === "e" ? "p" : "e";
-    const myHeart = heart(side), foeHeart = heart(foe);
+    const myHeart = heart(side);
+    const foeHearts = G.units.filter((u) => u.type === "heart" && team(u.side) !== team(side));
+    const foeHeart = myHeart && foeHearts.length
+      ? foeHearts.slice().sort((a, b) => hexDist(a, myHeart) - hexDist(b, myHeart))[0]
+      : foeHearts[0];
+    const foe = foeHeart ? foeHeart.side : (team(side) === "p" ? "e" : "p");
     if (!myHeart || !foeHeart) return;
-    if (side === "p") autoBuild();
+    if (side === "p" || isBot(side)) autoBuild(side);
     aiBuy(side);
-    const D = DIFF[G.diff];
+    const D = DIFF[G.diff] || DIFF.adventurer;
     const army = G.units.filter((u) => u.side === side && !isBld(u) && u.type !== "hero");
-    const attackMode = army.length >= (side === "p" ? 5 : D.wave) || G.turn >= (side === "p" ? 13 : D.waveTurn);
-    const threats = G.units.filter((u) => u.side === foe && !isBld(u) && hexDist(u, myHeart) <= 5);
+    const wave = isBot(side) || side === "e";
+    const attackMode = army.length >= (wave ? D.wave : 5) || G.turn >= (wave ? D.waveTurn : 13);
+    const threats = G.units.filter((u) => team(u.side) !== team(side) && u.side !== "n" && !isBld(u) && hexDist(u, myHeart) <= 5);
     const claims = new Set();
     const order = G.units.filter((u) => u.side === side && !isBld(u)).sort((a, b) => (st(a).rng > 1) - (st(b).rng > 1) || hexDist(a, foeHeart) - hexDist(b, foeHeart));
     let i = 0;
@@ -784,13 +819,14 @@
       if (!train(side, opts[0])) break;
     }
   }
-  function autoBuild() {
-    const P = G.P.p;
-    if (!P.hall && G.turn >= 6 && canAfford("p", HALL.cost)) upgradeHall("p");
-    let spots = buildSpots();
-    if (spots.length && supplyUsed("p") >= supplyCap("p") - 1 && supplyCap("p") < 18 && P.gold >= 70) build("larder", spots[0]);
-    spots = buildSpots();
-    if (spots.length && !P.forge && G.turn >= 8 && P.gold >= 100) build("smithy", spots[0]);
+  function autoBuild(side) {
+    side = side || "p";
+    const P = G.P[side]; if (!P) return;
+    if (!P.hall && G.turn >= 6 && canAfford(side, HALL.cost)) upgradeHall(side);
+    let spots = buildSpots(side);
+    if (spots.length && supplyUsed(side) >= supplyCap(side) - 1 && supplyCap(side) < 18 && P.gold >= 70) build("larder", spots[0], side);
+    spots = buildSpots(side);
+    if (spots.length && !P.forge && G.turn >= 8 && P.gold >= 100) build("smithy", spots[0], side);
   }
   function targetValue(u, d, attackMode) {
     const S = st(u);
@@ -817,7 +853,7 @@
       if (cr.length && hexDist(cr[0], u) <= 9) { goal = cr[0]; creepOk = true; }
     }
     if (!goal && attackMode) {
-      const near = G.units.filter((d) => d.side === foe && hexDist(d, u) <= 4).sort((a, b) => hexDist(a, u) - hexDist(b, u));
+      const near = G.units.filter((d) => team(d.side) === team(foe) && d.side !== "n" && hexDist(d, u) <= 4).sort((a, b) => hexDist(a, u) - hexDist(b, u));
       goal = near[0] || foeHeart;
     }
     let goalTile = null;
@@ -827,7 +863,7 @@
       if (res.length && hexDist(res[0], u) <= 10) { goalTile = res[0]; claims.add(key(goalTile.c, goalTile.r)); goal = goalTile; }
     }
     if (!goal) goal = foeHeart;
-    const tgtOk = (d) => d.side === foe || (d.side === "n" && (creepOk || hexDist(d, u) === 1));
+    const tgtOk = (d) => (team(d.side) === team(foe) && d.side !== "n") || (d.side === "n" && (creepOk || hexDist(d, u) === 1));
     const tgtsAt = (c, r) => {
       const fake = { c, r }, tt = tileAt(c, r), rng = S.rng + (S.rng > 1 && tt.t === "h" ? 1 : 0);
       return G.units.filter((d) => tgtOk(d) && hexDist(fake, d) <= rng);
@@ -842,10 +878,10 @@
         if (!u.acted) { const ts = tgtsAt(c, r); if (ts.length) s += 55 + Math.max(...ts.map((d) => targetValue(u, d, attackMode))); }
         if (t.t === "f") s += 4;
         if (S.rng > 1 && t.t === "h") s += 6;
-        if (S.rng > 1) s -= 12 * G.units.filter((d) => d.side === foe && !isBld(d) && st(d).rng === 1 && hexDist({ c, r }, d) === 1).length;
+        if (S.rng > 1) s -= 12 * G.units.filter((d) => team(d.side) === team(foe) && !isBld(d) && st(d).rng === 1 && hexDist({ c, r }, d) === 1).length;
         if (goalTile && c === goalTile.c && r === goalTile.r) s += 40;
         if ((TER[t.t].gold || TER[t.t].prov) && t.owner !== side) s += 12;
-        if (u.type === "hero" && hpFrac < 0.35) s -= 20 * G.units.filter((d) => d.side === foe && hexDist({ c, r }, d) <= 2).length;
+        if (u.type === "hero" && hpFrac < 0.35) s -= 20 * G.units.filter((d) => team(d.side) === team(foe) && hexDist({ c, r }, d) <= 2).length;
         if (s > bestS) { bestS = s; best = k; }
       }
       if (best !== null && best !== key(u.c, u.r)) await moveUnit(u, best % COLS, (best / COLS) | 0, info);
@@ -854,7 +890,7 @@
     if (G.over || !G.units.includes(u) || u.acted) return;
     const here = tileAt(u.c, u.r);
     const ts = tgtsAt(u.c, u.r);
-    if (here.t === "r" && !here.searched && side === "e" && !ts.length) { here.searched = true; G.P[side].gold += 30; u.acted = true; return; }
+    if (here.t === "r" && !here.searched && (isBot(side) || (side === "e" && !isOnline())) && !ts.length) { here.searched = true; G.P[side].gold += 30; u.acted = true; return; }
     if (!ts.length) { u.acted = true; return; }
     ts.sort((a, b) => targetValue(u, b, attackMode) - targetValue(u, a, attackMode));
     const t = ts[0];
@@ -1199,8 +1235,8 @@
     const away = (net4 && net4.sides && net4.away) || [];
     el.innerHTML = G.order.map((sd, i) => {
       const ai = net4 && net4.sides ? net4.sides.indexOf(sd) : -1;
-      const cls = ["pip", "s-" + sd, G.side === sd ? "on" : "", sd === me() ? "me" : "", isOut(sd) ? "out" : "", ai >= 0 && away[ai] ? "away" : ""].join(" ");
-      return `<span class="${cls}" title="${heroName(sd)}${sd === me() ? " (you)" : ""}${ai >= 0 && away[ai] ? " (away)" : ""}">${i + 1}</span>`;
+      const cls = ["pip", "s-" + sd, G.side === sd ? "on" : "", sd === me() ? "me" : "", isOut(sd) ? "out" : "", isBot(sd) ? "bot" : "", ai >= 0 && away[ai] ? "away" : ""].join(" ");
+      return `<span class="${cls}" title="${heroName(sd)}${sd === me() ? " (you)" : isBot(sd) ? " (computer)" : ""}${ai >= 0 && away[ai] ? " (away)" : ""}">${i + 1}</span>`;
     }).join("") + `<span class="seat-now">${G.side === me() ? "Your turn" : heroName(G.side).replace(/^The /, "")}</span>`;
   }
   function statChips(u) {
@@ -1221,7 +1257,7 @@
       : G.replaying || (G.busy && G.side !== me())
       ? (isOnline() ? (them() === "e" ? "The Pale Gourmand moves" : "The Emerald Warden moves") : "The Hollow Court moves")
       : (G.busy ? "Rolling…" : (isOnline() ? "Waiting for your opponent…" : "The Hollow Court moves"));
-    const waitSub = awayNow ? "They look away from the table. They can rejoin by reopening the link." : G.busy || G.replaying ? "Watch the table." : (isTeams() ? (sideFriend(G.side) ? "Your ally is planning. You're up after the rivals." : "You'll move in turn.") : "You'll move when they end their turn.");
+    const waitSub = isBot(G.side) ? (G.busy || G.replaying ? "The computer is taking the table." : "Waiting for the computer…") : awayNow ? "They look away from the table. They can rejoin by reopening the link." : G.busy || G.replaying ? "Watch the table." : (isTeams() ? (sideFriend(G.side) ? "Your ally is planning. You're up after the rivals." : "You'll move in turn.") : "You'll move when they end their turn.");
     if (mode && mode.kind === "build") {
       h = `<div class="p-head"><div><h3>Place the ${nameFor(UT[mode.type], me())}</h3><p class="sub">Tap a glowing hex near your heart.</p></div></div><div class="acts"><button data-act="cancel">Cancel</button></div>`;
     } else if (!u) {
@@ -1362,6 +1398,9 @@
     if (go === "start4") start4();
     if (go === "leave4") leave4();
     if (go.startsWith("team4-")) team4(go.slice(6));
+    if (go.startsWith("bot4-")) bot4(go.slice(5), true);
+    if (go.startsWith("unbot4-")) bot4(go.slice(7), false);
+    if (go.startsWith("diff4-")) setDiff4(go.slice(6));
     if (go === "join") { $("#join-err").textContent = ""; $("#join-code").value = ""; show("join"); setTimeout(() => $("#join-code").focus(), 200); }
     if (go === "do-join") doJoin(($("#join-code").value || "").trim());
     if (go === "copy") copyRoomLink();
@@ -1428,7 +1467,7 @@
 
   // ---------------- online play ----------------
   function packState() {
-    const snap = { v: G.v, diff: G.diff, turn: G.turn, side: G.side, over: G.over, winner: G.winner || null, map: G.map, units: G.units, P: Object.fromEntries(order().map((sd) => [sd, objP(sd)])), cols: G.cols || undefined, order: G.order || undefined, out: G.out || undefined, started: G.started || undefined, log: G.log.slice(-20), quests: G.quests, stats: G.stats, rumor: G.rumor, idSeq };
+    const snap = { v: G.v, diff: G.diff, turn: G.turn, side: G.side, over: G.over, winner: G.winner || null, map: G.map, units: G.units, P: Object.fromEntries(order().map((sd) => [sd, objP(sd)])), cols: G.cols || undefined, order: G.order || undefined, out: G.out || undefined, bots: G.bots || undefined, started: G.started || undefined, log: G.log.slice(-20), quests: G.quests, stats: G.stats, rumor: G.rumor, idSeq };
     return JSON.parse(JSON.stringify(snap));
   }
   function objP(side) {
@@ -1492,9 +1531,10 @@
     net4 = r;
     if (!$("#lobby4").classList.contains("open")) showLobby4(r.code);
     $("#room-code4").textContent = r.code;
-    const teams = r.teams || [], away = r.away || [];
+    const teams = r.teams || [], away = r.away || [], bots = r.bots || [];
     const cnt = { E: teams.filter((t) => t === "E").length, P: teams.filter((t) => t === "P").length };
     const mine = teams[r.seat - 1];
+    const nBot = bots.filter(Boolean).length;
     for (const k of ["E", "P"]) {
       const T = TEAM4[k];
       const members = teams.map((t, i) => (t === k ? i : -1)).filter((i) => i >= 0);
@@ -1502,18 +1542,43 @@
       for (let j = 0; j < 2; j++) {
         const i = members[j], sd = T.sides[j];
         if (i === undefined) { html += `<div class="seat open s-${sd}"><span class="dot"></span><div><b>Open seat</b><small>${heroName(sd)}</small></div></div>`; continue; }
-        const tags = [i + 1 === r.seat ? "You" : "Player " + (i + 1), i === 0 ? "host" : "", away[i] ? "away" : ""].filter(Boolean).join(" · ");
-        html += `<div class="seat s-${sd} ${i + 1 === r.seat ? "me" : ""}"><span class="dot"></span><div><b>${heroName(sd)}</b><small>${tags}</small></div></div>`;
+        const bot = !!bots[i];
+        const tags = bot ? "Computer" : [i + 1 === r.seat ? "You" : "Player " + (i + 1), i === 0 ? "host" : "", away[i] ? "away" : ""].filter(Boolean).join(" · ");
+        html += `<div class="seat s-${sd} ${!bot && i + 1 === r.seat ? "me" : ""} ${bot ? "bot" : ""}"><span class="dot"></span><div><b>${heroName(sd)}</b><small>${tags}</small></div></div>`;
       }
-      const can = mine !== k && cnt[k] < 2;
+      if (r.host) {
+        if (cnt[k] < 2) html += `<button class="btn tiny" data-go="bot4-${k}">Add computer</button>`;
+        if (members.some((i) => bots[i])) html += `<button class="btn ghost tiny" data-go="unbot4-${k}">Remove computer</button>`;
+      }
+      const can = !bots[r.seat - 1] && mine !== k && cnt[k] < 2;
       html += mine === k ? `<p class="t-note">Your team</p>` : `<button class="btn" data-go="team4-${k}" ${can ? "" : "disabled"}>${can ? "Join " + T.name : "Team full"}</button>`;
       $("#team4-" + k).innerHTML = `<h3>${T.name}</h3>` + html;
     }
     const balanced = cnt.E === 2 && cnt.P === 2;
     const st = $("#btn-start4");
     st.hidden = !r.host; st.disabled = !(r.host && r.count === 4 && balanced);
-    $("#l4-status").textContent = r.count < 4 ? `${r.count} of 4 seated. Share the code or link.` : !balanced ? "Teams must be two and two. Tap a team to move." : r.host ? "Everyone is seated. Start when you're ready." : "Everyone is seated. Waiting for the host to start…";
+    const d = r.diff || "adventurer";
+    document.querySelectorAll("#diff4 .diff").forEach((b) => {
+      const id = (b.getAttribute("data-go") || "").slice(6);
+      b.classList.toggle("on", id === d);
+      b.disabled = !r.host;
+    });
+    $("#l4-status").textContent = r.count < 4
+      ? `${r.count} of 4 seated. Share the code or link${r.host ? ", or sit a computer in an empty seat" : ""}.`
+      : !balanced ? "Teams must be two and two. Tap a team to move." : r.host ? "Everyone is seated. Start when you're ready." : "Everyone is seated. Waiting for the host to start…";
     $("#btn-leave4").textContent = r.host ? "Cancel table" : "Leave table";
+  }
+  async function bot4(team, add) {
+    const ses = netSes(); if (!ses) return;
+    const r = await OnyxNet.bot4(ses.code, ses.token, team, add);
+    if (!r || !r.ok) $("#l4-err").textContent = OnyxNet.errText(r);
+    else { $("#l4-err").textContent = ""; netRefresh(); }
+  }
+  async function setDiff4(d) {
+    const ses = netSes(); if (!ses) return;
+    const r = await OnyxNet.diff4(ses.code, ses.token, d);
+    if (!r || !r.ok) $("#l4-err").textContent = OnyxNet.errText(r);
+    else { $("#l4-err").textContent = ""; netRefresh(); }
   }
   async function team4(k) {
     const ses = netSes(); if (!ses) return;
@@ -1544,12 +1609,55 @@
   }
   async function beginOnlineMatch4() {
     newGame4();
-    G.mode = "online"; G.localSide = "p";
+    const ses = netSes();
+    G.mode = "online"; G.localSide = (ses && ses.side) || "p";
     show(null); document.body.classList.add("in-game");
     resize(); computeVis(); updateUI(); initialCam(); buildBoard();
-    const ses = netSes();
     await OnyxNet.save(ses.code, ses.token, netSeq, packState());
-    await beginPlayerTurn(true);
+    if (G.side === me()) await beginPlayerTurn(true);
+    else await maybeRunBots();
+  }
+  async function maybeRunBots() {
+    if (!G || !isOnline() || !isTeams() || G.over || G.busy || G.replaying) return;
+    if (!isBot(G.side) || isOut(G.side)) return;
+    if (!amController()) return;
+    await run(async () => { await runBotTurn(!!G.started); });
+    if (G && !G.over) await maybeRunBots();
+  }
+  async function runBotTurn(resumed) {
+    const side = G.side;
+    if (!isBot(side) || isOut(side) || G.over) return;
+    G.replaying = true;
+    if (resumed) computeVis();
+    else {
+      const inc = startTurn(side);
+      G.rumor = (G.rumor + 1) % RUMORS.length;
+      log(`Turn ${G.turn}: ${heroName(side)} — +${inc.g} gold, +${inc.p} provisions.`);
+    }
+    G.started = true;
+    G.recording = true;
+    if (!resumed) recEvents = [];
+    updateUI();
+    if (!resumed) {
+      try { await netSave(); } catch (e) {}
+      await banner(`${heroName(side)} moves`, "The computer takes the table", pace === "fast" ? 600 : 1000);
+    }
+    await aiPlay(side);
+    if (G.over) { G.replaying = false; await netMaybeFinish(); return; }
+    await structuresFire(side);
+    if (G.over) { G.replaying = false; await netMaybeFinish(); return; }
+    if (team(side) === "e") await creepsAct();
+    if (G.over) { G.replaying = false; await netMaybeFinish(); return; }
+    actor = null;
+    const nx = nextSide(side);
+    if (nx === order()[0]) G.turn++;
+    G.side = nx;
+    G.started = false;
+    G.recording = false;
+    G.replaying = false;
+    await netCommit();
+    if (!netStop) watchRoom();
+    updateUI();
   }
   async function hostMatch() {
     $("#online-err").textContent = "";
@@ -1627,7 +1735,7 @@
     }
     ses.side = r.side; ses.seq = r.seq; if (r.seat) ses.seat = r.seat; OnyxNet.session(ses); window._onyxSide = r.side;
     if (ses.kind === "4") {
-      const sig = JSON.stringify([r.away, r.sides, r.status === "playing" && r.turn]);
+      const sig = JSON.stringify([r.away, r.sides, r.bots, r.diff, r.status === "playing" && r.turn]);
       const changed = !net4 || net4.sig !== sig;
       net4 = Object.assign({}, r, { state: null, events: null, sig });
       if (changed && G && G.mode === "online" && !G.busy && !G.over) updateUI();
@@ -1645,8 +1753,10 @@
     // playing
     if (!G || G.mode !== "online") {
       if (!r.state) {
-        if (r.side === "p") { if (ses.kind === "4") await beginOnlineMatch4(); else await beginOnlineMatch(); }
-        else if (ses.kind === "4") { $("#l4-status").textContent = "Setting the table…"; if (!$("#lobby4").classList.contains("open")) showLobby4(r.code, "Setting the table…"); }
+        if (ses.kind === "4") {
+          if (r.host || ses.seat === 1) await beginOnlineMatch4();
+          else { $("#l4-status").textContent = "Setting the table…"; if (!$("#lobby4").classList.contains("open")) showLobby4(r.code, "Setting the table…"); }
+        } else if (r.side === "p") await beginOnlineMatch();
         return;
       }
       unpackState(r.state);
@@ -1654,10 +1764,10 @@
       show(null); document.body.classList.add("in-game");
       resize(); computeVis(); updateUI(); initialCam(); buildBoard();
       if (G.side === me() && !G.over) await beginPlayerTurn(true, !!G.started);
-      else { G.busy = false; updateUI(); }
+      else { G.busy = false; updateUI(); if (!G.over) await maybeRunBots(); }
       return;
     }
-    if (r.seq <= netSeq && r.status === "playing") return;
+    if (r.seq <= netSeq && r.status === "playing") { if (!G.busy && !G.replaying) await maybeRunBots(); return; }
     const pendingReplay = r.events && r.events_seq && r.events_seq > netSeq && r.events.length && (!isTeams() || r.events_seq === netSeq + 1);
     const prev = packState();
     netSeq = r.seq;
@@ -1671,7 +1781,7 @@
     }
     if (G.over || r.status === "over") { await endGame(r.winner || G.winner); return; }
     if (G.side === me()) await beginPlayerTurn();
-    else updateUI();
+    else { updateUI(); await maybeRunBots(); }
   }
   async function beginOnlineMatch() {
     newGame("adventurer");
@@ -1772,7 +1882,7 @@
   if (/[?&]test=1(?:&|$)/.test(location.search) || (function () { try { return sessionStorage.getItem("onyx-test") === "1"; } catch (e) { return false; } })()) {
     window.__onyx = {
       get G() { return G; }, endTurn, start, nextUnit, heart, kill, endGame, center, toScreen, reach, unitAt, cam,
-      get frames() { return frames; }, get vis() { return vis; }, get net4() { return net4; }, isTeams, team, isFriend, newGame4, get pace() { return pace; }, setPace,
+      get frames() { return frames; }, get vis() { return vis; }, get net4() { return net4; }, isTeams, team, isFriend, isBot, amController, newGame4, maybeRunBots, get pace() { return pace; }, setPace,
       packState, unpackState, me, isOnline,
       setAuto(v) { autoplayP = !!v; if (v && G && G.side === me() && !G.busy) autoTurn(); },
       tapHex(c, r) { const p = center(c, r), s = toScreen(p.x, p.y); return tap(s.x, s.y); },

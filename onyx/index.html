@@ -123,7 +123,7 @@
     <h4>Two players, two phones</h4>
     <p>One player taps <b>Create match</b> and shares the five-character code or the link. The other opens the link or types the code on their own phone. Each of you sees only what your pieces can see. If a phone drops off, reopen the link and you'll rejoin the same table. Matches are cleared after about a week of no one playing.</p>
     <h4>2v2, four phones</h4>
-    <p>Tap <b>Create 2v2</b>, share the code or link, and three more players sit down. Pick a side: <b>Team Emerald</b> or <b>Team Pale</b>, two to a team. Turns go round the table, one team then the other. Each player has their own hero, gold and troops, and teammates share what they see. A player whose heart falls is out; a team loses when both its hearts fall. If someone drops off, the others see who the table is waiting for, and they can rejoin by reopening the link.</p>
+    <p>Tap <b>Create 2v2</b>, share the code or link, and sit three more players — or have the host fill empty seats with a <b>computer</b>. Pick a side: <b>Team Emerald</b> or <b>Team Pale</b>, two to a team. You can play two humans against two computers, or sit a computer as a teammate. Turns go round the table, one team then the other. Each player has their own hero, gold and troops, and teammates share what they see. A player whose heart falls is out; a team loses when both its hearts fall. If someone drops off, the others see who the table is waiting for, and they can rejoin by reopening the link. If the host drops off during a computer's turn, the next human at the table takes over running it.</p>
     <h4>The tiles</h4>
     <p>Tap a piece or an empty hex to read the ground it stands on — forest cover, high ground, a claimed mine or farm, and so on.</p>
     <h4>Controls</h4>
@@ -180,7 +180,7 @@
 <section id="lobby4" class="screen">
   <div class="sheet small wide">
     <h2>Your table · 2v2</h2>
-    <p class="lead">Share this code or link. Three more players, two to a team.</p>
+    <p class="lead">Share this code or link. Four seats, two to a team — players or computers.</p>
     <div id="room-code4">—————</div>
     <div class="link-row">
       <input id="room-link4" readonly>
@@ -189,6 +189,14 @@
     <div class="teams">
       <div class="team team-E" id="team4-E"></div>
       <div class="team team-P" id="team4-P"></div>
+    </div>
+    <div class="diffs mini" id="diff4">
+      <p class="t-note">Computer difficulty</p>
+      <div class="diff-row">
+        <button type="button" class="diff" data-go="diff4-apprentice">Apprentice</button>
+        <button type="button" class="diff rec" data-go="diff4-adventurer">Adventurer</button>
+        <button type="button" class="diff" data-go="diff4-legend">Legend</button>
+      </div>
     </div>
     <button class="btn gold" id="btn-start4" data-go="start4" disabled hidden>Start match</button>
     <p class="note" id="l4-status"></p>

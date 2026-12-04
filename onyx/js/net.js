@@ -52,6 +52,8 @@
   Net.team4 = (code, token, team) => rpc("onyx4_team", { p_code: code, p_token: token, p_team: team });
   Net.leave4 = (code, token) => rpc("onyx4_leave", { p_code: code, p_token: token });
   Net.start4 = (code, token) => rpc("onyx4_start", { p_code: code, p_token: token });
+  Net.bot4 = (code, token, team, add) => rpc("onyx4_bot", { p_code: code, p_token: token, p_team: team, p_add: !!add });
+  Net.diff4 = (code, token, diff) => rpc("onyx4_diff", { p_code: code, p_token: token, p_diff: diff });
   Net.join = (code, client) => rpc("onyx_join_room", { p_code: code, p_client: client || cid() });
   Net.get = (code, token) => rpc(nm("get"), { p_code: code, p_token: token });
   Net.save = (code, token, seq, state) => rpc(nm("save"), { p_code: code, p_token: token, p_seq: seq, p_state: state });
@@ -98,7 +100,7 @@
       too_many_waiting: "You already have open tables waiting. Rejoin one, or wait for them to expire.",
       bad_code: "That code doesn't look right. It's five letters or numbers.",
       not_found: "No table with that code. It may have expired.",
-      full: "That table already has two adventurers.",
+      full: "That table is already full.",
       over: "That match is already over.",
       auth: "This device isn't signed in to that table. Use the same phone, or a new code.",
       stale: "The table moved on. Refreshing…",
@@ -107,6 +109,8 @@
       started: "That match has already started.",
       team_full: "That team already has two players.",
       need_four: "All four seats must be filled before you start.",
+      no_bot: "There is no computer on that team to remove.",
+      bad_diff: "Pick Apprentice, Adventurer or Legend.",
       teams: "Each team needs exactly two players.",
       not_host: "Only the host can start the match.",
       bad_next: "Something went out of order. Refreshing…",
