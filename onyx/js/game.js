@@ -431,14 +431,14 @@
     const bonus = u.type === "hero" ? 2 : 0;
     const roll = d20(), tot = roll + bonus;
     let verdict, kind = "check";
-    if (roll === 20) { G.P.p.gold += 80; G.P.p.prov += 20; verdict = "A dragon's pantry! +80 gold, +20 provisions"; kind = "crit"; }
+    if (roll === 20) { G.P[u.side].gold += 80; G.P[u.side].prov += 20; verdict = "A dragon's pantry! +80 gold, +20 provisions"; kind = "crit"; }
     else if (tot >= 15) {
       const free = Object.keys(ITEMS).filter((k) => k !== "ladle" && !u.items.includes(k));
       if (u.type === "hero" && free.length) { const it = free[Math.floor(Math.random() * free.length)]; u.items.push(it); verdict = `Found: ${ITEMS[it].name} (${ITEMS[it].desc})`; }
-      else { G.P.p.gold += 50; verdict = "A buried strongbox: +50 gold"; }
+      else { G.P[u.side].gold += 50; verdict = "A buried strongbox: +50 gold"; }
       kind = "hit";
-    } else if (tot >= 10) { G.P.p.gold += 35; verdict = "Old coins in the rubble: +35 gold"; kind = "hit"; }
-    else if (tot >= 5) { G.P.p.prov += 15; verdict = "A sealed root cellar: +15 provisions"; kind = "hit"; }
+    } else if (tot >= 10) { G.P[u.side].gold += 35; verdict = "Old coins in the rubble: +35 gold"; kind = "hit"; }
+    else if (tot >= 5) { G.P[u.side].prov += 15; verdict = "A sealed root cellar: +15 provisions"; kind = "hit"; }
     else { const dm = rand(6) + 2; u.hp -= dm; verdict = `A rusted trap snaps shut: ${dm} damage`; kind = "miss"; }
     rec({ type: "search", id: u.id, roll, tot, verdict, kind });
     await Dice.roll({ value: roll, title: `${uname(u)} searches the ruins`, line: `${roll}${bonus ? ` + ${bonus}` : ""} = ${tot}`, verdict, kind, quick: pace === "fast" });
@@ -647,14 +647,18 @@
     if (G) { G.busy = false; updateUI(); }
   }
   async function endGame(win) {
-    if (G.over) return;
+    if ($("#result").classList.contains("open")) return;
     const winner = typeof win === "string" ? win : (win ? "p" : "e");
     const iWon = winner === me();
+    const alreadyOver = !!(G && G.over);
     G.over = true;
     G.winner = winner;
     try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
     if (winner === "p") { const q = G.quests.find((x) => x.id === "spire"); if (q) q.done = true; }
-    if (isOnline()) { try { await netFinish(winner); } catch (e) {} try { window.OnyxNet.session(null); } catch (e) {} }
+    if (isOnline()) {
+      if (!alreadyOver) { try { await netFinish(winner); } catch (e) {} }
+      try { window.OnyxNet.session(null); } catch (e) {}
+    }
     Snd.play(iWon ? "win" : "lose");
     await sleep(700);
     const mins = Math.max(1, Math.round((Date.now() - G.stats.t0) / 60000));
@@ -1195,8 +1199,8 @@
       h += `<div class="cards">`;
       for (const t of ["shield", "bow", "mage", "rider"]) {
         const b = UT[t], locked = b.req === "hall" && !P.hall;
-        const full = supplyUsed("p") + b.sup > supplyCap("p");
-        const ok = !locked && !full && canAfford("p", b.cost) && !G.busy;
+        const full = supplyUsed(me()) + b.sup > supplyCap(me());
+        const ok = !locked && !full && canAfford(me(), b.cost) && !G.busy;
         h += `<button class="card" data-act="train-${t}" ${ok ? "" : "disabled"}>${tokenImg(me(), t)}<span class="c-name">${b.names[me()] || b.names.p}</span><span class="c-cost">${costTxt(b.cost)} · ${icon("sup")}${b.sup}</span><span class="c-desc">${locked ? "Needs the Great Hall." : full ? "Not enough supply. Build a Larder." : b.desc}</span></button>`;
       }
       h += `</div>`;
@@ -1205,11 +1209,11 @@
       const spots = buildSpots().length;
       for (const t of ["larder", "tower", "smithy"]) {
         const b = UT[t];
-        const lim = t === "smithy" && P.forge ? "Already built." : t === "larder" && supplyCap("p") >= 18 ? "Supply is maxed." : !spots ? "No room near the Tavern." : "";
-        const ok = !lim && canAfford("p", b.cost) && !G.busy;
+        const lim = t === "smithy" && P.forge ? "Already built." : t === "larder" && supplyCap(me()) >= 18 ? "Supply is maxed." : !spots ? "No room near your heart." : "";
+        const ok = !lim && canAfford(me(), b.cost) && !G.busy;
         h += `<button class="card" data-act="build-${t}" ${ok ? "" : "disabled"}>${tokenImg(me(), t)}<span class="c-name">${b.names[me()] || b.names.p}</span><span class="c-cost">${costTxt(b.cost)}</span><span class="c-desc">${lim || b.desc}</span></button>`;
       }
-      const ok = !P.hall && canAfford("p", HALL.cost) && !G.busy;
+      const ok = !P.hall && canAfford(me(), HALL.cost) && !G.busy;
       h += `<button class="card" data-act="hall" ${ok ? "" : "disabled"}><span class="tok hall-ic">${icon("hall")}</span><span class="c-name">Great Hall</span><span class="c-cost">${P.hall ? "Built" : costTxt(HALL.cost)}</span><span class="c-desc">${HALL.desc}</span></button>`;
       h += `</div>`;
     } else {
@@ -1221,7 +1225,7 @@
     const tb = e.target.closest("[data-tab]");
     if (tb) { panelTab = tb.dataset.tab; Snd.play("click"); renderPanel(); return; }
     const b = e.target.closest("[data-act]");
-    if (!b || b.disabled || !G || G.busy || G.side !== "p") return;
+    if (!b || b.disabled || !G || G.busy || G.side !== me()) return;
     const a = b.dataset.act;
     Snd.play("click");
     if (a === "cancel") { mode = null; sel = heart(me()); updateUI(); return; }
@@ -1432,11 +1436,12 @@
     ses.side = r.side; ses.seq = r.seq; OnyxNet.session(ses); window._onyxSide = r.side;
     if (r.status === "waiting") { showLobby(r.code); return; }
     if (r.status === "over") {
-      if (!G || !G.over) {
-        if (r.state) unpackState(r.state);
-        G.over = true; show(null); document.body.classList.add("in-game");
-        await endGame(r.winner || (heart("e") ? "p" : "e"));
+      if (r.state) {
+        const keep = (G && me()) || r.side || "p";
+        unpackState(r.state);
+        G.localSide = keep;
       }
+      await endGame(r.winner || (G && G.winner) || (heart("e") ? "p" : "e"));
       return;
     }
     // playing
@@ -1559,6 +1564,7 @@
     document.body.classList.add("ready");
     const jc = $("#join-code");
     if (jc) jc.addEventListener("keydown", (e) => { if (e.key === "Enter") doJoin((jc.value || "").trim()); });
+    if (!(await autoJoinFromUrl()) && netSes()) await rejoinMatch();
   }
   init();
 
@@ -1574,5 +1580,4 @@
       focusHex(c, r) { const p = center(c, r); camTween(p.x, p.y); },
     };
   }
-  autoJoinFromUrl();
 })();
