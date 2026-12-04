@@ -2,9 +2,13 @@
 (function () {
   "use strict";
   const Art = window.OnyxArt, Dice = window.OnyxDice, Snd = window.OnyxAudio;
-  const SQ3 = Math.sqrt(3), R = 40, COLS = 11, ROWS = 17, MG = 74;
-  const WW = MG * 2 + SQ3 * R * (COLS + 0.5), WH = MG * 2 + R * 2 + 1.5 * R * (ROWS - 1);
+  const SQ3 = Math.sqrt(3), R = 40, MG = 74;
+  let COLS = 11, ROWS = 17, WW = 0, WH = 0;
+  function setDims(cols) { COLS = cols || 11; ROWS = 17; WW = MG * 2 + SQ3 * R * (COLS + 0.5); WH = MG * 2 + R * 2 + 1.5 * R * (ROWS - 1); }
+  setDims(11);
   const HALF = ["xx.f...f.xx", "x.p..T..g.x", "..f.....f..", ".g..h.h..p.", "f..r...c.ff", "..w.f..g...", ".c.....w.r.", "hgf.p..f..h", "..x.cGc.x.."];
+  // four-base table for 2v2: 15 wide, built from the left half of each (mirrored) row
+  const HALF4 = ["xxx.f...", "x.pT..g.", "..f.....", ".g..h.p.", "f..r...c", "..w.f.g.", ".c...r.w", "hgf.p..f", "x..x.c.G"].map((l) => l + l.slice(0, 7).split("").reverse().join(""));
   const $ = (s) => document.querySelector(s);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const rand = (n) => 1 + Math.floor(Math.random() * n);
@@ -25,7 +29,7 @@
     r: { name: "Old Ruins", cost: 1, info: "End a move here and search it with a d20 check. Fortune or a rusty trap." },
   };
   const UT = {
-    hero: { hp: 28, ac: 15, atk: 5, dmg: [1, 8, 3], mv: 4, rng: 1, sight: 4, sup: 0, xp: 80, bounty: 40, glyph: { p: "hero", e: "crown" }, names: { p: "The Emerald Warden", e: "The Pale Gourmand" } },
+    hero: { hp: 28, ac: 15, atk: 5, dmg: [1, 8, 3], mv: 4, rng: 1, sight: 4, sup: 0, xp: 80, bounty: 40, glyph: { p: "hero", e: "crown" }, names: { p: "The Emerald Warden", e: "The Pale Gourmand", q: "The Jade Sentinel", f: "The Hollow Baker" } },
     shield: { hp: 16, ac: 14, atk: 3, dmg: [1, 6, 2], mv: 3, rng: 1, sight: 3, sup: 1, cost: [30, 5], xp: 30, bounty: 8, glyph: "shield", names: { p: "Shieldhand", e: "Bone Thrall" }, desc: "Sturdy line-holders. Cheap and hard to shift." },
     bow: { hp: 10, ac: 12, atk: 4, dmg: [1, 6, 1], mv: 3, rng: 3, sight: 4, sup: 1, cost: [35, 6], xp: 30, bounty: 8, glyph: "bow", names: { p: "Longbow", e: "Gloom Archer" }, desc: "Range 3. On a hill: +1 range, +1 to hit." },
     mage: { hp: 9, ac: 11, atk: 5, dmg: [1, 8, 2], mv: 3, rng: 2, sight: 4, sup: 2, cost: [45, 8], magic: true, xp: 40, bounty: 12, glyph: "mage", names: { p: "Hearth Mage", e: "Hex Weaver" }, desc: "Range 2. Hearth-fire ignores forest cover." },
@@ -88,22 +92,36 @@
     if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return null;
     return { c, r };
   }
-  function rowStr(r) { return r >= 8 ? HALF[16 - r] : HALF[r].split("").reverse().join("").replace("T", "S"); }
+  function rowStr(r) { const H = COLS === 15 ? HALF4 : HALF; return r >= 8 ? H[16 - r] : H[r].split("").reverse().join("").replace(/T/g, "S"); }
 
   // ---------------- state ----------------
   let G = null, sel = null, mode = null, reachInfo = null, idSeq = 1;
   let pace = "normal", actor = null, netStop = null, netSeq = 0, recEvents = [];
   try { if (localStorage.getItem("onyx-pace") === "fast") pace = "fast"; } catch (e) {}
   const me = () => (G && G.localSide) || "p";
-  const them = () => (me() === "p" ? "e" : "p");
+  const team = (s) => (s === "p" || s === "q" ? "p" : s === "e" || s === "f" ? "e" : s);
+  const sideFriend = (s) => team(s) === team(me());
+  const isFriend = (u) => !!(u && u.side !== "n" && sideFriend(u.side));
+  const isTeams = () => !!(G && G.order && G.order.length === 4);
+  const order = () => (G && G.order) || ["p", "e"];
+  const isOut = (s) => !!(G && G.out && G.out.includes(s));
+  function nextSide(from) {
+    const o = order(); let i = o.indexOf(from);
+    for (let k = 0; k < o.length; k++) { i = (i + 1) % o.length; if (!isOut(o[i])) return o[i]; }
+    return from;
+  }
+  const them = () => nextSide(me());
+  const heroName = (s) => UT.hero.names[s] || UT.hero.names[team(s)];
+  const nameFor = (b, s) => b.names[s] || b.names[team(s)] || b.names.p || b.names.n;
+  const homeHeart = () => heart(me()) || G.units.find((u) => u.type === "heart" && isFriend(u)) || G.units[0];
   const isMine = (u) => !!(u && u.side === me());
   const isOnline = () => !!(G && G.mode === "online");
   const tileAt = (c, r) => (G && c >= 0 && r >= 0 && c < COLS && r < ROWS ? G.map[key(c, r)] : null);
   const unitAt = (c, r) => G.units.find((u) => u.c === c && u.r === r) || null;
   const heart = (side) => G.units.find((u) => u.type === "heart" && u.side === side);
   const isBld = (u) => !!UT[u.type].bld;
-  function uname(u) { const n = UT[u.type].names; return n[u.side] || n.p || n.n; }
-  function glyphOf(u) { const g = UT[u.type].glyph; return typeof g === "object" ? g[u.side] : g; }
+  function uname(u) { return nameFor(UT[u.type], u.side); }
+  function glyphOf(u) { const g = UT[u.type].glyph; return typeof g === "object" ? (g[u.side] || g[team(u.side)]) : g; }
 
   function makeUnit(side, type, c, r, extra) {
     const b = UT[type];
@@ -146,8 +164,8 @@
     let own = "";
     if (seen(t.c, t.r)) {
       if (t.owner === me()) own = " Held by you.";
-      else if (t.owner === "p") own = " Held by the Emerald Warden.";
-      else if (t.owner === "e") own = " Held by the Pale Gourmand.";
+      else if (isTeams() && sideFriend(t.owner)) own = ` Held by ${heroName(t.owner)}, your ally.`;
+      else if (t.owner === "p" || t.owner === "q" || t.owner === "e" || t.owner === "f") own = ` Held by ${heroName(t.owner)}.`;
     }
     const searched = t.t === "r" && t.searched ? " Already searched." : "";
     const lead = (opts && opts.standing) ? `Standing on <b>${T.name}</b>. ` : (opts && opts.omitName ? "" : `<b>${T.name}</b> `);
@@ -186,19 +204,47 @@
     ];
   }
 
+  function newGame4() {
+    idSeq = 1; setDims(15);
+    G = { v: 1, diff: "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", cols: 15, order: ["p", "e", "q", "f"], out: [], map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    for (const sd of G.order) G.P[sd] = { gold: 60, prov: 20, forge: false, hall: false, heroDown: 0, hero: null };
+    for (let r = 0; r < ROWS; r++) {
+      const row = rowStr(r);
+      for (let c = 0; c < COLS; c++) {
+        const ch = row[c];
+        G.map.push({ c, r, t: "TSc".includes(ch) ? "." : ch, owner: null, searched: false });
+        if (ch === "T") makeUnit(c < 7 ? "p" : "q", "heart", c, r);
+        if (ch === "S") makeUnit(c < 7 ? "f" : "e", "heart", c, r);
+        if (ch === "c") makeUnit("n", r === 8 ? "wight" : "wolf", c, r);
+        if (ch === "G") makeUnit("n", "troll", c, r);
+      }
+    }
+    G.explored = new Array(COLS * ROWS).fill(0);
+    for (const sd of G.order) {
+      const T = heart(sd);
+      if (team(sd) === "p") {
+        G.P[sd].hero = makeUnit(sd, "hero", T.c, T.r - 1);
+        makeUnit(sd, "shield", T.c - 1, T.r - 1); makeUnit(sd, "shield", T.c + 1, T.r); makeUnit(sd, "bow", T.c - 1, T.r);
+      } else {
+        G.P[sd].hero = makeUnit(sd, "hero", T.c, T.r + 1);
+        makeUnit(sd, "shield", T.c + 1, T.r + 1); makeUnit(sd, "shield", T.c - 1, T.r); makeUnit(sd, "bow", T.c + 1, T.r);
+      }
+    }
+  }
+
   // ---------------- visibility ----------------
   let vis = new Uint8Array(COLS * ROWS), fogDirty = true;
   function computeVis() {
     vis = new Uint8Array(COLS * ROWS);
     for (const u of G.units) {
-      if (u.side !== me()) continue;
+      if (!isFriend(u)) continue;
       const s = st(u).sight;
       for (const t of G.map) if (hexDist(u, t) <= s) { vis[key(t.c, t.r)] = 1; G.explored[key(t.c, t.r)] = 1; }
     }
     fogDirty = true;
   }
   const seen = (c, r) => !!vis[key(c, r)];
-  const unitSeen = (u) => isMine(u) || seen(u.c, u.r);
+  const unitSeen = (u) => isFriend(u) || seen(u.c, u.r);
 
   // ---------------- movement ----------------
   function reach(u) {
@@ -213,7 +259,7 @@
         const t = tileAt(nc, nr), cost = TER[t.t].cost;
         if (cost > 9) continue;
         const o = unitAt(nc, nr);
-        if (o && (o.side !== u.side || isBld(o))) continue;
+        if (o && (team(o.side) !== team(u.side) || isBld(o))) continue;
         const nd = d + cost, k = key(nc, nr);
         if (nd > S.mv) continue;
         if (best.has(k) && best.get(k) <= nd) continue;
@@ -226,8 +272,8 @@
   }
   function pathTo(info, k) { const p = []; let cur = k; while (cur !== undefined && cur !== info.start) { p.unshift(cur); cur = info.prev.get(cur); } return p.map((kk) => ({ c: kk % COLS, r: (kk / COLS) | 0 })); }
   function canTarget(a, d) {
-    if (d.side === a.side) return false;
-    if (a.side === me() && !seen(d.c, d.r)) return false;
+    if (team(d.side) === team(a.side)) return false;
+    if (isFriend(a) && !seen(d.c, d.r)) return false;
     return hexDist(a, d) <= effRange(a);
   }
   function targetsFrom(a) { return G.units.filter((d) => canTarget(a, d)); }
@@ -248,7 +294,7 @@
     return sleep(ms);
   }
   async function animMove(u, path, fast) {
-    const show = path.some((p) => seen(p.c, p.r)) || isMine(u) || G.replaying;
+    const show = path.some((p) => seen(p.c, p.r)) || isFriend(u) || G.replaying;
     if (!show || window.__onyxNoAnim) return;
     const step = fast || pace === "fast" ? 90 : (isMine(u) && !G.replaying ? 115 : 200);
     let prev = center(u.c, u.r);
@@ -339,43 +385,60 @@
     if (show) {
       actor = a;
       focus(d.c, d.r);
-      const enemyRoll = a.side !== me() || G.replaying;
-      await Dice.roll({ value: roll, title: `${uname(a)} <em>vs</em> ${uname(d)}`, line, verdict, kind, quick: pace === "fast" || (!enemyRoll && o.quick), tint: a.side === "e" ? [92, 60, 128] : a.side === "n" ? [84, 96, 90] : null });
+      const enemyRoll = !isFriend(a) || G.replaying;
+      await Dice.roll({ value: roll, title: `${uname(a)} <em>vs</em> ${uname(d)}`, line, verdict, kind, quick: pace === "fast" || (!enemyRoll && o.quick), tint: team(a.side) === "e" ? (a.side === "f" ? [122, 84, 168] : [92, 60, 128]) : a.side === "n" ? [84, 96, 90] : a.side === "q" ? [52, 128, 98] : null });
       await lunge(a, d);
     }
     if (hit) {
       d.hp -= dmg;
-      if (crit && a.side === "p") G.stats.crits++;
+      if (crit && isFriend(a)) G.stats.crits++;
       if (show) { floatText(d.c, d.r, crit ? `${dmg}!` : `${dmg}`, crit ? "#fff4cf" : "#f0d48e", crit); Snd.play(crit ? "crit" : "hit"); }
       if (o.stun && d.hp > 0 && !isBld(d)) { d.stun = 1; if (show) floatText(d.c, d.r, "Stunned", "#f1e7cf"); }
       if (d.hp <= 0) await kill(d, a);
     } else if (show) { floatText(d.c, d.r, fumble ? "Fumble" : "Miss", "#f1e7cf"); Snd.play("miss"); }
-    if (show && fumble && a.side === "p") log(`${uname(a)} fumbles. The dice gods are not amused.`);
+    if (show && fumble && isFriend(a)) log(`${uname(a)} fumbles. The dice gods are not amused.`);
     return { hit, dmg, crit };
   }
   async function kill(d, a) {
     const i = G.units.indexOf(d); if (i < 0) return;
     G.units.splice(i, 1);
-    const seenIt = d.side === "p" || seen(d.c, d.r);
+    const seenIt = isFriend(d) || seen(d.c, d.r);
     if (seenIt) ring(d.c, d.r, "#f1e7cf");
     if (sel === d) sel = null;
-    if (d.type === "heart") { await endGame(d.side === "e"); return; }
-    if (a && (a.side === "p" || a.side === "e")) {
+    if (d.type === "heart") {
+      if (isTeams()) {
+        const allyLeft = G.units.some((x) => x.type === "heart" && team(x.side) === team(d.side));
+        if (allyLeft) {
+          if (!G.out.includes(d.side)) G.out.push(d.side);
+          for (const x of G.units.filter((x) => x.side === d.side)) { ring(x.c, x.r, "#f1e7cf"); }
+          G.units = G.units.filter((x) => x.side !== d.side);
+          G.P[d.side].heroDown = 0;
+          log(`<b>${heroName(d.side)}'s base has fallen!</b> ${isFriend(d) ? "Your" : "Their"} ally still holds the table.`, isFriend(d) ? "warn" : "good");
+          Snd.play(isFriend(d) ? "lose" : "win");
+          if (isMine(d)) banner("Your base has fallen", "Help your ally hold the table", 1400);
+          computeVis();
+          return;
+        }
+        await endGame(team(d.side) === "e" ? "p" : "e"); return;
+      }
+      await endGame(team(d.side) === "e" ? "p" : "e"); return;
+    }
+    if (a && a.side !== "n") {
       const b = UT[d.type];
       const xp = b.xp || 0;
       if (xp) grantXP(a.side, a.type === "hero" ? xp : Math.round(xp * 0.5));
-      if (b.bounty) { G.P[a.side].gold += b.bounty; if (a.side === "p") { floatText(d.c, d.r, `+${b.bounty} gold`, "#d2ac5c"); Snd.play("coin"); } }
-      if (a.side === "p") { G.stats.kills++; if (d.side === "n") G.stats.creeps++; }
+      if (b.bounty) { G.P[a.side].gold += b.bounty; if (isFriend(a) && seenIt) { floatText(d.c, d.r, `+${b.bounty} gold`, "#d2ac5c"); Snd.play("coin"); } }
+      if (isFriend(a)) { G.stats.kills++; if (d.side === "n") G.stats.creeps++; }
     }
-    if (d.side === "p" && !isBld(d)) G.stats.lost++;
+    if (isFriend(d) && !isBld(d)) G.stats.lost++;
     if (d.type === "smithy" && G.P[d.side]) G.P[d.side].forge = false;
     if (d.type === "hero") {
       G.P[d.side].heroDown = 2;
-      if (d.side === "p") log(`<b>The Emerald Warden falls!</b> The tavern patches them up. Back in 2 turns.`, "warn");
-      else if (seenIt || (a && a.side === "p")) log(`<b>The Pale Gourmand crumbles</b> into a pile of crumbs. He'll be back in 2 turns.`, "good");
+      if (isFriend(d)) log(`<b>${heroName(d.side)} falls!</b> The tavern patches them up. Back in 2 turns.`, "warn");
+      else if (seenIt || (a && isFriend(a))) log(`<b>${heroName(d.side)} crumbles</b> into a pile of crumbs. Back in 2 turns.`, "good");
     } else if (seenIt) {
-      if (d.side === "p") log(`Your ${uname(d)} has fallen.`, "warn");
-      else if (a && a.side === "p") log(`${uname(a)} defeats a ${uname(d)}.`, "good");
+      if (isFriend(d)) log(`${isMine(d) || !isTeams() ? "Your" : "An allied"} ${uname(d)} has fallen.`, "warn");
+      else if (a && isFriend(a)) log(`${uname(a)} defeats a ${uname(d)}.`, "good");
     }
     computeVis();
     checkQuests();
@@ -386,8 +449,8 @@
     while (h.lv < 5 && h.xp >= LEVELS[h.lv]) {
       h.lv++; h.mhp += 6; h.hp = Math.min(h.mhp, h.hp + 10);
       const ab = Object.entries(ABIL).find(([, v]) => v.lv === h.lv);
-      if (side === "p") {
-        log(`<b>Level ${h.lv}!</b> The Emerald Warden grows stronger${ab ? `: <b>${ab[1].names.p}</b> learned` : ""}.`, "good");
+      if (sideFriend(side)) {
+        log(`<b>Level ${h.lv}!</b> ${heroName(side)} grows stronger${ab ? `: <b>${ab[1].names[team(side)] || ab[1].names.p}</b> learned` : ""}.`, "good");
         Snd.play("level");
         if (G.units.includes(h)) { ring(h.c, h.r, "#f0d48e"); floatText(h.c, h.r, `Level ${h.lv}`, "#fff4cf", true); }
       }
@@ -403,8 +466,9 @@
     const t = tileAt(u.c, u.r);
     if (!(TER[t.t].gold || TER[t.t].prov) || t.owner === u.side || u.side === "n") return;
     const prev = t.owner; t.owner = u.side;
-    if (u.side === "p") { log(`You claim the <b>${TER[t.t].name}</b>.`, "good"); Snd.play("coin"); floatText(u.c, u.r, "Claimed", "#f0d48e"); }
-    else if (prev === "p") log(`The Hollow Court seized your <b>${TER[t.t].name}</b>.`, "warn");
+    if (isMine(u) || (!isTeams() && u.side === "p")) { log(`You claim the <b>${TER[t.t].name}</b>.`, "good"); Snd.play("coin"); floatText(u.c, u.r, "Claimed", "#f0d48e"); }
+    else if (isTeams() && isFriend(u) && seen(u.c, u.r)) log(`${heroName(u.side)} claims the <b>${TER[t.t].name}</b>.`, "good");
+    else if (prev && sideFriend(prev) && !isFriend(u)) log(`${isTeams() ? "The enemy" : "The Hollow Court"} seized your <b>${TER[t.t].name}</b>.`, "warn");
     checkQuests();
   }
   async function moveUnit(u, c, r, info) {
@@ -451,14 +515,14 @@
   async function useAbility(u, id, target) {
     const A = ABIL[id];
     u.cd[id] = A.cd + 1;
-    const nm = A.names[u.side];
-    if (id === "smite") { u.acted = true; if (u.side === "p" || unitSeen(target)) log(`${uname(u)} uses <b>${nm}</b>!`); await attack(u, target, { adv: true, extra: true, stun: true }); }
+    const nm = A.names[u.side] || A.names[team(u.side)] || A.names.p;
+    if (id === "smite") { u.acted = true; if (isFriend(u) || unitSeen(target)) log(`${uname(u)} uses <b>${nm}</b>!`); await attack(u, target, { adv: true, extra: true, stun: true }); }
     if (id === "stew") {
       u.acted = true;
       const amt = rand(6) + rand(6) + u.lv;
       const show = unitSeen(u);
-      if (show) { log(`${uname(u)} serves up <b>${nm}</b>: allies heal ${amt}.`, u.side === me() ? "good" : ""); Snd.play("heal"); }
-      for (const o of G.units) if (o.side === u.side && !isBld(o) && hexDist(o, u) <= 2) heal(o, amt, show);
+      if (show) { log(`${uname(u)} serves up <b>${nm}</b>: allies heal ${amt}.`, isFriend(u) ? "good" : ""); Snd.play("heal"); }
+      for (const o of G.units) if (team(o.side) === team(u.side) && !isBld(o) && hexDist(o, u) <= 2) heal(o, amt, show);
       await sleep(400);
     }
     if (id === "toast") {
@@ -472,7 +536,7 @@
     const h = heart(side);
     for (let d = 1; d <= 2; d++) {
       const opts = G.map.filter((t) => hexDist(t, h) === d && TER[t.t].cost < 9 && !unitAt(t.c, t.r));
-      if (opts.length) { opts.sort((a, b) => (side === "p" ? a.r - b.r : b.r - a.r)); return opts[0]; }
+      if (opts.length) { opts.sort((a, b) => (team(side) === "p" ? a.r - b.r : b.r - a.r)); return opts[0]; }
     }
     return null;
   }
@@ -503,7 +567,7 @@
     if (type === "smithy") G.P[side].forge = true;
     rec({ type: "build", typ: type, c: t.c, r: t.r, side });
     Snd.play("build"); ring(t.c, t.r, "#d2ac5c");
-    log(`The ${UT[type].names[side] || UT[type].names.p} is raised.`, "good");
+    log(`The ${nameFor(UT[type], side)} is raised.`, "good");
     computeVis();
   }
   function upgradeHall(side) {
@@ -517,6 +581,7 @@
 
   // ---------------- quests ----------------
   function checkQuests() {
+    if (isTeams()) return;
     if (!G || G.over) return;
     for (const q of G.quests) {
       if (q.done) continue;
@@ -555,7 +620,7 @@
         if (s) {
           const hr = P.hero; hr.hp = hr.mhp; hr.c = s.c; hr.r = s.r; hr.moved = hr.acted = false; hr.buff = {}; hr.cd = {}; hr.stun = 0;
           G.units.push(hr);
-          if (side === "p") { log(`The Emerald Warden is back on their feet.`, "good"); ring(s.c, s.r, "#f0d48e"); }
+          if (sideFriend(side)) { log(`${heroName(side)} is back on their feet.`, "good"); ring(s.c, s.r, "#f0d48e"); }
         } else P.heroDown = 1;
       }
     }
@@ -566,7 +631,7 @@
       if (!P.forge && G.turn >= D.forge) { P.forge = true; log(`Rumor: the Hollow Court lit a bone forge. Their troops hit harder.`, "warn"); }
       if (!P.hall && G.turn >= D.hall && P.gold >= 40) { P.hall = true; P.gold -= 40; if (h) { h.mhp += 30; h.hp += 30; } log(`Rumor: grave hounds are howling around the Barrow Spire.`, "warn"); }
     }
-    if (side === "p") for (const u of G.units) if (u.side === "n" && u.hp < u.mhp) u.hp = Math.min(u.mhp, u.hp + 2);
+    if (side === order()[0]) for (const u of G.units) if (u.side === "n" && u.hp < u.mhp) u.hp = Math.min(u.mhp, u.hp + 2);
     computeVis();
     return inc;
   }
@@ -574,7 +639,7 @@
     for (const s of G.units.slice()) {
       if (G.over) return;
       if (s.side !== side || !isBld(s) || !UT[s.type].atk || !G.units.includes(s)) continue;
-      const foes = G.units.filter((d) => d.side !== side && d.side !== "n" && !isBld(d) && hexDist(s, d) <= UT[s.type].rng);
+      const foes = G.units.filter((d) => team(d.side) !== team(side) && d.side !== "n" && !isBld(d) && hexDist(s, d) <= UT[s.type].rng);
       if (!foes.length) continue;
       foes.sort((a, b) => a.hp - b.hp);
       await attack(s, foes[0], { quick: true });
@@ -602,18 +667,23 @@
     await creepsAct();
     actor = null;
   }
-  async function beginPlayerTurn(first) {
-    const inc = startTurn(me());
+  async function beginPlayerTurn(first, resumed) {
+    let inc = { g: 0, p: 0 };
+    if (resumed) { G.side = me(); computeVis(); }
+    else inc = startTurn(me());
+    G.started = true;
     G.recording = isOnline();
     recEvents = [];
-    G.rumor = (G.rumor + 1) % RUMORS.length;
-    if (!first) log(`<span class="rumor">${RUMORS[G.rumor]}</span>`);
-    log(`Turn ${G.turn}: +${inc.g} gold, +${inc.p} provisions.`);
+    if (!resumed) {
+      G.rumor = (G.rumor + 1) % RUMORS.length;
+      if (!first) log(`<span class="rumor">${RUMORS[G.rumor]}</span>`);
+      log(`Turn ${G.turn}: +${inc.g} gold, +${inc.p} provisions.`);
+    }
     Snd.play("horn");
-    save();
-    if (isOnline()) netSave();
+    if (!isOnline()) save();
+    if (isOnline() && !resumed) netSave();
     updateUI();
-    const who = me() === "p" ? "Your move, adventurer" : "Your move, Gourmand";
+    const who = team(me()) === "p" ? "Your move, adventurer" : "Your move, Gourmand";
     await banner(`Turn ${G.turn}`, who, 1000);
     if (autoplayP) setTimeout(() => autoTurn(), 30);
   }
@@ -624,11 +694,13 @@
       await structuresFire(me());
       if (G.over) { await netMaybeFinish(); return; }
       if (isOnline()) {
-        await creepsAct();
+        if (!isTeams() || team(me()) === "e") await creepsAct();
         if (G.over) { await netMaybeFinish(); return; }
         actor = null;
-        if (them() === "p") G.turn++;
-        G.side = them();
+        const nx = nextSide(me());
+        if (nx === order()[0]) G.turn++;
+        G.side = nx;
+        G.started = false;
         G.recording = false;
         await netCommit();
         if (!netStop) watchRoom();
@@ -649,7 +721,7 @@
   async function endGame(win) {
     if ($("#result").classList.contains("open")) return;
     const winner = typeof win === "string" ? win : (win ? "p" : "e");
-    const iWon = winner === me();
+    const iWon = winner === team(me());
     const alreadyOver = !!(G && G.over);
     G.over = true;
     G.winner = winner;
@@ -663,7 +735,7 @@
     await sleep(700);
     const mins = Math.max(1, Math.round((Date.now() - G.stats.t0) / 60000));
     const s = G.stats;
-    const names = { p: "The Emerald Warden", e: "The Pale Gourmand" };
+    const names = isTeams() ? { p: "Team Emerald", e: "Team Pale" } : { p: "The Emerald Warden", e: "The Pale Gourmand" };
     if (isOnline()) {
       $("#result-title").textContent = iWon ? "Victory" : "Defeat";
       $("#result-sub").textContent = iWon
@@ -866,7 +938,7 @@
     resize();
     const portrait = view.w < 700;
     cam.z = portrait ? clamp(view.w / 560, 0.6, 1.05) : clamp((view.h - 40) / (12 * 60), 0.62, 1.0);
-    const h = heart(me()), p = center(h.c, me() === "e" ? Math.min(ROWS - 1, h.r + (portrait ? 2.5 : 4)) : Math.max(0, h.r - (portrait ? 2.5 : 4)));
+    const h = homeHeart(), p = center(h.c, team(me()) === "e" ? Math.min(ROWS - 1, h.r + (portrait ? 2.5 : 4)) : Math.max(0, h.r - (portrait ? 2.5 : 4)));
     const L = lookAt(p.x, p.y); cam.x = L.x; cam.y = L.y; clampCam();
   }
   function buildBoard() {
@@ -899,11 +971,12 @@
   function pennant(x, y, side) {
     const px = x + R * 0.42, py = y - R * 0.62;
     ctx.strokeStyle = "rgba(0,0,0,0.6)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(px + 1, py + 2); ctx.lineTo(px + 1, py + 22); ctx.stroke();
-    ctx.strokeStyle = side === "p" ? "#d2ac5c" : "#b8b0c2"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py + 20); ctx.stroke();
+    const tm = team(side);
+    ctx.strokeStyle = tm === "p" ? "#d2ac5c" : "#b8b0c2"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py + 20); ctx.stroke();
     const g = ctx.createLinearGradient(px, py, px + 14, py + 10);
-    if (side === "p") { g.addColorStop(0, "#3c8a5a"); g.addColorStop(1, "#1f3a29"); } else { g.addColorStop(0, "#7d5aa0"); g.addColorStop(1, "#2e1d42"); }
+    if (tm === "p") { g.addColorStop(0, side === "q" ? "#6fc28e" : "#3c8a5a"); g.addColorStop(1, side === "q" ? "#2a6a47" : "#1f3a29"); } else { g.addColorStop(0, side === "f" ? "#9a78c4" : "#7d5aa0"); g.addColorStop(1, side === "f" ? "#3a2457" : "#2e1d42"); }
     ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + 15, py + 4); ctx.lineTo(px, py + 9); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = side === "p" ? "rgba(240,212,142,0.8)" : "rgba(220,212,230,0.7)"; ctx.lineWidth = 0.8; ctx.stroke();
+    ctx.strokeStyle = tm === "p" ? "rgba(240,212,142,0.8)" : "rgba(220,212,230,0.7)"; ctx.lineWidth = 0.8; ctx.stroke();
   }
   let frames = 0;
   function frame(now) {
@@ -920,7 +993,7 @@
     for (const t of G.map) {
       if (!t.owner || !G.explored[key(t.c, t.r)]) continue;
       const p = center(t.c, t.r);
-      hexOutline(p.x, p.y, R - 5, null, t.owner === "p" ? "rgba(210,172,92,0.75)" : "rgba(150,110,190,0.75)", 2);
+      hexOutline(p.x, p.y, R - 5, null, team(t.owner) === "p" ? "rgba(210,172,92,0.75)" : "rgba(150,110,190,0.75)", 2);
       pennant(p.x, p.y, t.owner);
     }
     for (const t of G.map) if (t.t === "r" && t.searched && G.explored[key(t.c, t.r)]) { const p = center(t.c, t.r); ctx.fillStyle = "rgba(0,0,0,0.35)"; Art.hexPath(ctx, p.x, p.y, R - 4); ctx.fill(); }
@@ -933,7 +1006,7 @@
       const base = center(u.c, u.r), x = u.ax !== undefined ? u.ax : base.x, y = u.ay !== undefined ? u.ay : base.y;
       if (u === sel) { const g = ctx.createRadialGradient(x, y, 4, x, y, R); g.addColorStop(0, `rgba(240,212,142,${0.25 + 0.2 * pulse})`); g.addColorStop(1, "rgba(240,212,142,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill(); }
       if (u.type === "heart") {
-        if (u.side === "p") {
+        if (team(u.side) === "p") {
           const im = Art.images.logo, h = R * 2.25, w = im ? (h * im.width) / im.height : h * 0.75;
           const g = ctx.createRadialGradient(x, y - 6, 4, x, y - 6, R * 1.5); g.addColorStop(0, `rgba(60,170,105,${0.26 + 0.14 * pulse})`); g.addColorStop(1, "rgba(60,170,105,0)");
           ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - 6, R * 1.5, 0, 7); ctx.fill();
@@ -960,8 +1033,8 @@
       }
       if (u.type === "hero") {
         ctx.fillStyle = "#0f1c14"; ctx.beginPath(); ctx.arc(x + r * 0.78, y - r * 0.78, 8, 0, 7); ctx.fill();
-        ctx.strokeStyle = u.side === "p" ? "#d2ac5c" : "#b8b0c2"; ctx.lineWidth = 1.5; ctx.stroke();
-        ctx.fillStyle = u.side === "p" ? "#f0d48e" : "#e6e0ea"; ctx.font = "600 10px Cinzel, Georgia, serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(u.lv, x + r * 0.78, y - r * 0.78 + 0.5);
+        ctx.strokeStyle = team(u.side) === "p" ? "#d2ac5c" : "#b8b0c2"; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = team(u.side) === "p" ? "#f0d48e" : "#e6e0ea"; ctx.font = "600 10px Cinzel, Georgia, serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(u.lv, x + r * 0.78, y - r * 0.78 + 0.5);
       }
       if (u.stun > 0) for (let i = 0; i < 3; i++) { const a = now / 300 + (i * Math.PI * 2) / 3; ctx.fillStyle = "#f0d48e"; ctx.beginPath(); ctx.arc(x + Math.cos(a) * 13, y - r - 4 + Math.sin(a) * 4, 2.2, 0, 7); ctx.fill(); }
       if (u.buff && u.buff.nat20) { ctx.strokeStyle = `rgba(255,244,207,${0.4 + 0.5 * pulse})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y - 2, r + 4, 0, 7); ctx.stroke(); }
@@ -977,7 +1050,7 @@
     if (sel && G.units.includes(sel)) { const p = center(sel.c, sel.r); hexOutline(p.x, p.y, R - 2.5, null, `rgba(240,212,142,${0.7 + 0.3 * pulse})`, 2.5); }
     for (const s of FX.shots) {
       const x = s.x0 + (s.x1 - s.x0) * s.t, y = s.y0 + (s.y1 - s.y0) * s.t - Math.sin(s.t * Math.PI) * 30;
-      const c = s.side === "e" ? "200,170,230" : s.side === "n" ? "220,215,200" : "240,212,142";
+      const c = team(s.side) === "e" ? "200,170,230" : s.side === "n" ? "220,215,200" : "240,212,142";
       const g = ctx.createRadialGradient(x, y, 0, x, y, 9);
       g.addColorStop(0, `rgba(${c},1)`); g.addColorStop(1, `rgba(${c},0)`);
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fill();
@@ -1064,11 +1137,11 @@
       mode = null; updateUI(); return;
     }
     if (sel && isMine(sel) && mode && mode.kind === "smite") {
-      if (o && oSeen && o.side !== me() && hexDist(o, sel) === 1 && !isBld(o)) { const u = sel; await run(() => useAbility(u, "smite", o)); afterAct(u); return; }
+      if (o && oSeen && !isFriend(o) && hexDist(o, sel) === 1 && !isBld(o)) { const u = sel; await run(() => useAbility(u, "smite", o)); afterAct(u); return; }
       mode = null; updateUI(); return;
     }
     if (sel && isMine(sel) && !isBld(sel) && G.units.includes(sel)) {
-      if (o && oSeen && o.side !== me() && !sel.acted && canTarget(sel, o)) { const u = sel; await run(() => playerAttack(u, o)); afterAct(u); return; }
+      if (o && oSeen && !isFriend(o) && !sel.acted && canTarget(sel, o)) { const u = sel; await run(() => playerAttack(u, o)); afterAct(u); return; }
       if (!o && reachInfo && reachInfo.res.has(key(h.c, h.r))) { const u = sel; const info = reachInfo; reachInfo = null; await run(() => moveUnit(u, h.c, h.r, info)); afterAct(u); return; }
     }
     if (o && oSeen) { if (o === sel) { selectUnit(null); return; } selectUnit(o); return; }
@@ -1097,8 +1170,8 @@
   function tokenImg(side, type) {
     const k = side + type;
     if (!tokenURL[k]) {
-      if (type === "heart" && side === "e") { const c = Art.spire(54, 2); tokenURL[k] = c.toDataURL(); }
-      else { const g = UT[type].glyph; const gn = typeof g === "object" ? g[side] : (g || "hall"); const c = UT[type].bld ? Art.plaque(side, gn, 27, 2) : Art.token(side, gn, 21, 2); tokenURL[k] = c.toDataURL(); }
+      if (type === "heart" && team(side) === "e") { const c = Art.spire(54, 2); tokenURL[k] = c.toDataURL(); }
+      else { const g = UT[type].glyph; const gn = typeof g === "object" ? (g[side] || g[team(side)]) : (g || "hall"); const c = UT[type].bld ? Art.plaque(side, gn, 27, 2) : Art.token(side, gn, 21, 2); tokenURL[k] = c.toDataURL(); }
     }
     return `<img class="tok" src="${tokenURL[k]}" alt="">`;
   }
@@ -1115,8 +1188,20 @@
     const ready = G.units.filter((u) => u.side === me() && !isBld(u) && !(u.moved && u.acted)).length;
     $("#btn-end").classList.toggle("nudge", my && ready === 0);
     $("#ready-n").textContent = ready;
+    renderSeatBar();
     renderPanel();
     document.documentElement.style.setProperty("--dock-h", $("#dock").offsetHeight + "px");
+  }
+  function renderSeatBar() {
+    const el = $("#seatbar"); if (!el) return;
+    if (!isTeams() || G.over) { el.hidden = true; return; }
+    el.hidden = false;
+    const away = (net4 && net4.sides && net4.away) || [];
+    el.innerHTML = G.order.map((sd, i) => {
+      const ai = net4 && net4.sides ? net4.sides.indexOf(sd) : -1;
+      const cls = ["pip", "s-" + sd, G.side === sd ? "on" : "", sd === me() ? "me" : "", isOut(sd) ? "out" : "", ai >= 0 && away[ai] ? "away" : ""].join(" ");
+      return `<span class="${cls}" title="${heroName(sd)}${sd === me() ? " (you)" : ""}${ai >= 0 && away[ai] ? " (away)" : ""}">${i + 1}</span>`;
+    }).join("") + `<span class="seat-now">${G.side === me() ? "Your turn" : heroName(G.side).replace(/^The /, "")}</span>`;
   }
   function statChips(u) {
     const s = st(u), chips = [`<span>${icon("heart")}${Math.max(0, u.hp)}/${u.mhp}</span>`, `<span title="Armor Class">AC ${s.ac}</span>`];
@@ -1130,12 +1215,15 @@
     const u = sel && G.units.includes(sel) ? sel : null;
     let h = "";
     const waiting = G.side !== me() || (G.busy && !u);
-    const waitTitle = G.replaying || (G.busy && G.side !== me())
+    const awayNow = isTeams() && net4 && net4.sides && (net4.away || [])[net4.sides.indexOf(G.side)];
+    const waitTitle = isTeams()
+      ? (G.replaying || (G.busy && G.side !== me()) ? `${heroName(G.side)} moves` : (G.busy ? "Rolling…" : `Waiting for ${heroName(G.side)}…`))
+      : G.replaying || (G.busy && G.side !== me())
       ? (isOnline() ? (them() === "e" ? "The Pale Gourmand moves" : "The Emerald Warden moves") : "The Hollow Court moves")
       : (G.busy ? "Rolling…" : (isOnline() ? "Waiting for your opponent…" : "The Hollow Court moves"));
-    const waitSub = G.busy || G.replaying ? "Watch the table." : "You'll move when they end their turn.";
+    const waitSub = awayNow ? "They look away from the table. They can rejoin by reopening the link." : G.busy || G.replaying ? "Watch the table." : (isTeams() ? (sideFriend(G.side) ? "Your ally is planning. You're up after the rivals." : "You'll move in turn.") : "You'll move when they end their turn.");
     if (mode && mode.kind === "build") {
-      h = `<div class="p-head"><div><h3>Place the ${UT[mode.type].names[me()] || UT[mode.type].names.p}</h3><p class="sub">Tap a glowing hex near your heart.</p></div></div><div class="acts"><button data-act="cancel">Cancel</button></div>`;
+      h = `<div class="p-head"><div><h3>Place the ${nameFor(UT[mode.type], me())}</h3><p class="sub">Tap a glowing hex near your heart.</p></div></div><div class="acts"><button data-act="cancel">Cancel</button></div>`;
     } else if (!u) {
       if (tileInfo) {
         if (!tileExplored(tileInfo)) {
@@ -1154,7 +1242,7 @@
     } else {
       const mine = isMine(u);
       const lvl = u.type === "hero" ? ` · Level ${u.lv}${u.lv < 5 ? ` <span class="xp">${u.xp}/${LEVELS[u.lv]} XP</span>` : ""}` : "";
-      const who = mine ? "" : u.side === "e" ? (isOnline() ? "Pale Gourmand · " : "Hollow Court · ") : u.side === "p" ? "Emerald Warden · " : "Wild beast · ";
+      const who = mine ? "" : isTeams() ? (u.side === "n" ? "Wild beast · " : isFriend(u) ? "Ally · " : (team(u.side) === "e" ? "Team Pale · " : "Team Emerald · ")) : u.side === "e" ? (isOnline() ? "Pale Gourmand · " : "Hollow Court · ") : u.side === "p" ? "Emerald Warden · " : "Wild beast · ";
       let status = "";
       if (mine && !isBld(u)) status = u.stun > 0 ? "Stunned" : u.moved && u.acted ? "Done this turn" : u.moved ? "Moved · can still act" : u.acted ? "Acted · can still move" : "Ready";
       if (u.stun > 0 && !mine) status = "Stunned";
@@ -1162,18 +1250,18 @@
       h = `<div class="p-head">${img}<div><h3>${uname(u)}</h3><p class="sub">${who}${status}${lvl}</p></div></div>${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
       if (u.items.length) h += `<p class="items">${u.items.map((i) => `<span>${ITEMS[i].name} <i>${ITEMS[i].desc}</i></span>`).join("")}</p>`;
       if (UT[u.type].desc && (!mine || isBld(u))) h += `<p class="sub">${UT[u.type].desc}</p>`;
-      if (u.type === "heart" && u.side === "e") h += `<p class="sub">A cursed amethyst die that only ever rolls a 1. Bring it down to win.</p>`;
+      if (u.type === "heart" && team(u.side) === "e") h += `<p class="sub">A cursed amethyst die that only ever rolls a 1. Bring it down to win.</p>`;
       if (mine && !isBld(u) && G.side === me() && !G.busy) {
         const acts = [];
         if (u.type === "hero") {
           for (const [id, A] of Object.entries(ABIL)) {
-            if (u.lv < A.lv) { acts.push(`<button class="ab locked" disabled title="${A.desc}">${A.names[u.side] || A.names.p}<small>Level ${A.lv}</small></button>`); continue; }
+            if (u.lv < A.lv) { acts.push(`<button class="ab locked" disabled title="${A.desc}">${A.names[u.side] || A.names[team(u.side)] || A.names.p}<small>Level ${A.lv}</small></button>`); continue; }
             const cd = u.cd[id] || 0;
             let can = !cd && !G.busy;
             if (!A.free && u.acted) can = false;
             if (id === "smite" && !targetsFrom(u).some((t) => hexDist(t, u) === 1 && !isBld(t))) can = false;
             if (id === "nat20" && u.buff.nat20) can = false;
-            acts.push(`<button class="ab ${mode && mode.kind === id ? "on" : ""}" data-act="ab-${id}" ${can ? "" : "disabled"} title="${A.desc}">${A.names[u.side] || A.names.p}<small>${cd ? `Ready in ${cd}` : A.free ? "Free action" : "Action"}</small></button>`);
+            acts.push(`<button class="ab ${mode && mode.kind === id ? "on" : ""}" data-act="ab-${id}" ${can ? "" : "disabled"} title="${A.desc}">${A.names[u.side] || A.names[team(u.side)] || A.names.p}<small>${cd ? `Ready in ${cd}` : A.free ? "Free action" : "Action"}</small></button>`);
           }
         }
         const t = tileAt(u.c, u.r);
@@ -1189,19 +1277,19 @@
   }
   function tavernPanel(u) {
     const P = G.P[me()];
-    const myHeart = me() === "p";
+    const myHeart = team(me()) === "p";
     const head = myHeart
-      ? `<img class="tok logo-tok" src="../assets/img/logo-sm.webp" alt=""><div><h3>O'Neills Tavern</h3><p class="sub">Your heart and kitchen. If it falls, the game is lost.</p></div>`
-      : `${tokenImg("e", "heart")}<div><h3>The Barrow Spire</h3><p class="sub">Your cursed heart. If it falls, the game is lost.</p></div>`;
+      ? `<img class="tok logo-tok" src="../assets/img/logo-sm.webp" alt=""><div><h3>O'Neills Tavern</h3><p class="sub">${isTeams() ? "Your heart and kitchen. If it falls you are out; your team loses when both hearts fall." : "Your heart and kitchen. If it falls, the game is lost."}</p></div>`
+      : `${tokenImg("e", "heart")}<div><h3>The Barrow Spire</h3><p class="sub">${isTeams() ? "Your cursed heart. If it falls you are out; your team loses when both hearts fall." : "Your cursed heart. If it falls, the game is lost."}</p></div>`;
     let h = `<div class="p-head">${head}</div>${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
-    h += `<div class="tabs"><button data-tab="train" class="${panelTab === "train" ? "on" : ""}">Train</button><button data-tab="build" class="${panelTab === "build" ? "on" : ""}">Build</button><button data-tab="quests" class="${panelTab === "quests" ? "on" : ""}">Quests <span class="qn">${G.quests.filter((q) => q.done).length}/${G.quests.length}</span></button></div>`;
+    h += `<div class="tabs"><button data-tab="train" class="${panelTab === "train" ? "on" : ""}">Train</button><button data-tab="build" class="${panelTab === "build" ? "on" : ""}">Build</button>${isTeams() ? "" : `<button data-tab="quests" class="${panelTab === "quests" ? "on" : ""}">Quests <span class="qn">${G.quests.filter((q) => q.done).length}/${G.quests.length}</span></button>`}</div>`;
     if (panelTab === "train") {
       h += `<div class="cards">`;
       for (const t of ["shield", "bow", "mage", "rider"]) {
         const b = UT[t], locked = b.req === "hall" && !P.hall;
         const full = supplyUsed(me()) + b.sup > supplyCap(me());
         const ok = !locked && !full && canAfford(me(), b.cost) && !G.busy;
-        h += `<button class="card" data-act="train-${t}" ${ok ? "" : "disabled"}>${tokenImg(me(), t)}<span class="c-name">${b.names[me()] || b.names.p}</span><span class="c-cost">${costTxt(b.cost)} · ${icon("sup")}${b.sup}</span><span class="c-desc">${locked ? "Needs the Great Hall." : full ? "Not enough supply. Build a Larder." : b.desc}</span></button>`;
+        h += `<button class="card" data-act="train-${t}" ${ok ? "" : "disabled"}>${tokenImg(me(), t)}<span class="c-name">${nameFor(b, me())}</span><span class="c-cost">${costTxt(b.cost)} · ${icon("sup")}${b.sup}</span><span class="c-desc">${locked ? "Needs the Great Hall." : full ? "Not enough supply. Build a Larder." : b.desc}</span></button>`;
       }
       h += `</div>`;
     } else if (panelTab === "build") {
@@ -1211,7 +1299,7 @@
         const b = UT[t];
         const lim = t === "smithy" && P.forge ? "Already built." : t === "larder" && supplyCap(me()) >= 18 ? "Supply is maxed." : !spots ? "No room near your heart." : "";
         const ok = !lim && canAfford(me(), b.cost) && !G.busy;
-        h += `<button class="card" data-act="build-${t}" ${ok ? "" : "disabled"}>${tokenImg(me(), t)}<span class="c-name">${b.names[me()] || b.names.p}</span><span class="c-cost">${costTxt(b.cost)}</span><span class="c-desc">${lim || b.desc}</span></button>`;
+        h += `<button class="card" data-act="build-${t}" ${ok ? "" : "disabled"}>${tokenImg(me(), t)}<span class="c-name">${nameFor(b, me())}</span><span class="c-cost">${costTxt(b.cost)}</span><span class="c-desc">${lim || b.desc}</span></button>`;
       }
       const ok = !P.hall && canAfford(me(), HALL.cost) && !G.busy;
       h += `<button class="card" data-act="hall" ${ok ? "" : "disabled"}><span class="tok hall-ic">${icon("hall")}</span><span class="c-name">Great Hall</span><span class="c-cost">${P.hall ? "Built" : costTxt(HALL.cost)}</span><span class="c-desc">${HALL.desc}</span></button>`;
@@ -1269,6 +1357,11 @@
     if (go === "new") show("setup");
     if (go === "online") show("online");
     if (go === "host") hostMatch();
+    if (go === "host4") hostMatch4();
+    if (go === "copy4") copyRoomLink4();
+    if (go === "start4") start4();
+    if (go === "leave4") leave4();
+    if (go.startsWith("team4-")) team4(go.slice(6));
     if (go === "join") { $("#join-err").textContent = ""; $("#join-code").value = ""; show("join"); setTimeout(() => $("#join-code").focus(), 200); }
     if (go === "do-join") doJoin(($("#join-code").value || "").trim());
     if (go === "copy") copyRoomLink();
@@ -1287,7 +1380,7 @@
   });
   $("#btn-end").addEventListener("click", () => { Snd.play("click"); endTurn(); });
   $("#btn-next").addEventListener("click", () => { Snd.play("click"); if (G && !G.busy) nextUnit(); });
-  $("#btn-home").addEventListener("click", () => { if (!G) return; const mid = me(); const h = G.P[mid].hero && G.units.includes(G.P[mid].hero) ? G.P[mid].hero : heart(mid); const p = center(h.c, h.r); camTween(p.x, p.y); });
+  $("#btn-home").addEventListener("click", () => { if (!G) return; const mid = me(); const h = G.P[mid].hero && G.units.includes(G.P[mid].hero) ? G.P[mid].hero : homeHeart(); const p = center(h.c, h.r); camTween(p.x, p.y); });
   $("#btn-zin").addEventListener("click", () => { cam.z = clamp(cam.z * 1.2, 0.3, 1.9); clampCam(); });
   $("#btn-zout").addEventListener("click", () => { cam.z = clamp(cam.z / 1.2, 0.3, 1.9); clampCam(); });
   window.addEventListener("resize", () => resize());
@@ -1335,7 +1428,7 @@
 
   // ---------------- online play ----------------
   function packState() {
-    const snap = { v: G.v, diff: G.diff, turn: G.turn, side: G.side, over: G.over, winner: G.winner || null, map: G.map, units: G.units, P: { p: objP("p"), e: objP("e") }, log: G.log.slice(-20), quests: G.quests, stats: G.stats, rumor: G.rumor, idSeq };
+    const snap = { v: G.v, diff: G.diff, turn: G.turn, side: G.side, over: G.over, winner: G.winner || null, map: G.map, units: G.units, P: Object.fromEntries(order().map((sd) => [sd, objP(sd)])), cols: G.cols || undefined, order: G.order || undefined, out: G.out || undefined, started: G.started || undefined, log: G.log.slice(-20), quests: G.quests, stats: G.stats, rumor: G.rumor, idSeq };
     return JSON.parse(JSON.stringify(snap));
   }
   function objP(side) {
@@ -1343,12 +1436,14 @@
     return { gold: P.gold, prov: P.prov, forge: P.forge, hall: P.hall, heroDown: P.heroDown, hero: h };
   }
   function unpackState(s) {
-    const keepExplored = (G && G.explored && G.explored.length === COLS * ROWS) ? G.explored : null;
+    const wantCols = s.cols || 11;
+    const keepExplored = (G && G.explored && COLS === wantCols && G.explored.length === wantCols * ROWS) ? G.explored : null;
+    setDims(wantCols);
     G = JSON.parse(JSON.stringify(s));
     G.busy = false; G.mode = "online";
     G.localSide = (window._onyxSide || (OnyxNet.session() && OnyxNet.session().side) || "p");
-    idSeq = Math.max(idSeq, ...(G.units || []).map((u) => u.id), (G.P.p.hero && G.P.p.hero.id) || 0, (G.P.e.hero && G.P.e.hero.id) || 0) + 1;
-    for (const side of ["p", "e"]) {
+    idSeq = Math.max(idSeq, ...(G.units || []).map((u) => u.id), ...order().map((sd) => (G.P[sd].hero && G.P[sd].hero.id) || 0)) + 1;
+    for (const side of order()) {
       const ho = G.P[side].hero;
       const live = G.units.find((u) => ho && u.id === ho.id);
       G.P[side].hero = live || ho;
@@ -1364,7 +1459,7 @@
   async function netCommit() {
     const ses = netSes(); if (!ses || !G) return;
     const ev = recEvents.slice(); recEvents = []; G.recording = false;
-    const r = await OnyxNet.commit(ses.code, ses.token, netSeq, packState(), ev);
+    const r = await OnyxNet.commit(ses.code, ses.token, netSeq, packState(), ev, G.side);
     if (r && r.ok) { netSeq = r.seq; ses.seq = netSeq; OnyxNet.session(ses); }
     else if (r && r.error === "stale") { await netRefresh(); }
     else if (r && !r.ok) log(OnyxNet.errText(r), "warn");
@@ -1373,7 +1468,89 @@
     const ses = netSes(); if (!ses) return;
     try { const r = await OnyxNet.finish(ses.code, ses.token, netSeq, packState(), recEvents.slice(), winner); if (r && r.ok) netSeq = r.seq; } catch (e) {}
   }
-  async function netMaybeFinish() { if (isOnline() && G.winner) await netFinish(G.winner); else if (isOnline() && G.over) await netFinish(heart("p") ? "p" : "e"); }
+  async function netMaybeFinish() { if (isOnline() && G.winner) await netFinish(G.winner); else if (isOnline() && G.over) await netFinish(G.units.some((x) => x.type === "heart" && team(x.side) === "p") ? "p" : "e"); }
+  let net4 = null;
+  const TEAM4 = { E: { name: "Team Emerald", sides: ["p", "q"] }, P: { name: "Team Pale", sides: ["e", "f"] } };
+  async function hostMatch4() {
+    $("#online-err").textContent = "";
+    const r = await OnyxNet.create4();
+    if (!r || !r.ok) { $("#online-err").textContent = OnyxNet.errText(r); return; }
+    OnyxNet.session({ code: r.code, token: r.token, kind: "4", seat: 1, side: null, seq: 0 });
+    window._onyxSide = null; netSeq = 0; net4 = null;
+    showLobby4(r.code, "Waiting for three more players…");
+    watchRoom();
+    netRefresh();
+  }
+  function showLobby4(code, status) {
+    $("#room-code4").textContent = code;
+    $("#room-link4").value = location.origin + location.pathname.replace(/index\.html$/, "") + "?room=" + code;
+    $("#l4-status").textContent = status || "";
+    $("#l4-err").textContent = "";
+    show("lobby4");
+  }
+  function renderLobby4(r) {
+    net4 = r;
+    if (!$("#lobby4").classList.contains("open")) showLobby4(r.code);
+    $("#room-code4").textContent = r.code;
+    const teams = r.teams || [], away = r.away || [];
+    const cnt = { E: teams.filter((t) => t === "E").length, P: teams.filter((t) => t === "P").length };
+    const mine = teams[r.seat - 1];
+    for (const k of ["E", "P"]) {
+      const T = TEAM4[k];
+      const members = teams.map((t, i) => (t === k ? i : -1)).filter((i) => i >= 0);
+      let html = "";
+      for (let j = 0; j < 2; j++) {
+        const i = members[j], sd = T.sides[j];
+        if (i === undefined) { html += `<div class="seat open s-${sd}"><span class="dot"></span><div><b>Open seat</b><small>${heroName(sd)}</small></div></div>`; continue; }
+        const tags = [i + 1 === r.seat ? "You" : "Player " + (i + 1), i === 0 ? "host" : "", away[i] ? "away" : ""].filter(Boolean).join(" · ");
+        html += `<div class="seat s-${sd} ${i + 1 === r.seat ? "me" : ""}"><span class="dot"></span><div><b>${heroName(sd)}</b><small>${tags}</small></div></div>`;
+      }
+      const can = mine !== k && cnt[k] < 2;
+      html += mine === k ? `<p class="t-note">Your team</p>` : `<button class="btn" data-go="team4-${k}" ${can ? "" : "disabled"}>${can ? "Join " + T.name : "Team full"}</button>`;
+      $("#team4-" + k).innerHTML = `<h3>${T.name}</h3>` + html;
+    }
+    const balanced = cnt.E === 2 && cnt.P === 2;
+    const st = $("#btn-start4");
+    st.hidden = !r.host; st.disabled = !(r.host && r.count === 4 && balanced);
+    $("#l4-status").textContent = r.count < 4 ? `${r.count} of 4 seated. Share the code or link.` : !balanced ? "Teams must be two and two. Tap a team to move." : r.host ? "Everyone is seated. Start when you're ready." : "Everyone is seated. Waiting for the host to start…";
+    $("#btn-leave4").textContent = r.host ? "Cancel table" : "Leave table";
+  }
+  async function team4(k) {
+    const ses = netSes(); if (!ses) return;
+    const r = await OnyxNet.team4(ses.code, ses.token, k);
+    if (!r || !r.ok) $("#l4-err").textContent = OnyxNet.errText(r);
+    else { $("#l4-err").textContent = ""; netRefresh(); }
+  }
+  async function start4() {
+    const ses = netSes(); if (!ses) return;
+    $("#btn-start4").disabled = true;
+    const r = await OnyxNet.start4(ses.code, ses.token);
+    if (!r || !r.ok) { $("#l4-err").textContent = OnyxNet.errText(r); netRefresh(); return; }
+    $("#l4-status").textContent = "Setting the table…";
+    netRefresh();
+  }
+  async function leave4() {
+    const ses = netSes();
+    if (ses) {
+      try { if (net4 && net4.host) await OnyxNet.cancel(ses.code, ses.token); else await OnyxNet.leave4(ses.code, ses.token); } catch (e) {}
+      OnyxNet.session(null);
+    }
+    net4 = null; stopWatch(); show("title"); refreshTitle();
+  }
+  function copyRoomLink4() {
+    const v = $("#room-link4").value;
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).catch(() => {});
+    $("#l4-status").textContent = "Link copied. Send it to your three players.";
+  }
+  async function beginOnlineMatch4() {
+    newGame4();
+    G.mode = "online"; G.localSide = "p";
+    show(null); document.body.classList.add("in-game");
+    resize(); computeVis(); updateUI(); initialCam(); buildBoard();
+    const ses = netSes();
+    await OnyxNet.save(ses.code, ses.token, netSeq, packState());
+    await beginPlayerTurn(true);
+  }
   async function hostMatch() {
     $("#online-err").textContent = "";
     const r = await OnyxNet.create();
@@ -1404,8 +1581,23 @@
   }
   async function doJoin(code) {
     $("#join-err").textContent = "";
-    const r = await OnyxNet.join(code);
+    code = (code || "").trim().toUpperCase();
+    let r, four = false;
+    if (code[0] === "4") {
+      r = await OnyxNet.join4(code); four = !!(r && r.ok);
+      if (!four && r && r.error === "not_found") { const r1 = await OnyxNet.join(code); if (r1 && r1.ok) r = r1; }
+    } else {
+      r = await OnyxNet.join(code);
+      if ((!r || !r.ok) && r && r.error === "not_found") { const r4 = await OnyxNet.join4(code); if (r4 && r4.ok) { r = r4; four = true; } }
+    }
     if (!r || !r.ok) { $("#join-err").textContent = OnyxNet.errText(r); return; }
+    if (four) {
+      OnyxNet.session({ code: r.code, token: r.token, kind: "4", seat: r.seat, side: null, seq: r.seq || 0 });
+      window._onyxSide = null; netSeq = r.seq || 0; net4 = null;
+      showLobby4(r.code, "Sat down. Pick a team while you wait.");
+      watchRoom(); netRefresh();
+      return;
+    }
     OnyxNet.session({ code: r.code, token: r.token, side: "e", seq: r.seq || 0 });
     window._onyxSide = "e";
     netSeq = r.seq || 0;
@@ -1433,8 +1625,14 @@
       if (r && r.error === "not_found") { OnyxNet.session(null); stopWatch(); show("title"); refreshTitle(); }
       return;
     }
-    ses.side = r.side; ses.seq = r.seq; OnyxNet.session(ses); window._onyxSide = r.side;
-    if (r.status === "waiting") { showLobby(r.code); return; }
+    ses.side = r.side; ses.seq = r.seq; if (r.seat) ses.seat = r.seat; OnyxNet.session(ses); window._onyxSide = r.side;
+    if (ses.kind === "4") {
+      const sig = JSON.stringify([r.away, r.sides, r.status === "playing" && r.turn]);
+      const changed = !net4 || net4.sig !== sig;
+      net4 = Object.assign({}, r, { state: null, events: null, sig });
+      if (changed && G && G.mode === "online" && !G.busy && !G.over) updateUI();
+    }
+    if (r.status === "waiting") { if (ses.kind === "4") renderLobby4(r); else showLobby(r.code); return; }
     if (r.status === "over") {
       if (r.state) {
         const keep = (G && me()) || r.side || "p";
@@ -1447,19 +1645,20 @@
     // playing
     if (!G || G.mode !== "online") {
       if (!r.state) {
-        if (r.side === "p") await beginOnlineMatch();
+        if (r.side === "p") { if (ses.kind === "4") await beginOnlineMatch4(); else await beginOnlineMatch(); }
+        else if (ses.kind === "4") { $("#l4-status").textContent = "Setting the table…"; if (!$("#lobby4").classList.contains("open")) showLobby4(r.code, "Setting the table…"); }
         return;
       }
       unpackState(r.state);
       netSeq = r.seq;
       show(null); document.body.classList.add("in-game");
       resize(); computeVis(); updateUI(); initialCam(); buildBoard();
-      if (G.side === me() && !G.over) await beginPlayerTurn(true);
+      if (G.side === me() && !G.over) await beginPlayerTurn(true, !!G.started);
       else { G.busy = false; updateUI(); }
       return;
     }
     if (r.seq <= netSeq && r.status === "playing") return;
-    const pendingReplay = r.events && r.events_seq && r.events_seq > netSeq && r.events.length;
+    const pendingReplay = r.events && r.events_seq && r.events_seq > netSeq && r.events.length && (!isTeams() || r.events_seq === netSeq + 1);
     const prev = packState();
     netSeq = r.seq;
     if (pendingReplay && !window.__onyxNoAnim) {
@@ -1488,6 +1687,7 @@
     const ses = netSes(); if (!ses) return;
     window._onyxSide = ses.side;
     netSeq = ses.seq || 0;
+    if (ses.kind === "4") { showLobby4(ses.code, "Rejoining the table…"); watchRoom(); await netRefresh(); return; }
     show("lobby");
     $("#room-code").textContent = ses.code;
     $("#room-link").value = location.origin + location.pathname.replace(/index\.html$/, "") + "?room=" + ses.code;
@@ -1497,7 +1697,7 @@
   }
   async function replayTurn(before, events, after) {
     G.replaying = true; G.recording = false; G.busy = true; actor = null; updateUI();
-    await banner(them() === "e" ? "The Pale Gourmand moves" : "The Emerald Warden moves", "Watch the table", pace === "fast" ? 600 : 1000);
+    await banner(isTeams() ? `${heroName(G.side)} moves` : (them() === "e" ? "The Pale Gourmand moves" : "The Emerald Warden moves"), "Watch the table", pace === "fast" ? 600 : 1000);
     // events play on current G, which should be the pre-turn state this client had
     for (const ev of events || []) {
       if (G.over) break;
@@ -1572,7 +1772,7 @@
   if (/[?&]test=1(?:&|$)/.test(location.search) || (function () { try { return sessionStorage.getItem("onyx-test") === "1"; } catch (e) { return false; } })()) {
     window.__onyx = {
       get G() { return G; }, endTurn, start, nextUnit, heart, kill, endGame, center, toScreen, reach, unitAt, cam,
-      get frames() { return frames; }, get pace() { return pace; }, setPace,
+      get frames() { return frames; }, get vis() { return vis; }, get net4() { return net4; }, isTeams, team, isFriend, newGame4, get pace() { return pace; }, setPace,
       packState, unpackState, me, isOnline,
       setAuto(v) { autoplayP = !!v; if (v && G && G.side === me() && !G.busy) autoTurn(); },
       tapHex(c, r) { const p = center(c, r), s = toScreen(p.x, p.y); return tap(s.x, s.y); },

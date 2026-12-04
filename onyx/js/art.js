@@ -289,11 +289,15 @@
     p: ["#fff4cf", "#d2ac5c", "#6f5522", "#9a7735", "#f0d48e"],
     e: ["#ece6f2", "#9f97a8", "#3d3646", "#6d6578", "#cfc7d6"],
     n: ["#efe8d6", "#b0a68e", "#4f4838", "#7d7462", "#d8cfb8"],
+    q: ["#fffbe6", "#e6d08a", "#8a7436", "#b79f55", "#fff0b8"],
+    f: ["#f4eefa", "#b7aec3", "#4a4256", "#82788f", "#ddd5e6"],
   };
   const ENAMEL = {
     p: ["#4f9a68", "#1f5a39", "#0b2416"],
     e: ["#7d5aa0", "#432a5e", "#1a0f27"],
     n: ["#69736d", "#373f3b", "#151a18"],
+    q: ["#7fc58f", "#2f8159", "#0e3a28"],
+    f: ["#a98bd2", "#5c3f88", "#25143a"],
   };
   function metalGrad(ctx, x, y, r, side) {
     const m = METAL[side], g = ctx.createLinearGradient(x - r, y - r, x + r, y + r);

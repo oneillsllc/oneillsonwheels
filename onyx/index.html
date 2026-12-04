@@ -48,6 +48,7 @@
     <button class="ib" data-go="menu" aria-label="Menu"><svg viewBox="0 0 24 24"><use href="#i-menu"/></svg></button>
   </div>
 </div>
+<div id="seatbar" hidden></div>
 <div id="camtools" class="game-ui">
   <button id="btn-zin" class="ib" aria-label="Zoom in"><svg viewBox="0 0 24 24"><use href="#i-plus"/></svg></button>
   <button id="btn-zout" class="ib" aria-label="Zoom out"><svg viewBox="0 0 24 24"><use href="#i-minus"/></svg></button>
@@ -121,6 +122,8 @@
     <p><b>Forest</b> costs 2 move and gives +2 Armor. <b>Hills</b> cost 2 move and give archers and mages +1 range and +1 to hit. Water and crags block the way. You only see what your pieces can see.</p>
     <h4>Two players, two phones</h4>
     <p>One player taps <b>Create match</b> and shares the five-character code or the link. The other opens the link or types the code on their own phone. Each of you sees only what your pieces can see. If a phone drops off, reopen the link and you'll rejoin the same table. Matches are cleared after about a week of no one playing.</p>
+    <h4>2v2, four phones</h4>
+    <p>Tap <b>Create 2v2</b>, share the code or link, and three more players sit down. Pick a side: <b>Team Emerald</b> or <b>Team Pale</b>, two to a team. Turns go round the table, one team then the other. Each player has their own hero, gold and troops, and teammates share what they see. A player whose heart falls is out; a team loses when both its hearts fall. If someone drops off, the others see who the table is waiting for, and they can rejoin by reopening the link.</p>
     <h4>The tiles</h4>
     <p>Tap a piece or an empty hex to read the ground it stands on — forest cover, high ground, a claimed mine or farm, and so on.</p>
     <h4>Controls</h4>
@@ -149,9 +152,10 @@
 <section id="online" class="screen">
   <div class="sheet small">
     <h2>Two Players</h2>
-    <p class="lead">Play on two phones, over the table.</p>
+    <p class="lead">Play head to head on two phones, or team up two against two on four.</p>
     <div class="knot-rule"></div>
     <button class="btn gold" data-go="host">Create match</button>
+    <button class="btn gold" data-go="host4">Create 2v2 (4 players)</button>
     <button class="btn" data-go="join">Join with a code</button>
     <p class="note" id="online-err"></p>
     <button class="btn ghost" data-go="title">Back</button>
@@ -170,6 +174,26 @@
     <p class="note" id="lobby-status">Waiting for your opponent to join…</p>
     <p class="note" id="lobby-err"></p>
     <button class="btn ghost" data-go="cancel-room">Cancel table</button>
+  </div>
+</section>
+
+<section id="lobby4" class="screen">
+  <div class="sheet small wide">
+    <h2>Your table · 2v2</h2>
+    <p class="lead">Share this code or link. Three more players, two to a team.</p>
+    <div id="room-code4">—————</div>
+    <div class="link-row">
+      <input id="room-link4" readonly>
+      <button class="btn" data-go="copy4">Copy</button>
+    </div>
+    <div class="teams">
+      <div class="team team-E" id="team4-E"></div>
+      <div class="team team-P" id="team4-P"></div>
+    </div>
+    <button class="btn gold" id="btn-start4" data-go="start4" disabled hidden>Start match</button>
+    <p class="note" id="l4-status"></p>
+    <p class="note" id="l4-err"></p>
+    <button class="btn ghost" id="btn-leave4" data-go="leave4">Leave table</button>
   </div>
 </section>
 

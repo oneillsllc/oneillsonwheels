@@ -43,13 +43,25 @@
     return data;
   }
   Net.rpc = rpc;
+  const is4 = () => { const s = session(); return !!(s && s.kind === "4"); };
+  const nm = (b) => (is4() ? "onyx4_" : "onyx_") + b;
+  Net.is4 = is4;
   Net.create = (client) => rpc("onyx_create_room", { p_client: client || cid() });
+  Net.create4 = (client) => rpc("onyx4_create", { p_client: client || cid() });
+  Net.join4 = (code, client) => rpc("onyx4_join", { p_code: code, p_client: client || cid() });
+  Net.team4 = (code, token, team) => rpc("onyx4_team", { p_code: code, p_token: token, p_team: team });
+  Net.leave4 = (code, token) => rpc("onyx4_leave", { p_code: code, p_token: token });
+  Net.start4 = (code, token) => rpc("onyx4_start", { p_code: code, p_token: token });
   Net.join = (code, client) => rpc("onyx_join_room", { p_code: code, p_client: client || cid() });
-  Net.get = (code, token) => rpc("onyx_get", { p_code: code, p_token: token });
-  Net.save = (code, token, seq, state) => rpc("onyx_save", { p_code: code, p_token: token, p_seq: seq, p_state: state });
-  Net.commit = (code, token, seq, state, events) => rpc("onyx_commit", { p_code: code, p_token: token, p_seq: seq, p_state: state, p_events: events || [] });
-  Net.finish = (code, token, seq, state, events, winner) => rpc("onyx_finish", { p_code: code, p_token: token, p_seq: seq, p_state: state, p_events: events || [], p_winner: winner });
-  Net.cancel = (code, token) => rpc("onyx_cancel", { p_code: code, p_token: token });
+  Net.get = (code, token) => rpc(nm("get"), { p_code: code, p_token: token });
+  Net.save = (code, token, seq, state) => rpc(nm("save"), { p_code: code, p_token: token, p_seq: seq, p_state: state });
+  Net.commit = (code, token, seq, state, events, next) => {
+    const b = { p_code: code, p_token: token, p_seq: seq, p_state: state, p_events: events || [] };
+    if (is4()) b.p_next = next;
+    return rpc(nm("commit"), b);
+  };
+  Net.finish = (code, token, seq, state, events, winner) => rpc(nm("finish"), { p_code: code, p_token: token, p_seq: seq, p_state: state, p_events: events || [], p_winner: winner });
+  Net.cancel = (code, token) => rpc(is4() ? "onyx4_cancel" : "onyx_cancel", { p_code: code, p_token: token });
 
   Net.listen = function (code, onTick) {
     let stopped = false, pollT = null, ch = null, sb = null;
@@ -92,6 +104,12 @@
       stale: "The table moved on. Refreshing…",
       not_your_turn: "It's not your turn.",
       status: "This table isn't taking that action right now.",
+      started: "That match has already started.",
+      team_full: "That team already has two players.",
+      need_four: "All four seats must be filled before you start.",
+      teams: "Each team needs exactly two players.",
+      not_host: "Only the host can start the match.",
+      bad_next: "Something went out of order. Refreshing…",
       http: "Couldn't reach the table. Check your connection and try again.",
     })[k] || "Couldn't reach the table. Try again in a moment.";
   };
