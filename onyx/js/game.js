@@ -30,6 +30,8 @@
     G: { name: "The Mother Lode", cost: 1, gold: 15, info: "+15 gold each turn. A Moss Troll sleeps on it." },
     p: { name: "Farmstead", cost: 1, prov: 5, info: "+5 provisions each turn. Stand a piece on it to claim it." },
     r: { name: "Old Ruins", cost: 1, info: "End a move here and search it with a d20 check. Fortune or a rusty trap." },
+    m: { name: "Marsh", cost: 2, info: "Costs 2 move. Sucking mud: pieces standing here get -1 Armor." },
+    d: { name: "Ford", cost: 2, info: "A shallow crossing over the river. Costs 2 move." },
   };
   const TER2 = {
     g: "Gold Mine. A Forager standing on or next to it gathers 15 gold a turn to haul home. Holding it also pays +2 gold a turn.",
@@ -54,6 +56,16 @@
     wight: { hp: 10, ac: 11, atk: 3, dmg: [1, 6, 0], rng: 1, sight: 1, xp: 30, bounty: 10, glyph: "wisp", names: { n: "Bog Wight" } },
     wolf: { hp: 14, ac: 12, atk: 4, dmg: [1, 6, 1], rng: 1, sight: 1, xp: 40, bounty: 15, glyph: "claw", names: { n: "Barrow Wolf" } },
     troll: { hp: 32, ac: 13, atk: 5, dmg: [1, 10, 3], rng: 1, sight: 1, xp: 90, bounty: 45, glyph: "troll", names: { n: "Moss Troll" } },
+    // rules v4: sellswords for hire, camp guards, neutral camps and mission pieces
+    sellsword: { hp: 18, ac: 14, atk: 4, dmg: [1, 8, 2], mv: 4, rng: 1, sight: 3, sup: 1, hire: [50, 0], xp: 35, bounty: 10, glyph: "sword", names: { p: "Sellsword" }, desc: "A blade for hire from the Sellsword Inn. Move 4 and a d8 sword." },
+    axeman: { hp: 24, ac: 15, atk: 4, dmg: [1, 10, 2], mv: 3, rng: 1, sight: 3, sup: 2, hire: [70, 6], xp: 45, bounty: 14, glyph: "axe", names: { p: "Dwarf Axeman" }, desc: "Hired from the Sellsword Inn. 24 HP, Armor 15 and a d10 axe." },
+    ranger: { hp: 12, ac: 13, atk: 5, dmg: [1, 8, 1], mv: 4, rng: 3, sight: 5, sup: 1, hire: [55, 0], xp: 35, bounty: 10, glyph: "ranger", names: { p: "Ranger" }, desc: "Range 3, sight 5, move 4. Sees far and shoots straight." },
+    slinger: { hp: 9, ac: 13, atk: 4, dmg: [1, 4, 1], mv: 4, rng: 2, sight: 4, sup: 0, xp: 20, bounty: 6, glyph: "sling", names: { p: "Halfling Slinger" }, desc: "A Halfling Hamlet guard. Range 2 and quick on its feet. Costs no supply." },
+    inn: { hp: 99, ac: 30, mv: 0, sight: 2, bld: 1, camp: 1, glyph: "mug", names: { n: "Sellsword Inn" }, desc: "Mercenaries drink here and fight for whoever pays. With one of your pieces next to it, hire a Sellsword, Dwarf Axeman or Ranger. One hire per turn." },
+    hamlet: { hp: 99, ac: 30, mv: 0, sight: 2, bld: 1, camp: 1, glyph: "hut", names: { n: "Halfling Hamlet" }, desc: "A friendly little village. Keep a piece next to it for 2 turns, or pay a tribute, and its slingers join you. Friends get +4 gold and +3 provisions a turn." },
+    lodge: { hp: 99, ac: 30, mv: 0, sight: 2, bld: 1, camp: 1, glyph: "lodge", names: { n: "Ranger Lodge" }, desc: "Rangers who hate wolves. Clear the beasts within 3 hexes and stand a piece next to it, or pay a tribute. Friends get its Ranger, sight 5 around the lodge and 20% off hires." },
+    cart: { hp: 24, ac: 12, mv: 2, rng: 0, sight: 2, sup: 0, glyph: "cart", names: { p: "Supply Cart" }, desc: "Slow and precious. Escort it to the Waystone." },
+    trollking: { hp: 60, ac: 14, atk: 6, dmg: [2, 8, 3], rng: 1, sight: 1, xp: 150, bounty: 80, glyph: "troll", names: { n: "The Moss Troll King" } },
   };
   const HALL = { cost: [90, 20], desc: "Upgrade the Tavern: +30 HP, +6 gold each turn, and Ironhoof Riders." };
   const ABIL = {
@@ -72,7 +84,7 @@
   // troop levels (rules v3): XP needed for level 2, 3, 4. Level 4 is the cap.
   const ULV = [0, 35, 90, 170];
   const UHP = [0, 3, 3, 4]; // max HP gained on reaching level 2, 3, 4
-  const LVTYPES = ["shield", "bow", "mage", "rider", "cook", "forager"];
+  const LVTYPES = ["shield", "bow", "mage", "rider", "cook", "forager", "sellsword", "axeman", "ranger", "slinger"];
   // unit moves: each unlocks at a level and shares the hero's cooldown rule (cd+1, ticks down at the owner's turn start)
   const UABIL = {
     shield: [
@@ -93,11 +105,171 @@
     cook: [
       { id: "feast", lv: 2, cd: 4, mode: "self", names: { p: "Hearty Feast", e: "Grim Banquet" }, desc: "Heal every ally within 2 hexes 1d6 + 3 + level. Uses the action." },
     ],
+    sellsword: [
+      { id: "lunge", lv: 2, cd: 3, mode: "adj", names: { p: "Lunge" }, desc: "Strike an adjacent foe with advantage (roll two d20, keep the best)." },
+    ],
+    axeman: [
+      { id: "cleave", fx: "trample", lv: 2, cd: 3, mode: "self", names: { p: "Cleave" }, desc: "Swing at every foe next to the axeman (up to 3), each with its own roll and +2 damage." },
+    ],
+    ranger: [
+      { id: "snare", fx: "pin", lv: 2, cd: 3, mode: "tgt", names: { p: "Snare Shot" }, desc: "Shoot a foe in range. On a hit it can't move on its next turn." },
+    ],
     forager: [
       { id: "haul", lv: 2, cd: 3, mode: "free", names: { p: "Quick Haul", e: "Gravedigger's Haste" }, desc: "Free action. +3 move this turn and you can gather again after unloading." },
     ],
   };
   const UAB_ID = {}; for (const t in UABIL) for (const A of UABIL[t]) UAB_ID[A.id] = Object.assign({ type: t }, A);
+  // neutral camps (rules v4)
+  const CAMP = {
+    hamlet: { tribute: [40, 15], guard: "slinger", n: 2, ask: "Keep one of your pieces next to the hamlet for 2 turns in a row", perk: "+4 gold and +3 provisions every turn, and 2 Halfling Slingers join you" },
+    lodge: { tribute: [60, 0], guard: "ranger", n: 1, ask: "Clear the beasts within 3 hexes, then stand a piece next to the lodge", perk: "a Ranger joins you, sight 5 around the lodge, and 20% off hires at any Sellsword Inn" },
+  };
+  const HIRES = ["sellsword", "axeman", "ranger"];
+  // missions: handcrafted tables for solo play. Map legend: T our Tavern, S the Spire, P/E start points without a heart,
+  // c wolf, b wight, t troll, K the Troll King, I/H/L camps, O/Y objective hexes, A cart, C captive, s raider landing.
+  const MISSIONS = [
+    { id: "ford", name: "The Ford Road", tag: "River crossing · 13 × 15", diff: "apprentice", par: 14, goal: "escort", gold: 70,
+      intro: "The brewer's cart is stuck on the wrong side of the Millrace, and the Hollow Court has heard there's cheese aboard.",
+      obj: "Escort the Supply Cart over a ford to the Waystone. Don't lose the cart or the Tavern.",
+      win: "The cart rolls up to the Waystone. Cheese for everyone.", lose: "The cart is lost in the river mud.",
+      map: [
+      "xx..f....h.xx",
+      "x.O..f..S..gx",
+      "..f..c....p..",
+      ".g..f..h..f..",
+      "f...r..f...ff",
+      "..h...g....f.",
+      "..w...ww...w.",
+      "wwdwwwdwwwdww",
+      ".w...ww...w..",
+      "..f..b....f.I",
+      ".p...f.h..g..",
+      "f..h.....f..f",
+      "..g..A.f..p..",
+      "x...f.T..r..x",
+      "xx.f.....f.xx",
+    ] },
+    { id: "pass", name: "Hearthhill Pass", tag: "Mountain pass · 11 × 19", diff: "apprentice", par: 16, goal: "hold", turns: 5, supCap: 10, gold: 80,
+      intro: "Hearthhill's beacon watches the only road through the crags. Whoever keeps a lantern lit on its crown owns the pass.",
+      obj: "Start 5 of your turns with a piece on the beacon hill and no foe on it. Supply is capped at 10.",
+      win: "The beacon burns all night. The caravans come our way.", lose: "The Court holds the pass tonight.",
+      map: [
+      "xxx..S..xxx",
+      "xx.......xx",
+      "x..f.g.f..x",
+      "x.h.....h.x",
+      "xx..f.f..xx",
+      "xxx..p..xxx",
+      "xxxx.r.xxxx",
+      "xxx.h.h.xxx",
+      "xx..hYh..xx",
+      "xI..YYY..Hx",
+      "xx..hYh..xx",
+      "xxx.h.h.xxx",
+      "xxxx.r.xxxx",
+      "xxx..p..xxx",
+      "xx..f.f..xx",
+      "x.h.....h.x",
+      "x..f.g.f..x",
+      "xx.......xx",
+      "xxx..T..xxx",
+    ] },
+    { id: "mire", name: "Mire of Lost Lanterns", tag: "Swampy marsh · 15 × 17", diff: "adventurer", par: 18, goal: "rescue", gold: 70,
+      intro: "Wren the Ranger went into the Mire after a lost lantern and never came back. The bog wights have her caged.",
+      obj: "Reach Wren's cage, then bring her back next to the Tavern. Marsh costs 2 move and lowers Armor.",
+      win: "Wren is home, muddy and grinning. She owes the bar three rounds.", lose: "Wren is lost to the Mire.",
+      map: [
+      "xmm..f..mm...xx",
+      "..m.w..m..m.S.x",
+      ".mf.wm..b.m....",
+      "m..mm.b.C.bm.g.",
+      ".g..w..b..mw..m",
+      "m.c.mm.f.m..f..",
+      ".L.c..m..wm.r..",
+      "..m..ww.m..m.p.",
+      "f.mm.m..f.mm...",
+      ".w..p.m..m..wm.",
+      "..f..mm.h..m...",
+      "m..r..w.m.f..H.",
+      ".g.mm..m..mm...",
+      "..m..f..p..m.g.",
+      "mf..m.....f..m.",
+      "x..m...T..m..mx",
+      "xx.f.......f.xx",
+    ] },
+    { id: "maze", name: "The Thornwood Maze", tag: "Forest maze · 13 × 19", diff: "adventurer", par: 20, goal: "notavern", gold: 110,
+      intro: "The Tavern is three days behind you. The Barrow Spire hides deep in the Thornwood, and there is nobody left to send.",
+      obj: "Topple the Barrow Spire with the band you brought. You have no Tavern: hire sellswords at the inn. If the Warden falls, it's over.",
+      win: "The Spire splinters among the thorns. The band walks home singing.", lose: "The Warden falls in the Thornwood.",
+      map: [
+      "xxfff.S.fffxx",
+      "xf...g.....fx",
+      "ff.fffff.f.ff",
+      "f..f...f.f..f",
+      "f.ff.r.f.ff.f",
+      "f....f.....pf",
+      "fff.fff.ffxff",
+      "f.g.f.....f.f",
+      "f.fff.fxf.f.f",
+      "f...f.I.f...f",
+      "fxf.f.f.fff.f",
+      "f.f...f...f.f",
+      "f.ffff.fff..f",
+      "f..r.f.f.g.ff",
+      "ff.f.f...f..f",
+      "f..f.fff.ff.f",
+      "f.ff...f....f",
+      "f....f...f.xf",
+      "xxff..P..ffxx",
+    ] },
+    { id: "isle", name: "Lantern Isle", tag: "Island lake · 15 × 15", diff: "adventurer", par: 13, goal: "survive", turns: 12, gold: 90, raid: true,
+      intro: "Our sister tavern sits on a lake with four causeways. Tonight the Hollow Court comes across all of them.",
+      obj: "Keep the Tavern standing for 12 turns. Raiders land from the corners every other turn.",
+      win: "Dawn. The ferry brings help and the raiders melt into the mist.", lose: "The island tavern goes dark.",
+      map: [
+      "s....f...f....s",
+      ".f..h...h...f..",
+      "..wwwwwdwwwww..",
+      ".wwwwwwdwwwwww.",
+      "fww..f...f..wwf",
+      ".ww.g..h..p.ww.",
+      "Hww.f.....f.wwI",
+      ".dd..p.T.g..dd.",
+      ".ww.f.....f.ww.",
+      ".ww.p..h..g.ww.",
+      "fww..f...f..wwf",
+      ".wwwwwwdwwwwww.",
+      "..wwwwwdwwwww..",
+      ".f..h...h...f..",
+      "s....f...f....s",
+    ] },
+    { id: "troll", name: "The Troll King's Hoard", tag: "Hill caves · 15 × 19", diff: "legend", par: 20, goal: "slay", gold: 80,
+      intro: "The Moss Troll King sleeps on the richest hoard in the hills, and the Pale Gourmand wants it for his larder.",
+      obj: "Land the killing blow on the Moss Troll King (60 HP) before the Court does.",
+      win: "The Troll King topples onto his own gold. The hoard is ours.", lose: "The Court claims the Troll King's hoard.",
+      map: [
+      "xx..f..S...f.xx",
+      "x..g...f..p...x",
+      "..f..h...h..f..",
+      ".p..xx...xx..g.",
+      "f..xx..c..xx..f",
+      "..xx.f...f.xx..",
+      "L.x..t...t..x.H",
+      "..x.x.hhh.x.x..",
+      ".fx.x.h.h.x.xf.",
+      "..x...hKh...x..",
+      ".fx.x.h.h.x.xf.",
+      "..x.x.hhh.x.x..",
+      "I.x..t...t..x..",
+      "..xx.f...f.xx..",
+      "f..xx..c..xx..f",
+      ".g..xx...xx..p.",
+      "..f..h...h..f..",
+      "x..p...f..g...x",
+      "xx..f..T...f.xx",
+    ] },
+  ];
+  const MDEF = Object.fromEntries(MISSIONS.map((m) => [m.id, m]));
   const DIFF = {
     apprentice: { name: "Apprentice", inc: 0.8, wave: 6, waveTurn: 16, supMax: 10, forge: 9, hall: 12, start: 50 },
     adventurer: { name: "Adventurer", inc: 1.0, wave: 5, waveTurn: 13, supMax: 14, forge: 7, hall: 9, start: 60 },
@@ -187,7 +359,7 @@
   const them = () => nextSide(me());
   const heroName = (s) => UT.hero.names[s] || UT.hero.names[team(s)];
   const nameFor = (b, s) => b.names[s] || b.names[team(s)] || b.names.p || b.names.n;
-  const homeHeart = () => heart(me()) || G.units.find((u) => u.type === "heart" && isFriend(u)) || G.units[0];
+  const homeHeart = () => heart(me()) || G.units.find((u) => u.type === "heart" && isFriend(u)) || (G.P[me()] && G.P[me()].hero && G.units.includes(G.P[me()].hero) ? G.P[me()].hero : null) || G.units.find((u) => u.side === me()) || G.units[0];
   const isMine = (u) => !!(u && u.side === me());
   const isOnline = () => !!(G && G.mode === "online");
   const tileAt = (c, r) => (G && c >= 0 && r >= 0 && c < COLS && r < ROWS ? G.map[key(c, r)] : null);
@@ -197,6 +369,9 @@
   const isBld = (u) => !!UT[u.type].bld;
   const rv2 = () => !!(G && G.rv >= 2);
   const rv3 = () => !!(G && G.rv >= 3);
+  const rv4 = () => !!(G && G.rv >= 4);
+  const isCamp = (u) => !!(u && UT[u.type] && UT[u.type].camp);
+  const mdef = () => (G && G.mission ? MDEF[G.mission.id] : null);
   const lvOn = (u) => rv3() && u.side !== "n" && LVTYPES.includes(u.type);
   const ulv = (u) => u.lv || 1;
   const carryCap = (u) => 30 + (lvOn(u) ? 5 * (ulv(u) - 1) : 0);
@@ -206,7 +381,7 @@
   // "Last orders": from turn 31 every piece hits a little harder each 10 turns, so long games come to a close
   const lastOrders = () => (rv2() && G.turn > 30 ? Math.min(3, Math.floor((G.turn - 21) / 10)) : 0);
   const byId = (id) => G.units.find((x) => x.id === id) || null;
-  function uname(u) { return nameFor(UT[u.type], u.side); }
+  function uname(u) { return u.nm || nameFor(UT[u.type], u.side); }
   function glyphOf(u) { const g = UT[u.type].glyph; return typeof g === "object" ? (g[u.side] || g[team(u.side)]) : g; }
 
   function makeUnit(side, type, c, r, extra) {
@@ -221,6 +396,7 @@
     if (u.type === "hero") { atk += u.lv - 1; dmg[2] += u.lv - 1; }
     if (lvOn(u)) { const L = ulv(u); atk += (L >= 2 ? 1 : 0) + (L >= 4 ? 1 : 0); if (dmg) dmg[2] += (L >= 3 ? 1 : 0) + (L >= 4 ? 1 : 0); }
     if (u.buff.wall) ac += 3;
+    if (!b.bld && G.map.length) { const tt = tileAt(u.c, u.r); if (tt && tt.t === "m") ac -= 1; }
     if (u.buff.guard) ac += 1;
     if (P && P.forge && !b.bld && dmg) { atk++; dmg[2]++; }
     for (const it of u.items) { const I = ITEMS[it]; ac += I.ac || 0; atk += I.atk || 0; if (dmg) dmg[2] += I.dmg || 0; mv += I.mv || 0; }
@@ -233,6 +409,7 @@
   function effRange(u) { const s = st(u); const t = tileAt(u.c, u.r); return s.rng + (s.rng > 1 && t.t === "h" ? 1 : 0); }
   function supplyUsed(side) { return G.units.filter((u) => u.side === side).reduce((a, u) => a + (UT[u.type].sup || 0), 0); }
   function supplyCap(side) {
+    if (G.mission && side === "p" && mdef().supCap) return Math.min(mdef().supCap, (rv2() ? 8 : 6) + 4 * G.units.filter((u) => u.side === side && u.type === "larder").length);
     if ((side === "p" || isOnline()) && !isBot(side)) return Math.min(supMax(), (rv2() ? 8 : 6) + 4 * G.units.filter((u) => u.side === side && u.type === "larder").length);
     const D = DIFF[G.diff];
     const x = rv2() ? 3 : 0;
@@ -246,6 +423,7 @@
     }
     if (G.P[side].hall) g += 6;
     p += 3 * G.units.filter((u) => u.side === side && u.type === "larder").length;
+    if (rv4()) for (const c of G.units) if (c.type === "hamlet" && c.ally === side) { g += 4; p += 3; }
     if ((side === "e" && !isOnline()) || isBot(side)) { const k = (DIFF[G.diff] || DIFF.adventurer).inc; g = Math.round(g * k); p = Math.round(p * k); }
     return { g, p };
   }
@@ -278,7 +456,7 @@
 
   function newGame(diff) {
     idSeq = 1; setDims(13, 21);
-    G = { v: 1, rv: 3, cols: 13, rows: 21, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G = { v: 1, rv: 4, cols: 13, rows: 21, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     G.P.p = { gold: 70, prov: 20, forge: false, hall: false, heroDown: 0, hero: null };
     G.P.e = { gold: DIFF[diff].start, prov: 20, forge: false, hall: false, heroDown: 0, hero: null };
     for (let r = 0; r < ROWS; r++) {
@@ -301,6 +479,7 @@
     makeUnit("e", "shield", S.c + 1, S.r + 1); makeUnit("e", "shield", S.c - 1, S.r); makeUnit("e", "bow", S.c + 1, S.r);
     if (diff === "legend") makeUnit("e", "bow", S.c, S.r + 2);
     for (const sd of ["p", "e"]) { const sp = spawnSpot(sd); if (sp) makeUnit(sd, "forager", sp.c, sp.r); }
+    placeCamps();
     G.quests = [
       { id: "mines", name: "The Hungry Mine", desc: "Hold 3 gold mines at once.", reward: "+50 gold", done: false },
       { id: "creeps", name: "Wolves at the Larder", desc: "Defeat 3 wild beasts (wights, wolves or the troll).", reward: "+40 provisions, +50 hero XP", done: false },
@@ -312,7 +491,7 @@
   function newGame4() {
     idSeq = 1; setDims(17, 21);
     const diff = (typeof net4 !== "undefined" && net4 && net4.diff) || "adventurer";
-    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 3, cols: 17, rows: 21, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 4, cols: 17, rows: 21, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     for (const sd of G.order) G.P[sd] = { gold: isBot(sd) ? (DIFF[G.diff] || DIFF.adventurer).start : 60, prov: 20, forge: false, hall: false, heroDown: 0, hero: null };
     for (let r = 0; r < ROWS; r++) {
       const row = rowStr(r);
@@ -337,6 +516,114 @@
       }
     }
     for (const sd of G.order) { const sp = spawnSpot(sd); if (sp) makeUnit(sd, "forager", sp.c, sp.r); }
+    placeCamps();
+  }
+
+  // ---------------- missions ----------------
+  const MKEY = "onyx-missions-v1";
+  function mprog() { try { return JSON.parse(localStorage.getItem(MKEY)) || {}; } catch (e) { return {}; } }
+  function mprogSet(id, stars) { try { const p = mprog(); p[id] = Math.max(p[id] || 0, stars); localStorage.setItem(MKEY, JSON.stringify(p)); } catch (e) {} }
+  const mUnlocked = (i) => i === 0 || (mprog()[MISSIONS[i - 1].id] || 0) > 0;
+  function newMission(id) {
+    const D = MDEF[id], rows = D.map;
+    idSeq = 1; setDims(rows[0].length, rows.length);
+    G = { v: 1, rv: 4, cols: COLS, rows: ROWS, diff: D.diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [],
+      quests: [{ id: "mission", name: D.name, desc: D.obj, reward: "Victory", done: false }], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() },
+      rumor: Math.floor(Math.random() * RUMORS.length), mission: { id, held: 0, fell: false } };
+    G.P.p = { gold: D.gold || 70, prov: 20, forge: false, hall: false, heroDown: 0, hero: null };
+    G.P.e = { gold: DIFF[D.diff].start, prov: 20, forge: false, hall: false, heroDown: 0, hero: null };
+    const anchors = {}, camps = [];
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      const ch = rows[r][c];
+      let t = ch;
+      if ("TSPEcbtIHLOACsK".includes(ch)) t = ch === "K" ? "G" : ".";
+      if (ch === "Y") t = "h";
+      const tile = { c, r, t, owner: null, searched: false };
+      if (ch === "O" || ch === "Y") tile.obj = true;
+      if (ch === "s") tile.spawn = true;
+      G.map.push(tile);
+      if (ch === "T") makeUnit("p", "heart", c, r);
+      if (ch === "S") makeUnit("e", "heart", c, r);
+      if ("TSPE".includes(ch)) anchors[ch] = { c, r };
+      if (ch === "c") makeUnit("n", "wolf", c, r);
+      if (ch === "b") makeUnit("n", "wight", c, r);
+      if (ch === "t") makeUnit("n", "troll", c, r);
+      if (ch === "K") makeUnit("n", "trollking", c, r);
+      if (ch === "A") makeUnit("p", "cart", c, r);
+      if (ch === "C") { const w = makeUnit("n", "ranger", c, r, { peace: -1, captive: true, nm: "Wren the Ranger" }); w.mhp = w.hp = 22; }
+      if ("IHL".includes(ch)) camps.push([{ I: "inn", H: "hamlet", L: "lodge" }[ch], c, r]);
+    }
+    for (const [ty, c, r] of camps) addCamp(ty, c, r);
+    G.explored = new Array(COLS * ROWS).fill(0);
+    const front = (side) => (a, b) => (team(side) === "p" ? a.r - b.r : b.r - a.r);
+    const place = (side, type, anchor) => { const sp = freeNear(anchor, 4, front(side)); return sp ? makeUnit(side, type, sp.c, sp.r) : null; };
+    const pA = anchors.T || anchors.P, eA = anchors.S || anchors.E || (G.map.find((t) => t.spawn) || { c: 0, r: 0 });
+    const pForce = D.goal === "notavern" ? ["shield", "shield", "shield", "bow", "bow", "mage", "cook"] : ["shield", "shield", "bow", "forager"].concat(D.goal === "survive" ? ["shield", "bow"] : []);
+    G.P.p.hero = place("p", "hero", pA);
+    for (const t of pForce) place("p", t, pA);
+    if (D.raid) {
+      const sp = G.map.filter((t) => t.spawn)[0];
+      G.P.e.hero = place("e", "hero", sp);
+    } else {
+      G.P.e.hero = place("e", "hero", eA);
+      for (const t of ["shield", "shield", "bow", "forager"].concat(D.diff === "legend" ? ["bow"] : [])) place("e", t, eA);
+    }
+    if (D.goal === "escort") { const cart = G.units.find((u) => u.type === "cart"); if (cart) G.mission.cart = cart.id; }
+  }
+  async function startMission(id) { stopWatch(); newMission(id); show(null); await boot(false); }
+  async function missionEnd(win, why) {
+    if (!G || G.over || !G.mission) return;
+    G.mission.why = why || "";
+    await endGame(win ? "p" : "e");
+  }
+  function missionStatus() {
+    const D = mdef(), M = G.mission; if (!D) return "";
+    if (D.goal === "hold") return `Beacon held ${M.held}/${D.turns} turns.`;
+    if (D.goal === "survive") return `Turn ${Math.min(G.turn, D.turns)} of ${D.turns}.`;
+    if (D.goal === "escort") { const c = G.units.find((u) => u.type === "cart"), o = G.map.find((t) => t.obj); return c && o ? `The cart is ${hexDist(c, o)} hexes from the Waystone.` : ""; }
+    if (D.goal === "rescue") { const w = G.units.find((u) => u.captive); return !w ? "" : w.side === "n" ? "Wren is still caged in the Mire." : "Wren is free. Bring her next to the Tavern."; }
+    if (D.goal === "slay") { const k = G.units.find((u) => u.type === "trollking"); return k ? `The Troll King has ${k.hp}/${k.mhp} HP.` : ""; }
+    if (D.goal === "notavern") { const s = heart("e"); return s ? `The Spire has ${s.hp}/${s.mhp} HP.` : ""; }
+    return "";
+  }
+  async function missionAfterMove(u) {
+    const D = mdef(); if (!D || G.over) return;
+    if (D.goal === "escort" && u.type === "cart" && tileAt(u.c, u.r).obj) { await missionEnd(true); return; }
+    if (D.goal === "rescue") {
+      const w = G.units.find((x) => x.captive); if (!w) return;
+      if (w.side === "n" && u.side === "p" && hexDist(u, w) === 1) {
+        w.side = "p"; delete w.peace; w.moved = w.acted = true; w.buff = {};
+        log(`<b>Wren is free!</b> She grabs her bow. Bring her home to the Tavern.`, "good"); Snd.play("level"); ring(w.c, w.r, "#f0d48e"); computeVis();
+      }
+      const T = heart("p");
+      if (w.side === "p" && T && hexDist(w, T) <= 1) await missionEnd(true);
+    }
+  }
+  async function missionTurn() {
+    const D = mdef(), M = G.mission; if (!D || G.over) return;
+    if (D.goal === "hold") {
+      const objs = G.map.filter((t) => t.obj);
+      const mine = objs.some((t) => { const o = unitAt(t.c, t.r); return o && o.side === "p" && !isBld(o); });
+      const theirs = objs.some((t) => { const o = unitAt(t.c, t.r); return o && team(o.side) === "e"; });
+      if (mine && !theirs) { M.held++; log(`The beacon burns on Hearthhill: held <b>${M.held}/${D.turns}</b> turns.`, "good"); }
+      else if (theirs) log(`The Court has a foot on Hearthhill. Push them off!`, "warn");
+      if (M.held >= D.turns) await missionEnd(true);
+    }
+    if (D.goal === "survive" && G.turn > D.turns) await missionEnd(true);
+  }
+  function missionRaid() {
+    const D = mdef(); if (!D || !D.raid || G.turn % 2 !== 1) return;
+    const n = Math.min(5, 2 + Math.floor(G.turn / 4));
+    const pool = ["shield", "bow", "shield"].concat(G.turn >= 5 ? ["mage"] : []).concat(G.turn >= 7 ? ["rider"] : []);
+    const spawns = G.map.filter((t) => t.spawn);
+    let made = 0;
+    for (let i = 0; i < n; i++) {
+      const s = spawns[(G.turn + i) % spawns.length], sp = unitAt(s.c, s.r) ? freeNear(s, 2) : s;
+      if (!sp) continue;
+      makeUnit("e", pool[(G.turn + i) % pool.length], sp.c, sp.r, { moved: false, acted: false }); made++;
+    }
+    if (made) log(`Lanterns on the water: <b>${made} raiders</b> wade ashore.`, "warn");
+    computeVis();
   }
 
   // ---------------- visibility ----------------
@@ -348,10 +635,14 @@
       const s = st(u).sight;
       for (const t of G.map) if (hexDist(u, t) <= s) { vis[key(t.c, t.r)] = 1; G.explored[key(t.c, t.r)] = 1; }
     }
+    for (const c of G.units) if (isCamp(c) && c.ally && sideFriend(c.ally)) {
+      const s = c.type === "lodge" ? 5 : 2;
+      for (const t of G.map) if (hexDist(c, t) <= s) { vis[key(t.c, t.r)] = 1; G.explored[key(t.c, t.r)] = 1; }
+    }
     fogDirty = true;
   }
   const seen = (c, r) => !!vis[key(c, r)];
-  const unitSeen = (u) => isFriend(u) || seen(u.c, u.r);
+  const unitSeen = (u) => isFriend(u) || seen(u.c, u.r) || (isCamp(u) && !!(G.explored && G.explored[key(u.c, u.r)]));
 
   // ---------------- movement ----------------
   function reach(u) {
@@ -382,7 +673,7 @@
   }
   function pathTo(info, k) { const p = []; let cur = k; while (cur !== undefined && cur !== info.start) { p.unshift(cur); cur = info.prev.get(cur); } return p.map((kk) => ({ c: kk % COLS, r: (kk / COLS) | 0 })); }
   function canTarget(a, d) {
-    if (team(d.side) === team(a.side) || d.tw) return false;
+    if (team(d.side) === team(a.side) || d.tw || d.peace || isCamp(d)) return false;
     if (isFriend(a) && !seen(d.c, d.r)) return false;
     return hexDist(a, d) <= effRange(a);
   }
@@ -522,6 +813,13 @@
     const seenIt = isFriend(d) || seen(d.c, d.r);
     if (seenIt) ring(d.c, d.r, "#f1e7cf");
     if (sel === d) sel = null;
+    if (G.mission) {
+      const D = mdef();
+      if (d.type === "trollking") { const by = a ? team(a.side) : null; computeVis(); await missionEnd(by === "p", by === "p" ? "" : "The Court landed the killing blow on the Troll King."); if (by !== "p") return; return; }
+      if (d.type === "cart") { await missionEnd(false, "The Supply Cart is smashed to kindling."); return; }
+      if (d.captive) { await missionEnd(false, "Wren the Ranger has fallen."); return; }
+      if (d.type === "hero" && d.side === "p") { G.mission.fell = true; if (D.goal === "notavern") { await missionEnd(false, "The Warden falls in the Thornwood, with no Tavern to patch them up."); return; } }
+    }
     if (d.type === "heart") {
       if (isTeams()) {
         const allyLeft = G.units.some((x) => x.type === "heart" && team(x.side) === team(d.side));
@@ -626,6 +924,7 @@
       forage(u, unitSeen(u));
     }
     computeVis();
+    if (G.mission) await missionAfterMove(u);
     if (!isMine(u) || G.replaying) await paceWait(pace === "fast" ? 0 : 80);
     return true;
   }
@@ -678,21 +977,22 @@
   function uabReady(u, A) {
     if (!lvOn(u) || ulv(u) < A.lv || (u.cd && u.cd[A.id]) || G.over) return false;
     if (A.mode !== "free" && u.acted) return false;
-    if (A.id === "bash") return targetsFrom(u).some((t) => hexDist(t, u) === 1 && !isBld(t));
-    if (A.id === "trample") return adjFoes(u).length > 0;
+    const fx = A.fx || A.id;
+    if (fx === "bash" || fx === "lunge") return targetsFrom(u).some((t) => hexDist(t, u) === 1 && !isBld(t));
+    if (fx === "trample") return adjFoes(u).length > 0;
     if (A.id === "feast") return G.units.some((o) => team(o.side) === team(u.side) && !isBld(o) && hexDist(o, u) <= 2 && o.hp < o.mhp);
     if (A.id === "spur" || A.id === "haul") return !u.moved;
     if (A.id === "wall") return !u.buff.wall;
     if (A.mode === "tgt") return targetsFrom(u).length > 0;
     return true;
   }
-  const adjFoes = (u) => G.units.filter((d) => team(d.side) !== team(u.side) && !isBld(d) && !d.tw && hexDist(d, u) === 1 && (!isFriend(u) || seen(d.c, d.r))).slice(0, 3);
+  const adjFoes = (u) => G.units.filter((d) => team(d.side) !== team(u.side) && !isBld(d) && !d.tw && !d.peace && hexDist(d, u) === 1 && (!isFriend(u) || seen(d.c, d.r))).slice(0, 3);
   function uabTargets(u, id) {
-    if (id === "bash") return targetsFrom(u).filter((t) => hexDist(t, u) === 1 && !isBld(t));
+    if (id === "bash" || id === "lunge") return targetsFrom(u).filter((t) => hexDist(t, u) === 1 && !isBld(t));
     return targetsFrom(u);
   }
   function foesNear(u, t, d) {
-    return G.units.filter((x) => x !== t && team(x.side) !== team(u.side) && !isBld(x) && !x.tw && hexDist(x, t) <= d && (!isFriend(u) || seen(x.c, x.r)));
+    return G.units.filter((x) => x !== t && team(x.side) !== team(u.side) && !isBld(x) && !x.tw && !x.peace && hexDist(x, t) <= d && (!isFriend(u) || seen(x.c, x.r)));
   }
   async function useUAbility(u, id, target) {
     const A = UAB_ID[id]; if (!A || !lvOn(u)) return;
@@ -702,14 +1002,17 @@
     G.stats.ab = G.stats.ab || {}; const kk = (isFriend(u) ? "me:" : "foe:") + id; G.stats.ab[kk] = (G.stats.ab[kk] || 0) + 1;
     rec({ type: "uab", id: u.id, ab: id, tid: target && target.id });
     if (show) { log(`${uname(u)} uses <b>${nm}</b>!`, isFriend(u) ? "good" : ""); ring(u.c, u.r, "#f0d48e"); }
-    if (id === "wall") {
+    const fx = A.fx || id;
+    if (id === "lunge") {
+      await attack(u, target, { adv: true });
+    } else if (id === "wall") {
       u.buff.wall = true;
       for (const o of G.units) if (o !== u && team(o.side) === team(u.side) && !isBld(o) && hexDist(o, u) === 1) o.buff.guard = true;
       if (show) { Snd.play("build"); floatText(u.c, u.r, "Shield up", "#f0d48e"); }
       await sleep(300);
     } else if (id === "bash") {
       await attack(u, target, { adv: true, stun: true });
-    } else if (id === "pin") {
+    } else if (fx === "pin") {
       await attack(u, target, { pin: true });
     } else if (id === "volley") {
       const more = foesNear(u, target, 2).filter((x) => hexDist(u, x) <= effRange(u)).sort((a, b) => hexDist(a, target) - hexDist(b, target)).slice(0, 2);
@@ -719,7 +1022,7 @@
       const sp = foesNear(u, target, 1).filter((x) => hexDist(x, target) === 1);
       await attack(u, target);
       for (const x of sp) { if (G.over || !G.units.includes(u) || !G.units.includes(x)) continue; await attack(u, x, { half: true }); }
-    } else if (id === "trample") {
+    } else if (fx === "trample") {
       for (const x of adjFoes(u)) { if (G.over || !G.units.includes(u) || !G.units.includes(x)) continue; await attack(u, x, { plus: 2 }); }
     } else if (id === "feast") {
       const amt = rand(6) + 3 + ulv(u);
@@ -742,12 +1045,100 @@
     await sleep(400);
   }
   function spawnSpot(side) {
-    const h = heart(side);
+    const h = heart(side); if (!h) return null;
     for (let d = 1; d <= 2; d++) {
       const opts = G.map.filter((t) => hexDist(t, h) === d && TER[t.t].cost < 9 && !unitAt(t.c, t.r));
       if (opts.length) { opts.sort((a, b) => (team(side) === "p" ? a.r - b.r : b.r - a.r)); return opts[0]; }
     }
     return null;
+  }
+  // ---- neutral camps (rules v4): hire at the Sellsword Inn, befriend the Hamlet and the Lodge
+  function freeNear(a, maxd, pref) {
+    for (let d = 1; d <= (maxd || 3); d++) {
+      const opts = G.map.filter((t) => hexDist(t, a) === d && TER[t.t].cost < 9 && !unitAt(t.c, t.r));
+      if (opts.length) { if (pref) opts.sort(pref); return opts[0]; }
+    }
+    return null;
+  }
+  const nearCamp = (side, c) => G.units.some((u) => u.side === side && !isBld(u) && u.type !== "cart" && hexDist(u, c) === 1);
+  function hireCost(side, type) {
+    const c = UT[type].hire;
+    const off = G.units.some((x) => x.type === "lodge" && x.ally === side);
+    return off ? [Math.round((c[0] * 0.8) / 5) * 5, c[1]] : c.slice();
+  }
+  function hireWhy(side, inn, type) {
+    if (!rv4() || !inn || inn.type !== "inn") return "No inn";
+    if (!nearCamp(side, inn)) return "Move a piece next to the inn";
+    if ((inn.last || {})[side] === G.turn) return "Already hired this turn";
+    if (!canAfford(side, hireCost(side, type))) return "Not enough coin";
+    if (supplyUsed(side) + UT[type].sup > supplyCap(side)) return "Not enough supply";
+    if (!freeNear(inn, 2)) return "No room by the inn";
+    return "";
+  }
+  function hire(side, inn, type, ev) {
+    if (!ev && hireWhy(side, inn, type)) return null;
+    const cost = hireCost(side, type), P = G.P[side];
+    const spot = ev ? tileAt(ev.c, ev.r) : freeNear(inn, 2, (a, b) => Math.min(...G.units.filter((u) => u.side === side).map((u) => hexDist(u, a))) - Math.min(...G.units.filter((u) => u.side === side).map((u) => hexDist(u, b))));
+    if (!spot || unitAt(spot.c, spot.r)) return null;
+    P.gold -= cost[0]; P.prov -= cost[1];
+    inn.last = Object.assign({}, inn.last || {}, { [side]: G.turn });
+    const u = makeUnit(side, type, spot.c, spot.r, { moved: true, acted: true });
+    rec({ type: "hire", side, cid: inn.id, typ: type, c: spot.c, r: spot.r });
+    if (sideFriend(side) || seen(spot.c, spot.r)) { ring(spot.c, spot.r, "#d2ac5c"); log(`${sideFriend(side) ? "You hire" : `${heroName(side)} hires`} a <b>${nameFor(UT[type], side)}</b> at the Sellsword Inn.`, sideFriend(side) ? "good" : "warn"); Snd.play("coin"); }
+    if (side === me()) G.stats.hired = (G.stats.hired || 0) + 1;
+    computeVis();
+    return u;
+  }
+  function befriend(c, side, how) {
+    if (c.ally) return;
+    c.ally = side; c.prog = {};
+    const guards = G.units.filter((g) => g.peace === c.id);
+    for (const g of guards) { g.side = side; delete g.peace; g.moved = g.acted = true; g.buff = {}; }
+    const D = CAMP[c.type];
+    if (sideFriend(side)) { log(`<b>The ${uname(c)} are your friends now</b>${how ? ` (${how})` : ""}: ${D.perk}.`, "good"); Snd.play("level"); }
+    else if (unitSeen(c)) log(`The ${uname(c)} sides with ${heroName(side)}.`, "warn");
+    ring(c.c, c.r, "#f0d48e");
+    computeVis();
+  }
+  function tributeWhy(side, c) {
+    if (!rv4() || !c || !CAMP[c.type]) return "No camp";
+    if (c.ally) return "Already allied";
+    if (!nearCamp(side, c)) return "Move a piece next to it";
+    if (!canAfford(side, CAMP[c.type].tribute)) return "Not enough coin";
+    return "";
+  }
+  function tribute(side, c, ev) {
+    if (!ev && tributeWhy(side, c)) return false;
+    const t = CAMP[c.type].tribute; G.P[side].gold -= t[0]; G.P[side].prov -= t[1];
+    rec({ type: "tribute", side, cid: c.id });
+    befriend(c, side, "tribute paid");
+    return true;
+  }
+  const wildNear = (c, d) => G.units.filter((x) => x.side === "n" && !x.peace && !isCamp(x) && !x.captive && hexDist(x, c) <= d).length;
+  function campStart(side) {
+    for (const c of G.units) {
+      if (!isCamp(c) || c.ally || !CAMP[c.type]) continue;
+      c.prog = c.prog || {};
+      const near = nearCamp(side, c), foes = G.units.some((x) => x.side !== "n" && team(x.side) !== team(side) && !isBld(x) && hexDist(x, c) === 1);
+      if (c.type === "hamlet") {
+        c.prog = Object.assign({}, c.prog, { [side]: near && !foes ? (c.prog[side] || 0) + 1 : 0 });
+        if (near && !foes && sideFriend(side) && c.prog[side] < 2) log(`The ${uname(c)} watch your piece warily: ${c.prog[side]}/2 turns.`);
+        if (c.prog[side] >= 2) befriend(c, side, "they trust you");
+      } else if (c.type === "lodge" && near && !wildNear(c, 3)) befriend(c, side, "the wolves are gone");
+    }
+  }
+  function addCamp(type, c, r) {
+    const camp = makeUnit("n", type, c, r, { ally: null, prog: {} });
+    const D = CAMP[type];
+    if (D) for (let i = 0; i < D.n; i++) { const sp = freeNear(camp, 1); if (sp) makeUnit("n", D.guard, sp.c, sp.r, { peace: camp.id }); }
+    return camp;
+  }
+  function placeCamps() {
+    if (!rv4()) return;
+    const mid = (ROWS - 1) / 2;
+    const L = COLS === 17 ? 1 : 0, Rt = COLS === 17 ? 15 : 12;
+    if (!unitAt(L, mid) && TER[tileAt(L, mid).t].cost < 9) addCamp("inn", L, mid);
+    if (!unitAt(Rt, mid) && TER[tileAt(Rt, mid).t].cost < 9) addCamp("hamlet", Rt, mid);
   }
   function canAfford(side, cost) { const P = G.P[side]; return P.gold >= cost[0] && P.prov >= cost[1]; }
   function train(side, type) {
@@ -783,9 +1174,9 @@
     const P = G.P[side];
     if (P.hall || !canAfford(side, HALL.cost)) return;
     P.gold -= HALL.cost[0]; P.prov -= HALL.cost[1]; P.hall = true;
-    const h = heart(side); h.mhp += 30; h.hp += 30;
+    const h = heart(side); if (h) { h.mhp += 30; h.hp += 30; }
     rec({ type: "hall", side });
-    if (side === me()) { Snd.play("build"); ring(h.c, h.r, "#f0d48e"); log(`<b>The Great Hall</b> opens: more gold and Ironhoof Riders.`, "good"); }
+    if (side === me()) { Snd.play("build"); if (h) ring(h.c, h.r, "#f0d48e"); log(`<b>The Great Hall</b> opens: more gold and Ironhoof Riders.`, "good"); }
   }
 
   // ---------------- workers, cooks and building (rules v2) ----------------
@@ -819,7 +1210,7 @@
     if (show) floatText(u.c, u.r, `+${amt} ${t.t === "p" ? "prov" : "gold"} carried`, "#f0d48e");
   }
   function fbSpots(u) {
-    return nbrs(u.c, u.r).map(([c, r]) => tileAt(c, r)).filter((t) => TER[t.t].cost < 9 && !"gGpr".includes(t.t) && !t.raise && !unitAt(t.c, t.r));
+    return nbrs(u.c, u.r).map(([c, r]) => tileAt(c, r)).filter((t) => TER[t.t].cost < 9 && !"gGprd".includes(t.t) && !t.raise && !t.obj && !unitAt(t.c, t.r));
   }
   function fbuild(u, type, t, ev) {
     const b = UT[type], P = G.P[u.side];
@@ -921,6 +1312,7 @@
     const inc = income(side);
     P.gold += inc.g; P.prov += inc.p;
     if (rv2()) rv2Start(side);
+    if (rv4()) campStart(side);
     if (rv2() && side === order()[0] && lastOrders() > (G.lo || 0)) { G.lo = lastOrders(); log(`<b>Last orders!</b> The tavern is closing: every piece gets +${G.lo} to hit and damage.`, "warn"); }
     if (side === "e" && !isOnline()) {
       const D = DIFF[G.diff];
@@ -944,7 +1336,7 @@
   async function creepsAct() {
     for (const c of G.units.slice()) {
       if (G.over) return;
-      if (c.side !== "n" || !G.units.includes(c)) continue;
+      if (c.side !== "n" || !G.units.includes(c) || c.peace || isCamp(c) || !UT[c.type].atk) continue;
       if (c.stun > 0) { c.stun--; continue; }
       const foes = G.units.filter((d) => d.side !== "n" && !isBld(d) && !d.tw && hexDist(c, d) === 1);
       if (!foes.length) continue;
@@ -954,6 +1346,7 @@
   }
   async function enemyPhase() {
     startTurn("e");
+    if (G.mission) missionRaid();
     updateUI();
     await banner("The Hollow Court stirs", "Their move…", pace === "fast" ? 600 : 1100);
     await aiPlay("e");
@@ -975,6 +1368,7 @@
       if (!first) log(`<span class="rumor">${RUMORS[G.rumor]}</span>`);
       log(`Turn ${G.turn}: +${inc.g} gold, +${inc.p} provisions.`);
     }
+    if (G.mission && !resumed) { await missionTurn(); if (G.over) return; }
     Snd.play("horn");
     if (!isOnline()) save();
     if (isOnline() && !resumed) netSave();
@@ -1033,6 +1427,17 @@
     const mins = Math.max(1, Math.round((Date.now() - G.stats.t0) / 60000));
     const s = G.stats;
     const names = isTeams() ? { p: "Team Emerald", e: "Team Pale" } : { p: "The Emerald Warden", e: "The Pale Gourmand" };
+    const mbtn = $("#btn-missions"); if (mbtn) mbtn.hidden = !G.mission;
+    if (G.mission) {
+      const D = mdef(), stars = iWon ? 1 + (G.turn <= D.par ? 1 : 0) + (G.turn <= D.par && !G.mission.fell ? 1 : 0) : 0;
+      if (iWon) mprogSet(D.id, stars);
+      $("#result-title").textContent = iWon ? "Mission Complete" : "Mission Failed";
+      $("#result-sub").textContent = iWon ? `${D.win} ${"★".repeat(stars)}${"☆".repeat(3 - stars)}` : (G.mission.why || D.lose);
+      const hero = G.P[me()] && G.P[me()].hero;
+      $("#result-stats").innerHTML = `<li><b>${D.name}</b></li><li><b>${G.turn}</b> turns (par ${D.par})</li><li><b>${s.kills}</b> foes defeated</li><li><b>${s.hired || 0}</b> hired</li><li>Hero level <b>${hero ? hero.lv : 1}</b></li><li>${iWon ? `<b>${stars}</b> of 3 stars` : "Try again"}</li>`;
+      $("#result").classList.toggle("win", iWon);
+      show("result"); updateUI(); return;
+    }
     if (isOnline()) {
       $("#result-title").textContent = iWon ? "Victory" : "Defeat";
       $("#result-sub").textContent = iWon
@@ -1056,14 +1461,34 @@
     const foeHeart = myHeart && foeHearts.length
       ? foeHearts.slice().sort((a, b) => hexDist(a, myHeart) - hexDist(b, myHeart))[0]
       : foeHearts[0];
+    let foeHeart2 = foeHeart, myHeart2 = myHeart;
+    if (!foeHeart2) foeHeart2 = G.units.find((u) => team(u.side) !== team(side) && u.side !== "n" && u.type === "hero") || G.units.find((u) => team(u.side) !== team(side) && u.side !== "n" && !isBld(u));
+    if (!myHeart2) myHeart2 = (G.P[side].hero && G.units.includes(G.P[side].hero) ? G.P[side].hero : null) || G.units.find((u) => u.side === side) || foeHeart2;
+    return aiPlay2(side, myHeart2, foeHeart2);
+  }
+  async function aiPlay2(side, myHeart, foeHeart) {
     const foe = foeHeart ? foeHeart.side : (team(side) === "p" ? "e" : "p");
     if (!myHeart || !foeHeart) return;
+    aiCamps(side);
+    const order0 = G.units.filter((u) => u.side === side && !isBld(u));
+    // one piece walks to a neutral camp to befriend it or hire there
+    let campGoal = null, campUnit = null;
+    if (rv4()) {
+      const P = G.P[side];
+      const cands = G.units.filter((c) => isCamp(c) && (c.type === "inn" ? P.gold >= 70 && supplyUsed(side) + 1 <= supplyCap(side) && G.units.filter((m) => m.side === side && UT[m.type].hire).length < 3 : !c.ally) && hexDist(c, myHeart) <= 14)
+        .sort((a, b) => hexDist(a, myHeart) - hexDist(b, myHeart));
+      campGoal = cands[0] || null;
+      if (campGoal) campUnit = order0.filter((u) => !["hero", "forager", "cook", "cart"].includes(u.type) && !u.tw).sort((a, b) => hexDist(a, campGoal) - hexDist(b, campGoal))[0] || null;
+    }
+    // save coin for the camp when the walker is close
+    let reserve = 0;
+    if (campGoal && campUnit && hexDist(campUnit, campGoal) <= 6) reserve = campGoal.type === "inn" ? 70 : CAMP[campGoal.type].tribute[0] + 20;
     if (side === "p" || isBot(side)) autoBuild(side);
-    aiBuy(side);
+    aiBuy(side, reserve);
     const D = DIFF[G.diff] || DIFF.adventurer;
     const army = G.units.filter((u) => u.side === side && !isBld(u) && u.type !== "hero" && u.type !== "forager" && u.type !== "cook");
     const wave = isBot(side) || side === "e";
-    const attackMode = army.length >= (wave ? D.wave : 5) || G.turn >= (wave ? D.waveTurn : 13);
+    const attackMode = army.length >= (wave ? D.wave : 5) || G.turn >= (wave ? D.waveTurn : 13) || !!(G.mission && mdef().raid && side === "e");
     const threats = G.units.filter((u) => team(u.side) !== team(side) && u.side !== "n" && !isBld(u) && hexDist(u, myHeart) <= 5);
     const claims = new Set(), fclaims = new Set();
     const order = G.units.filter((u) => u.side === side && !isBld(u)).sort((a, b) => (st(a).rng > 1) - (st(b).rng > 1) || hexDist(a, foeHeart) - hexDist(b, foeHeart));
@@ -1071,14 +1496,26 @@
     for (const u of order) {
       if (G.over) return;
       if (!G.units.includes(u) || (u.moved && u.acted)) continue;
-      const cx = { side, foe, myHeart, foeHeart, attackMode, threats, claims, fclaims, idx: i++ };
+      const cx = { side, foe, myHeart, foeHeart, attackMode, threats, claims, fclaims, idx: i++, campGoal: u === campUnit ? campGoal : null };
       if (rv2() && u.type === "forager") await aiForager(u, cx);
       else if (rv2() && u.type === "cook") await aiCook(u, cx);
       else await aiUnit(u, cx);
     }
+    if (!G.over) aiCamps(side);
   }
-  function aiBuy(side) {
+  function aiCamps(side) {
+    if (!rv4()) return;
     const P = G.P[side];
+    for (const c of G.units.filter(isCamp)) {
+      if (c.type === "inn") {
+        const opts = HIRES.filter((t) => !hireWhy(side, c, t)).sort((a, b) => hireCost(side, b)[0] - hireCost(side, a)[0]);
+        if (opts.length && P.gold - hireCost(side, opts[0])[0] >= 15) hire(side, c, opts[0]);
+      } else if (!c.ally && !tributeWhy(side, c) && P.gold >= CAMP[c.type].tribute[0] + 20) tribute(side, c);
+    }
+  }
+  function aiBuy(side, reserve) {
+    const P = G.P[side];
+    if (reserve) { const g = P.gold; P.gold = Math.max(0, g - reserve); try { aiBuy(side, 0); } finally { P.gold += Math.min(g, reserve); } return; }
     const want = { shield: 0.38, bow: 0.3, mage: 0.14, rider: 0.18 };
     if (rv2()) {
       const cnt = (t) => G.units.filter((u) => u.side === side && u.type === t).length;
@@ -1111,6 +1548,8 @@
     let v = 10 + (1 - d.hp / d.mhp) * 20;
     if (S.dmg && d.hp <= S.dmg[0] * S.dmg[1] * 0.6 + S.dmg[2]) v += 40;
     if (d.type === "hero") v += 25;
+    if (d.type === "cart") v += 30;
+    if (d.type === "trollking") v += 20;
     if (d.type === "heart") v += attackMode ? 35 : 5;
     if (d.side === "n") v -= 25;
     if (isBld(d) && d.type !== "heart") v += 5;
@@ -1124,13 +1563,18 @@
     let S = st(u);
     const hpFrac = u.hp / u.mhp;
     let goal = null, creepOk = false;
+    if (u.type === "cart") { const o = G.map.find((t) => t.obj); if (o) goal = o; }
     const uReady = (id) => lvOn(u) && UAB_ID[id] && UAB_ID[id].type === u.type && ulv(u) >= UAB_ID[id].lv && !(u.cd[id] > 0);
     if (u.type === "rider" && attackMode && !u.moved && uReady("spur")) { await useUAbility(u, "spur"); S = st(u); }
     if (u.type === "hero" && u.lv >= 2 && !u.cd.stew && !u.acted && hpFrac < 0.6) await useAbility(u, "stew");
     if (u.type === "hero" && hpFrac < 0.35) goal = myHeart;
+    if (!goal && ctx.campGoal && !(threats.length >= 3)) goal = ctx.campGoal;
+    if (!goal && G.mission && mdef().goal === "slay" && side === "e" && (u.type === "hero" || ctx.idx % 2 === 0)) { const k = G.units.find((x) => x.type === "trollking"); if (k) { goal = k; creepOk = true; } }
+    if (!goal && G.mission && mdef().goal === "rescue" && side === "p" && (u.captive || ctx.idx % 3 === 0)) { const w = G.units.find((x) => x.captive); if (w && w.side === "n") goal = w; else if (w && u.captive) goal = myHeart; }
+    if (!goal && G.mission && mdef().goal === "hold" && ctx.idx % 3 !== 2) { const o = G.map.filter((t) => t.obj).sort((a, b) => hexDist(a, u) - hexDist(b, u))[0]; if (o) goal = o; }
     if (!goal && threats.length && hexDist(u, myHeart) <= 8 && (threats.length >= 2 || ctx.idx % 2 === 0)) goal = threats.slice().sort((a, b) => hexDist(a, u) - hexDist(b, u))[0];
     if (!goal && u.type === "hero" && !attackMode && hpFrac > 0.55) {
-      const cr = G.units.filter((c) => c.side === "n" && (c.type !== "troll" || u.lv >= 3)).sort((a, b) => hexDist(a, u) - hexDist(b, u));
+      const cr = G.units.filter((c) => c.side === "n" && !c.peace && !isCamp(c) && !c.captive && c.type !== "trollking" && (c.type !== "troll" || u.lv >= 3)).sort((a, b) => hexDist(a, u) - hexDist(b, u));
       if (cr.length && hexDist(cr[0], u) <= 9) { goal = cr[0]; creepOk = true; }
     }
     if (!goal && attackMode) {
@@ -1145,7 +1589,7 @@
       if (res.length && hexDist(res[0], u) <= 10) { goalTile = res[0]; claims.add(key(goalTile.c, goalTile.r)); goal = goalTile; }
     }
     if (!goal) goal = foeHeart;
-    const tgtOk = (d) => (team(d.side) === team(foe) && d.side !== "n") || (d.side === "n" && (creepOk || hexDist(d, u) === 1));
+    const tgtOk = (d) => !d.peace && !isCamp(d) && ((team(d.side) === team(foe) && d.side !== "n") || (d.side === "n" && (creepOk || hexDist(d, u) === 1)));
     const towerAt = (c, r) => rv2() && (u.type === "bow" || u.type === "mage") && G.units.some((x) => x.type === "watch" && x.side === side && x.c === c && x.r === r && (!x.g || x.g === u.id));
     const tgtsAt = (c, r) => {
       const fake = { c, r }, tt = tileAt(c, r), inT = towerAt(c, r);
@@ -1191,6 +1635,9 @@
         if (uReady("pin") && t.hp > 5 && t.side !== "n") { await useUAbility(u, "pin", t); return; }
       }
       if (u.type === "mage" && uReady("fire") && foesNear(u, t, 1).filter((x) => hexDist(x, t) === 1).length >= 1) { await useUAbility(u, "fire", t); return; }
+      if (u.type === "sellsword" && uReady("lunge") && hexDist(u, t) === 1) { await useUAbility(u, "lunge", t); return; }
+      if (u.type === "axeman" && uReady("cleave") && adjFoes(u).length >= 1 && hexDist(u, t) === 1) { await useUAbility(u, "cleave"); return; }
+      if (u.type === "ranger" && uReady("snare") && t.hp > 5 && t.side !== "n") { await useUAbility(u, "snare", t); return; }
       if (u.type === "rider" && uReady("trample")) {
         const adj = adjFoes(u).filter((x) => x.side !== "n" || creepOk);
         if (adj.length >= 2 || (adj.length === 1 && hexDist(u, t) === 1)) { await useUAbility(u, "trample"); return; }
@@ -1463,6 +1910,12 @@
       ctx.fillStyle = "#cfe8c8"; ctx.font = "600 10px Cinzel, Georgia, serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText(`Farm · ${t.raise.left}`, p.x, p.y + R * 0.55);
     }
+    for (const t of G.map) if (t.obj && G.explored[key(t.c, t.r)]) {
+      const p = center(t.c, t.r);
+      hexOutline(p.x, p.y, R - 5, `rgba(240,212,142,${0.1 + 0.1 * pulse})`, `rgba(255,236,170,${0.6 + 0.3 * pulse})`, 2.2);
+      ctx.fillStyle = "#fff4cf"; ctx.font = "600 10px Cinzel, Georgia, serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(mdef() && mdef().goal === "hold" ? "Beacon" : "Waystone", p.x, p.y + R * 0.58);
+    }
     if (mode && mode.kind === "fbuild" && sel && G.units.includes(sel)) for (const t of fbSpots(sel)) { const p = center(t.c, t.r); hexOutline(p.x, p.y, R - 4, `rgba(210,172,92,${0.12 + 0.12 * pulse})`, "rgba(240,212,142,0.9)", 2); }
     if (mode && mode.kind === "build") for (const t of buildSpots()) { const p = center(t.c, t.r); hexOutline(p.x, p.y, R - 4, `rgba(210,172,92,${0.12 + 0.12 * pulse})`, "rgba(240,212,142,0.9)", 2); }
     const myTurn = G.side === me() && !G.busy;
@@ -1486,6 +1939,12 @@
         hpBar(x, y + R * 0.74, 58, u.hp / u.mhp);
         continue;
       }
+      if (isCamp(u)) {
+        const sp = Art.campSprite(u.type, u.ally || "m", TS), k = 0.92;
+        if (u.ally) { const g = ctx.createRadialGradient(x, y, 4, x, y, R * 1.1); const col = team(u.ally) === "p" ? "60,170,105" : "130,90,170"; g.addColorStop(0, `rgba(${col},${0.22 + 0.12 * pulse})`); g.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R * 1.1, 0, 7); ctx.fill(); }
+        ctx.drawImage(sp, x - sp.ox * k, y - sp.oy * k - 4, sp.w * k, sp.h * k);
+        continue;
+      }
       if (u.type === "wall" || u.type === "watch") {
         const sp = u.type === "wall" ? Art.wallSprite(u.side, TS) : Art.towerSprite(u.side, TS), k = u.type === "watch" ? 0.8 : 0.9;
         ctx.drawImage(sp, x - sp.ox * k, y - sp.oy * k, sp.w * k, sp.h * k);
@@ -1494,7 +1953,8 @@
       }
       const big = u.type === "hero" || u.type === "troll";
       const r = big ? 26 : u.tw ? 15 : 21;
-      const spr = isBld(u) ? Art.plaque(u.side, glyphOf(u), 27, TS) : Art.token(u.side, glyphOf(u), r, TS, { studs: big });
+      const big2 = big || u.type === "trollking";
+      const spr = isBld(u) ? Art.plaque(u.side, glyphOf(u), 27, TS) : Art.token(u.peace ? "m" : u.side, glyphOf(u), u.type === "trollking" ? 30 : r, TS, { studs: big2 });
       const half = spr.width / TS / 2;
       ctx.drawImage(spr, x - half, y - half - 2, half * 2, half * 2);
       const spent = isMine(u) && G.side === me() && !isBld(u) && u.moved && u.acted;
@@ -1736,14 +2196,18 @@
       } else if (waiting) {
         h = `<div class="p-head"><div><h3>${waitTitle}</h3><p class="sub wait-note">${waitSub}</p></div></div>`;
       } else {
-        h = `<div class="p-head"><div><h3>Your move</h3><p class="sub">Tap a piece to command it. Tap your heart to train troops and build.</p></div></div>`;
+        h = G.mission
+          ? `<div class="p-head"><div><h3>${mdef().name}</h3><p class="sub"><b>Objective:</b> ${mdef().obj}</p><p class="sub">${missionStatus()}</p></div></div>`
+          : `<div class="p-head"><div><h3>Your move</h3><p class="sub">Tap a piece to command it. Tap your heart to train troops and build.</p></div></div>`;
       }
     } else if (u.type === "heart" && isMine(u)) {
       h = tavernPanel(u);
+    } else if (isCamp(u)) {
+      h = campPanel(u);
     } else {
       const mine = isMine(u);
       const lvl = u.type === "hero" ? ` · Level ${u.lv}${u.lv < 5 ? ` <span class="xp">${u.xp}/${LEVELS[u.lv]} XP</span>` : ""}` : lvOn(u) ? ` · Level ${ulv(u)}${ulv(u) < 4 ? ` <span class="xp">${u.xp || 0}/${ULV[ulv(u)]} XP</span>` : ` <span class="xp">Max</span>`}` : "";
-      const who = mine ? "" : isTeams() ? (u.side === "n" ? "Wild beast · " : isFriend(u) ? "Ally · " : (team(u.side) === "e" ? "Team Pale · " : "Team Emerald · ")) : u.side === "e" ? (isOnline() ? "Pale Gourmand · " : "Hollow Court · ") : u.side === "p" ? "Emerald Warden · " : "Wild beast · ";
+      const who = mine ? "" : u.peace ? (u.captive ? "Caged · " : "Neutral guard · ") : isTeams() ? (u.side === "n" ? "Wild beast · " : isFriend(u) ? "Ally · " : (team(u.side) === "e" ? "Team Pale · " : "Team Emerald · ")) : u.side === "e" ? (isOnline() ? "Pale Gourmand · " : "Hollow Court · ") : u.side === "p" ? "Emerald Warden · " : "Wild beast · ";
       let status = "";
       if (mine && !isBld(u)) status = u.stun > 0 ? "Stunned" : u.moved && u.acted ? "Done this turn" : u.moved ? "Moved · can still act" : u.acted ? "Acted · can still move" : "Ready";
       if (u.stun > 0 && !mine) status = "Stunned";
@@ -1801,6 +2265,29 @@
     }
     el.innerHTML = h;
   }
+  function campPanel(u) {
+    const D = CAMP[u.type], my = me(), myTurn = G.side === my && !G.busy;
+    const allyTxt = u.ally ? (sideFriend(u.ally) ? (u.ally === my ? "Your friends" : `Friends of ${heroName(u.ally)}, your ally`) : `Sided with ${heroName(u.ally)}`) : "Neutral";
+    let h = `<div class="p-head">${tokenImg("m", u.type)}<div><h3>${uname(u)}</h3><p class="sub">${allyTxt}</p></div></div><p class="sub">${UT[u.type].desc}</p>`;
+    if (u.type === "inn") {
+      const near = nearCamp(my, u);
+      h += `<p class="sub">${near ? "Your piece is at the door. Pick a sellsword:" : "Move one of your pieces next to the inn to hire."}${G.units.some((x) => x.type === "lodge" && x.ally === my) ? " Ranger Lodge friends pay 20% less." : ""}</p><div class="cards">`;
+      for (const t of HIRES) {
+        const b = UT[t], why = myTurn ? hireWhy(my, u, t) : "Wait for your turn";
+        h += `<button class="card" data-act="hire-${t}" ${why ? "disabled" : ""}>${tokenImg(my, t)}<span class="c-name">${nameFor(b, my)}</span><span class="c-cost">${costTxt(hireCost(my, t))} · ${icon("sup")}${b.sup}</span><span class="c-desc">${why && why !== "Move a piece next to the inn" ? `${why}. ` : ""}${b.desc}</span></button>`;
+      }
+      h += `</div>`;
+    } else if (D) {
+      if (u.ally) h += `<p class="sub"><b>Perk:</b> ${D.perk}.</p>`;
+      else {
+        const pr = (u.prog || {})[my] || 0;
+        h += `<p class="sub"><b>Their request:</b> ${D.ask}.${u.type === "hamlet" && pr ? ` So far: ${pr}/2 turns.` : ""}${u.type === "lodge" ? ` Beasts nearby: ${wildNear(u, 3)}.` : ""}</p><p class="sub"><b>Friends get:</b> ${D.perk}.</p>`;
+        const why = myTurn ? tributeWhy(my, u) : "Wait for your turn";
+        h += `<div class="acts"><button data-act="tribute" ${why ? "disabled" : ""} title="Pay the tribute and they join you right away.">Pay tribute<small>${costTxt(D.tribute)}${why ? ` · ${why}` : ""}</small></button></div>`;
+      }
+    }
+    return h;
+  }
   function tavernPanel(u) {
     const P = G.P[me()];
     const myHeart = team(me()) === "p";
@@ -1808,7 +2295,7 @@
       ? `<img class="tok logo-tok" src="../assets/img/logo-sm.webp" alt=""><div><h3>O'Neills Tavern</h3><p class="sub">${isTeams() ? "Your heart and kitchen. If it falls you are out; your team loses when both hearts fall." : "Your heart and kitchen. If it falls, the game is lost."}</p></div>`
       : `${tokenImg("e", "heart")}<div><h3>The Barrow Spire</h3><p class="sub">${isTeams() ? "Your cursed heart. If it falls you are out; your team loses when both hearts fall." : "Your cursed heart. If it falls, the game is lost."}</p></div>`;
     let h = `<div class="p-head">${head}</div>${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
-    h += `<div class="tabs"><button data-tab="train" class="${panelTab === "train" ? "on" : ""}">Train</button><button data-tab="build" class="${panelTab === "build" ? "on" : ""}">Build</button>${isTeams() ? "" : `<button data-tab="quests" class="${panelTab === "quests" ? "on" : ""}">Quests <span class="qn">${G.quests.filter((q) => q.done).length}/${G.quests.length}</span></button>`}</div>`;
+    h += `<div class="tabs"><button data-tab="train" class="${panelTab === "train" ? "on" : ""}">Train</button><button data-tab="build" class="${panelTab === "build" ? "on" : ""}">Build</button>${isTeams() ? "" : `<button data-tab="quests" class="${panelTab === "quests" ? "on" : ""}">${G.mission ? "Mission" : "Quests"} <span class="qn">${G.quests.filter((q) => q.done).length}/${G.quests.length}</span></button>`}</div>`;
     if (panelTab === "train") {
       h += `<div class="cards">`;
       for (const t of rv2() ? ["forager", "shield", "bow", "cook", "mage", "rider"] : ["shield", "bow", "mage", "rider"]) {
@@ -1847,6 +2334,8 @@
     if (a.startsWith("train-")) { train(me(), a.slice(6)); updateUI(); if (isOnline()) netSave(); return; }
     if (a.startsWith("build-")) { mode = { kind: "build", type: a.slice(6) }; reachInfo = null; sel = null; updateUI(); return; }
     if (a === "hall") { upgradeHall(me()); updateUI(); if (isOnline()) netSave(); return; }
+    if (a.startsWith("hire-") && sel && isCamp(sel)) { hire(me(), sel, a.slice(5)); updateUI(); if (isOnline()) netSave(); return; }
+    if (a === "tribute" && sel && isCamp(sel)) { tribute(me(), sel); updateUI(); if (isOnline()) netSave(); return; }
     const u = sel;
     if (!u) return;
     if (a === "rest") { u.moved = u.acted = true; reachInfo = null; nextOrStay(); return; }
@@ -1913,7 +2402,9 @@
     if (go === "quick") { Dice.quick = !Dice.quick; document.querySelectorAll(".quick-label").forEach((x) => (x.textContent = Dice.quick ? "Dice: Quick" : "Dice: Full roll")); }
     if (go === "menu") { if (G && !G.busy) { const rs = $("#btn-restart"); if (rs) rs.hidden = isOnline(); const sn = $("#save-note"); if (sn) sn.textContent = isOnline() ? "This match is saved in the cloud. Reopen the link if you drop off." : "Your game saves at the start of every turn."; show("menu"); } }
     if (go === "resume") show(null);
-    if (go === "restart") { if (isOnline()) return; const d = G ? G.diff : "adventurer"; start(d); }
+    if (go === "restart") { if (isOnline()) return; if (G && G.mission) { startMission(G.mission.id); return; } const d = G ? G.diff : "adventurer"; start(d); }
+    if (go === "missions") { renderMissions(); show("missions"); }
+    if (go.startsWith("m-")) { const i = MISSIONS.findIndex((m) => m.id === go.slice(2)); if (i >= 0 && mUnlocked(i)) startMission(MISSIONS[i].id); }
     if (go === "continue") { continueGame(); }
     if (go.startsWith("diff-")) start(go.slice(5));
   });
@@ -1934,6 +2425,19 @@
     if (e.key === "Escape") { mode = null; selectUnit(null); }
   });
 
+  function renderMissions() {
+    const p = mprog(), el = $("#mcards"); if (!el) return;
+    el.innerHTML = MISSIONS.map((m, i) => {
+      const st = p[m.id] || 0, open = mUnlocked(i);
+      const stars = `<span class="m-stars" aria-label="${st} of 3 stars">${"★".repeat(st)}${"☆".repeat(3 - st)}</span>`;
+      return `<button class="mcard${open ? "" : " locked"}${st ? " done" : ""}" data-go="m-${m.id}" ${open ? "" : "disabled"}>
+        <span class="m-top"><span class="m-num">${i + 1}</span><b class="m-name">${m.name}</b>${stars}</span>
+        <span class="m-tag">${m.tag} · ${DIFF[m.diff].name}</span>
+        <span class="m-obj">${open ? m.obj : `Locked: finish ${MISSIONS[i - 1].name} first.`}</span>
+        ${open ? `<span class="m-intro">${m.intro}</span>` : ""}
+      </button>`;
+    }).join("");
+  }
   function setPace(v) {
     pace = v === "fast" ? "fast" : "normal";
     try { localStorage.setItem("onyx-pace", pace); } catch (e) {}
@@ -1957,6 +2461,16 @@
     $("#log").innerHTML = "";
     resize(); computeVis(); updateUI(); initialCam(); buildBoard();
     if (resumed) { log(`Welcome back. Turn ${G.turn}.`); await banner(`Turn ${G.turn}`, "Your move, adventurer", 900); return; }
+    if (G.mission) {
+      const D = mdef();
+      await run(async () => {
+        log(`<b>${D.name}.</b> <span class="rumor">${D.intro}</span>`);
+        log(`<b>Objective:</b> ${D.obj}`, "quest");
+        await banner(D.name, D.obj.split(". ")[0] + ".", 1700);
+        await beginPlayerTurn(true);
+      });
+      return;
+    }
     await run(async () => {
       await banner("Roll for initiative", DIFF[G.diff].name + " difficulty", 1000);
       let a, b;
@@ -2340,6 +2854,8 @@
     else if (ev.type === "fbuild") { const u = byId(ev.id), t = tileAt(ev.c, ev.r); if (u && t && !unitAt(t.c, t.r)) { focus(t.c, t.r); fbuild(u, ev.typ, t, ev); await paceWait(); } }
     else if (ev.type === "raise") { const u = byId(ev.id); if (u) { focus(u.c, u.r); raiseFarm(u, ev); await paceWait(); } }
     else if (ev.type === "uab") { const u = byId(ev.id), A = UAB_ID[ev.ab]; if (u && A) { focus(u.c, u.r); log(`${uname(u)} uses <b>${uabName(A, u.side)}</b>!`, isFriend(u) ? "good" : ""); ring(u.c, u.r, "#f0d48e"); if (A.mode === "self" || A.mode === "free") { if (ev.ab === "wall") floatText(u.c, u.r, "Shield up", "#f0d48e"); await sleep(300); } } }
+    else if (ev.type === "hire") { const c = byId(ev.cid); if (c) { focus(ev.c, ev.r); hire(ev.side, c, ev.typ, ev); await paceWait(); } }
+    else if (ev.type === "tribute") { const c = byId(ev.cid); if (c && !c.ally) { focus(c.c, c.r); tribute(ev.side, c, ev); await paceWait(); } }
     else if (ev.type === "feast") { const u = byId(ev.id); if (u) { focus(u.c, u.r); await feastHeal(u, ev.amt, true); } }
     else if (ev.type === "ladle") { const u = byId(ev.id); if (u) { focus(u.c, u.r); await ladleHeal(u, ev.amt); } }
   }
@@ -2393,7 +2909,7 @@
       get G() { return G; }, endTurn, start, nextUnit, heart, kill, endGame, center, toScreen, reach, unitAt, cam,
       get frames() { return frames; }, get vis() { return vis; }, get net4() { return net4; }, isTeams, team, isFriend, isBot, amController, newGame4, maybeRunBots, get pace() { return pace; }, setPace,
       packState, unpackState, me, isOnline, syncViewport,
-      get recEvents() { return recEvents; }, UABIL, UAB_ID, ULV, useUAbility, uabReady, uabTargets, adjFoes, gainXP, lvOn, ulv, carryCap, startTurn,
+      get recEvents() { return recEvents; }, MISSIONS, MDEF, CAMP, HIRES, newMission, startMission, renderMissions, mprog, mprogSet, missionEnd, missionTurn, missionStatus, hire, hireWhy, hireCost, tribute, tributeWhy, campStart, befriend, aiPlay, aiCamps, isCamp, freeNear, income, unlockAll() { for (const m of MISSIONS) mprogSet(m.id, 1); }, UABIL, UAB_ID, ULV, useUAbility, uabReady, uabTargets, adjFoes, gainXP, lvOn, ulv, carryCap, startTurn,
       makeUnit, moveUnit, fbuild, raiseFarm, ladle, forage, fbSpots, tileAt, st, effRange, canTarget, attack, selectUnit, updateUI, computeVis, save, load, hasSave, income, playerAttack, gatherSpot, supplyCap, train,
       get dims() { return { COLS, ROWS, WW, WH }; }, get sel() { return sel; }, get mode() { return mode; }, tapScreen: (x, y) => tap(x, y), boot,
       setAuto(v) { autoplayP = !!v; if (v && G && G.side === me() && !G.busy) autoTurn(); },

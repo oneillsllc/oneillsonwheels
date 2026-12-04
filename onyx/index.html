@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
 <link rel="preload" href="../assets/fonts/cinzel-decorative-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/cinzel-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="onyx.css?v=u3">
+<link rel="stylesheet" href="onyx.css?v=u4">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -77,11 +77,22 @@
     <div class="t-btns">
       <button class="btn gold" data-go="new">Versus Computer</button>
       <button class="btn gold" data-go="online">2 Players</button>
+      <button class="btn gold" data-go="missions">Missions</button>
       <button class="btn" id="btn-continue" data-go="continue" hidden>Continue your game</button>
       <button class="btn" data-go="howto">How to Play</button>
       <button class="btn ghost" data-go="sound"><span class="snd-label">Sound: Off</span></button>
     </div>
     <p class="t-foot"><a href="../">oneillsonwheels.net</a></p>
+  </div>
+</section>
+
+<!-- missions -->
+<section id="missions" class="screen">
+  <div class="sheet scroll">
+    <h2>Missions</h2>
+    <p class="lead">Six tables, six tales from the bar. Finish one to unlock the next.</p>
+    <div id="mcards" class="mcards"></div>
+    <button class="btn ghost" data-go="title">Back</button>
   </div>
 </section>
 
@@ -124,6 +135,10 @@
     <p>Tap the Tavern to <b>train</b> Foragers, Shieldhands, Longbows, Hearth Cooks, Hearth Mages and Ironhoof Riders, to <b>build</b> a Larder or Smithy, to open the <b>Great Hall</b>, and to read your <b>quests</b>. Fresh troops can act next turn.</p>
     <h4>Your hero</h4>
     <p><b>The Emerald Warden</b> levels up from victories (up to level 5) and learns <b>Cast-Iron Smite</b>, <b>Hearty Stew</b>, <b>Rallying Toast</b> and <b>Natural Twenty</b>. If the hero falls, the tavern patches them up in two turns.</p>
+    <h4>Neutral camps</h4>
+    <p>New tables have neutral camps that don't fight anyone. At the <b>Sellsword Inn</b>, a piece standing next to the door can hire a <b>Sellsword</b> (50 gold), a <b>Dwarf Axeman</b> (70 gold, 6 provisions) or a <b>Ranger</b> (55 gold), one per turn. They count toward supply. The <b>Halfling Hamlet</b> befriends you if you keep a piece beside it for 2 turns in a row, or pay a tribute of 40 gold and 15 provisions: its two Slingers join you, and it sends +4 gold and +3 provisions every turn. The <b>Ranger Lodge</b> (on some missions) wants the wolves around it cleared, or 60 gold: its Ranger joins you, you see far around it, and hires cost 20% less. The Court can befriend and hire them too, and the first side to win a camp over keeps it.</p>
+    <h4>Missions</h4>
+    <p>Six solo tables with their own maps and goals: escort a cart over the fords, hold a beacon hill, rescue a ranger from the marsh, take the Spire with no Tavern of your own, survive the night on Lantern Isle, and slay the Moss Troll King. Finish a mission to unlock the next. Earn stars for finishing under par and without the Warden falling.</p>
     <h4>Troop levels and moves</h4>
     <p>Shieldhands, Longbows, Hearth Mages, Ironhoof Riders, Cooks and Foragers level up too (to level 4) from kills, damage dealt, healing and hauling. Each level adds HP, and a few add to-hit or damage. At level 2 a troop learns a move, and some learn a second at level 4. Press and hold a move to read it; locked ones show the level they need. Wild creatures never level.</p>
     <h4>The wilds</h4>
@@ -234,16 +249,17 @@
     <p class="lead" id="result-sub"></p>
     <ul id="result-stats"></ul>
     <button class="btn gold" data-go="restart">Play again</button>
+    <button class="btn" id="btn-missions" data-go="missions" hidden>Missions</button>
     <button class="btn" data-go="new">Change difficulty</button>
     <button class="btn ghost" data-go="title">Title screen</button>
   </div>
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.86.2/dist/umd/supabase.js"></script>
-<script src="js/audio.js?v=u3"></script>
-<script src="js/dice.js?v=u3"></script>
-<script src="js/art.js?v=u3"></script>
-<script src="js/net.js?v=u3"></script>
-<script src="js/game.js?v=u3"></script>
+<script src="js/audio.js?v=u4"></script>
+<script src="js/dice.js?v=u4"></script>
+<script src="js/art.js?v=u4"></script>
+<script src="js/net.js?v=u4"></script>
+<script src="js/game.js?v=u4"></script>
 </body>
 </html>

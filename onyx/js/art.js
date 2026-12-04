@@ -161,6 +161,8 @@
     G: ["#74593a", "#2e2216"],
     p: ["#a88f45", "#5a4a22"],
     r: ["#59615a", "#2b322d"],
+    m: ["#4b5a34", "#1d2615"],
+    d: ["#3a6c66", "#123230"],
   };
   const TILE_CACHE = {};
   function tileSprite(t, v, R, scale) {
@@ -198,6 +200,8 @@
     if (t === "g" || t === "G") mine(ctx, x, y, r, t === "G");
     if (t === "p") farm(ctx, x, y, r);
     if (t === "r") ruins(ctx, x, y, r);
+    if (t === "m") marsh(ctx, x, y, r);
+    if (t === "d") ford(ctx, x, y, r);
     // soft vignette so the centre art pops
     const vg = ctx.createRadialGradient(x, y, r * 0.55, x, y, r * 1.05);
     vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.32)");
@@ -311,6 +315,35 @@
     ctx.fillStyle = "#3e7a4a"; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.arc(lx, ly, r * 0.1, 0.4, 6.0); ctx.closePath(); ctx.fill();
     ctx.fillStyle = "rgba(255,255,240,0.18)"; ctx.beginPath(); ctx.ellipse(x - r * 0.28, y - r * 0.32, r * 0.24, r * 0.06, -0.4, 0, 7); ctx.fill();
   }
+  // marsh: dark peaty ground, brown pools, reeds with seed heads
+  function marsh(ctx, x, y, r) {
+    for (let i = 0; i < 4; i++) {
+      const px = x + (rnd() - 0.5) * r * 1.1, py = y + (rnd() - 0.5) * r * 0.9, w = r * (0.2 + rnd() * 0.18), h = w * (0.45 + rnd() * 0.2);
+      ctx.fillStyle = "rgba(36,30,14,0.75)"; ctx.beginPath(); ctx.ellipse(px, py, w, h, rnd() * 0.6 - 0.3, 0, 7); ctx.fill();
+      ctx.fillStyle = "rgba(92,108,70,0.55)"; ctx.beginPath(); ctx.ellipse(px - w * 0.1, py - h * 0.15, w * 0.8, h * 0.6, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = "rgba(220,225,180,0.3)"; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.ellipse(px - w * 0.25, py - h * 0.3, w * 0.35, h * 0.18, 0, 3.4, 5.6); ctx.stroke();
+    }
+    ctx.lineCap = "round";
+    for (let i = 0; i < 9; i++) {
+      const px = x + (rnd() - 0.5) * r * 1.4, py = y + (rnd() - 0.5) * r * 1.2, h = r * (0.28 + rnd() * 0.2);
+      for (let k = -1; k <= 1; k++) { ctx.strokeStyle = k ? "rgba(120,130,70,0.85)" : "rgba(168,160,92,0.9)"; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(px + k * 1.5, py); ctx.quadraticCurveTo(px + k * 2.5, py - h * 0.6, px + k * 3.5, py - h); ctx.stroke(); }
+      ctx.fillStyle = "#6b4a26"; ctx.beginPath(); ctx.ellipse(px, py - h - 1.5, 1.4, 3, 0, 0, 7); ctx.fill();
+    }
+  }
+  // ford: shallow water over sand with a line of stepping stones
+  function ford(ctx, x, y, r) {
+    const g = ctx.createRadialGradient(x, y, 2, x, y, r);
+    g.addColorStop(0, "rgba(150,170,140,0.45)"); g.addColorStop(1, "rgba(20,70,70,0.25)");
+    ctx.fillStyle = g; hexPath(ctx, x, y, r * 0.95); ctx.fill();
+    ctx.strokeStyle = "rgba(220,240,230,0.3)"; ctx.lineWidth = 1;
+    for (let i = 0; i < 4; i++) { const yy = y - r * 0.5 + i * r * 0.32; ctx.beginPath(); ctx.moveTo(x - r * 0.7, yy); ctx.quadraticCurveTo(x, yy - 3, x + r * 0.7, yy); ctx.stroke(); }
+    for (let i = 0; i < 5; i++) {
+      const px = x - r * 0.55 + i * r * 0.28 + (rnd() - 0.5) * 3, py = y + (i % 2 ? 4 : -4) + (rnd() - 0.5) * 3, s = r * (0.12 + rnd() * 0.04);
+      ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.beginPath(); ctx.ellipse(px + 1.5, py + 2, s, s * 0.7, 0, 0, 7); ctx.fill();
+      const sg = ctx.createLinearGradient(px - s, py - s, px + s, py + s); sg.addColorStop(0, "#d8d2bb"); sg.addColorStop(1, "#6a6656");
+      ctx.fillStyle = sg; ctx.beginPath(); ctx.ellipse(px, py, s, s * 0.7, 0, 0, 7); ctx.fill();
+    }
+  }
   function crag(ctx, x, y, r) {
     const rocks = [];
     for (let i = 0; i < 5; i++) { const a = rnd() * 6.283, d = rnd() * r * 0.42; rocks.push([x + Math.cos(a) * d, y + Math.sin(a) * d, r * (0.22 + rnd() * 0.16)]); }
@@ -406,7 +439,49 @@
   }
 
   // ---------- built structures: stone wall and watchtower (side-coloured banner) ----------
-  const BAN = { p: ["#4f9a68", "#1f5a39"], q: ["#7fc58f", "#2f8159"], e: ["#7d5aa0", "#432a5e"], f: ["#a98bd2", "#5c3f88"], n: ["#69736d", "#373f3b"] };
+  const BAN = { p: ["#4f9a68", "#1f5a39"], q: ["#7fc58f", "#2f8159"], e: ["#7d5aa0", "#432a5e"], f: ["#a98bd2", "#5c3f88"], n: ["#69736d", "#373f3b"], m: ["#c9a24f", "#7a5a26"] };
+  // neutral camps: a timbered inn with a tankard sign, a round halfling hut, a log lodge with antlers. The banner shows who they side with.
+  Art.campSprite = function (kind, side, scale) {
+    const key = "camp" + kind + side + scale;
+    if (cache[key]) return cache[key];
+    const W = 84, H = 84, c = mk(W * scale, H * scale), ctx = c.getContext("2d");
+    ctx.scale(scale, scale);
+    const x = W / 2, y = H - 22;
+    ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.beginPath(); ctx.ellipse(x + 4, y + 4, 30, 9, 0, 0, 7); ctx.fill();
+    const wood = (x0, y0, w, h) => { const g = ctx.createLinearGradient(x0, 0, x0 + w, 0); g.addColorStop(0, "#9a7444"); g.addColorStop(0.5, "#6b4b28"); g.addColorStop(1, "#3a2814"); ctx.fillStyle = g; ctx.fillRect(x0, y0, w, h); ctx.strokeStyle = "rgba(20,12,6,0.55)"; ctx.lineWidth = 0.7; for (let yy = y0 + 4; yy < y0 + h; yy += 4) { ctx.beginPath(); ctx.moveTo(x0, yy); ctx.lineTo(x0 + w, yy); ctx.stroke(); } };
+    if (kind === "inn") {
+      for (let i = 0; i < 6; i++) stoneBlock(ctx, x - 24 + i * 8, y - 6, 8, 6);
+      wood(x - 22, y - 26, 44, 20);
+      ctx.strokeStyle = "#2a1a0c"; ctx.lineWidth = 1.6; [[-22, -26, 22, -6], [22, -26, -22, -6]].forEach(([a, b, cc, d]) => { ctx.beginPath(); ctx.moveTo(x + a, y + b); ctx.lineTo(x + cc, y + d); ctx.stroke(); });
+      poly(ctx, [[x - 27, y - 25], [x, y - 44], [x + 27, y - 25]]); let g = ctx.createLinearGradient(x - 27, y - 44, x + 27, y - 25); g.addColorStop(0, "#5d6266"); g.addColorStop(1, "#24272a"); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = "rgba(0,0,0,0.6)"; ctx.stroke();
+      ctx.fillStyle = "#f0d48e"; ctx.fillRect(x - 15, y - 21, 6, 6); ctx.fillRect(x + 9, y - 21, 6, 6);
+      ctx.fillStyle = "#1a120a"; ctx.fillRect(x - 4, y - 16, 8, 10);
+      ctx.strokeStyle = "#3a2a18"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(x + 27, y - 6); ctx.lineTo(x + 27, y - 30); ctx.lineTo(x + 36, y - 30); ctx.stroke();
+      ctx.fillStyle = "#d2ac5c"; ctx.fillRect(x + 31, y - 28, 7, 9); ctx.strokeStyle = "#6f5522"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x + 39, y - 23.5, 2.6, -1.6, 1.6); ctx.stroke();
+      ctx.fillStyle = "#fff4cf"; ctx.fillRect(x + 31, y - 29, 7, 2);
+    } else if (kind === "hamlet") {
+      const g0 = ctx.createRadialGradient(x - 6, y - 16, 2, x, y - 10, 24); g0.addColorStop(0, "#d9c79a"); g0.addColorStop(1, "#7a6a44");
+      ctx.fillStyle = g0; ctx.beginPath(); ctx.ellipse(x, y - 10, 22, 13, 0, Math.PI, 0); ctx.lineTo(x + 22, y - 4); ctx.lineTo(x - 22, y - 4); ctx.closePath(); ctx.fill();
+      const g1 = ctx.createLinearGradient(x, y - 44, x, y - 14); g1.addColorStop(0, "#9fbf6a"); g1.addColorStop(1, "#3f5e2a");
+      ctx.fillStyle = g1; ctx.beginPath(); ctx.ellipse(x, y - 18, 27, 20, 0, Math.PI, 0); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(20,40,14,0.5)"; ctx.lineWidth = 0.8; for (let i = -3; i <= 3; i++) { ctx.beginPath(); ctx.moveTo(x + i * 7, y - 18); ctx.quadraticCurveTo(x + i * 5, y - 30, x + i * 2, y - 37); ctx.stroke(); }
+      ctx.fillStyle = "#2c6a3f"; ctx.beginPath(); ctx.arc(x, y - 9, 6, Math.PI, 0); ctx.fillRect(x - 6, y - 9, 12, 5); ctx.fill();
+      ctx.fillStyle = "#f0d48e"; ctx.beginPath(); ctx.arc(x + 3.5, y - 8, 1, 0, 7); ctx.fill();
+      ctx.fillStyle = "#f0d48e"; ctx.beginPath(); ctx.arc(x - 14, y - 12, 2.6, 0, 7); ctx.arc(x + 14, y - 12, 2.6, 0, 7); ctx.fill();
+      ctx.fillStyle = "#7a5a32"; ctx.fillRect(x + 12, y - 44, 4, 10); ctx.fillStyle = "rgba(230,225,210,0.35)"; ctx.beginPath(); ctx.arc(x + 15, y - 49, 3, 0, 7); ctx.arc(x + 18, y - 54, 4, 0, 7); ctx.fill();
+    } else {
+      wood(x - 24, y - 22, 48, 16);
+      ctx.fillStyle = "#3a2814"; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(x - 24, y - 20 + i * 4, 2, 0, 7); ctx.arc(x + 24, y - 20 + i * 4, 2, 0, 7); ctx.fill(); }
+      poly(ctx, [[x - 29, y - 21], [x, y - 40], [x + 29, y - 21]]); const g = ctx.createLinearGradient(x, y - 40, x, y - 21); g.addColorStop(0, "#4f6a3a"); g.addColorStop(1, "#1f3018"); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = "rgba(0,0,0,0.6)"; ctx.stroke();
+      ctx.strokeStyle = "#e6dcc2"; ctx.lineWidth = 1.6; ctx.lineCap = "round";
+      [[-1, 1]].forEach(() => { for (const sx of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x, y - 41); ctx.quadraticCurveTo(x + sx * 8, y - 48, x + sx * 12, y - 52); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x + sx * 6, y - 46); ctx.lineTo(x + sx * 4, y - 52); ctx.stroke(); } });
+      ctx.fillStyle = "#1a120a"; ctx.fillRect(x - 4, y - 16, 8, 10); ctx.fillStyle = "#f0d48e"; ctx.fillRect(x - 16, y - 18, 5, 5); ctx.fillRect(x + 11, y - 18, 5, 5);
+      pine(ctx, x - 31, y - 4, 16);
+    }
+    banner(ctx, x - 26, y - 8, side, 10);
+    c.ox = x; c.oy = y - 10; c.w = W; c.h = H;
+    return (cache[key] = c);
+  };
   function stoneBlock(ctx, x, y, w, h) {
     const g = ctx.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, "#d1ccbb"); g.addColorStop(0.55, "#8b877a"); g.addColorStop(1, "#45443d");
     ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
@@ -474,6 +549,7 @@
     n: ["#efe8d6", "#b0a68e", "#4f4838", "#7d7462", "#d8cfb8"],
     q: ["#fffbe6", "#e6d08a", "#8a7436", "#b79f55", "#fff0b8"],
     f: ["#f4eefa", "#b7aec3", "#4a4256", "#82788f", "#ddd5e6"],
+    m: ["#fff0c8", "#c9a24f", "#5e4320", "#9a7735", "#e8cf8e"],
   };
   const ENAMEL = {
     p: ["#4f9a68", "#1f5a39", "#0b2416"],
@@ -481,6 +557,7 @@
     n: ["#69736d", "#373f3b", "#151a18"],
     q: ["#7fc58f", "#2f8159", "#0e3a28"],
     f: ["#a98bd2", "#5c3f88", "#25143a"],
+    m: ["#a6844a", "#5e4524", "#231709"],
   };
   function metalGrad(ctx, x, y, r, side) {
     const m = METAL[side], g = ctx.createLinearGradient(x - r, y - r, x + r, y + r);
@@ -507,6 +584,20 @@
     sack(c) { c.beginPath(); c.moveTo(-4, -8); c.quadraticCurveTo(-12, -2, -11, 6); c.quadraticCurveTo(-10, 12, 0, 12); c.quadraticCurveTo(10, 12, 11, 6); c.quadraticCurveTo(12, -2, 4, -8); c.closePath(); c.fill(); c.beginPath(); c.moveTo(-5, -9); c.lineTo(-7, -13); c.lineTo(-2, -11); c.lineTo(0, -14); c.lineTo(2, -11); c.lineTo(7, -13); c.lineTo(5, -9); c.closePath(); c.fill(); c.save(); c.globalCompositeOperation = "destination-out"; c.fillRect(-5, -8.5, 10, 1.6); c.beginPath(); c.arc(0, 3, 2.4, 0, 7); c.fill(); c.restore(); },
     // stone wall: coursed blocks with crenels
     wall(c) { c.fillRect(-12, -7, 24, 18); c.fillRect(-12, -11, 5, 4); c.fillRect(-2.5, -11, 5, 4); c.fillRect(7, -11, 5, 4); c.save(); c.globalCompositeOperation = "destination-out"; c.fillRect(-12, -1.4, 24, 1.3); c.fillRect(-12, 4.8, 24, 1.3); c.fillRect(-4.5, -7, 1.3, 5.6); c.fillRect(5, -7, 1.3, 5.6); c.fillRect(0.2, -0.1, 1.3, 4.9); c.fillRect(-8.5, -0.1, 1.3, 4.9); c.fillRect(8.4, -0.1, 1.3, 4.9); c.fillRect(-4.5, 6.1, 1.3, 4.9); c.fillRect(5, 6.1, 1.3, 4.9); c.restore(); },
+    // sellsword: a straight sword with a cross guard
+    sword(c) { c.save(); c.rotate(-0.7); c.fillRect(-1.6, -14, 3.2, 18); c.beginPath(); c.moveTo(-1.6, -14); c.lineTo(0, -17); c.lineTo(1.6, -14); c.fill(); c.fillRect(-7, 3.5, 14, 2.6); c.fillRect(-1.3, 6, 2.6, 6); c.beginPath(); c.arc(0, 13, 2, 0, 7); c.fill(); c.restore(); },
+    // dwarf axeman: a bearded axe on a haft
+    axe(c) { c.save(); c.rotate(0.35); c.fillRect(-1.4, -12, 2.8, 25); c.beginPath(); c.moveTo(1, -11); c.quadraticCurveTo(12, -13, 12, -3); c.quadraticCurveTo(7, -4, 1, 1); c.closePath(); c.fill(); c.beginPath(); c.moveTo(-1, -9); c.quadraticCurveTo(-7, -9, -8, -4); c.lineTo(-1, -3); c.fill(); c.restore(); },
+    // ranger: a leaf-bladed arrow
+    ranger(c) { c.save(); c.rotate(-0.78); c.fillRect(-1, -6, 2, 19); c.beginPath(); c.moveTo(0, -15); c.quadraticCurveTo(5, -9, 0, -5); c.quadraticCurveTo(-5, -9, 0, -15); c.fill(); c.beginPath(); c.moveTo(-1, 9); c.lineTo(-5, 14); c.lineTo(-1, 12); c.moveTo(1, 9); c.lineTo(5, 14); c.lineTo(1, 12); c.fill(); c.restore(); },
+    // halfling slinger: a sling loop with a stone
+    sling(c) { c.lineWidth = 2; c.lineCap = "round"; c.beginPath(); c.moveTo(-9, -10); c.quadraticCurveTo(-4, 6, 3, 8); c.moveTo(9, -10); c.quadraticCurveTo(6, 4, 3, 8); c.stroke(); c.beginPath(); c.arc(3, 8, 4, 0, 7); c.fill(); },
+    // supply cart: a box on a spoked wheel
+    cart(c) { c.fillRect(-12, -8, 22, 9); c.fillRect(10, -5, 4, 2); c.lineWidth = 2; c.beginPath(); c.arc(-3, 6, 6, 0, 7); c.stroke(); c.lineWidth = 1.2; for (let i = 0; i < 4; i++) { const a = i * 0.785; c.beginPath(); c.moveTo(-3 + Math.cos(a) * 6, 6 + Math.sin(a) * 6); c.lineTo(-3 - Math.cos(a) * 6, 6 - Math.sin(a) * 6); c.stroke(); } },
+    // camps (used for small tokens in the panel)
+    mug(c) { c.fillRect(-8, -8, 12, 18); c.lineWidth = 2.4; c.beginPath(); c.arc(5, 1, 5, -1.4, 1.4); c.stroke(); c.save(); c.globalCompositeOperation = "destination-out"; c.fillRect(-5, -4, 1.6, 11); c.fillRect(0, -4, 1.6, 11); c.restore(); c.beginPath(); c.arc(-6, -9, 3, 0, 7); c.arc(-1, -10, 3.4, 0, 7); c.arc(3, -9, 2.6, 0, 7); c.fill(); },
+    hut(c) { c.beginPath(); c.ellipse(0, -1, 13, 11, 0, Math.PI, 0); c.closePath(); c.fill(); c.fillRect(-10, -1, 20, 10); c.save(); c.globalCompositeOperation = "destination-out"; c.beginPath(); c.arc(0, 4, 4, Math.PI, 0); c.fill(); c.fillRect(-4, 4, 8, 5); c.restore(); },
+    lodge(c) { c.beginPath(); c.moveTo(-13, 0); c.lineTo(0, -10); c.lineTo(13, 0); c.closePath(); c.fill(); c.fillRect(-10, 1, 20, 9); c.lineWidth = 1.6; c.lineCap = "round"; for (const sx of [-1, 1]) { c.beginPath(); c.moveTo(0, -11); c.quadraticCurveTo(sx * 6, -15, sx * 9, -16); c.stroke(); } },
     hall(c) { c.beginPath(); c.moveTo(-12, 0); c.lineTo(0, -11); c.lineTo(12, 0); c.closePath(); c.fill(); c.fillRect(-9, 1, 18, 10); },
   };
   Art.GLYPH = GLYPH;
