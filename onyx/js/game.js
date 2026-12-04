@@ -1532,7 +1532,7 @@
   async function leave4() {
     const ses = netSes();
     if (ses) {
-      try { if (net4 && net4.host) await OnyxNet.cancel(ses.code, ses.token); else await OnyxNet.leave4(ses.code, ses.token); } catch (e) {}
+      try { if ((net4 && net4.host) || ses.seat === 1) await OnyxNet.cancel(ses.code, ses.token); else await OnyxNet.leave4(ses.code, ses.token); } catch (e) {}
       OnyxNet.session(null);
     }
     net4 = null; stopWatch(); show("title"); refreshTitle();
