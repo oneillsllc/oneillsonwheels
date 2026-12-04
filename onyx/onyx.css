@@ -139,10 +139,21 @@ body.their-turn #panel { opacity: .85; }
 #tip { padding: 10px 14px; border-radius: 8px; background: rgba(15,28,20,.97); border: 1px solid var(--gold); color: var(--cream); font-size: 1.02rem; }
 #tip.show { opacity: 1; }
 
-/* ---------- dice ---------- */
-.dice { position: fixed; z-index: 40; left: 50%; top: calc(58px + var(--safe-t)); transform: translateX(-50%) translateY(-12px); display: flex; flex-direction: column; align-items: center; pointer-events: none; opacity: 0; transition: opacity .18s, transform .25s; width: min(92vw, 360px); }
+.tile-line { margin: 6px 0 2px; font-size: 1rem; color: var(--cream); }
+.tile-line b { font-family: var(--cin); font-size: .78rem; letter-spacing: .06em; color: var(--gl); font-weight: 600; }
+.wait-note { margin: 0; font-style: italic; color: var(--gold); }
+#room-code { font: 700 2rem/1 var(--cin); letter-spacing: .28em; color: var(--gl); text-align: center; padding: 8px 0 4px; }
+#join-code { width: 100%; min-height: 48px; text-align: center; font: 600 1.3rem var(--cin); letter-spacing: .2em; text-transform: uppercase; color: var(--gl); background: rgba(0,0,0,.35); border: 1px solid var(--gm); border-radius: 8px; padding: 8px; }
+#online-err, #join-err, #lobby-err { color: var(--cream); font-style: italic; min-height: 1.2em; }
+.link-row { display: flex; gap: 8px; align-items: center; }
+.link-row input { flex: 1; min-height: 40px; font: 500 .95rem var(--body); color: var(--cream); background: rgba(0,0,0,.35); border: 1px solid var(--gm); border-radius: 8px; padding: 6px 8px; }
+#actor-flag { position: absolute; pointer-events: none; }
+.pace-dot { font: 600 .65rem var(--cin); letter-spacing: .04em; }
+
+/* ---------- dice (sits just above the dock so it doesn't hide the board) ---------- */
+.dice { position: fixed; z-index: 40; left: 50%; top: auto; bottom: calc(var(--dock-h, 200px) + 10px); transform: translateX(-50%) translateY(10px); display: flex; flex-direction: column; align-items: center; pointer-events: none; opacity: 0; transition: opacity .18s, transform .25s; width: min(86vw, 320px); }
 .dice.show { opacity: 1; transform: translateX(-50%); }
-.dice canvas { width: 170px; height: 170px; margin-bottom: -18px; }
+.dice canvas { width: 118px; height: 118px; margin-bottom: -14px; }
 .dice-cap { width: 100%; text-align: center; padding: 8px 12px 9px; border-radius: 10px; background: linear-gradient(180deg, rgba(22,38,27,.96), rgba(10,18,13,.96)); border: 1px solid var(--gm); box-shadow: 0 8px 24px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,244,207,.15); }
 .dice-cap b { display: block; font: 600 .86rem/1.2 var(--cin); color: var(--gl); letter-spacing: .04em; }
 .dice-cap em { font-family: var(--body); font-style: italic; color: var(--cream); font-weight: 500; }
@@ -232,7 +243,7 @@ h1 span { display: block; font-size: .5em; letter-spacing: .12em; }
 @media (orientation: portrait), (max-width: 899px) and (min-height: 561px) {
   #panel { max-height: 36vh; padding-top: 7px; }
   .p-head .tok { width: 38px; height: 38px; }
-  .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 5px 0 0; }
+  .chips { flex-wrap: wrap; overflow-x: visible; margin: 5px 0 0; }
   .chips::-webkit-scrollbar, .acts::-webkit-scrollbar, .cards::-webkit-scrollbar { display: none; }
   .chips span { flex: none; }
   .acts { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-top: 6px; padding-bottom: 2px; touch-action: pan-x; }
@@ -244,9 +255,13 @@ h1 span { display: block; font-size: .5em; letter-spacing: .12em; }
   #log .line:nth-last-child(n+3) { display: none; }
 }
 @media (orientation: landscape) and (max-height: 560px) {
-  .dice { top: calc(52px + var(--safe-t)); left: calc((100vw - min(320px, 42vw)) / 2); width: min(52vw, 340px); }
-  .dice canvas { width: 116px; height: 116px; margin-bottom: -12px; }
+  .dice { left: calc((100vw - min(320px, 42vw)) / 2); bottom: 16px; width: min(48vw, 320px); }
+  .dice canvas { width: 100px; height: 100px; margin-bottom: -12px; }
   .dice-cap { padding: 5px 10px 6px; }
   .verdict { font-size: 1rem; }
+}
+@media (min-width: 900px) and (min-height: 561px) {
+  .dice { left: calc((100vw - 430px) / 2); bottom: 24px; width: min(360px, 42vw); }
+  .dice canvas { width: 140px; height: 140px; }
 }
 @media (orientation: landscape) and (max-height: 560px) { #log .line:nth-last-child(n+3) { display: none; } }

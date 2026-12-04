@@ -92,6 +92,12 @@
 
   // ---------------- state ----------------
   let G = null, sel = null, mode = null, reachInfo = null, idSeq = 1;
+  let pace = "normal", actor = null, netStop = null, netSeq = 0, recEvents = [];
+  try { if (localStorage.getItem("onyx-pace") === "fast") pace = "fast"; } catch (e) {}
+  const me = () => (G && G.localSide) || "p";
+  const them = () => (me() === "p" ? "e" : "p");
+  const isMine = (u) => !!(u && u.side === me());
+  const isOnline = () => !!(G && G.mode === "online");
   const tileAt = (c, r) => (G && c >= 0 && r >= 0 && c < COLS && r < ROWS ? G.map[key(c, r)] : null);
   const unitAt = (c, r) => G.units.find((u) => u.c === c && u.r === r) || null;
   const heart = (side) => G.units.find((u) => u.type === "heart" && u.side === side);
@@ -118,7 +124,7 @@
   function effRange(u) { const s = st(u); const t = tileAt(u.c, u.r); return s.rng + (s.rng > 1 && t.t === "h" ? 1 : 0); }
   function supplyUsed(side) { return G.units.filter((u) => u.side === side).reduce((a, u) => a + (UT[u.type].sup || 0), 0); }
   function supplyCap(side) {
-    if (side === "p") return Math.min(18, 6 + 4 * G.units.filter((u) => u.side === "p" && u.type === "larder").length);
+    if (side === "p" || isOnline()) return Math.min(18, 6 + 4 * G.units.filter((u) => u.side === side && u.type === "larder").length);
     const D = DIFF[G.diff];
     return Math.min(D.supMax, 6 + 2 * Math.floor(G.turn / 3));
   }
@@ -127,13 +133,30 @@
     for (const t of G.map) if (t.owner === side) { g += TER[t.t].gold || 0; p += TER[t.t].prov || 0; }
     if (G.P[side].hall) g += 6;
     p += 3 * G.units.filter((u) => u.side === side && u.type === "larder").length;
-    if (side === "e") { const k = DIFF[G.diff].inc; g = Math.round(g * k); p = Math.round(p * k); }
+    if (side === "e" && !isOnline()) { const k = DIFF[G.diff].inc; g = Math.round(g * k); p = Math.round(p * k); }
     return { g, p };
+  }
+  function tileExplored(t) {
+    return !!(t && G && G.explored && G.explored[key(t.c, t.r)]);
+  }
+  function tileLine(t, opts) {
+    if (!t || !TER[t.t]) return "";
+    if (!tileExplored(t)) return `<p class="tile-line">The fog hides this tile.</p>`;
+    const T = TER[t.t];
+    let own = "";
+    if (seen(t.c, t.r)) {
+      if (t.owner === me()) own = " Held by you.";
+      else if (t.owner === "p") own = " Held by the Emerald Warden.";
+      else if (t.owner === "e") own = " Held by the Pale Gourmand.";
+    }
+    const searched = t.t === "r" && t.searched ? " Already searched." : "";
+    const lead = (opts && opts.standing) ? `Standing on <b>${T.name}</b>. ` : (opts && opts.omitName ? "" : `<b>${T.name}</b> `);
+    return `<p class="tile-line">${lead}${T.info}${own}${searched}</p>`;
   }
 
   function newGame(diff) {
     idSeq = 1;
-    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G = { v: 1, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     G.P.p = { gold: 60, prov: 20, forge: false, hall: false, heroDown: 0, hero: null };
     G.P.e = { gold: DIFF[diff].start, prov: 20, forge: false, hall: false, heroDown: 0, hero: null };
     for (let r = 0; r < ROWS; r++) {
@@ -168,14 +191,14 @@
   function computeVis() {
     vis = new Uint8Array(COLS * ROWS);
     for (const u of G.units) {
-      if (u.side !== "p") continue;
+      if (u.side !== me()) continue;
       const s = st(u).sight;
       for (const t of G.map) if (hexDist(u, t) <= s) { vis[key(t.c, t.r)] = 1; G.explored[key(t.c, t.r)] = 1; }
     }
     fogDirty = true;
   }
   const seen = (c, r) => !!vis[key(c, r)];
-  const unitSeen = (u) => u.side === "p" || seen(u.c, u.r);
+  const unitSeen = (u) => isMine(u) || seen(u.c, u.r);
 
   // ---------------- movement ----------------
   function reach(u) {
@@ -204,7 +227,7 @@
   function pathTo(info, k) { const p = []; let cur = k; while (cur !== undefined && cur !== info.start) { p.unshift(cur); cur = info.prev.get(cur); } return p.map((kk) => ({ c: kk % COLS, r: (kk / COLS) | 0 })); }
   function canTarget(a, d) {
     if (d.side === a.side) return false;
-    if (a.side === "p" && !seen(d.c, d.r)) return false;
+    if (a.side === me() && !seen(d.c, d.r)) return false;
     return hexDist(a, d) <= effRange(a);
   }
   function targetsFrom(a) { return G.units.filter((d) => canTarget(a, d)); }
@@ -220,18 +243,24 @@
   }
   function floatText(c, r, text, col, big) { const p = center(c, r); FX.float.push({ x: p.x, y: p.y - 18, text, col: col || "#f0d48e", t0: performance.now(), dur: big ? 1500 : 1100, big }); }
   function ring(c, r, col) { const p = center(c, r); FX.rings.push({ x: p.x, y: p.y, col, t0: performance.now(), dur: 700 }); }
+  function paceWait(extra) {
+    const ms = window.__onyxNoAnim ? 0 : (pace === "fast" ? 180 : 750) + (extra || 0);
+    return sleep(ms);
+  }
   async function animMove(u, path, fast) {
-    const show = path.some((p) => seen(p.c, p.r)) || u.side === "p";
+    const show = path.some((p) => seen(p.c, p.r)) || isMine(u) || G.replaying;
     if (!show || window.__onyxNoAnim) return;
+    const step = fast || pace === "fast" ? 90 : (isMine(u) && !G.replaying ? 115 : 200);
     let prev = center(u.c, u.r);
     for (const p of path) {
       const nx = center(p.c, p.r), from = prev;
       Snd.play("step");
-      await tween(fast ? 85 : 115, (t) => { const e = t * t * (3 - 2 * t); u.ax = from.x + (nx.x - from.x) * e; u.ay = from.y + (nx.y - from.y) * e - Math.sin(t * Math.PI) * 6; });
+      await tween(step, (t) => { const e = t * t * (3 - 2 * t); u.ax = from.x + (nx.x - from.x) * e; u.ay = from.y + (nx.y - from.y) * e - Math.sin(t * Math.PI) * 6; });
       prev = nx;
     }
     u.ax = u.ay = undefined;
   }
+  function rec(ev) { if (G && G.recording && ev) recEvents.push(ev); }
   async function lunge(a, d) {
     if (window.__onyxNoAnim) return;
     const A = center(a.c, a.r), D = center(d.c, d.r);
@@ -277,29 +306,41 @@
     if (A.rng > 1 && hexDist(a, d) === 1 && !isBld(a)) { bonus -= 2; notes.push("point-blank"); }
     let ac = D.ac;
     if (td.t === "f" && !isBld(d) && !UT[a.type].magic) { ac += 2; notes.push("forest cover"); }
-    const r1 = d20(), r2 = o.adv ? d20() : 0;
-    let roll = o.adv ? Math.max(r1, r2) : r1;
-    const auto = !!a.buff.nat20;
-    if (auto) { roll = 20; a.buff.nat20 = false; }
+    let r1, r2, roll, dmg, auto;
+    if (o.rec) {
+      r1 = o.rec.r1; r2 = o.rec.r2; roll = o.rec.roll; dmg = o.rec.dmg; auto = o.rec.auto;
+      if (auto) a.buff.nat20 = false;
+    } else {
+      r1 = d20(); r2 = o.adv ? d20() : 0;
+      roll = o.adv ? Math.max(r1, r2) : r1;
+      auto = !!a.buff.nat20;
+      if (auto) { roll = 20; a.buff.nat20 = false; }
+    }
     const crit = roll === 20, fumble = roll === 1;
     const hit = crit || (!fumble && roll + bonus >= ac);
-    let dmg = 0;
-    if (hit) {
-      const [n, s, b] = A.dmg, nn = crit ? n * 2 : n;
-      for (let i = 0; i < nn; i++) dmg += rand(s);
-      dmg += b;
-      if (o.extra) { dmg += rand(6); if (crit) dmg += rand(6); }
-      if (a.type === "rider" && a.movedDist >= 3) { dmg += 3; notes.push("charge"); }
-      dmg = Math.max(1, dmg);
+    if (!o.rec) {
+      dmg = 0;
+      if (hit) {
+        const [n, s, b] = A.dmg, nn = crit ? n * 2 : n;
+        for (let i = 0; i < nn; i++) dmg += rand(s);
+        dmg += b;
+        if (o.extra) { dmg += rand(6); if (crit) dmg += rand(6); }
+        if (a.type === "rider" && a.movedDist >= 3) { dmg += 3; notes.push("charge"); }
+        dmg = Math.max(1, dmg);
+      }
     }
+    if (a.type === "rider" && a.movedDist >= 3 && notes.indexOf("charge") < 0) notes.push("charge");
     const show = unitSeen(a) || unitSeen(d);
     const kind = crit ? "crit" : fumble ? "fumble" : hit ? "hit" : "miss";
     const sgn = bonus >= 0 ? "+" : "−";
     const line = (o.adv ? `${r1} & ${r2}, keep ${roll}` : auto ? "Natural Twenty" : `${roll}`) + ` ${sgn} ${Math.abs(bonus)} = ${roll + bonus} vs AC ${ac}` + (notes.length ? ` <i>(${notes.join(", ")})</i>` : "");
     const verdict = crit ? `Critical! ${dmg} damage` : fumble ? "Fumble!" : hit ? `Hit · ${dmg} damage` : "Miss";
+    rec({ type: "attack", aid: a.id, did: d.id, r1, r2, roll, dmg, auto, adv: !!o.adv, extra: !!o.extra, stun: !!o.stun });
     if (show) {
+      actor = a;
       focus(d.c, d.r);
-      await Dice.roll({ value: roll, title: `${uname(a)} <em>vs</em> ${uname(d)}`, line, verdict, kind, quick: a.side !== "p" || o.quick, tint: a.side === "e" ? [92, 60, 128] : a.side === "n" ? [84, 96, 90] : null });
+      const enemyRoll = a.side !== me() || G.replaying;
+      await Dice.roll({ value: roll, title: `${uname(a)} <em>vs</em> ${uname(d)}`, line, verdict, kind, quick: pace === "fast" || (!enemyRoll && o.quick), tint: a.side === "e" ? [92, 60, 128] : a.side === "n" ? [84, 96, 90] : null });
       await lunge(a, d);
     }
     if (hit) {
@@ -327,7 +368,7 @@
       if (a.side === "p") { G.stats.kills++; if (d.side === "n") G.stats.creeps++; }
     }
     if (d.side === "p" && !isBld(d)) G.stats.lost++;
-    if (d.type === "smithy") G.P.p.forge = false;
+    if (d.type === "smithy" && G.P[d.side]) G.P[d.side].forge = false;
     if (d.type === "hero") {
       G.P[d.side].heroDown = 2;
       if (d.side === "p") log(`<b>The Emerald Warden falls!</b> The tavern patches them up. Back in 2 turns.`, "warn");
@@ -371,11 +412,15 @@
     const k = key(c, r);
     if (!info.res.has(k)) return false;
     const path = pathTo(info, k);
-    await animMove(u, path, u.side !== "p");
+    rec({ type: "move", id: u.id, path, c, r, dist: info.res.get(k) });
+    actor = u;
+    if (!isMine(u) || G.replaying) { focus(u.c, u.r); await paceWait(); }
+    await animMove(u, path, pace === "fast");
     u.movedDist = info.res.get(k);
     u.c = c; u.r = r; u.moved = true;
     capture(u);
     computeVis();
+    if (!isMine(u) || G.replaying) await paceWait(pace === "fast" ? 0 : 80);
     return true;
   }
   async function playerAttack(u, t, o) { u.acted = true; await attack(u, t, o); }
@@ -395,7 +440,8 @@
     } else if (tot >= 10) { G.P.p.gold += 35; verdict = "Old coins in the rubble: +35 gold"; kind = "hit"; }
     else if (tot >= 5) { G.P.p.prov += 15; verdict = "A sealed root cellar: +15 provisions"; kind = "hit"; }
     else { const dm = rand(6) + 2; u.hp -= dm; verdict = `A rusted trap snaps shut: ${dm} damage`; kind = "miss"; }
-    await Dice.roll({ value: roll, title: `${uname(u)} searches the ruins`, line: `${roll}${bonus ? ` + ${bonus}` : ""} = ${tot}`, verdict, kind });
+    rec({ type: "search", id: u.id, roll, tot, verdict, kind });
+    await Dice.roll({ value: roll, title: `${uname(u)} searches the ruins`, line: `${roll}${bonus ? ` + ${bonus}` : ""} = ${tot}`, verdict, kind, quick: pace === "fast" });
     log(verdict + ".", kind === "miss" ? "warn" : "good");
     G.stats.ruins++;
     if (u.hp <= 0) await kill(u, null);
@@ -411,15 +457,16 @@
       u.acted = true;
       const amt = rand(6) + rand(6) + u.lv;
       const show = unitSeen(u);
-      if (show) { log(`${uname(u)} serves up <b>${nm}</b>: allies heal ${amt}.`, u.side === "p" ? "good" : ""); Snd.play("heal"); }
+      if (show) { log(`${uname(u)} serves up <b>${nm}</b>: allies heal ${amt}.`, u.side === me() ? "good" : ""); Snd.play("heal"); }
       for (const o of G.units) if (o.side === u.side && !isBld(o) && hexDist(o, u) <= 2) heal(o, amt, show);
       await sleep(400);
     }
     if (id === "toast") {
       for (const o of G.units) if (o.side === u.side && !isBld(o)) { o.buff.toast = true; if (!o.moved) o.buff.mv = 1; }
-      if (u.side === "p") { log(`<b>${nm}!</b> Raise a tankard: +2 to hit for everyone this turn.`, "good"); Snd.play("level"); ring(u.c, u.r, "#f0d48e"); }
+      if (u.side === me()) { log(`<b>${nm}!</b> Raise a tankard: +2 to hit for everyone this turn.`, "good"); Snd.play("level"); ring(u.c, u.r, "#f0d48e"); }
     }
-    if (id === "nat20") { u.buff.nat20 = true; if (u.side === "p") { log(`<b>Natural Twenty</b> readied: the next swing can't miss.`, "good"); Snd.play("crit"); ring(u.c, u.r, "#fff4cf"); } }
+    if (id === "nat20") { u.buff.nat20 = true; if (u.side === me()) { log(`<b>Natural Twenty</b> readied: the next swing can't miss.`, "good"); Snd.play("crit"); ring(u.c, u.r, "#fff4cf"); } }
+    rec({ type: "ability", id: u.id, ab: id, target: target && target.id });
   }
   function spawnSpot(side) {
     const h = heart(side);
@@ -438,21 +485,25 @@
     const spot = spawnSpot(side); if (!spot) return null;
     P.gold -= b.cost[0]; P.prov -= b.cost[1];
     const u = makeUnit(side, type, spot.c, spot.r, { moved: true, acted: true });
-    if (side === "p") { G.stats.trained++; Snd.play("build"); ring(spot.c, spot.r, "#d2ac5c"); log(`A <b>${uname(u)}</b> joins from the tavern. Ready next turn.`); computeVis(); }
+    rec({ type: "train", side, typ: type, c: spot.c, r: spot.r, id: u.id });
+    if (side === me()) { G.stats.trained++; Snd.play("build"); ring(spot.c, spot.r, "#d2ac5c"); log(`A <b>${uname(u)}</b> joins from the tavern. Ready next turn.`); computeVis(); }
     return u;
   }
-  function buildSpots() {
-    const h = heart("p"); if (!h) return [];
+  function buildSpots(side) {
+    side = side || me();
+    const h = heart(side); if (!h) return [];
     return G.map.filter((t) => hexDist(t, h) <= 2 && hexDist(t, h) >= 1 && t.t === "." && !unitAt(t.c, t.r));
   }
-  function build(type, t) {
+  function build(type, t, side) {
+    side = side || me();
     const b = UT[type];
-    if (!canAfford("p", b.cost)) return;
-    G.P.p.gold -= b.cost[0]; G.P.p.prov -= b.cost[1];
-    makeUnit("p", type, t.c, t.r);
-    if (type === "smithy") G.P.p.forge = true;
+    if (!canAfford(side, b.cost)) return;
+    G.P[side].gold -= b.cost[0]; G.P[side].prov -= b.cost[1];
+    makeUnit(side, type, t.c, t.r);
+    if (type === "smithy") G.P[side].forge = true;
+    rec({ type: "build", typ: type, c: t.c, r: t.r, side });
     Snd.play("build"); ring(t.c, t.r, "#d2ac5c");
-    log(`The ${UT[type].names.p} is raised.`, "good");
+    log(`The ${UT[type].names[side] || UT[type].names.p} is raised.`, "good");
     computeVis();
   }
   function upgradeHall(side) {
@@ -460,7 +511,8 @@
     if (P.hall || !canAfford(side, HALL.cost)) return;
     P.gold -= HALL.cost[0]; P.prov -= HALL.cost[1]; P.hall = true;
     const h = heart(side); h.mhp += 30; h.hp += 30;
-    if (side === "p") { Snd.play("build"); ring(h.c, h.r, "#f0d48e"); log(`<b>The Great Hall</b> opens: more gold and Ironhoof Riders.`, "good"); }
+    rec({ type: "hall", side });
+    if (side === me()) { Snd.play("build"); ring(h.c, h.r, "#f0d48e"); log(`<b>The Great Hall</b> opens: more gold and Ironhoof Riders.`, "good"); }
   }
 
   // ---------------- quests ----------------
@@ -509,7 +561,7 @@
     }
     const inc = income(side);
     P.gold += inc.g; P.prov += inc.p;
-    if (side === "e") {
+    if (side === "e" && !isOnline()) {
       const D = DIFF[G.diff];
       if (!P.forge && G.turn >= D.forge) { P.forge = true; log(`Rumor: the Hollow Court lit a bone forge. Their troops hit harder.`, "warn"); }
       if (!P.hall && G.turn >= D.hall && P.gold >= 40) { P.hall = true; P.gold -= 40; if (h) { h.mhp += 30; h.hp += 30; } log(`Rumor: grave hounds are howling around the Barrow Spire.`, "warn"); }
@@ -542,30 +594,47 @@
   async function enemyPhase() {
     startTurn("e");
     updateUI();
-    await banner("The Hollow Court stirs", "Their move…", 900);
+    await banner("The Hollow Court stirs", "Their move…", pace === "fast" ? 600 : 1100);
     await aiPlay("e");
     if (G.over) return;
     await structuresFire("e");
     if (G.over) return;
     await creepsAct();
+    actor = null;
   }
   async function beginPlayerTurn(first) {
-    const inc = startTurn("p");
+    const inc = startTurn(me());
+    G.recording = isOnline();
+    recEvents = [];
     G.rumor = (G.rumor + 1) % RUMORS.length;
     if (!first) log(`<span class="rumor">${RUMORS[G.rumor]}</span>`);
     log(`Turn ${G.turn}: +${inc.g} gold, +${inc.p} provisions.`);
     Snd.play("horn");
     save();
+    if (isOnline()) netSave();
     updateUI();
-    await banner(`Turn ${G.turn}`, "Your move, adventurer", 1000);
+    const who = me() === "p" ? "Your move, adventurer" : "Your move, Gourmand";
+    await banner(`Turn ${G.turn}`, who, 1000);
     if (autoplayP) setTimeout(() => autoTurn(), 30);
   }
   async function endTurn() {
-    if (!G || G.busy || G.over || G.side !== "p") return;
+    if (!G || G.busy || G.over || G.side !== me()) return;
     sel = null; mode = null; reachInfo = null; tileInfo = null;
     await run(async () => {
-      await structuresFire("p");
-      if (G.over) return;
+      await structuresFire(me());
+      if (G.over) { await netMaybeFinish(); return; }
+      if (isOnline()) {
+        await creepsAct();
+        if (G.over) { await netMaybeFinish(); return; }
+        actor = null;
+        if (them() === "p") G.turn++;
+        G.side = them();
+        G.recording = false;
+        await netCommit();
+        if (!netStop) watchRoom();
+        updateUI();
+        return;
+      }
       await enemyPhase();
       if (G.over) return;
       G.turn++;
@@ -579,17 +648,30 @@
   }
   async function endGame(win) {
     if (G.over) return;
+    const winner = typeof win === "string" ? win : (win ? "p" : "e");
+    const iWon = winner === me();
     G.over = true;
+    G.winner = winner;
     try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
-    if (win) G.quests.find((q) => q.id === "spire").done = true;
-    Snd.play(win ? "win" : "lose");
+    if (winner === "p") { const q = G.quests.find((x) => x.id === "spire"); if (q) q.done = true; }
+    if (isOnline()) { try { await netFinish(winner); } catch (e) {} try { window.OnyxNet.session(null); } catch (e) {} }
+    Snd.play(iWon ? "win" : "lose");
     await sleep(700);
     const mins = Math.max(1, Math.round((Date.now() - G.stats.t0) / 60000));
     const s = G.stats;
-    $("#result-title").textContent = win ? "Victory" : "The Tavern Falls";
-    $("#result-sub").textContent = win ? "The Barrow Spire cracks down the middle and rolls one last 1. Supper is served." : "The Hollow Court has raided the pantry. Dust off the dice and roll again.";
-    $("#result-stats").innerHTML = `<li><b>${G.turn}</b> turns</li><li><b>${mins}</b> min</li><li><b>${s.kills}</b> foes defeated</li><li><b>${s.crits}</b> critical hits</li><li><b>${s.trained}</b> troops trained</li><li>Hero level <b>${G.P.p.hero.lv}</b></li>`;
-    $("#result").classList.toggle("win", !!win);
+    const names = { p: "The Emerald Warden", e: "The Pale Gourmand" };
+    if (isOnline()) {
+      $("#result-title").textContent = iWon ? "Victory" : "Defeat";
+      $("#result-sub").textContent = iWon
+        ? `${names[winner]} holds the table. Supper is served.`
+        : `${names[winner]} holds the table. The pantry is theirs tonight.`;
+    } else {
+      $("#result-title").textContent = iWon ? "Victory" : "The Tavern Falls";
+      $("#result-sub").textContent = iWon ? "The Barrow Spire cracks down the middle and rolls one last 1. Supper is served." : "The Hollow Court has raided the pantry. Dust off the dice and roll again.";
+    }
+    const hero = G.P[me()] && G.P[me()].hero;
+    $("#result-stats").innerHTML = `<li><b>${G.turn}</b> turns</li><li><b>${mins}</b> min</li><li><b>${s.kills}</b> foes defeated</li><li><b>${s.crits}</b> critical hits</li><li><b>${s.trained}</b> troops trained</li><li>Hero level <b>${hero ? hero.lv : 1}</b></li>`;
+    $("#result").classList.toggle("win", iWon);
     show("result");
     updateUI();
   }
@@ -646,6 +728,9 @@
   }
   async function aiUnit(u, ctx) {
     const { side, foe, myHeart, foeHeart, attackMode, threats, claims } = ctx;
+    actor = u;
+    if (unitSeen(u)) { focus(u.c, u.r); }
+    await paceWait();
     const S = st(u), hpFrac = u.hp / u.mhp;
     let goal = null, creepOk = false;
     if (u.type === "hero" && u.lv >= 2 && !u.cd.stew && !u.acted && hpFrac < 0.6) await useAbility(u, "stew");
@@ -777,7 +862,7 @@
     resize();
     const portrait = view.w < 700;
     cam.z = portrait ? clamp(view.w / 560, 0.6, 1.05) : clamp((view.h - 40) / (12 * 60), 0.62, 1.0);
-    const h = heart("p"), p = center(h.c, Math.max(0, h.r - (portrait ? 2.5 : 4)));
+    const h = heart(me()), p = center(h.c, me() === "e" ? Math.min(ROWS - 1, h.r + (portrait ? 2.5 : 4)) : Math.max(0, h.r - (portrait ? 2.5 : 4)));
     const L = lookAt(p.x, p.y); cam.x = L.x; cam.y = L.y; clampCam();
   }
   function buildBoard() {
@@ -836,9 +921,9 @@
     }
     for (const t of G.map) if (t.t === "r" && t.searched && G.explored[key(t.c, t.r)]) { const p = center(t.c, t.r); ctx.fillStyle = "rgba(0,0,0,0.35)"; Art.hexPath(ctx, p.x, p.y, R - 4); ctx.fill(); }
     if (mode && mode.kind === "build") for (const t of buildSpots()) { const p = center(t.c, t.r); hexOutline(p.x, p.y, R - 4, `rgba(210,172,92,${0.12 + 0.12 * pulse})`, "rgba(240,212,142,0.9)", 2); }
-    const myTurn = G.side === "p" && !G.busy;
+    const myTurn = G.side === me() && !G.busy;
     if (sel && reachInfo && myTurn) for (const [k] of reachInfo.res) { const c = k % COLS, r = (k / COLS) | 0, p = center(c, r); hexOutline(p.x, p.y, R - 4, "rgba(210,172,92,0.17)", "rgba(240,212,142,0.55)", 1.6); }
-    const tgts = sel && sel.side === "p" && !sel.acted && myTurn && UT[sel.type].atk && !isBld(sel) ? (mode && mode.kind === "smite" ? targetsFrom(sel).filter((t) => hexDist(t, sel) === 1 && !isBld(t)) : targetsFrom(sel)) : [];
+    const tgts = sel && isMine(sel) && !sel.acted && myTurn && UT[sel.type].atk && !isBld(sel) ? (mode && mode.kind === "smite" ? targetsFrom(sel).filter((t) => hexDist(t, sel) === 1 && !isBld(t)) : targetsFrom(sel)) : [];
     const list = G.units.filter((u) => unitSeen(u)).sort((a, b) => a.r - b.r || a.c - b.c);
     for (const u of list) {
       const base = center(u.c, u.r), x = u.ax !== undefined ? u.ax : base.x, y = u.ay !== undefined ? u.ay : base.y;
@@ -862,9 +947,13 @@
       const spr = isBld(u) ? Art.plaque(u.side, glyphOf(u), 27, TS) : Art.token(u.side, glyphOf(u), r, TS, { studs: big });
       const half = spr.width / TS / 2;
       ctx.drawImage(spr, x - half, y - half - 2, half * 2, half * 2);
-      const spent = u.side === "p" && G.side === "p" && !isBld(u) && u.moved && u.acted;
+      const spent = isMine(u) && G.side === me() && !isBld(u) && u.moved && u.acted;
       if (spent) { ctx.fillStyle = "rgba(5,8,6,0.45)"; ctx.beginPath(); ctx.arc(x, y - 2, r, 0, 7); ctx.fill(); }
-      else if (u.side === "p" && G.side === "p" && !isBld(u) && !G.busy && u !== sel) { ctx.strokeStyle = `rgba(240,212,142,${0.25 + 0.25 * pulse})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y - 2, r + 2.5, 0, 7); ctx.stroke(); }
+      else if (isMine(u) && G.side === me() && !isBld(u) && !G.busy && u !== sel) { ctx.strokeStyle = `rgba(240,212,142,${0.25 + 0.25 * pulse})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y - 2, r + 2.5, 0, 7); ctx.stroke(); }
+      if (actor === u) {
+        ctx.strokeStyle = `rgba(240,212,142,${0.55 + 0.4 * pulse})`; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(x, y - 2, (big ? 26 : 21) + 6, 0, 7); ctx.stroke();
+      }
       if (u.type === "hero") {
         ctx.fillStyle = "#0f1c14"; ctx.beginPath(); ctx.arc(x + r * 0.78, y - r * 0.78, 8, 0, 7); ctx.fill();
         ctx.strokeStyle = u.side === "p" ? "#d2ac5c" : "#b8b0c2"; ctx.lineWidth = 1.5; ctx.stroke();
@@ -942,7 +1031,7 @@
 
   function selectUnit(u) {
     sel = u; mode = null; tileInfo = null;
-    reachInfo = u && u.side === "p" && !u.moved && !isBld(u) && G.side === "p" ? reach(u) : null;
+    reachInfo = u && isMine(u) && !u.moved && !isBld(u) && G.side === me() && !G.busy ? reach(u) : null;
     if (u) Snd.play("select");
     updateUI();
     if (u) keepVisible(u);
@@ -952,20 +1041,30 @@
     if (s.y > v.y * 2 - 56 - 40 || s.y < 90 || s.x < 30 || s.x > v.x * 2 - 30) camTween(p.x, p.y);
   }
   async function tap(sx, sy) {
-    if (!G || G.busy || G.over || G.side !== "p") return;
+    if (!G || G.over || G.side !== me()) {
+      if (G && !G.over && !G.busy) {
+        const w = toWorld(sx, sy), h = pick(w.x, w.y);
+        if (!h) { selectUnit(null); return; }
+        const o = unitAt(h.c, h.r);
+        if (o && unitSeen(o)) selectUnit(o === sel ? null : o);
+        else { sel = null; tileInfo = tileAt(h.c, h.r); reachInfo = null; updateUI(); }
+      }
+      return;
+    }
+    if (G.busy) return;
     const w = toWorld(sx, sy), h = pick(w.x, w.y);
     if (!h) { selectUnit(null); return; }
     const t = tileAt(h.c, h.r), o = unitAt(h.c, h.r), oSeen = o && unitSeen(o);
     if (mode && mode.kind === "build") {
-      if (buildSpots().some((s) => s.c === h.c && s.r === h.r)) { build(mode.type, t); mode = null; panelTab = "build"; sel = heart("p"); updateUI(); return; }
+      if (buildSpots().some((s) => s.c === h.c && s.r === h.r)) { build(mode.type, t); mode = null; panelTab = "build"; sel = heart(me()); updateUI(); if (isOnline()) netSave(); return; }
       mode = null; updateUI(); return;
     }
-    if (sel && sel.side === "p" && mode && mode.kind === "smite") {
-      if (o && oSeen && o.side !== "p" && hexDist(o, sel) === 1 && !isBld(o)) { const u = sel; await run(() => useAbility(u, "smite", o)); afterAct(u); return; }
+    if (sel && isMine(sel) && mode && mode.kind === "smite") {
+      if (o && oSeen && o.side !== me() && hexDist(o, sel) === 1 && !isBld(o)) { const u = sel; await run(() => useAbility(u, "smite", o)); afterAct(u); return; }
       mode = null; updateUI(); return;
     }
-    if (sel && sel.side === "p" && !isBld(sel) && G.units.includes(sel)) {
-      if (o && oSeen && o.side !== "p" && !sel.acted && canTarget(sel, o)) { const u = sel; await run(() => playerAttack(u, o)); afterAct(u); return; }
+    if (sel && isMine(sel) && !isBld(sel) && G.units.includes(sel)) {
+      if (o && oSeen && o.side !== me() && !sel.acted && canTarget(sel, o)) { const u = sel; await run(() => playerAttack(u, o)); afterAct(u); return; }
       if (!o && reachInfo && reachInfo.res.has(key(h.c, h.r))) { const u = sel; const info = reachInfo; reachInfo = null; await run(() => moveUnit(u, h.c, h.r, info)); afterAct(u); return; }
     }
     if (o && oSeen) { if (o === sel) { selectUnit(null); return; } selectUnit(o); return; }
@@ -976,9 +1075,10 @@
     if (G.units.includes(u)) { sel = u; reachInfo = !u.moved ? reach(u) : null; } else { sel = null; reachInfo = null; }
     mode = null; updateUI();
     if (sel) keepVisible(sel);
+    if (isOnline() && G.side === me()) netSave();
   }
   function nextUnit() {
-    const ready = G.units.filter((u) => u.side === "p" && !isBld(u) && !(u.moved && u.acted));
+    const ready = G.units.filter((u) => u.side === me() && !isBld(u) && !(u.moved && u.acted));
     if (!ready.length) { banner("Every piece has acted", "Tap End Turn", 900); return; }
     const i = sel ? ready.indexOf(sel) : -1, u = ready[(i + 1) % ready.length];
     selectUnit(u);
@@ -992,20 +1092,23 @@
   const tokenURL = {};
   function tokenImg(side, type) {
     const k = side + type;
-    if (!tokenURL[k]) { const g = UT[type].glyph; const gn = typeof g === "object" ? g[side] : g; const c = UT[type].bld ? Art.plaque(side, gn, 27, 2) : Art.token(side, gn, 21, 2); tokenURL[k] = c.toDataURL(); }
+    if (!tokenURL[k]) {
+      if (type === "heart" && side === "e") { const c = Art.spire(54, 2); tokenURL[k] = c.toDataURL(); }
+      else { const g = UT[type].glyph; const gn = typeof g === "object" ? g[side] : (g || "hall"); const c = UT[type].bld ? Art.plaque(side, gn, 27, 2) : Art.token(side, gn, 21, 2); tokenURL[k] = c.toDataURL(); }
+    }
     return `<img class="tok" src="${tokenURL[k]}" alt="">`;
   }
   function costTxt(c) { return `${icon("gold")}${c[0]}${c[1] ? ` ${icon("prov")}${c[1]}` : ""}`; }
   function updateUI() {
     if (!G) return;
-    const P = G.P.p;
+    const P = G.P[me()];
     $("#r-gold").textContent = P.gold; $("#r-prov").textContent = P.prov;
-    $("#r-sup").textContent = `${supplyUsed("p")}/${supplyCap("p")}`;
+    $("#r-sup").textContent = `${supplyUsed(me())}/${supplyCap(me())}`;
     $("#r-turn").textContent = G.turn;
-    const my = G.side === "p" && !G.busy && !G.over;
+    const my = G.side === me() && !G.busy && !G.over;
     $("#btn-end").disabled = !my; $("#btn-next").disabled = !my;
     document.body.classList.toggle("their-turn", !my);
-    const ready = G.units.filter((u) => u.side === "p" && !isBld(u) && !(u.moved && u.acted)).length;
+    const ready = G.units.filter((u) => u.side === me() && !isBld(u) && !(u.moved && u.acted)).length;
     $("#btn-end").classList.toggle("nudge", my && ready === 0);
     $("#ready-n").textContent = ready;
     renderPanel();
@@ -1022,42 +1125,51 @@
     if (G.over) { el.innerHTML = ""; return; }
     const u = sel && G.units.includes(sel) ? sel : null;
     let h = "";
-    if (G.side !== "p" || G.busy && !u) {
-      h = `<div class="p-head"><div><h3>${G.side === "p" ? "Rolling…" : "The Hollow Court moves"}</h3><p class="sub">${G.side === "p" ? "The dice are on the table." : "Watch the table. Your turn is next."}</p></div></div>`;
-    } else if (mode && mode.kind === "build") {
-      h = `<div class="p-head"><div><h3>Place the ${UT[mode.type].names.p}</h3><p class="sub">Tap a glowing hex near the Tavern.</p></div></div><div class="acts"><button data-act="cancel">Cancel</button></div>`;
+    const waiting = G.side !== me() || (G.busy && !u);
+    const waitTitle = G.replaying || (G.busy && G.side !== me())
+      ? (isOnline() ? (them() === "e" ? "The Pale Gourmand moves" : "The Emerald Warden moves") : "The Hollow Court moves")
+      : (G.busy ? "Rolling…" : (isOnline() ? "Waiting for your opponent…" : "The Hollow Court moves"));
+    const waitSub = G.busy || G.replaying ? "Watch the table." : "You'll move when they end their turn.";
+    if (mode && mode.kind === "build") {
+      h = `<div class="p-head"><div><h3>Place the ${UT[mode.type].names[me()] || UT[mode.type].names.p}</h3><p class="sub">Tap a glowing hex near your heart.</p></div></div><div class="acts"><button data-act="cancel">Cancel</button></div>`;
     } else if (!u) {
       if (tileInfo) {
-        const T = TER[tileInfo.t], own = tileInfo.owner === "p" ? "Held by you." : tileInfo.owner === "e" ? "Held by the Hollow Court." : "";
-        h = `<div class="p-head"><div><h3>${T.name}</h3><p class="sub">${T.info} <b>${own}</b>${tileInfo.t === "r" && tileInfo.searched ? " Already searched." : ""}</p></div></div>`;
+        if (!tileExplored(tileInfo)) {
+          h = `<div class="p-head"><div><h3>Unseen land</h3><p class="sub">The fog hides this tile.</p></div></div>`;
+        } else {
+          const T = TER[tileInfo.t];
+          h = `<div class="p-head"><div><h3>${T.name}</h3>${tileLine(tileInfo, { omitName: true })}</div></div>`;
+        }
+      } else if (waiting) {
+        h = `<div class="p-head"><div><h3>${waitTitle}</h3><p class="sub wait-note">${waitSub}</p></div></div>`;
       } else {
-        h = `<div class="p-head"><div><h3>Your move</h3><p class="sub">Tap a piece to command it. Tap the Tavern to train troops and build.</p></div></div>`;
+        h = `<div class="p-head"><div><h3>Your move</h3><p class="sub">Tap a piece to command it. Tap your heart to train troops and build.</p></div></div>`;
       }
-    } else if (u.type === "heart" && u.side === "p") {
+    } else if (u.type === "heart" && isMine(u)) {
       h = tavernPanel(u);
     } else {
-      const mine = u.side === "p";
+      const mine = isMine(u);
       const lvl = u.type === "hero" ? ` · Level ${u.lv}${u.lv < 5 ? ` <span class="xp">${u.xp}/${LEVELS[u.lv]} XP</span>` : ""}` : "";
-      const who = mine ? "" : u.side === "e" ? "Hollow Court · " : "Wild beast · ";
+      const who = mine ? "" : u.side === "e" ? (isOnline() ? "Pale Gourmand · " : "Hollow Court · ") : u.side === "p" ? "Emerald Warden · " : "Wild beast · ";
       let status = "";
       if (mine && !isBld(u)) status = u.stun > 0 ? "Stunned" : u.moved && u.acted ? "Done this turn" : u.moved ? "Moved · can still act" : u.acted ? "Acted · can still move" : "Ready";
       if (u.stun > 0 && !mine) status = "Stunned";
       const img = u.type === "heart" ? "" : tokenImg(u.side, u.type);
-      h = `<div class="p-head">${img}<div><h3>${uname(u)}</h3><p class="sub">${who}${status}${lvl}</p></div></div>${statChips(u)}`;
+      h = `<div class="p-head">${img}<div><h3>${uname(u)}</h3><p class="sub">${who}${status}${lvl}</p></div></div>${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
       if (u.items.length) h += `<p class="items">${u.items.map((i) => `<span>${ITEMS[i].name} <i>${ITEMS[i].desc}</i></span>`).join("")}</p>`;
       if (UT[u.type].desc && (!mine || isBld(u))) h += `<p class="sub">${UT[u.type].desc}</p>`;
       if (u.type === "heart" && u.side === "e") h += `<p class="sub">A cursed amethyst die that only ever rolls a 1. Bring it down to win.</p>`;
-      if (mine && !isBld(u)) {
+      if (mine && !isBld(u) && G.side === me() && !G.busy) {
         const acts = [];
         if (u.type === "hero") {
           for (const [id, A] of Object.entries(ABIL)) {
-            if (u.lv < A.lv) { acts.push(`<button class="ab locked" disabled title="${A.desc}">${A.names.p}<small>Level ${A.lv}</small></button>`); continue; }
+            if (u.lv < A.lv) { acts.push(`<button class="ab locked" disabled title="${A.desc}">${A.names[u.side] || A.names.p}<small>Level ${A.lv}</small></button>`); continue; }
             const cd = u.cd[id] || 0;
             let can = !cd && !G.busy;
             if (!A.free && u.acted) can = false;
             if (id === "smite" && !targetsFrom(u).some((t) => hexDist(t, u) === 1 && !isBld(t))) can = false;
             if (id === "nat20" && u.buff.nat20) can = false;
-            acts.push(`<button class="ab ${mode && mode.kind === id ? "on" : ""}" data-act="ab-${id}" ${can ? "" : "disabled"} title="${A.desc}">${A.names.p}<small>${cd ? `Ready in ${cd}` : A.free ? "Free action" : "Action"}</small></button>`);
+            acts.push(`<button class="ab ${mode && mode.kind === id ? "on" : ""}" data-act="ab-${id}" ${can ? "" : "disabled"} title="${A.desc}">${A.names[u.side] || A.names.p}<small>${cd ? `Ready in ${cd}` : A.free ? "Free action" : "Action"}</small></button>`);
           }
         }
         const t = tileAt(u.c, u.r);
@@ -1072,8 +1184,12 @@
     el.innerHTML = h;
   }
   function tavernPanel(u) {
-    const P = G.P.p;
-    let h = `<div class="p-head"><img class="tok logo-tok" src="../assets/img/logo-sm.webp" alt=""><div><h3>O'Neills Tavern</h3><p class="sub">Your heart and kitchen. If it falls, the game is lost.</p></div></div>${statChips(u)}`;
+    const P = G.P[me()];
+    const myHeart = me() === "p";
+    const head = myHeart
+      ? `<img class="tok logo-tok" src="../assets/img/logo-sm.webp" alt=""><div><h3>O'Neills Tavern</h3><p class="sub">Your heart and kitchen. If it falls, the game is lost.</p></div>`
+      : `${tokenImg("e", "heart")}<div><h3>The Barrow Spire</h3><p class="sub">Your cursed heart. If it falls, the game is lost.</p></div>`;
+    let h = `<div class="p-head">${head}</div>${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
     h += `<div class="tabs"><button data-tab="train" class="${panelTab === "train" ? "on" : ""}">Train</button><button data-tab="build" class="${panelTab === "build" ? "on" : ""}">Build</button><button data-tab="quests" class="${panelTab === "quests" ? "on" : ""}">Quests <span class="qn">${G.quests.filter((q) => q.done).length}/${G.quests.length}</span></button></div>`;
     if (panelTab === "train") {
       h += `<div class="cards">`;
@@ -1081,7 +1197,7 @@
         const b = UT[t], locked = b.req === "hall" && !P.hall;
         const full = supplyUsed("p") + b.sup > supplyCap("p");
         const ok = !locked && !full && canAfford("p", b.cost) && !G.busy;
-        h += `<button class="card" data-act="train-${t}" ${ok ? "" : "disabled"}>${tokenImg("p", t)}<span class="c-name">${b.names.p}</span><span class="c-cost">${costTxt(b.cost)} · ${icon("sup")}${b.sup}</span><span class="c-desc">${locked ? "Needs the Great Hall." : full ? "Not enough supply. Build a Larder." : b.desc}</span></button>`;
+        h += `<button class="card" data-act="train-${t}" ${ok ? "" : "disabled"}>${tokenImg(me(), t)}<span class="c-name">${b.names[me()] || b.names.p}</span><span class="c-cost">${costTxt(b.cost)} · ${icon("sup")}${b.sup}</span><span class="c-desc">${locked ? "Needs the Great Hall." : full ? "Not enough supply. Build a Larder." : b.desc}</span></button>`;
       }
       h += `</div>`;
     } else if (panelTab === "build") {
@@ -1091,7 +1207,7 @@
         const b = UT[t];
         const lim = t === "smithy" && P.forge ? "Already built." : t === "larder" && supplyCap("p") >= 18 ? "Supply is maxed." : !spots ? "No room near the Tavern." : "";
         const ok = !lim && canAfford("p", b.cost) && !G.busy;
-        h += `<button class="card" data-act="build-${t}" ${ok ? "" : "disabled"}>${tokenImg("p", t)}<span class="c-name">${b.names.p}</span><span class="c-cost">${costTxt(b.cost)}</span><span class="c-desc">${lim || b.desc}</span></button>`;
+        h += `<button class="card" data-act="build-${t}" ${ok ? "" : "disabled"}>${tokenImg(me(), t)}<span class="c-name">${b.names[me()] || b.names.p}</span><span class="c-cost">${costTxt(b.cost)}</span><span class="c-desc">${lim || b.desc}</span></button>`;
       }
       const ok = !P.hall && canAfford("p", HALL.cost) && !G.busy;
       h += `<button class="card" data-act="hall" ${ok ? "" : "disabled"}><span class="tok hall-ic">${icon("hall")}</span><span class="c-name">Great Hall</span><span class="c-cost">${P.hall ? "Built" : costTxt(HALL.cost)}</span><span class="c-desc">${HALL.desc}</span></button>`;
@@ -1108,10 +1224,10 @@
     if (!b || b.disabled || !G || G.busy || G.side !== "p") return;
     const a = b.dataset.act;
     Snd.play("click");
-    if (a === "cancel") { mode = null; sel = heart("p"); updateUI(); return; }
-    if (a.startsWith("train-")) { train("p", a.slice(6)); updateUI(); return; }
+    if (a === "cancel") { mode = null; sel = heart(me()); updateUI(); return; }
+    if (a.startsWith("train-")) { train(me(), a.slice(6)); updateUI(); if (isOnline()) netSave(); return; }
     if (a.startsWith("build-")) { mode = { kind: "build", type: a.slice(6) }; reachInfo = null; sel = null; updateUI(); return; }
-    if (a === "hall") { upgradeHall("p"); updateUI(); return; }
+    if (a === "hall") { upgradeHall(me()); updateUI(); if (isOnline()) netSave(); return; }
     const u = sel;
     if (!u) return;
     if (a === "rest") { u.moved = u.acted = true; reachInfo = null; nextOrStay(); return; }
@@ -1128,7 +1244,7 @@
   ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => $("#panel").addEventListener(ev, () => clearTimeout(tipT)));
   $("#panel").addEventListener("contextmenu", (e) => { if (e.target.closest("button[title]")) e.preventDefault(); });
   function showTip(b) { const t = $("#tip"); t.textContent = b.getAttribute("title"); t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 3800); }
-  function nextOrStay() { const ready = G.units.filter((x) => x.side === "p" && !isBld(x) && !(x.moved && x.acted)); if (ready.length) nextUnit(); else { sel = null; updateUI(); } }
+  function nextOrStay() { const ready = G.units.filter((x) => x.side === me() && !isBld(x) && !(x.moved && x.acted)); if (ready.length) nextUnit(); else { sel = null; updateUI(); } }
 
   // ---------------- screens ----------------
   function show(id) {
@@ -1147,20 +1263,27 @@
     const go = b.dataset.go;
     Snd.play("click");
     if (go === "new") show("setup");
+    if (go === "online") show("online");
+    if (go === "host") hostMatch();
+    if (go === "join") { $("#join-err").textContent = ""; $("#join-code").value = ""; show("join"); setTimeout(() => $("#join-code").focus(), 200); }
+    if (go === "do-join") doJoin(($("#join-code").value || "").trim());
+    if (go === "copy") copyRoomLink();
+    if (go === "cancel-room") cancelRoom();
     if (go === "howto") { fromGame = !!(G && !G.over && (document.body.classList.contains("in-game") || $("#menu").classList.contains("open"))); show("howto"); }
     if (go === "back") show(fromGame ? null : "title");
-    if (go === "title") { show("title"); refreshTitle(); }
+    if (go === "title") { leaveToTitle(); }
     if (go === "sound") setSound(!Snd.on);
+    if (go === "pace") setPace(pace === "normal" ? "fast" : "normal");
     if (go === "quick") { Dice.quick = !Dice.quick; document.querySelectorAll(".quick-label").forEach((x) => (x.textContent = Dice.quick ? "Dice: Quick" : "Dice: Full roll")); }
-    if (go === "menu") { if (G && !G.busy) show("menu"); }
+    if (go === "menu") { if (G && !G.busy) { const rs = $("#btn-restart"); if (rs) rs.hidden = isOnline(); const sn = $("#save-note"); if (sn) sn.textContent = isOnline() ? "This match is saved in the cloud. Reopen the link if you drop off." : "Your game saves at the start of every turn."; show("menu"); } }
     if (go === "resume") show(null);
-    if (go === "restart") { const d = G ? G.diff : "adventurer"; start(d); }
-    if (go === "continue") { if (load()) { show(null); boot(true); } }
+    if (go === "restart") { if (isOnline()) return; const d = G ? G.diff : "adventurer"; start(d); }
+    if (go === "continue") { continueGame(); }
     if (go.startsWith("diff-")) start(go.slice(5));
   });
   $("#btn-end").addEventListener("click", () => { Snd.play("click"); endTurn(); });
   $("#btn-next").addEventListener("click", () => { Snd.play("click"); if (G && !G.busy) nextUnit(); });
-  $("#btn-home").addEventListener("click", () => { if (!G) return; const h = G.P.p.hero && G.units.includes(G.P.p.hero) ? G.P.p.hero : heart("p"); const p = center(h.c, h.r); camTween(p.x, p.y); });
+  $("#btn-home").addEventListener("click", () => { if (!G) return; const mid = me(); const h = G.P[mid].hero && G.units.includes(G.P[mid].hero) ? G.P[mid].hero : heart(mid); const p = center(h.c, h.r); camTween(p.x, p.y); });
   $("#btn-zin").addEventListener("click", () => { cam.z = clamp(cam.z * 1.2, 0.3, 1.9); clampCam(); });
   $("#btn-zout").addEventListener("click", () => { cam.z = clamp(cam.z / 1.2, 0.3, 1.9); clampCam(); });
   window.addEventListener("resize", () => resize());
@@ -1171,8 +1294,24 @@
     if (e.key === "Escape") { mode = null; selectUnit(null); }
   });
 
-  function refreshTitle() { $("#btn-continue").hidden = !hasSave(); }
-  async function start(diff) { newGame(diff); show(null); await boot(false); }
+  function setPace(v) {
+    pace = v === "fast" ? "fast" : "normal";
+    try { localStorage.setItem("onyx-pace", pace); } catch (e) {}
+    document.querySelectorAll(".pace-label").forEach((x) => (x.textContent = pace === "fast" ? "Speed: Fast" : "Speed: Normal"));
+    const b = $("#btn-pace");
+    if (b) { b.querySelector(".pace-dot").textContent = pace === "fast" ? "F" : "N"; b.setAttribute("aria-label", pace === "fast" ? "Speed: Fast" : "Speed: Normal"); }
+  }
+  function refreshTitle() {
+    const online = !!(window.OnyxNet && OnyxNet.session());
+    const btn = $("#btn-continue");
+    btn.hidden = !(hasSave() || online);
+    btn.textContent = online ? "Rejoin your match" : "Continue your game";
+  }
+  function continueGame() {
+    if (window.OnyxNet && OnyxNet.session()) { rejoinMatch(); return; }
+    if (load()) { show(null); boot(true); }
+  }
+  async function start(diff) { stopWatch(); newGame(diff); G.mode = "ai"; G.localSide = "p"; show(null); await boot(false); }
   async function boot(resumed) {
     sel = null; mode = null; reachInfo = null; tileInfo = null; panelTab = "train"; FX.float = []; FX.rings = []; FX.shots = [];
     $("#log").innerHTML = "";
@@ -1190,8 +1329,223 @@
     });
   }
 
+  // ---------------- online play ----------------
+  function packState() {
+    const snap = { v: G.v, diff: G.diff, turn: G.turn, side: G.side, over: G.over, winner: G.winner || null, map: G.map, units: G.units, P: { p: objP("p"), e: objP("e") }, log: G.log.slice(-20), quests: G.quests, stats: G.stats, rumor: G.rumor, idSeq };
+    return JSON.parse(JSON.stringify(snap));
+  }
+  function objP(side) {
+    const P = G.P[side], h = P.hero;
+    return { gold: P.gold, prov: P.prov, forge: P.forge, hall: P.hall, heroDown: P.heroDown, hero: h };
+  }
+  function unpackState(s) {
+    const keepExplored = (G && G.explored && G.explored.length === COLS * ROWS) ? G.explored : null;
+    G = JSON.parse(JSON.stringify(s));
+    G.busy = false; G.mode = "online";
+    G.localSide = (window._onyxSide || (OnyxNet.session() && OnyxNet.session().side) || "p");
+    idSeq = Math.max(idSeq, ...(G.units || []).map((u) => u.id), (G.P.p.hero && G.P.p.hero.id) || 0, (G.P.e.hero && G.P.e.hero.id) || 0) + 1;
+    for (const side of ["p", "e"]) {
+      const ho = G.P[side].hero;
+      const live = G.units.find((u) => ho && u.id === ho.id);
+      G.P[side].hero = live || ho;
+    }
+    G.explored = keepExplored || new Array(COLS * ROWS).fill(0);
+    G.recording = false; G.replaying = false;
+  }
+  function netSes() { return window.OnyxNet && OnyxNet.session(); }
+  async function netSave() {
+    const ses = netSes(); if (!ses || !G || G.over) return;
+    try { await OnyxNet.save(ses.code, ses.token, netSeq, packState()); } catch (e) {}
+  }
+  async function netCommit() {
+    const ses = netSes(); if (!ses || !G) return;
+    const ev = recEvents.slice(); recEvents = []; G.recording = false;
+    const r = await OnyxNet.commit(ses.code, ses.token, netSeq, packState(), ev);
+    if (r && r.ok) { netSeq = r.seq; ses.seq = netSeq; OnyxNet.session(ses); }
+    else if (r && r.error === "stale") { await netRefresh(); }
+    else if (r && !r.ok) log(OnyxNet.errText(r), "warn");
+  }
+  async function netFinish(winner) {
+    const ses = netSes(); if (!ses) return;
+    try { const r = await OnyxNet.finish(ses.code, ses.token, netSeq, packState(), recEvents.slice(), winner); if (r && r.ok) netSeq = r.seq; } catch (e) {}
+  }
+  async function netMaybeFinish() { if (isOnline() && G.winner) await netFinish(G.winner); else if (isOnline() && G.over) await netFinish(heart("p") ? "p" : "e"); }
+  async function hostMatch() {
+    $("#online-err").textContent = "";
+    const r = await OnyxNet.create();
+    if (!r || !r.ok) { $("#online-err").textContent = OnyxNet.errText(r); return; }
+    OnyxNet.session({ code: r.code, token: r.token, side: "p", seq: r.seq || 0 });
+    window._onyxSide = "p";
+    netSeq = r.seq || 0;
+    showLobby(r.code);
+    watchRoom();
+  }
+  function showLobby(code) {
+    $("#room-code").textContent = code;
+    const link = location.origin + location.pathname.replace(/index\.html$/, "") + "?room=" + code;
+    $("#room-link").value = link;
+    $("#lobby-status").textContent = "Waiting for your opponent to join…";
+    $("#lobby-err").textContent = "";
+    show("lobby");
+  }
+  function copyRoomLink() {
+    const v = $("#room-link").value;
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).catch(() => {});
+    $("#lobby-status").textContent = "Link copied. Send it to your opponent.";
+  }
+  async function cancelRoom() {
+    const ses = netSes();
+    if (ses) { try { await OnyxNet.cancel(ses.code, ses.token); } catch (e) {} OnyxNet.session(null); }
+    stopWatch(); show("title"); refreshTitle();
+  }
+  async function doJoin(code) {
+    $("#join-err").textContent = "";
+    const r = await OnyxNet.join(code);
+    if (!r || !r.ok) { $("#join-err").textContent = OnyxNet.errText(r); return; }
+    OnyxNet.session({ code: r.code, token: r.token, side: "e", seq: r.seq || 0 });
+    window._onyxSide = "e";
+    netSeq = r.seq || 0;
+    $("#lobby-status").textContent = "Sat down. Waiting for the table to be set…";
+    show("lobby");
+    $("#room-code").textContent = r.code;
+    $("#room-link").value = location.origin + location.pathname.replace(/index\.html$/, "") + "?room=" + r.code;
+    watchRoom();
+  }
+  function stopWatch() { if (netStop) { netStop(); netStop = null; } }
+  function watchRoom() {
+    stopWatch();
+    const ses = netSes(); if (!ses) return;
+    let handling = false;
+    netStop = OnyxNet.listen(ses.code, async () => {
+      if (handling) return;
+      handling = true;
+      try { await netRefresh(); } finally { handling = false; }
+    });
+  }
+  async function netRefresh() {
+    const ses = netSes(); if (!ses) return;
+    const r = await OnyxNet.get(ses.code, ses.token);
+    if (!r || !r.ok) {
+      if (r && r.error === "not_found") { OnyxNet.session(null); stopWatch(); show("title"); refreshTitle(); }
+      return;
+    }
+    ses.side = r.side; ses.seq = r.seq; OnyxNet.session(ses); window._onyxSide = r.side;
+    if (r.status === "waiting") { showLobby(r.code); return; }
+    if (r.status === "over") {
+      if (!G || !G.over) {
+        if (r.state) unpackState(r.state);
+        G.over = true; show(null); document.body.classList.add("in-game");
+        await endGame(r.winner || (heart("e") ? "p" : "e"));
+      }
+      return;
+    }
+    // playing
+    if (!G || G.mode !== "online") {
+      if (!r.state) {
+        if (r.side === "p") await beginOnlineMatch();
+        return;
+      }
+      unpackState(r.state);
+      netSeq = r.seq;
+      show(null); document.body.classList.add("in-game");
+      resize(); computeVis(); updateUI(); initialCam(); buildBoard();
+      if (G.side === me() && !G.over) await beginPlayerTurn(true);
+      else { G.busy = false; updateUI(); }
+      return;
+    }
+    if (r.seq <= netSeq && r.status === "playing") return;
+    const pendingReplay = r.events && r.events_seq && r.events_seq > netSeq && r.events.length;
+    const prev = packState();
+    netSeq = r.seq;
+    if (pendingReplay && !window.__onyxNoAnim) {
+      await replayTurn(prev, r.events, r.state);
+    } else if (r.state) {
+      const keepSide = me();
+      unpackState(r.state);
+      G.localSide = keepSide;
+      computeVis(); updateUI();
+    }
+    if (G.over || r.status === "over") { await endGame(r.winner || G.winner); return; }
+    if (G.side === me()) await beginPlayerTurn();
+    else updateUI();
+  }
+  async function beginOnlineMatch() {
+    newGame("adventurer");
+    G.mode = "online"; G.localSide = "p";
+    show(null); document.body.classList.add("in-game");
+    resize(); computeVis(); updateUI(); initialCam(); buildBoard();
+    const ses = netSes();
+    const r = await OnyxNet.save(ses.code, ses.token, netSeq, packState());
+    if (r && r.ok) { /* host starts first */ }
+    await beginPlayerTurn(true);
+  }
+  async function rejoinMatch() {
+    const ses = netSes(); if (!ses) return;
+    window._onyxSide = ses.side;
+    netSeq = ses.seq || 0;
+    show("lobby");
+    $("#room-code").textContent = ses.code;
+    $("#room-link").value = location.origin + location.pathname.replace(/index\.html$/, "") + "?room=" + ses.code;
+    $("#lobby-status").textContent = "Rejoining the table…";
+    watchRoom();
+    await netRefresh();
+  }
+  async function replayTurn(before, events, after) {
+    G.replaying = true; G.recording = false; G.busy = true; actor = null; updateUI();
+    await banner(them() === "e" ? "The Pale Gourmand moves" : "The Emerald Warden moves", "Watch the table", pace === "fast" ? 600 : 1000);
+    // events play on current G, which should be the pre-turn state this client had
+    for (const ev of events || []) {
+      if (G.over) break;
+      await playEvent(ev);
+    }
+    const keep = me();
+    unpackState(after);
+    G.localSide = keep;
+    G.replaying = false; actor = null;
+    computeVis(); updateUI();
+  }
+  async function playEvent(ev) {
+    if (!ev) return;
+    if (ev.type === "move") {
+      const u = G.units.find((x) => x.id === ev.id); if (!u) return;
+      const info = reach(u);
+      await moveUnit(u, ev.c, ev.r, ev.path ? wrapPath(u, ev) : info);
+    } else if (ev.type === "attack") {
+      const a = G.units.find((x) => x.id === ev.aid), d = G.units.find((x) => x.id === ev.did);
+      if (!a || !d) return;
+      a.acted = true;
+      await attack(a, d, { adv: ev.adv, extra: ev.extra, stun: ev.stun, rec: ev });
+    } else if (ev.type === "train") { train(ev.side, ev.typ); await paceWait(); }
+    else if (ev.type === "build") { build(ev.typ, tileAt(ev.c, ev.r), ev.side); await paceWait(); }
+    else if (ev.type === "hall") { upgradeHall(ev.side); await paceWait(); }
+  }
+  function wrapPath(u, ev) {
+    const start = key(u.c, u.r), dest = key(ev.c, ev.r), prev = new Map(), res = new Map();
+    const path = ev.path || [];
+    let last = start;
+    for (const p of path) { const k = key(p.c, p.r); prev.set(k, last); last = k; }
+    res.set(dest, ev.dist || path.length || 1);
+    return { res, prev, start };
+  }
+  function leaveToTitle() {
+    stopWatch();
+    show("title");
+    refreshTitle();
+  }
+  async function autoJoinFromUrl() {
+    const m = /(?:\?|&)room=([A-Za-z0-9]{5})/i.exec(location.search || "");
+    if (!m) return false;
+    const code = m[1].toUpperCase();
+    const ses = netSes();
+    if (ses && ses.code && ses.code.toUpperCase() === code) { rejoinMatch(); return true; }
+    show("join"); $("#join-code").value = code;
+    await doJoin(code);
+    return true;
+  }
+
   // ---------------- boot ----------------
   async function init() {
+    setPace(pace);
     Dice.init($("#dice"));
     let snd = false; try { snd = localStorage.getItem("onyx-sound") === "1"; } catch (e) {}
     setSound(snd);
@@ -1203,16 +1557,22 @@
     show("title");
     requestAnimationFrame(frame);
     document.body.classList.add("ready");
+    const jc = $("#join-code");
+    if (jc) jc.addEventListener("keydown", (e) => { if (e.key === "Enter") doJoin((jc.value || "").trim()); });
   }
   init();
 
-  // test hooks (harmless in play)
-  window.__onyx = {
-    get G() { return G; }, endTurn, start, nextUnit, heart, kill, endGame, center, toScreen, reach, unitAt, cam,
-    get frames() { return frames; },
-    setAuto(v) { autoplayP = !!v; if (v && G && G.side === "p" && !G.busy) autoTurn(); },
-    tapHex(c, r) { const p = center(c, r), s = toScreen(p.x, p.y); return tap(s.x, s.y); },
-    screenOf(c, r) { const p = center(c, r); return toScreen(p.x, p.y); },
-    focusHex(c, r) { const p = center(c, r); camTween(p.x, p.y); },
-  };
+  // Test hooks only when ?test=1 is on the URL (not in normal play).
+  if (/[?&]test=1(?:&|$)/.test(location.search) || (function () { try { return sessionStorage.getItem("onyx-test") === "1"; } catch (e) { return false; } })()) {
+    window.__onyx = {
+      get G() { return G; }, endTurn, start, nextUnit, heart, kill, endGame, center, toScreen, reach, unitAt, cam,
+      get frames() { return frames; }, get pace() { return pace; }, setPace,
+      packState, unpackState, me, isOnline,
+      setAuto(v) { autoplayP = !!v; if (v && G && G.side === me() && !G.busy) autoTurn(); },
+      tapHex(c, r) { const p = center(c, r), s = toScreen(p.x, p.y); return tap(s.x, s.y); },
+      screenOf(c, r) { const p = center(c, r); return toScreen(p.x, p.y); },
+      focusHex(c, r) { const p = center(c, r); camTween(p.x, p.y); },
+    };
+  }
+  autoJoinFromUrl();
 })();

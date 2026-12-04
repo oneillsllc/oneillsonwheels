@@ -44,6 +44,7 @@
   <div class="turn">Turn <b id="r-turn">1</b></div>
   <div class="tools">
     <button id="btn-snd" class="ib off" data-go="sound" aria-label="Sound off"><svg viewBox="0 0 24 24"><use href="#i-snd"/></svg></button>
+    <button id="btn-pace" class="ib" data-go="pace" aria-label="Animation speed"><span class="pace-dot">N</span></button>
     <button class="ib" data-go="menu" aria-label="Menu"><svg viewBox="0 0 24 24"><use href="#i-menu"/></svg></button>
   </div>
 </div>
@@ -73,7 +74,8 @@
     <img class="t-banner" src="../assets/img/banner.webp" alt="Adventurers Eat Here" width="573" height="99">
     <canvas id="title-die" aria-hidden="true"></canvas>
     <div class="t-btns">
-      <button class="btn gold" data-go="new">Roll for Initiative</button>
+      <button class="btn gold" data-go="new">Versus Computer</button>
+      <button class="btn gold" data-go="online">2 Players</button>
       <button class="btn" id="btn-continue" data-go="continue" hidden>Continue your game</button>
       <button class="btn" data-go="howto">How to Play</button>
       <button class="btn ghost" data-go="sound"><span class="snd-label">Sound: Off</span></button>
@@ -117,8 +119,12 @@
     <p>Wolves, bog wights and a <b>Moss Troll</b> guard the richest ground. Beat them for gold and hero XP. <b>Old ruins</b> can be searched with a d20 check: treasure, magic items, or a rusty trap.</p>
     <h4>Terrain</h4>
     <p><b>Forest</b> costs 2 move and gives +2 Armor. <b>Hills</b> cost 2 move and give archers and mages +1 range and +1 to hit. Water and crags block the way. You only see what your pieces can see.</p>
+    <h4>Two players, two phones</h4>
+    <p>One player taps <b>Create match</b> and shares the five-character code or the link. The other opens the link or types the code on their own phone. Each of you sees only what your pieces can see. If a phone drops off, reopen the link and you'll rejoin the same table. Matches are cleared after about a week of no one playing.</p>
+    <h4>The tiles</h4>
+    <p>Tap a piece or an empty hex to read the ground it stands on — forest cover, high ground, a claimed mine or farm, and so on.</p>
     <h4>Controls</h4>
-    <p>Drag to look around the table, pinch or scroll to zoom. On a keyboard: <b>N</b> for the next piece, <b>Enter</b> to end the turn.</p>
+    <p>Drag to look around the table, pinch or scroll to zoom. On a keyboard: <b>N</b> for the next piece, <b>Enter</b> to end the turn. A speed toggle (Normal or Fast) paces the other side's moves; Normal is the default so you can watch the dice.</p>
     <button class="btn gold" data-go="back">Got it</button>
   </div>
 </section>
@@ -131,10 +137,50 @@
     <button class="btn gold" data-go="resume">Back to the table</button>
     <button class="btn" data-go="howto">How to Play</button>
     <button class="btn" data-go="sound"><span class="snd-label">Sound: Off</span></button>
+    <button class="btn" data-go="pace"><span class="pace-label">Speed: Normal</span></button>
     <button class="btn" data-go="quick"><span class="quick-label">Dice: Full roll</span></button>
-    <button class="btn" data-go="restart">Restart this game</button>
+    <button class="btn" id="btn-restart" data-go="restart">Restart this game</button>
     <button class="btn ghost" data-go="title">Leave the table</button>
-    <p class="note">Your game saves at the start of every turn.</p>
+    <p class="note" id="save-note">Your game saves at the start of every turn.</p>
+  </div>
+</section>
+
+<!-- two players -->
+<section id="online" class="screen">
+  <div class="sheet small">
+    <h2>Two Players</h2>
+    <p class="lead">Play on two phones, over the table.</p>
+    <div class="knot-rule"></div>
+    <button class="btn gold" data-go="host">Create match</button>
+    <button class="btn" data-go="join">Join with a code</button>
+    <p class="note" id="online-err"></p>
+    <button class="btn ghost" data-go="title">Back</button>
+  </div>
+</section>
+
+<section id="lobby" class="screen">
+  <div class="sheet small">
+    <h2>Your table</h2>
+    <p class="lead">Share this code or link. You're the Emerald Warden.</p>
+    <div id="room-code">—————</div>
+    <div class="link-row">
+      <input id="room-link" readonly>
+      <button class="btn" data-go="copy">Copy</button>
+    </div>
+    <p class="note" id="lobby-status">Waiting for your opponent to join…</p>
+    <p class="note" id="lobby-err"></p>
+    <button class="btn ghost" data-go="cancel-room">Cancel table</button>
+  </div>
+</section>
+
+<section id="join" class="screen">
+  <div class="sheet small">
+    <h2>Join a match</h2>
+    <p class="lead">Enter the five-character code. You'll play as the Pale Gourmand.</p>
+    <input id="join-code" maxlength="8" autocomplete="off" spellcheck="false" placeholder="CODE" aria-label="Match code">
+    <button class="btn gold" data-go="do-join">Sit down</button>
+    <p class="note" id="join-err"></p>
+    <button class="btn ghost" data-go="online">Back</button>
   </div>
 </section>
 
@@ -151,9 +197,11 @@
   </div>
 </section>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.86.2/dist/umd/supabase.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/dice.js"></script>
 <script src="js/art.js"></script>
+<script src="js/net.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>
