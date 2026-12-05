@@ -559,6 +559,7 @@
   const rv6 = () => !!(G && G.rv >= 6);
   const rv7 = () => !!(G && G.rv >= 7 && G.wx && G.wxo && (G.wxo.dn || G.wxo.w));
   const rv8 = () => !!(G && G.rv >= 8);
+  const rv9 = () => !!(G && G.rv >= 9);
   // ---------------- tavern upgrades (rules v8) ----------------
   const TUP = {
     kitchen: { cost: [45, 0], desc: "+2 provisions a turn, and troops beside your heart heal 2 more (6 a turn)." },
@@ -656,14 +657,23 @@
     humans: { perkDesc: "A troop standing next to an ally gets +1 Armor, and priests heal 2 more." },
     orcs: { weak: "Expensive troops and poor ranged" },
   };
-  const ftxt = (f, k) => ((!G || G.rv >= 7) && RTXT7[f] && RTXT7[f][k]) || ((!G || rv6()) && RTXT6[f] && RTXT6[f][k]) || FAC[f][k];
+  const ftxt = (f, k) => ((!G || G.rv >= 9) && RTXT9[f] && RTXT9[f][k]) || ((!G || G.rv >= 7) && RTXT7[f] && RTXT7[f][k]) || ((!G || rv6()) && RTXT6[f] && RTXT6[f][k]) || FAC[f][k];
+  const RTXT9 = { orcs: { weak: "Axe-throwers are short-ranged" } };
+  // rules v9: Orcs were 31% with weather on (s5c). Sturdier, slightly cheaper closers (s8a 256: 60% with +1 gold; gold bump dropped).
+  const FAC9 = {
+    orcs: {
+      shield: { hp: 22, ac: 14, cost: [36, 5], desc: "A grunt with a big axe. 22 HP and Armor 14, a d8 swing." },
+      bow: { atk: 4, desc: "Range 2 and +4 to hit. Throwing axes; orcs would rather be close." },
+      rider: { hp: 26, cost: [75, 12], desc: "Cavalry. A huge warg and its rider: 26 HP, move 5, a d10 bite and +3 damage on a charge. Needs the Great Hall." },
+    },
+  };
   // a side's version of a unit type: the base stats with its faction's mods on top, and the hero class on top of that
   function ub(side, type) {
-    const b = UT[type], f = facOf(side), c = type === "hero" ? clsOf(side) : null, f6 = f && rv6() && FAC6[f] ? FAC6[f][type] : null, f7 = f && G && G.rv >= 7 && FAC7[f] ? FAC7[f][type] : null, f8 = f && G && G.rv >= 8 && FAC8[f] ? FAC8[f][type] : null;
-    if (!b || (!c && !f6 && !f7 && !f8 && (!f || !FAC[f].mods[type]))) return b;
-    const k = (f || "-") + ":" + (c || "-") + ":" + type + (f6 ? ":6" : "") + (f7 ? ":7" : "") + (f8 ? ":f8" : "") + (c && rv8() ? ":8" : "");
+    const b = UT[type], f = facOf(side), c = type === "hero" ? clsOf(side) : null, f6 = f && rv6() && FAC6[f] ? FAC6[f][type] : null, f7 = f && G && G.rv >= 7 && FAC7[f] ? FAC7[f][type] : null, f8 = f && G && G.rv >= 8 && FAC8[f] ? FAC8[f][type] : null, f9 = f && G && G.rv >= 9 && FAC9[f] ? FAC9[f][type] : null;
+    if (!b || (!c && !f6 && !f7 && !f8 && !f9 && (!f || !FAC[f].mods[type]))) return b;
+    const k = (f || "-") + ":" + (c || "-") + ":" + type + (f6 ? ":6" : "") + (f7 ? ":7" : "") + (f8 ? ":f8" : "") + (f9 ? ":9" : "") + (c && rv8() ? ":8" : "");
     if (UBC[k]) return UBC[k];
-    const m = Object.assign({}, b, f ? FAC[f].mods[type] : null, f6, f7, f8);
+    const m = Object.assign({}, b, f ? FAC[f].mods[type] : null, f6, f7, f8, f9);
     if (c) { Object.assign(m, HCL[c].mods(m)); if (c === "healer" && rv8()) { m.hp += 2; m.aura = (m.aura || 0) + 1; } if (rv8() && CLS8[c]) m.hp += CLS8[c].hp; }
     return (UBC[k] = m);
   }
@@ -679,6 +689,21 @@
   const abilDef = (u, id) => heroMoves(u).find((m) => m.id === id) || Object.assign({ id }, ABIL[id]);
   const costOf = (side, t) => ub(side, t).cost;
   const folk = (side) => { const f = facOf(side); return f ? FAC[f].folk : team(side) === "e" ? "The Hollow Court" : "O'Neills"; };
+  // Swap canned "the Court" / Pale Gourmand lines for the actual foe (campaign chapters remix the mission maps).
+  function foeText(str, foe) {
+    if (!str) return str;
+    const fac = (foe && FAC[foe]) ? foe : facOf(foe || "e");
+    if (!fac || fac === "undead") return String(str);
+    const raw = FAC[fac].folk;
+    const The = raw, the = raw.replace(/^The /, "the ");
+    let out = String(str).replace(/\b(?:The Hollow Court|the Hollow Court|The Court|the Court)\b/g, (m) => m[0] === "T" ? The : the);
+    if (fac && fac !== "undead") {
+      out = out.replace(/\bthe Pale Gourmand wants it for his larder\b/g, the + " wants it for the larder");
+      const hn = (foe && FAC[foe]) ? (FAC[foe].hero.e || FAC[foe].hero.p) : (heroName(foe || "e") || "");
+      if (hn) out = out.replace(/\bthe Pale Gourmand\b/g, hn);
+    }
+    return out;
+  }
   const charges = (a) => a.type === "rider" && a.movedDist >= 3 && !ub(a.side, a.type).noCharge;
   function abName(A, side, id) {
     if (A.name) return A.name;
@@ -852,7 +877,7 @@
   function newGame(diff, o) {
     const skm = !!(o && o.sk);
     idSeq = 1; setDims(skm ? 11 : 13, skm ? 15 : 21);
-    G = { v: 1, rv: 8, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G = { v: 1, rv: 9, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     if (skm) { G.sk = 1; G.cap = SK.cap; }
     G.fac = { p: FAC[o && o.fac] ? o.fac : myFac(), e: FAC[o && o.foeFac] ? o.foeFac : (o && o.online ? "?" : aiFac()) };
     G.hcls = { p: HCL[o && o.cls] ? o.cls : myCls(), e: HCL[o && o.foeCls] ? o.foeCls : (o && o.online ? "?" : aiCls()) };
@@ -902,7 +927,7 @@
     const skm = !!(o && o.sk);
     idSeq = 1; setDims(skm ? 15 : 17, skm ? 15 : 21);
     const diff = (typeof net4 !== "undefined" && net4 && net4.diff) || "adventurer";
-    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 8, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 9, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     if (skm) { G.sk = 1; G.cap = SK.cap; }
     { const ses0 = typeof netSes === "function" ? netSes() : null, host = (ses0 && ses0.side) || "p"; G.fac = {}; G.hcls = {}; for (const sd of G.order) { G.fac[sd] = isBot(sd) ? randFac() : sd === host ? myFac() : "?"; G.hcls[sd] = isBot(sd) ? randCls() : sd === host ? myCls() : "?"; } }
     undoReset();
@@ -942,10 +967,10 @@
   function newMission(id, so) {
     const D = MDEF[id], rows = so && so.flip ? D.map.map((x) => x.split("").reverse().join("")) : D.map;
     idSeq = 1; setDims(rows[0].length, rows.length);
-    G = { v: 1, rv: 8, wx: wxSeed(), wxo: wxOpts(), fac: { p: so ? so.fac : myFac(), e: so ? so.foe : "undead" }, hcls: { p: myCls(), e: randCls() }, cols: COLS, rows: ROWS, diff: so ? so.diff : D.diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [],
+    G = { v: 1, rv: 9, wx: wxSeed(), wxo: wxOpts(), fac: { p: so ? so.fac : myFac(), e: so ? so.foe : "undead" }, hcls: { p: myCls(), e: randCls() }, cols: COLS, rows: ROWS, diff: so ? so.diff : D.diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [],
       quests: [{ id: "mission", name: D.name, desc: D.obj, reward: "Victory", done: false }], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() },
       rumor: Math.floor(Math.random() * RUMORS.length), mission: { id, held: 0, fell: false } };
-    if (so) { G.story = { f: so.fac, i: so.i }; G.quests[0].name = so.title; }
+    if (so) { G.story = { f: so.fac, i: so.i }; G.quests[0].name = so.title; G.quests[0].desc = foeText(D.obj); }
     G.P.p = { gold: D.gold || 70, prov: 20, forge: false, hall: false, heroDown: 0, hero: null };
     G.P.e = { gold: DIFF[G.diff].start, prov: 20, forge: false, hall: false, heroDown: 0, hero: null };
     const anchors = {}, camps = [];
@@ -1065,7 +1090,7 @@
       return `<button class="mcard${open ? "" : " locked"}${i < done ? " done" : ""}" data-go="sc-${i}" ${open ? "" : "disabled"}>
         <span class="m-top"><span class="m-num">${i + 1}</span><b class="m-name">${c.title}</b>${i < done ? '<span class="m-stars">Done</span>' : ""}</span>
         <span class="m-tag">${M.name} · ${DIFF[c.diff].name} · against ${FAC[c.foe].name}</span>
-        <span class="m-obj">${open ? M.obj : "Finish the chapter before it to unlock this one."}</span></button>`; }).join("");
+        <span class="m-obj">${open ? foeText(M.obj, c.foe) : "Finish the chapter before it to unlock this one."}</span></button>`; }).join("");
   }
   function playScene(lines, title) {
     return new Promise((res) => {
@@ -1126,7 +1151,7 @@
       const mine = objs.some((t) => { const o = unitAt(t.c, t.r); return o && o.side === "p" && !isBld(o); });
       const theirs = objs.some((t) => { const o = unitAt(t.c, t.r); return o && team(o.side) === "e"; });
       if (mine && !theirs) { M.held++; log(`The beacon burns on Hearthhill: held <b>${M.held}/${D.turns}</b> turns.`, "good"); }
-      else if (theirs) log(`The Court has a foot on Hearthhill. Push them off!`, "warn");
+      else if (theirs) log(foeText("The Court has a foot on Hearthhill. Push them off!"), "warn");
       if (M.held >= D.turns) await missionEnd(true);
     }
     if (D.goal === "survive" && G.turn > D.turns) await missionEnd(true);
@@ -1358,7 +1383,7 @@
     if (sel === d) sel = null;
     if (G.mission) {
       const D = mdef();
-      if (d.type === "trollking") { const by = a ? team(a.side) : null; computeVis(); await missionEnd(by === "p", by === "p" ? "" : "The Court landed the killing blow on the Troll King."); if (by !== "p") return; return; }
+      if (d.type === "trollking") { const by = a ? team(a.side) : null; computeVis(); await missionEnd(by === "p", by === "p" ? "" : foeText("The Court landed the killing blow on the Troll King.")); if (by !== "p") return; return; }
       if (d.type === "cart") { await missionEnd(false, "The Supply Cart is smashed to kindling."); return; }
       if (d.captive) { await missionEnd(false, "Wren the Ranger has fallen."); return; }
       if (d.type === "hero" && d.side === "p") { G.mission.fell = true; if (D.goal === "notavern") { await missionEnd(false, "The Warden falls in the Thornwood, with no Tavern to patch them up."); return; } }
@@ -2069,7 +2094,7 @@
       if (iWon && G.story) sprogSet(G.story.f, G.story.i + 1);
       { const sb = $("#btn-story"); if (sb) { sb.hidden = !(G.story && iWon); } if (mbtn) mbtn.hidden = !!G.story; }
       $("#result-title").textContent = iWon ? "Mission Complete" : "Mission Failed";
-      $("#result-sub").textContent = iWon ? `${D.win} ${"★".repeat(stars)}${"☆".repeat(3 - stars)}` : (G.mission.why || D.lose);
+      $("#result-sub").textContent = iWon ? `${foeText(D.win)} ${"★".repeat(stars)}${"☆".repeat(3 - stars)}` : (G.mission.why || foeText(D.lose));
       const hero = G.P[me()] && G.P[me()].hero;
       $("#result-stats").innerHTML = `<li><b>${D.name}</b></li><li><b>${G.turn}</b> turns (par ${D.par})</li><li><b>${s.kills}</b> foes defeated</li><li><b>${s.hired || 0}</b> hired</li><li>Hero level <b>${hero ? hero.lv : 1}</b></li><li>${iWon ? `<b>${stars}</b> of 3 stars` : "Try again"}</li>`;
       $("#result").classList.toggle("win", iWon);
@@ -3525,9 +3550,9 @@
     if (G.mission) {
       const D = mdef();
       await run(async () => {
-        log(`<b>${D.name}.</b> <span class="rumor">${D.intro}</span>`);
-        log(`<b>Objective:</b> ${D.obj}`, "quest");
-        await banner(D.name, D.obj.split(". ")[0] + ".", 1700);
+        log(`<b>${D.name}.</b> <span class="rumor">${foeText(D.intro)}</span>`);
+        log(`<b>Objective:</b> ${foeText(D.obj)}`, "quest");
+        await banner(D.name, foeText(D.obj).split(". ")[0] + ".", 1700);
         await beginPlayerTurn(true);
       });
       return;
@@ -4043,7 +4068,7 @@
       get frames() { return frames; }, get vis() { return vis; }, get net4() { return net4; }, isTeams, team, isFriend, isBot, amController, newGame4, maybeRunBots, get pace() { return pace; }, setPace,
       packState, unpackState, me, isOnline, syncViewport,
       get recEvents() { return recEvents; }, rkGet, rkSet, rkSecret, rkProfile, rkEnter, rkSettle, rkRooms, renderLadder, renderRanked, get rkMe() { return rkMe; }, STORY, sprog, sprogSet, startStory, renderStory, playScene, storyAfter, MISSIONS, MDEF, CAMP, HIRES, newMission, startMission, renderMissions, mprog, mprogSet, missionEnd, missionTurn, missionStatus, hire, hireWhy, hireCost, tribute, tributeWhy, campStart, befriend, aiPlay, aiCamps, isCamp, freeNear, income, unlockAll() { for (const m of MISSIONS) mprogSet(m.id, 1); }, UABIL, UAB_ID, ULV, useUAbility, uabReady, uabTargets, adjFoes, gainXP, lvOn, ulv, carryCap, startTurn,
-      get padCur() { return padCur; }, get sel() { return sel; }, rv8, FAC8, CLS8, TUP, TUPK, tupName, hasUp, tavernUp, tavernName, rv7, wxAt, wxNow, wxLabel, wxMods, wxNext, wxOpts, wxSetOpts, spotOk, unseenBy, FAC, FACS, facOf, ub, glyphOf, aiK, rv6, hexDist, FAC6, V6, RTXT6, ftxt, applyFaction, aiBuy, HCL, HCLS, clsOf, applyClass, setCls, myCls, aiClsPref, heroMoves, habReady, habTargets, useAbility, targetsFrom, grantXP, reqOk, roster, heroTitle, ROSTER, reach, attack, train, undoMove, canUndo, get undoStack() { return undoStack; }, get undoWhy() { return undoWhy; }, lockUndo, setFac, myFac, aiFacPref, renderFacPicks, abName, nameFor, heroName, folk, maLine,
+      get padCur() { return padCur; }, get sel() { return sel; }, rv9, FAC9, foeText, rv8, FAC8, CLS8, TUP, TUPK, tupName, hasUp, tavernUp, tavernName, rv7, wxAt, wxNow, wxLabel, wxMods, wxNext, wxOpts, wxSetOpts, spotOk, unseenBy, FAC, FACS, facOf, ub, glyphOf, aiK, rv6, hexDist, FAC6, V6, RTXT6, ftxt, applyFaction, aiBuy, HCL, HCLS, clsOf, applyClass, setCls, myCls, aiClsPref, heroMoves, habReady, habTargets, useAbility, targetsFrom, grantXP, reqOk, roster, heroTitle, ROSTER, reach, attack, train, undoMove, canUndo, get undoStack() { return undoStack; }, get undoWhy() { return undoWhy; }, lockUndo, setFac, myFac, aiFacPref, renderFacPicks, abName, nameFor, heroName, folk, maLine,
       sk, skScore, skWinner, uState, readyUnits, idleUnits, askEndTurn, endWarnClose, setWarn, warnOn, onlineStyle, setOnlineStyle, SK, newGame, dcfg,
       makeUnit, moveUnit, fbuild, raiseFarm, ladle, forage, fbSpots, tileAt, st, effRange, canTarget, attack, selectUnit, updateUI, computeVis, save, load, hasSave, income, playerAttack, gatherSpot, supplyCap, train,
       get dims() { return { COLS, ROWS, WW, WH }; }, get sel() { return sel; }, get mode() { return mode; }, tapScreen: (x, y) => tap(x, y), boot,

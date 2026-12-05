@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
 <link rel="preload" href="../assets/fonts/cinzel-decorative-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/cinzel-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="onyx.css?v=u14">
+<link rel="stylesheet" href="onyx.css?v=u15">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -101,8 +101,10 @@
       <button class="btn gold" data-go="new">Versus Computer</button>
       <button class="btn gold" data-go="skirmish">Skirmish <small class="t-quick">10 min</small></button>
       <button class="btn gold" data-go="online">2 Players</button>
-      <button class="btn gold" data-go="missions">Missions</button>
-      <button class="btn gold" data-go="story">Campaign</button>
+      <div class="t-row" role="group" aria-label="Story">
+        <button class="btn gold" data-go="missions">Missions</button>
+        <button class="btn gold" data-go="story">Campaign</button>
+      </div>
       <button class="btn" id="btn-continue" data-go="continue" hidden>Continue your game</button>
       <button class="btn" data-go="howto">How to Play</button>
       <button class="btn" data-go="ladder">Leaderboard</button>
@@ -430,11 +432,11 @@
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.86.2/dist/umd/supabase.js"></script>
-<script src="js/audio.js?v=u14"></script>
-<script src="js/dice.js?v=u14"></script>
-<script src="js/art.js?v=u14"></script>
-<script src="js/net.js?v=u14"></script>
-<script src="js/pad.js?v=u14"></script>
-<script src="js/game.js?v=u14"></script>
+<script src="js/audio.js?v=u15"></script>
+<script src="js/dice.js?v=u15"></script>
+<script src="js/art.js?v=u15"></script>
+<script src="js/net.js?v=u15"></script>
+<script src="js/pad.js?v=u15"></script>
+<script src="js/game.js?v=u15"></script>
 </body>
 </html>
