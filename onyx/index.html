@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
 <link rel="preload" href="../assets/fonts/cinzel-decorative-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/cinzel-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="onyx.css?v=u6">
+<link rel="stylesheet" href="onyx.css?v=u7">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -103,7 +103,7 @@
       <button class="btn gold" data-go="missions">Missions</button>
       <button class="btn" id="btn-continue" data-go="continue" hidden>Continue your game</button>
       <button class="btn" data-go="howto">How to Play</button>
-      <button class="btn ghost" data-go="sound"><span class="snd-label">Sound: Off</span></button>
+      <button class="btn ghost" data-go="audio"><span class="snd-label">Sound &amp; Music</span></button>
     </div>
     <p class="t-foot"><a href="../">oneillsonwheels.net</a></p>
   </div>
@@ -233,13 +233,54 @@
     <div class="knot-rule"></div>
     <button class="btn gold" data-go="resume">Back to the table</button>
     <button class="btn" data-go="howto">How to Play</button>
-    <button class="btn" data-go="sound"><span class="snd-label">Sound: Off</span></button>
+    <button class="btn" data-go="audio"><span class="snd-label">Sound &amp; Music</span></button>
     <button class="btn" data-go="pace"><span class="pace-label">Speed: Normal</span></button>
     <button class="btn" data-go="quick"><span class="quick-label">Dice: Full roll</span></button>
     <button class="btn" data-go="warn"><span class="warn-label">End-turn warning: On</span></button>
     <button class="btn" id="btn-restart" data-go="restart">Restart this game</button>
     <button class="btn ghost" data-go="title">Leave the table</button>
     <p class="note" id="save-note">Your game saves at the start of every turn.</p>
+  </div>
+</section>
+
+<!-- sound and music -->
+<section id="audio" class="screen">
+  <div class="sheet small">
+    <h2>Sound &amp; Music</h2>
+    <div class="knot-rule"></div>
+    <label class="vol"><span class="vol-name">Music</span><input type="range" id="vol-music" min="0" max="100" step="5" value="45" aria-label="Music volume"><b id="vol-music-v">45%</b></label>
+    <label class="vol"><span class="vol-name">Effects</span><input type="range" id="vol-sfx" min="0" max="100" step="5" value="80" aria-label="Sound effects volume"><b id="vol-sfx-v">80%</b></label>
+    <label class="chk vol-mute"><input type="checkbox" id="vol-mute"> <span>Mute everything</span></label>
+    <p class="note">Sound starts after your first tap. Settings are saved on this device.</p>
+    <button class="btn" data-go="audio-test">Roll a test hit</button>
+    <button class="btn" data-go="credits">Credits</button>
+    <button class="btn gold" data-go="audio-done">Done</button>
+  </div>
+</section>
+
+<!-- credits -->
+<section id="credits" class="screen">
+  <div class="sheet small credits">
+    <h2>Credits</h2>
+    <div class="knot-rule"></div>
+    <p class="lead">O'Neills Onyx is made by O'Neills on Wheels.</p>
+    <h4>Music</h4>
+    <p>All five themes are composed and played live in your browser with the Web Audio API. No recordings are used.</p>
+    <ul class="cr-list">
+      <li><b>The Hearth and the Tankard</b> · tavern menu theme</li>
+      <li><b>Banners Over the Keep</b> · Humans</li>
+      <li><b>Moonwell Glade</b> · Elves</li>
+      <li><b>Ironjaw Drums</b> · Orcs</li>
+      <li><b>The Barrow Spire</b> · Undead</li>
+    </ul>
+    <h4>Sound effects</h4>
+    <p>Dice, blades, coins, horns and fanfares are synthesized in the browser too. No third-party audio files.</p>
+    <h4>Fonts</h4>
+    <p>Cinzel and Cinzel Decorative by Natanael Gama, Cormorant Garamond by Christian Thalmann. SIL Open Font License 1.1.</p>
+    <h4>Code</h4>
+    <p>Online play uses supabase-js (MIT License).</p>
+    <p class="note">Full list: <a href="CREDITS.md" target="_blank" rel="noopener">CREDITS.md</a></p>
+    <button class="btn gold" data-go="credits-back">Back</button>
   </div>
 </section>
 
@@ -341,10 +382,10 @@
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.86.2/dist/umd/supabase.js"></script>
-<script src="js/audio.js?v=u6"></script>
-<script src="js/dice.js?v=u6"></script>
-<script src="js/art.js?v=u6"></script>
-<script src="js/net.js?v=u6"></script>
-<script src="js/game.js?v=u6"></script>
+<script src="js/audio.js?v=u7"></script>
+<script src="js/dice.js?v=u7"></script>
+<script src="js/art.js?v=u7"></script>
+<script src="js/net.js?v=u7"></script>
+<script src="js/game.js?v=u7"></script>
 </body>
 </html>

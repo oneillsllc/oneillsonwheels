@@ -1458,7 +1458,7 @@
     inn.last = Object.assign({}, inn.last || {}, { [side]: G.turn });
     const u = makeUnit(side, type, spot.c, spot.r, { moved: true, acted: true });
     rec({ type: "hire", side, cid: inn.id, typ: type, c: spot.c, r: spot.r });
-    if (sideFriend(side) || seen(spot.c, spot.r)) { ring(spot.c, spot.r, "#d2ac5c"); log(`${sideFriend(side) ? "You hire" : `${heroName(side)} hires`} a <b>${nameFor(UT[type], side)}</b> at the Sellsword Inn.`, sideFriend(side) ? "good" : "warn"); Snd.play("coin"); }
+    if (sideFriend(side) || seen(spot.c, spot.r)) { ring(spot.c, spot.r, "#d2ac5c"); log(`${sideFriend(side) ? "You hire" : `${heroName(side)} hires`} a <b>${nameFor(UT[type], side)}</b> at the Sellsword Inn.`, sideFriend(side) ? "good" : "warn"); Snd.play("hire"); }
     if (side === me()) G.stats.hired = (G.stats.hired || 0) + 1;
     computeVis();
     return u;
@@ -1469,7 +1469,7 @@
     const guards = G.units.filter((g) => g.peace === c.id);
     for (const g of guards) { g.side = side; delete g.peace; g.moved = g.acted = true; g.buff = {}; }
     const D = CAMP[c.type];
-    if (sideFriend(side)) { log(`<b>The ${uname(c)} are your friends now</b>${how ? ` (${how})` : ""}: ${D.perk}.`, "good"); Snd.play("level"); }
+    if (sideFriend(side)) { log(`<b>The ${uname(c)} are your friends now</b>${how ? ` (${how})` : ""}: ${D.perk}.`, "good"); Snd.play("befriend"); }
     else if (unitSeen(c)) log(`The ${uname(c)} sides with ${heroName(side)}.`, "warn");
     ring(c.c, c.r, "#f0d48e");
     computeVis();
@@ -1524,7 +1524,7 @@
     P.gold -= b.cost[0]; P.prov -= b.cost[1];
     const u = makeUnit(side, type, spot.c, spot.r, { moved: true, acted: true });
     rec({ type: "train", side, typ: type, c: spot.c, r: spot.r, id: u.id });
-    if (side === me()) { G.stats.trained++; Snd.play("build"); ring(spot.c, spot.r, "#d2ac5c"); log(`A <b>${uname(u)}</b> joins from the tavern. Ready next turn.`); computeVis(); }
+    if (side === me()) { G.stats.trained++; Snd.play("train"); ring(spot.c, spot.r, "#d2ac5c"); log(`A <b>${uname(u)}</b> joins from the tavern. Ready next turn.`); computeVis(); }
     return u;
   }
   function buildSpots(side) {
@@ -2971,14 +2971,33 @@
   }
   function setCls(v, ai) { try { localStorage.setItem(ai ? CKEY_AI : CKEY, v); } catch (e) {} renderFacPicks(); }
   function setFac(v, ai) { try { localStorage.setItem(ai ? FKEY_AI : FKEY, v); } catch (e) {} renderFacPicks(); }
+  const BATTLE_SCREENS = [null, "menu", "howto", "audio", "credits"];
+  function musicFor(id) {
+    if (id === "result") return null;
+    if (G && !G.over && BATTLE_SCREENS.includes(id || null)) { const f = facOf(isOnline() || isTeams() ? me() : G.localSide || "p"); return f || "humans"; }
+    return "tavern";
+  }
+  let curScreen = "title";
   function show(id) {
     if (id) renderFacPicks();
+    if (id === "audio") renderAudio();
+    curScreen = id || null;
     document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("open", s.id === id));
     document.body.classList.toggle("in-game", !id && !!G);
+    if (Snd.music) Snd.music(musicFor(id || null));
+  }
+  let audioFrom = "title";
+  function renderAudio() {
+    const st = Snd.settings ? Snd.settings() : { music: 0.45, sfx: 0.8, mute: !Snd.on };
+    const m = $("#vol-music"), x = $("#vol-sfx"), mu = $("#vol-mute");
+    if (m) { m.value = Math.round(st.music * 100); $("#vol-music-v").textContent = m.value + "%"; }
+    if (x) { x.value = Math.round(st.sfx * 100); $("#vol-sfx-v").textContent = x.value + "%"; }
+    if (mu) mu.checked = !!st.mute;
   }
   function setSound(v) {
     Snd.setOn(v);
-    document.querySelectorAll(".snd-label").forEach((e) => (e.textContent = v ? "Sound: On" : "Sound: Off"));
+    document.querySelectorAll(".snd-label").forEach((e) => (e.textContent = v ? "Sound & Music" : "Sound & Music: Muted"));
+    const mu = $("#vol-mute"); if (mu) mu.checked = !v;
     $("#btn-snd").classList.toggle("off", !v); $("#btn-snd").setAttribute("aria-label", v ? "Sound on" : "Sound off");
   }
   let fromGame = false;
@@ -3010,6 +3029,11 @@
     if (go === "back") show(fromGame ? null : "title");
     if (go === "title") { leaveToTitle(); }
     if (go === "sound") setSound(!Snd.on);
+    if (go === "audio") { audioFrom = curScreen; show("audio"); }
+    if (go === "audio-done") show(audioFrom === "audio" || audioFrom === "credits" ? "title" : audioFrom);
+    if (go === "credits") { show("credits"); }
+    if (go === "credits-back") show("audio");
+    if (go === "audio-test") Snd.play("crit");
     if (go === "pace") setPace(pace === "normal" ? "fast" : "normal");
     if (go === "quick") { Dice.quick = !Dice.quick; document.querySelectorAll(".quick-label").forEach((x) => (x.textContent = Dice.quick ? "Dice: Quick" : "Dice: Full roll")); }
     if (go === "menu") { if (G && !G.busy) { const rs = $("#btn-restart"); if (rs) rs.hidden = isOnline(); const sn = $("#save-note"); if (sn) sn.textContent = isOnline() ? "This match is saved in the cloud. Reopen the link if you drop off." : "Your game saves at the start of every turn."; show("menu"); } }
@@ -3527,8 +3551,11 @@
   async function init() {
     setPace(pace);
     Dice.init($("#dice"));
-    let snd = false; try { snd = localStorage.getItem("onyx-sound") === "1"; } catch (e) {}
-    setSound(snd);
+    setSound(Snd.on);
+    const vm = $("#vol-music"), vx = $("#vol-sfx"), vmu = $("#vol-mute");
+    if (vm) vm.addEventListener("input", () => { Snd.setMusic(vm.value / 100); $("#vol-music-v").textContent = vm.value + "%"; });
+    if (vx) { vx.addEventListener("input", () => { Snd.setSfx(vx.value / 100); $("#vol-sfx-v").textContent = vx.value + "%"; }); vx.addEventListener("change", () => Snd.play("hit")); }
+    if (vmu) vmu.addEventListener("change", () => setSound(!vmu.checked));
     await Art.load({ logo: "../assets/img/logo-sm.webp", knot: "../assets/img/knot.png" });
     if (document.fonts && document.fonts.load) { try { await Promise.all([document.fonts.load("600 20px Cinzel"), document.fonts.load('700 20px "Cinzel Decorative"'), document.fonts.load('500 20px "Cormorant Garamond"')]); } catch (e) {} }
     resize();
