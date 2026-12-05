@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
 <link rel="preload" href="../assets/fonts/cinzel-decorative-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/cinzel-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="onyx.css?v=u5">
+<link rel="stylesheet" href="onyx.css?v=u6">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -30,6 +30,12 @@
   <symbol id="i-snd" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="mute" d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="1.8"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-boot" viewBox="0 0 24 24"><path d="M7 3h6v9l6 2.6c1.6.7 1.9 3 .3 4.2-.5.3-1 .5-1.6.5H7z" fill="url(#gg)" stroke="#6f5522" stroke-width="1.1"/><path d="M7 17h12.5" stroke="#6f5522" stroke-width="1.2"/></symbol>
+  <symbol id="i-act-sword" viewBox="0 0 24 24"><g transform="rotate(45 12 12)"><path d="M10.8 2h2.4v13h-2.4z M12 0.6l1.2 1.4h-2.4z" fill="url(#gg)" stroke="#6f5522" stroke-width=".8"/><path d="M7 15h10v2.2H7z M10.9 17.2h2.2V22h-2.2z" fill="url(#gg)" stroke="#6f5522" stroke-width=".8"/></g></symbol>
+  <symbol id="i-act-bow" viewBox="0 0 24 24"><path d="M8 2.5a10 10 0 0 1 0 19" fill="none" stroke="url(#gg)" stroke-width="2.6" stroke-linecap="round"/><path d="M8.6 3v18" stroke="#d2ac5c" stroke-width="1"/><path d="M5 12h14" stroke="url(#gg)" stroke-width="1.8"/><path d="M21 12l-4-2.6v5.2z" fill="url(#gg)"/></symbol>
+  <symbol id="i-act-staff" viewBox="0 0 24 24"><path d="M4 21L15 9" stroke="url(#gg)" stroke-width="2.6" stroke-linecap="round"/><path d="M17 2.5l1.3 3.4 3.4 1.3-3.4 1.3L17 11.9l-1.3-3.4-3.4-1.3 3.4-1.3z" fill="url(#gg)" stroke="#6f5522" stroke-width=".8"/></symbol>
+  <symbol id="i-act-sack" viewBox="0 0 24 24"><path d="M9 5c-5 3-6 7-5.6 10.5C3.8 19 6.6 21 12 21s8.2-2 8.6-5.5C21 12 20 8 15 5z" fill="url(#gg)" stroke="#6f5522" stroke-width="1.1"/><path d="M8.5 5h7l-1.2-2.6-2.3 1-2.3-1z" fill="url(#gg)" stroke="#6f5522" stroke-width=".9"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 5L3.5 10 9 15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 10h9.5a6 6 0 0 1 0 12H9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
 </svg>
 
@@ -75,6 +81,7 @@
 <div id="dock" class="game-ui">
   <section id="panel"></section>
   <div id="endbar">
+    <button id="btn-undo" class="dis" aria-disabled="true" aria-label="Undo last move" title="Nothing to take back yet. Move a piece first."><svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-undo"/></svg><span class="u-txt">Undo</span><span class="cnt" id="undo-n"></span></button>
     <button id="btn-next">Next unit <span class="cnt" id="ready-n">0</span></button>
     <button id="btn-end">End Turn</button>
   </div>
@@ -106,7 +113,14 @@
 <section id="skirmish" class="screen">
   <div class="sheet">
     <h2>Skirmish</h2>
-    <p class="lead">A quick supper: a small table, fat purses, double mines and 18 turns. Topple the Barrow Spire, or hold the highest score when last orders are called. About ten to fifteen minutes.</p>
+    <p class="lead">A quick supper: a small table, fat purses, double mines and 18 turns. Topple the other heart, or hold the highest score when last orders are called. About ten to fifteen minutes.</p>
+    <p class="t-note">Your faction</p>
+    <div class="facpick" data-for="me"></div>
+    <p class="t-note">Your hero</p>
+    <div class="clspick" data-for="me"></div>
+    <p class="t-note">The computer plays</p>
+    <div class="facpick mini" data-for="ai"></div>
+    <div class="clspick mini" data-for="ai"></div>
     <div class="diffs">
       <button class="diff" data-go="sk-apprentice"><b>Apprentice</b><span>The Court is slow to gather and short on coin.</span></button>
       <button class="diff rec" data-go="sk-adventurer"><b>Adventurer</b><span>The house special, served quick.</span></button>
@@ -120,7 +134,11 @@
 <section id="missions" class="screen">
   <div class="sheet scroll">
     <h2>Missions</h2>
-    <p class="lead">Six tables, six tales from the bar. Finish one to unlock the next.</p>
+    <p class="lead">Six tables, six tales from the bar. Finish one to unlock the next. The Hollow Court is always the foe here; you pick who answers them.</p>
+    <p class="t-note">Your faction</p>
+    <div class="facpick" data-for="me"></div>
+    <p class="t-note">Your hero</p>
+    <div class="clspick" data-for="me"></div>
     <div id="mcards" class="mcards"></div>
     <button class="btn ghost" data-go="title">Back</button>
   </div>
@@ -130,7 +148,14 @@
 <section id="setup" class="screen">
   <div class="sheet">
     <h2>Choose your table</h2>
-    <p class="lead">How hungry is the Hollow Court tonight?</p>
+    <p class="lead">Pick your faction, your rival's, and how hungry they are tonight.</p>
+    <p class="t-note">Your faction</p>
+    <div class="facpick" data-for="me"></div>
+    <p class="t-note">Your hero</p>
+    <div class="clspick" data-for="me"></div>
+    <p class="t-note">The computer plays</p>
+    <div class="facpick mini" data-for="ai"></div>
+    <div class="clspick mini" data-for="ai"></div>
     <div class="diffs">
       <button class="diff" data-go="diff-apprentice"><b>Apprentice</b><span>A gentle supper. The Court is slow to gather and short on coin.</span></button>
       <button class="diff rec" data-go="diff-adventurer"><b>Adventurer</b><span>The house special. A fair fight, about twenty minutes.</span></button>
@@ -165,6 +190,16 @@
     <p>Tap the Tavern to <b>train</b> Foragers, Shieldhands, Longbows, Hearth Cooks, Hearth Mages and Ironhoof Riders, to <b>build</b> a Larder or Smithy, to open the <b>Great Hall</b>, and to read your <b>quests</b>. Fresh troops can act next turn.</p>
     <h4>Your hero</h4>
     <p><b>The Emerald Warden</b> levels up from victories (up to level 5) and learns <b>Cast-Iron Smite</b>, <b>Hearty Stew</b>, <b>Rallying Toast</b> and <b>Natural Twenty</b>. If the hero falls, the tavern patches them up in two turns.</p>
+    <h4>Factions</h4>
+    <p>New tables let every player pick a faction. Each has the same kinds of pieces (a front line, archers, a mage, a hall-tier signature piece, a cook, a forager and a hero), with its own names, strengths and a perk. <b>Humans</b> (the Hearthguard) are defenders: troops beside an ally get +1 Armor, buildings are sturdier, cooks heal more, and their signature is the mailed <b>Hearthguard Knight</b>. <b>Elves</b> (the Greenwood) have the best bows on the table (range 4, +6 to hit), move through forest at 1 cost, get +3 Armor in the woods and can't be shot there from more than 2 hexes away, but their Glade Wolves and Druids are lightly built. Their signature is the <b>Elder Treant</b>, which heals itself every turn. <b>Orcs</b> (the Ironjaw Horde) hit hard and take a beating: +1 melee damage, +2 to hit when wounded, the <b>Warg Rider</b> signature, but their troops cost more, their spears only reach 2 hexes and they earn 2 less gold a turn. <b>Undead</b> (the Hollow Court) swarm: cheap troops that cost no provisions, +3 supply, and foes who fall next to them rise as <b>Risen Skeletons</b> (up to 3), but their bones are brittle and hit softly. Their signature is the fast <b>Grave Hound</b>. The computer picks a faction too, or leave it on Random. Online, each player picks their own on the Two Players screen.</p>
+    <h4>Hero classes</h4>
+    <p>Every match starts with a hero class pick (online, each player picks their own; the computer picks too). The class sets the hero's stats and the five moves it learns at levels 1 to 5; your faction only flavors the title. <b>Warrior</b>: +8 HP, +2 Armor, melee, with Crushing Strike, <b>Challenge</b> (a taunt: +3 Armor and adjacent foes must attack the hero), Battle Cry, Whirlwind and Executioner. <b>Ranger</b>: range 3, +1 to hit, crits on 18 to 20, with Pinning Shot, Volley, Fleetfoot, Deadeye and Hunter's Call. <b>Mage</b>: 2d6 magic at range 2 but 8 less HP and 2 less Armor, with Fireburst, Binding Hex, Arcane Surge, Chain Lightning and Overcharge. <b>Healer</b>: a healing aura that mends adjacent allies at the start of each turn, with Mending Light, Holy Strike, Sanctuary, Blessing and Renewal. So an Undead Mage is a Necromancer, an Orc Warrior a Blademaster, a Human Healer a Paladin. Items found in ruins work for every class.</p>
+    <h4>Bigger rosters</h4>
+    <p>On new tables each faction trains nine kinds of piece. Basics: Forager, front line, archer, healer and caster. The <b>Great Hall</b> opens cavalry and a <b>flyer</b> (flies over water, crags and walls, but archers get +2 to hit it and it gets no forest cover). A <b>Smithy</b> opens a heavy <b>brute</b> and a <b>siege</b> engine (double damage to buildings and hearts, poor against troops). Humans: Footman, Crossbowman, Hearth Priest, Hearth Mage, Hearthguard Knight, Gryphon Rider, Greatsword Champion, Mangonel. Elves: Glade Sentinel, Greenwood Archer, Dryad, Moon Druid, Huntress, Hippogryph, Elder Treant, Glade Ballista. Orcs: Grunt, Axe Thrower, Grub Boss, Storm Shaman, Warg Rider, Wyvern Rider, Hill Ogre, Catapult. Undead: Ghoul, Skeleton Archer, Ghoul Cook, Necromancer, Grave Hound, Gargoyle, Stitched Horror, Corpse Cart.</p>
+    <h4>Take back a move</h4>
+    <p>Moved a piece to the wrong hex? Tap <b>Undo</b> (or press <b>Ctrl+Z</b> or <b>U</b>) to step it back, and keep tapping to unwind your moves this turn one by one. A move can't be taken back once it has shown you something new in the fog, or once you've attacked, rolled dice, used a move, trained, built, hired or befriended a camp since; the Undo button tells you why when it's greyed out. Online, the other players only see your turn when you end it, so a take-back never reaches them.</p>
+    <h4>Move and action left</h4>
+    <p>Each of your pieces wears two small pips during your turn: a <b>boot</b> at the lower left while it can still move, and a <b>sword</b>, <b>bow</b> or <b>staff</b> at the lower right while it can still act (a sack for Foragers). A pip goes dim once it's used. The selected piece's panel says the same thing: <b>Move ✓ · Action ✓</b>.</p>
     <h4>Skirmish</h4>
     <p>A faster table for a ten to fifteen minute supper. The map is small, you start with <b>140 gold</b>, an extra Shieldhand, Longbow and Forager, mines and farms pay <b>double</b>, new Farmsteads take a single turn, the Great Hall costs less, troops level faster and a fallen hero is back next turn. After <b>18 turns</b> the highest <b>score</b> wins: Tavern hit points, plus the worth of your pieces, plus half your gold. Toppling the other Tavern still wins on the spot. You can also pick Skirmish as the match style for new 1v1 and 2v2 tables.</p>
     <h4>Ready pieces</h4>
@@ -186,7 +221,7 @@
     <h4>The tiles</h4>
     <p>Tap a piece or an empty hex to read the ground it stands on — forest cover, high ground, a claimed mine or farm, a wall, a watchtower or a farm going up.</p>
     <h4>Controls</h4>
-    <p>Drag to look around the table, pinch or scroll to zoom. On a keyboard: <b>N</b> for the next piece, <b>Enter</b> to end the turn. A speed toggle (Normal or Fast) paces the other side's moves; Normal is the default so you can watch the dice.</p>
+    <p>Drag to look around the table, pinch or scroll to zoom. On a keyboard: <b>N</b> for the next piece, <b>U</b> or <b>Ctrl+Z</b> to take back a move, <b>Enter</b> to end the turn. A speed toggle (Normal or Fast) paces the other side's moves; Normal is the default so you can watch the dice.</p>
     <button class="btn gold" data-go="back">Got it</button>
   </div>
 </section>
@@ -221,6 +256,10 @@
         <button type="button" class="diff" data-go="style-sk"><b>Skirmish</b><span>Quick, 18 turns</span></button>
       </div>
     </div>
+    <p class="t-note">Your faction (each player picks their own)</p>
+    <div class="facpick" data-for="me"></div>
+    <p class="t-note">Your hero</p>
+    <div class="clspick" data-for="me"></div>
     <button class="btn gold" data-go="host">Create match</button>
     <button class="btn gold" data-go="host4">Create 2v2 (4 players)</button>
     <button class="btn" data-go="join">Join with a code</button>
@@ -240,6 +279,7 @@
     </div>
     <p class="note style-note" hidden></p>
     <p class="note" id="lobby-status">Waiting for your opponent to join…</p>
+    <p class="note fac-note"></p>
     <p class="note" id="lobby-err"></p>
     <button class="btn ghost" data-go="cancel-room">Cancel table</button>
   </div>
@@ -269,6 +309,7 @@
     <p class="note style-note" hidden></p>
     <button class="btn gold" id="btn-start4" data-go="start4" disabled hidden>Start match</button>
     <p class="note" id="l4-status"></p>
+    <p class="note fac-note"></p>
     <p class="note" id="l4-err"></p>
     <button class="btn ghost" id="btn-leave4" data-go="leave4">Leave table</button>
   </div>
@@ -300,10 +341,10 @@
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.86.2/dist/umd/supabase.js"></script>
-<script src="js/audio.js?v=u5"></script>
-<script src="js/dice.js?v=u5"></script>
-<script src="js/art.js?v=u5"></script>
-<script src="js/net.js?v=u5"></script>
-<script src="js/game.js?v=u5"></script>
+<script src="js/audio.js?v=u6"></script>
+<script src="js/dice.js?v=u6"></script>
+<script src="js/art.js?v=u6"></script>
+<script src="js/net.js?v=u6"></script>
+<script src="js/game.js?v=u6"></script>
 </body>
 </html>

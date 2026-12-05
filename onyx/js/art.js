@@ -550,6 +550,10 @@
     q: ["#fffbe6", "#e6d08a", "#8a7436", "#b79f55", "#fff0b8"],
     f: ["#f4eefa", "#b7aec3", "#4a4256", "#82788f", "#ddd5e6"],
     m: ["#fff0c8", "#c9a24f", "#5e4320", "#9a7735", "#e8cf8e"],
+    // faction rims (rules v5): elves moon-silver, orcs bronze, undead bone
+    Felves: ["#f4fbf5", "#b4d3bf", "#3e5a4a", "#77977f", "#dcefe1"],
+    Forcs: ["#f6e2c0", "#b48a52", "#4a3218", "#7d5a30", "#ddbd8a"],
+    Fundead: ["#fbf6e8", "#d8cfb6", "#5b5444", "#958c74", "#eee6cf"],
   };
   const ENAMEL = {
     p: ["#4f9a68", "#1f5a39", "#0b2416"],
@@ -599,11 +603,22 @@
     hut(c) { c.beginPath(); c.ellipse(0, -1, 13, 11, 0, Math.PI, 0); c.closePath(); c.fill(); c.fillRect(-10, -1, 20, 10); c.save(); c.globalCompositeOperation = "destination-out"; c.beginPath(); c.arc(0, 4, 4, Math.PI, 0); c.fill(); c.fillRect(-4, 4, 8, 5); c.restore(); },
     lodge(c) { c.beginPath(); c.moveTo(-13, 0); c.lineTo(0, -10); c.lineTo(13, 0); c.closePath(); c.fill(); c.fillRect(-10, 1, 20, 9); c.lineWidth = 1.6; c.lineCap = "round"; for (const sx of [-1, 1]) { c.beginPath(); c.moveTo(0, -11); c.quadraticCurveTo(sx * 6, -15, sx * 9, -16); c.stroke(); } },
     hall(c) { c.beginPath(); c.moveTo(-12, 0); c.lineTo(0, -11); c.lineTo(12, 0); c.closePath(); c.fill(); c.fillRect(-9, 1, 18, 10); },
+    // factions (rules v5)
+    leaf(c) { c.beginPath(); c.moveTo(0, -13); c.quadraticCurveTo(12, -3, 0, 13); c.quadraticCurveTo(-12, -3, 0, -13); c.fill(); c.save(); c.globalCompositeOperation = "destination-out"; c.lineWidth = 1.5; c.lineCap = "round"; c.beginPath(); c.moveTo(0, -9); c.lineTo(0, 10); c.moveTo(0, -2); c.lineTo(5, -6); c.moveTo(0, -2); c.lineTo(-5, -6); c.moveTo(0, 4); c.lineTo(5, 0); c.moveTo(0, 4); c.lineTo(-5, 0); c.stroke(); c.restore(); },
+    tusk(c) { for (const sx of [-1, 1]) { c.beginPath(); c.moveTo(sx * 10, -11); c.quadraticCurveTo(sx * 13, 7, sx * 1, 12); c.quadraticCurveTo(sx * 7, 2, sx * 5, -11); c.closePath(); c.fill(); } c.fillRect(-6, -13, 12, 3); },
+    skull(c) { c.beginPath(); c.arc(0, -2, 10, 0, 7); c.fill(); c.fillRect(-5.5, 5, 11, 7); c.save(); c.globalCompositeOperation = "destination-out"; c.beginPath(); c.arc(-4, -2, 3, 0, 7); c.arc(4, -2, 3, 0, 7); c.fill(); c.beginPath(); c.moveTo(0, 2); c.lineTo(-1.8, 5.2); c.lineTo(1.8, 5.2); c.closePath(); c.fill(); c.fillRect(-2.6, 8, 1.2, 4); c.fillRect(1.4, 8, 1.2, 4); c.restore(); },
+    // rules v5: bigger rosters and hero classes
+    fist(c) { c.beginPath(); c.moveTo(-10, -2); c.quadraticCurveTo(-10, -10, -4, -10); c.lineTo(8, -10); c.quadraticCurveTo(12, -10, 12, -5); c.lineTo(12, 4); c.quadraticCurveTo(12, 12, 4, 12); c.lineTo(-4, 12); c.quadraticCurveTo(-10, 12, -10, 6); c.closePath(); c.fill(); c.save(); c.globalCompositeOperation = "destination-out"; c.lineWidth = 1.5; for (const x of [-3, 2.5, 7.5]) { c.beginPath(); c.moveTo(x, -10); c.lineTo(x, -3); c.stroke(); } c.beginPath(); c.moveTo(-10, 0); c.quadraticCurveTo(-2, -1, 2, 3); c.stroke(); c.restore(); },
+    catapult(c) { c.fillRect(-12, 5, 24, 3.4); c.beginPath(); c.arc(-7, 10, 3.4, 0, 7); c.fill(); c.beginPath(); c.arc(7, 10, 3.4, 0, 7); c.fill(); c.lineWidth = 2.4; c.lineCap = "round"; c.beginPath(); c.moveTo(-6, 6); c.lineTo(0, -2); c.lineTo(6, 6); c.stroke(); c.beginPath(); c.moveTo(-9, 4); c.lineTo(8, -10); c.stroke(); c.beginPath(); c.arc(9, -12, 3.6, 0, 7); c.fill(); },
+    wing(c) { c.beginPath(); c.moveTo(-12, 9); c.quadraticCurveTo(-10, -8, 11, -12); c.quadraticCurveTo(6, -7, 12, -4); c.quadraticCurveTo(4, -1, 9, 3); c.quadraticCurveTo(0, 4, 4, 9); c.quadraticCurveTo(-5, 8, -12, 9); c.closePath(); c.fill(); },
+    spear(c) { c.save(); c.rotate(0.6); c.fillRect(-1.3, -8, 2.6, 22); c.beginPath(); c.moveTo(0, -17); c.quadraticCurveTo(6, -11, 0, -6); c.quadraticCurveTo(-6, -11, 0, -17); c.fill(); c.restore(); },
+    sun(c) { c.beginPath(); c.arc(0, 0, 5.5, 0, 7); c.fill(); c.lineWidth = 2.2; c.lineCap = "round"; for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; c.beginPath(); c.moveTo(Math.cos(a) * 8.2, Math.sin(a) * 8.2); c.lineTo(Math.cos(a) * 12.5, Math.sin(a) * 12.5); c.stroke(); } },
+    tree(c) { c.fillRect(-2.2, 1, 4.4, 12); c.fillRect(-6, 11, 12, 2.2); c.beginPath(); c.arc(0, -6, 8, 0, 7); c.arc(-7, -1, 5.5, 0, 7); c.arc(7, -1, 5.5, 0, 7); c.fill(); c.save(); c.globalCompositeOperation = "destination-out"; c.beginPath(); c.arc(-2.5, -6, 1.3, 0, 7); c.arc(2.5, -6, 1.3, 0, 7); c.fill(); c.restore(); },
   };
   Art.GLYPH = GLYPH;
   function glyph(ctx, name, side, x, y, k) {
     ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-    const fn = GLYPH[name];
+    const fn = GLYPH[name] || GLYPH.shield;
     // emboss: shadow, highlight, then metal face
     ctx.save(); ctx.translate(0.9, 1.3); ctx.fillStyle = ctx.strokeStyle = "rgba(0,0,0,0.65)"; fn(ctx); ctx.restore();
     ctx.save(); ctx.translate(-0.5, -0.6); ctx.fillStyle = ctx.strokeStyle = "rgba(255,250,235,0.5)"; fn(ctx); ctx.restore();
@@ -616,17 +631,18 @@
 
   const cache = {};
   Art.token = function (side, gname, r, scale, opts) {
-    const key = side + gname + r + scale + (opts && opts.studs ? "s" : "");
+    const fm = opts && opts.fac && METAL["F" + opts.fac] ? "F" + opts.fac : side;
+    const key = side + gname + r + scale + (opts && opts.studs ? "s" : "") + (fm !== side ? fm : "");
     if (cache[key]) return cache[key];
     const pad = 10, S = (r + pad) * 2, c = mk(S * scale, S * scale), ctx = c.getContext("2d");
     ctx.scale(scale, scale);
     const x = S / 2, y = S / 2;
     ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.85)"; ctx.shadowBlur = 6; ctx.shadowOffsetX = 2; ctx.shadowOffsetY = 4;
     ctx.fillStyle = "#000"; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.restore();
-    ctx.fillStyle = metalGrad(ctx, x, y, r, side); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    ctx.fillStyle = metalGrad(ctx, x, y, r, fm); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
     ctx.strokeStyle = "rgba(0,0,0,0.6)"; ctx.lineWidth = 1; ctx.stroke();
     if (opts && opts.studs) {
-      for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283; const px = x + Math.cos(a) * r * 0.9, py = y + Math.sin(a) * r * 0.9; ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.beginPath(); ctx.arc(px + 0.4, py + 0.6, 1.4, 0, 7); ctx.fill(); ctx.fillStyle = METAL[side][0]; ctx.beginPath(); ctx.arc(px, py, 1.1, 0, 7); ctx.fill(); }
+      for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283; const px = x + Math.cos(a) * r * 0.9, py = y + Math.sin(a) * r * 0.9; ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.beginPath(); ctx.arc(px + 0.4, py + 0.6, 1.4, 0, 7); ctx.fill(); ctx.fillStyle = METAL[fm][0]; ctx.beginPath(); ctx.arc(px, py, 1.1, 0, 7); ctx.fill(); }
     }
     const ri = r * (opts && opts.studs ? 0.76 : 0.8);
     const en = ENAMEL[side], g = ctx.createRadialGradient(x - ri * 0.35, y - ri * 0.4, ri * 0.05, x, y, ri);
@@ -635,7 +651,7 @@
     ctx.save(); ctx.beginPath(); ctx.arc(x, y, ri, 0, 7); ctx.clip(); ctx.globalAlpha = 0.25; ctx.globalCompositeOperation = "overlay"; ctx.drawImage(noise(), 0, 0, 60, 60, x - ri, y - ri, ri * 2, ri * 2); ctx.restore();
     ctx.strokeStyle = "rgba(0,0,0,0.55)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, ri, 0, 7); ctx.stroke();
     ctx.strokeStyle = "rgba(255,250,230,0.25)"; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.arc(x, y, ri - 1.2, Math.PI * 0.9, Math.PI * 1.6); ctx.stroke();
-    glyph(ctx, gname, side, x, y, (ri / 13) * 0.82);
+    glyph(ctx, gname, fm, x, y, (ri / 13) * 0.82);
     const gl = ctx.createLinearGradient(x - r, y - r, x, y);
     gl.addColorStop(0, "rgba(255,255,245,0.22)"); gl.addColorStop(1, "rgba(255,255,245,0)");
     ctx.fillStyle = gl; ctx.beginPath(); ctx.ellipse(x - r * 0.25, y - r * 0.35, r * 0.6, r * 0.38, -0.6, 0, 7); ctx.fill();
@@ -685,6 +701,36 @@
     return (cache[key] = c);
   };
 
+  const FBAN = {
+    humans: { field: ["#3c8a5a", "#1f3a29", "#0c1f14"], trim: "p", emblem: "shield" },
+    elves: { field: ["#5fae84", "#24503a", "#0d2419"], trim: "Felves", emblem: "leaf" },
+    orcs: { field: ["#7a5530", "#3c2814", "#1a1009"], trim: "Forcs", emblem: "tusk" },
+    undead: { field: ["#5b3d78", "#2a1c3b", "#120b1a"], trim: "Fundead", emblem: "skull" },
+  };
+  Art.FBAN = FBAN;
+  Art.facBanner = function (fac, scale) {
+    const B = FBAN[fac] || FBAN.humans, key = "fban" + fac + scale;
+    if (cache[key]) return cache[key];
+    const W = 64, H = 92, c = mk(W * scale, H * scale), ctx = c.getContext("2d");
+    ctx.scale(scale, scale);
+    const L = 10, Rr = W - 10, T = 12, Bt = H - 8, notch = 14;
+    // pole
+    ctx.fillStyle = metalGrad(ctx, W / 2, 6, 30, B.trim); ctx.fillRect(4, 5, W - 8, 5);
+    ctx.beginPath(); ctx.arc(5, 7.5, 3.4, 0, 7); ctx.arc(W - 5, 7.5, 3.4, 0, 7); ctx.fill();
+    const shape = () => { ctx.beginPath(); ctx.moveTo(L, T); ctx.lineTo(Rr, T); ctx.lineTo(Rr, Bt); ctx.lineTo(W / 2, Bt - notch); ctx.lineTo(L, Bt); ctx.closePath(); };
+    ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.8)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3; shape(); ctx.fillStyle = "#000"; ctx.fill(); ctx.restore();
+    shape(); let g = ctx.createLinearGradient(0, T, W, Bt); g.addColorStop(0, B.field[0]); g.addColorStop(0.55, B.field[1]); g.addColorStop(1, B.field[2]); ctx.fillStyle = g; ctx.fill();
+    ctx.save(); shape(); ctx.clip(); ctx.globalAlpha = 0.22; ctx.globalCompositeOperation = "overlay"; ctx.drawImage(noise(), 0, 0, 60, 60, 0, 0, W, H); ctx.restore();
+    // knot border: an over-under braid just inside the edge
+    ctx.save(); shape(); ctx.clip();
+    ctx.strokeStyle = metalGrad(ctx, W / 2, H / 2, 46, B.trim); ctx.lineWidth = 1.6;
+    for (const off of [0, Math.PI]) { ctx.beginPath(); for (let y = T + 4; y <= Bt - 6; y += 1) { const dx = Math.sin(y / 3.2 + off) * 2.2; ctx.lineTo(L + 4.5 + dx, y); } ctx.stroke(); ctx.beginPath(); for (let y = T + 4; y <= Bt - 6; y += 1) { const dx = Math.sin(y / 3.2 + off) * 2.2; ctx.lineTo(Rr - 4.5 + dx, y); } ctx.stroke(); }
+    ctx.restore();
+    shape(); ctx.strokeStyle = metalGrad(ctx, W / 2, H / 2, 46, B.trim); ctx.lineWidth = 2; ctx.stroke();
+    glyph(ctx, B.emblem, B.trim, W / 2, T + 30, 1.25);
+    c.ox = W / 2; c.oy = 6; c.w = W; c.h = H;
+    return (cache[key] = c);
+  };
   Art.images = {};
   Art.load = function (map) {
     return Promise.all(Object.entries(map).map(([k, src]) => new Promise((res) => { const im = new Image(); im.onload = () => { Art.images[k] = im; res(); }; im.onerror = () => res(); im.src = src; })));

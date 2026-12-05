@@ -397,3 +397,54 @@ body:has(.screen.open) #seatbar { visibility: hidden !important; pointer-events:
   #btn-ready { min-height: 34px; padding: 0 9px 0 8px; gap: 5px; font-size: .74rem; letter-spacing: .07em; }
   #skscore { min-height: 34px; padding: 0 8px; gap: 5px; font-size: .64rem; letter-spacing: .05em; }
 }
+/* ---- factions (rules v5) ---- */
+.facpick, .clspick { margin: 6px 0 10px; }
+.fac-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.facpick.mini .fac-row, .clspick.mini .fac-row { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.fac { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px 8px; min-width: 0; border-radius: 9px; border: 1px solid var(--gm); color: var(--cream);
+  background: linear-gradient(180deg, rgba(47,90,61,.55), rgba(15,28,20,.85)); box-shadow: inset 0 1px 0 rgba(255,244,207,.12); cursor: pointer; }
+.fac b { font: 600 .82rem/1.1 var(--cin); color: var(--gl); letter-spacing: .06em; text-transform: uppercase; }
+.fac span { font-size: .86rem; line-height: 1.15; text-align: center; opacity: .9; }
+.fac .fac-ban { width: 40px; height: 58px; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0,0,0,.6)); }
+.facpick.mini .fac, .clspick.mini .fac { padding: 5px 2px 6px; }
+.facpick.mini .fac .fac-ban { width: 26px; height: 38px; }
+.clspick.mini .fac.cls .fac-ban { width: 24px; height: 24px; padding: 1px; }
+.facpick.mini .fac b, .clspick.mini .fac b { font-size: .7rem; letter-spacing: .03em; }
+.fac.rnd .fac-ban { display: grid; place-items: center; font: 700 1.4rem var(--head); color: var(--gl); border: 1px dashed var(--gm); border-radius: 6px; }
+.fac.on { border-color: var(--gl); box-shadow: 0 0 0 2px rgba(240,212,142,.55), inset 0 0 16px rgba(210,172,92,.22); background: linear-gradient(180deg, rgba(79,154,104,.55), rgba(15,28,20,.9)); }
+.fac:focus-visible { outline: 2px solid var(--gl); outline-offset: 2px; }
+.fac-detail { margin: 8px 2px 0 !important; text-align: left; font-size: 1rem !important; line-height: 1.3; padding: 8px 10px; border-radius: 8px; background: rgba(0,0,0,.28); border: 1px solid rgba(154,119,53,.5); }
+.fac-detail i { color: var(--gold); }
+.fac-sw { display: block; margin-top: 3px; }
+.fac-note { font-size: .98rem; }
+.fac-line { margin-top: 4px !important; font-size: .98rem; color: var(--cream); opacity: .92; }
+/* move / action status in the unit panel */
+.ma { display: flex; gap: 6px; flex-wrap: wrap; margin: 2px 0 6px !important; }
+.ma span { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px 3px 6px; border-radius: 999px; font: 600 .78rem/1.2 var(--cin); letter-spacing: .06em; text-transform: uppercase; }
+.ma span .ic { width: 1.25em; height: 1.25em; }
+.ma .on { color: var(--cl); background: rgba(15,28,20,.9); border: 1px solid var(--gold); box-shadow: 0 0 8px rgba(240,212,142,.22); }
+.ma .off { color: rgba(220,212,190,.55); background: rgba(0,0,0,.28); border: 1px solid rgba(154,140,110,.35); }
+.ma .off .ic { opacity: .4; filter: grayscale(.8); }
+/* undo */
+#btn-undo { flex: 0.72 !important; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 6px; }
+#btn-undo .ui-ic { width: 1.25em; height: 1.25em; flex: 0 0 auto; }
+#btn-undo .cnt:empty { display: none; }
+#btn-undo.dis { opacity: .45; }
+@media (max-width: 430px) {
+  .fac-row { gap: 5px; }
+  .fac { padding: 5px 2px 6px; }
+  .fac span { display: none; }
+  .fac b { font-size: .72rem; letter-spacing: .03em; }
+  .fac .fac-ban { width: 34px; height: 49px; }
+  .facpick.mini .fac b, .clspick.mini .fac b { font-size: .6rem; letter-spacing: 0; }
+  .facpick.mini .fac .fac-ban { width: 22px; height: 32px; }
+  #btn-undo { flex: 0.6 !important; }
+  #btn-undo .u-txt { font-size: .82rem; letter-spacing: .04em; }
+}
+@media (max-width: 360px) { #btn-undo .u-txt { display: none; } }
+
+/* rules v5: hero classes and the bigger train menu */
+.fac.cls .cls-ic { width: 34px; height: 34px; object-fit: contain; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #2f6b47, #102a1b 70%); border: 1px solid rgba(210,172,92,.55); padding: 2px; }
+.cards .c-group { grid-column: 1 / -1; margin: 6px 2px 0; font: 600 11px/1.2 var(--display, serif); letter-spacing: .12em; text-transform: uppercase; color: #d2ac5c; border-bottom: 1px solid rgba(210,172,92,.25); padding-bottom: 3px; }
+.cards .card.locked { opacity: .62; }
+.cards.tr5 .card .c-desc { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
