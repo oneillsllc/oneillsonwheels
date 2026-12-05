@@ -640,6 +640,13 @@
     undead: { shield: { hp: 14, cost: [20, 0], desc: "Cheap and hungry. 14 HP and Armor 13. Costs no provisions." }, bow: { cost: [24, 0] }, rider: { sight: 5 }, hero: { hp: 26 } },
   };
   const FAC7 = { humans: { shield: { ac: 14, desc: "Sturdy line-holders. 20 HP and Armor 14, +1 more beside an ally." } } };
+  // rules v8 balance (s5k/s5t round robins, weather on): Elf sentinel 17 HP, Undead skeleton warrior 15 HP; Warrior +2 HP, Ranger/Mage -1 HP
+  const FAC8 = {
+    elves: { shield: { hp: 17, desc: "A spear-carrying sentinel. Armor 15 and quick to strike, 17 HP." } },
+    undead: { shield: { hp: 15, desc: "Cheap and hungry. 15 HP and Armor 13. Costs no provisions." } },
+  };
+  const CLS8 = { warrior: { hp: 2, stats: "+8 HP, +1 Armor, melee" }, ranger: { hp: -1, stats: "Range 3, +1 to hit, crits on 18+, -5 HP" }, mage: { hp: -1, stats: "2d6 magic at range 2, -7 HP, -1 Armor" } };
+  const clsStats = (c) => (G && G.rv >= 8 && CLS8[c] ? CLS8[c].stats : HCL[c].stats);
   const V6 = { orcGold: 1, humBld: 1.1, humHeart: 0 };
   const RTXT6 = {
     humans: { perkDesc: "A troop standing next to an ally gets +1 Armor. Buildings are sturdier (+10% HP) and priests heal 2 more." },
@@ -652,12 +659,12 @@
   const ftxt = (f, k) => ((!G || G.rv >= 7) && RTXT7[f] && RTXT7[f][k]) || ((!G || rv6()) && RTXT6[f] && RTXT6[f][k]) || FAC[f][k];
   // a side's version of a unit type: the base stats with its faction's mods on top, and the hero class on top of that
   function ub(side, type) {
-    const b = UT[type], f = facOf(side), c = type === "hero" ? clsOf(side) : null, f6 = f && rv6() && FAC6[f] ? FAC6[f][type] : null, f7 = f && G && G.rv >= 7 && FAC7[f] ? FAC7[f][type] : null;
-    if (!b || (!c && !f6 && !f7 && (!f || !FAC[f].mods[type]))) return b;
-    const k = (f || "-") + ":" + (c || "-") + ":" + type + (f6 ? ":6" : "") + (f7 ? ":7" : "") + (c === "healer" && rv8() ? ":8" : "");
+    const b = UT[type], f = facOf(side), c = type === "hero" ? clsOf(side) : null, f6 = f && rv6() && FAC6[f] ? FAC6[f][type] : null, f7 = f && G && G.rv >= 7 && FAC7[f] ? FAC7[f][type] : null, f8 = f && G && G.rv >= 8 && FAC8[f] ? FAC8[f][type] : null;
+    if (!b || (!c && !f6 && !f7 && !f8 && (!f || !FAC[f].mods[type]))) return b;
+    const k = (f || "-") + ":" + (c || "-") + ":" + type + (f6 ? ":6" : "") + (f7 ? ":7" : "") + (f8 ? ":f8" : "") + (c && rv8() ? ":8" : "");
     if (UBC[k]) return UBC[k];
-    const m = Object.assign({}, b, f ? FAC[f].mods[type] : null, f6, f7);
-    if (c) { Object.assign(m, HCL[c].mods(m)); if (c === "healer" && rv8()) { m.hp += 2; m.aura = (m.aura || 0) + 1; } }
+    const m = Object.assign({}, b, f ? FAC[f].mods[type] : null, f6, f7, f8);
+    if (c) { Object.assign(m, HCL[c].mods(m)); if (c === "healer" && rv8()) { m.hp += 2; m.aura = (m.aura || 0) + 1; } if (rv8() && CLS8[c]) m.hp += CLS8[c].hp; }
     return (UBC[k] = m);
   }
   const reqOk = (side, b) => !b.req || (b.req === "hall" ? !!G.P[side].hall : b.req === "smithy" ? !!G.P[side].forge : true);
@@ -1865,7 +1872,7 @@
     G.hcls = Object.assign({}, G.hcls, { [side]: c });
     const d = ub(side, "hero").hp - before;
     if (h) { h.mhp += d; h.hp = Math.max(1, Math.min(h.mhp, h.hp + d)); }
-    if (sideFriend(side)) log(`Your hero is a <b>${HCL[c].name}</b>: ${heroName(side)}, ${heroTitle(side)}. ${HCL[c].stats}.`, "quest");
+    if (sideFriend(side)) log(`Your hero is a <b>${HCL[c].name}</b>: ${heroName(side)}, ${heroTitle(side)}. ${clsStats(c)}.`, "quest");
   }
   async function beginPlayerTurn(first, resumed) {
     if (rv5() && G.fac && G.fac[me()] === "?") applyFaction(me(), myFac());
@@ -3242,7 +3249,7 @@
         const on = cur === c;
         if (c === "random") return `<button type="button" class="fac cls rnd${on ? " on" : ""}" data-go="cls-ai-random" aria-pressed="${on}"><span class="fac-ban">?</span><b>Random</b></button>`;
         return `<button type="button" class="fac cls${on ? " on" : ""}" data-go="cls-${ai ? "ai-" : ""}${c}" aria-pressed="${on}"><img class="fac-ban cls-ic" src="${clsURL(c)}" alt=""><b>${HCL[c].name}</b>${ai ? "" : `<span>${f ? HCL[c].title[f] : ""}</span>`}</button>`;
-      }).join("")}</div>` + (ai ? "" : `<p class="fac-detail"><b>${FAC[f].name} ${HCL[cur].name}: ${HCL[cur].title[f]}.</b> ${HCL[cur].tag}. <i>${HCL[cur].stats}.</i><span class="fac-sw"><b>Moves:</b> ${HCL[cur].moves.map((m) => `L${m.lv} ${m.name}`).join(" · ")}</span></p>`);
+      }).join("")}</div>` + (ai ? "" : `<p class="fac-detail"><b>${FAC[f].name} ${HCL[cur].name}: ${HCL[cur].title[f]}.</b> ${HCL[cur].tag}. <i>${clsStats(cur)}.</i><span class="fac-sw"><b>Moves:</b> ${HCL[cur].moves.map((m) => `L${m.lv} ${m.name}`).join(" · ")}</span></p>`);
     });
   }
   function setCls(v, ai) { try { localStorage.setItem(ai ? CKEY_AI : CKEY, v); } catch (e) {} renderFacPicks(); }
@@ -3854,7 +3861,7 @@
       get frames() { return frames; }, get vis() { return vis; }, get net4() { return net4; }, isTeams, team, isFriend, isBot, amController, newGame4, maybeRunBots, get pace() { return pace; }, setPace,
       packState, unpackState, me, isOnline, syncViewport,
       get recEvents() { return recEvents; }, MISSIONS, MDEF, CAMP, HIRES, newMission, startMission, renderMissions, mprog, mprogSet, missionEnd, missionTurn, missionStatus, hire, hireWhy, hireCost, tribute, tributeWhy, campStart, befriend, aiPlay, aiCamps, isCamp, freeNear, income, unlockAll() { for (const m of MISSIONS) mprogSet(m.id, 1); }, UABIL, UAB_ID, ULV, useUAbility, uabReady, uabTargets, adjFoes, gainXP, lvOn, ulv, carryCap, startTurn,
-      get padCur() { return padCur; }, get sel() { return sel; }, rv8, TUP, TUPK, tupName, hasUp, tavernUp, tavernName, rv7, wxAt, wxNow, wxLabel, wxMods, wxNext, wxOpts, wxSetOpts, spotOk, unseenBy, FAC, FACS, facOf, ub, glyphOf, aiK, rv6, hexDist, FAC6, V6, RTXT6, ftxt, applyFaction, aiBuy, HCL, HCLS, clsOf, applyClass, setCls, myCls, aiClsPref, heroMoves, habReady, habTargets, useAbility, targetsFrom, grantXP, reqOk, roster, heroTitle, ROSTER, reach, attack, train, undoMove, canUndo, get undoStack() { return undoStack; }, get undoWhy() { return undoWhy; }, lockUndo, setFac, myFac, aiFacPref, renderFacPicks, abName, nameFor, heroName, folk, maLine,
+      get padCur() { return padCur; }, get sel() { return sel; }, rv8, FAC8, CLS8, TUP, TUPK, tupName, hasUp, tavernUp, tavernName, rv7, wxAt, wxNow, wxLabel, wxMods, wxNext, wxOpts, wxSetOpts, spotOk, unseenBy, FAC, FACS, facOf, ub, glyphOf, aiK, rv6, hexDist, FAC6, V6, RTXT6, ftxt, applyFaction, aiBuy, HCL, HCLS, clsOf, applyClass, setCls, myCls, aiClsPref, heroMoves, habReady, habTargets, useAbility, targetsFrom, grantXP, reqOk, roster, heroTitle, ROSTER, reach, attack, train, undoMove, canUndo, get undoStack() { return undoStack; }, get undoWhy() { return undoWhy; }, lockUndo, setFac, myFac, aiFacPref, renderFacPicks, abName, nameFor, heroName, folk, maLine,
       sk, skScore, skWinner, uState, readyUnits, idleUnits, askEndTurn, endWarnClose, setWarn, warnOn, onlineStyle, setOnlineStyle, SK, newGame, dcfg,
       makeUnit, moveUnit, fbuild, raiseFarm, ladle, forage, fbSpots, tileAt, st, effRange, canTarget, attack, selectUnit, updateUI, computeVis, save, load, hasSave, income, playerAttack, gatherSpot, supplyCap, train,
       get dims() { return { COLS, ROWS, WW, WH }; }, get sel() { return sel; }, get mode() { return mode; }, tapScreen: (x, y) => tap(x, y), boot,
