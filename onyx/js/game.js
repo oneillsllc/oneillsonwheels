@@ -556,16 +556,29 @@
   const rv3 = () => !!(G && G.rv >= 3);
   const rv4 = () => !!(G && G.rv >= 4);
   const rv5 = () => !!(G && G.rv >= 5);
+  const rv6 = () => !!(G && G.rv >= 6);
   const facOf = (s) => (G && G.rv >= 5 && G.fac && FAC[G.fac[s]] ? G.fac[s] : null);
   const clsOf = (s) => (G && G.rv >= 5 && G.hcls && HCL[G.hcls[s]] ? G.hcls[s] : null);
   const UBC = {};
+  // rules v6 (fog-fair AI) tuning on top of the faction mods. Older tables keep the v5 numbers.
+  const FAC6 = {
+    orcs: { rider: { cost: [80, 14] } },
+    elves: { bow: { sight: 4, desc: "Range 4, +6 to hit, sight 4. The finest bows on the table." } },
+    undead: { shield: { hp: 14, cost: [20, 0], desc: "Cheap and hungry. 14 HP and Armor 13. Costs no provisions." }, bow: { cost: [24, 0] }, rider: { sight: 5 }, hero: { hp: 26 } },
+  };
+  const V6 = { orcGold: 1, humBld: 1.1, humHeart: 0 };
+  const RTXT6 = {
+    humans: { perkDesc: "A troop standing next to an ally gets +1 Armor. Buildings are sturdier (+10% HP) and priests heal 2 more." },
+    orcs: { weak: "Expensive troops, poor ranged, 1 less gold a turn" },
+  };
+  const ftxt = (f, k) => ((!G || rv6()) && RTXT6[f] && RTXT6[f][k]) || FAC[f][k];
   // a side's version of a unit type: the base stats with its faction's mods on top, and the hero class on top of that
   function ub(side, type) {
-    const b = UT[type], f = facOf(side), c = type === "hero" ? clsOf(side) : null;
-    if (!b || (!c && (!f || !FAC[f].mods[type]))) return b;
-    const k = (f || "-") + ":" + (c || "-") + ":" + type;
+    const b = UT[type], f = facOf(side), c = type === "hero" ? clsOf(side) : null, f6 = f && rv6() && FAC6[f] ? FAC6[f][type] : null;
+    if (!b || (!c && !f6 && (!f || !FAC[f].mods[type]))) return b;
+    const k = (f || "-") + ":" + (c || "-") + ":" + type + (f6 ? ":6" : "");
     if (UBC[k]) return UBC[k];
-    const m = Object.assign({}, b, f ? FAC[f].mods[type] : null);
+    const m = Object.assign({}, b, f ? FAC[f].mods[type] : null, f6);
     return (UBC[k] = c ? Object.assign(m, HCL[c].mods(m)) : m);
   }
   const reqOk = (side, b) => !b.req || (b.req === "hall" ? !!G.P[side].hall : b.req === "smithy" ? !!G.P[side].forge : true);
@@ -669,7 +682,7 @@
   function makeUnit(side, type, c, r, extra) {
     const b = ub(side, type);
     let hp0 = b.hp;
-    if (b.bld && !b.camp && facOf(side) === "humans") hp0 = type === "heart" ? hp0 + 10 : Math.round(hp0 * 1.25);
+    if (b.bld && !b.camp && facOf(side) === "humans") hp0 = type === "heart" ? hp0 + (rv6() ? V6.humHeart : 10) : Math.round(hp0 * (rv6() ? V6.humBld : 1.25));
     const u = Object.assign({ id: idSeq++, side, type, c, r, hp: hp0, mhp: hp0, moved: false, acted: false, movedDist: 0, stun: 0, cd: {}, buff: {}, items: [], xp: 0, lv: 1 }, extra || {});
     G.units.push(u);
     return u;
@@ -709,7 +722,7 @@
       else { g += TER[t.t].gold || 0; p += TER[t.t].prov || 0; }
     }
     if (G.P[side].hall) g += 6;
-    if (facOf(side) === "orcs") g -= 2;
+    if (facOf(side) === "orcs") g -= rv6() ? V6.orcGold : 2;
     p += 3 * G.units.filter((u) => u.side === side && u.type === "larder").length;
     if (rv4()) for (const c of G.units) if (c.type === "hamlet" && c.ally === side) { g += 4; p += 3; }
     if ((side === "e" && !isOnline()) || isBot(side)) { const k = dcfg().inc; g = Math.round(g * k); p = Math.round(p * k); }
@@ -746,7 +759,7 @@
   function newGame(diff, o) {
     const skm = !!(o && o.sk);
     idSeq = 1; setDims(skm ? 11 : 13, skm ? 15 : 21);
-    G = { v: 1, rv: 5, cols: COLS, rows: ROWS, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G = { v: 1, rv: 6, cols: COLS, rows: ROWS, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     if (skm) { G.sk = 1; G.cap = SK.cap; }
     G.fac = { p: FAC[o && o.fac] ? o.fac : myFac(), e: FAC[o && o.foeFac] ? o.foeFac : (o && o.online ? "?" : aiFac()) };
     G.hcls = { p: HCL[o && o.cls] ? o.cls : myCls(), e: HCL[o && o.foeCls] ? o.foeCls : (o && o.online ? "?" : aiCls()) };
@@ -796,7 +809,7 @@
     const skm = !!(o && o.sk);
     idSeq = 1; setDims(skm ? 15 : 17, skm ? 15 : 21);
     const diff = (typeof net4 !== "undefined" && net4 && net4.diff) || "adventurer";
-    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 5, cols: COLS, rows: ROWS, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 6, cols: COLS, rows: ROWS, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     if (skm) { G.sk = 1; G.cap = SK.cap; }
     { const ses0 = typeof netSes === "function" ? netSes() : null, host = (ses0 && ses0.side) || "p"; G.fac = {}; G.hcls = {}; for (const sd of G.order) { G.fac[sd] = isBot(sd) ? randFac() : sd === host ? myFac() : "?"; G.hcls[sd] = isBot(sd) ? randCls() : sd === host ? myCls() : "?"; } }
     undoReset();
@@ -836,7 +849,7 @@
   function newMission(id) {
     const D = MDEF[id], rows = D.map;
     idSeq = 1; setDims(rows[0].length, rows.length);
-    G = { v: 1, rv: 5, fac: { p: myFac(), e: "undead" }, hcls: { p: myCls(), e: randCls() }, cols: COLS, rows: ROWS, diff: D.diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [],
+    G = { v: 1, rv: 6, fac: { p: myFac(), e: "undead" }, hcls: { p: myCls(), e: randCls() }, cols: COLS, rows: ROWS, diff: D.diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [],
       quests: [{ id: "mission", name: D.name, desc: D.obj, reward: "Victory", done: false }], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() },
       rumor: Math.floor(Math.random() * RUMORS.length), mission: { id, held: 0, fell: false } };
     G.P.p = { gold: D.gold || 70, prov: 20, forge: false, hall: false, heroDown: 0, hero: null };
@@ -1748,7 +1761,7 @@
       const b = ub(side, u.type), lost = u.mhp - u.hp, extra = u.mhp - UT[u.type].hp;
       u.mhp = b.hp + extra; u.hp = Math.max(1, u.mhp - lost);
     }
-    if (sideFriend(side)) log(`You lead <b>${FAC[f].folk}</b> (${FAC[f].name}). ${FAC[f].perk}: ${FAC[f].perkDesc}`, "quest");
+    if (sideFriend(side)) log(`You lead <b>${FAC[f].folk}</b> (${FAC[f].name}). ${FAC[f].perk}: ${ftxt(f, "perkDesc")}`, "quest");
   }
   function applyClass(side, c) {
     if (!HCL[c]) c = "warrior";
@@ -1872,8 +1885,74 @@
     updateUI();
   }
 
+  // ---------------- fair AI knowledge (rules v6) ----------------
+  // The computer sees only what its own pieces (and befriended camps) see. It remembers where it last saw
+  // enemy pieces for a few turns (longer on harder tables), remembers buildings until it sees them gone,
+  // and keeps its own explored map. Harder tables keep their economy bonuses but never get extra vision.
+  const MEMT = { apprentice: 1, adventurer: 3, legend: 5 };
+  function aiK(side) {
+    const n = COLS * ROWS, tm = team(side);
+    G.aim = G.aim || {};
+    let M = G.aim[side];
+    if (!M || typeof M.ex !== "string" || M.ex.length !== n) M = G.aim[side] = { ex: "0".repeat(n), mem: {} };
+    const ex = M.ex.split(""), mem = M.mem || (M.mem = {});
+    let vis = new Uint8Array(n);
+    const memT = MEMT[G.diff] || 3;
+    const isFoe = (u) => u.side !== "n" && team(u.side) !== tm;
+    function refresh() {
+      vis = new Uint8Array(n);
+      for (const u of G.units) {
+        let s = 0;
+        if (isCamp(u)) { if (u.ally && team(u.ally) === tm) s = u.type === "lodge" ? 5 : 2; else continue; }
+        else if (u.side !== "n" && team(u.side) === tm) s = st(u).sight;
+        else continue;
+        for (const t of G.map) if (hexDist(u, t) <= s) { const k = key(t.c, t.r); vis[k] = 1; ex[k] = "1"; }
+      }
+      const here = new Set();
+      for (const u of G.units) if ((isFoe(u) || (u.side === "n" && !isCamp(u))) && vis[key(u.c, u.r)]) { mem[u.id] = [u.c, u.r, u.type, u.side, G.turn, isBld(u) ? 1 : 0]; here.add(u.id); }
+      for (const id in mem) {
+        const m = mem[id];
+        if (here.has(+id) || here.has(id)) continue;
+        if (vis[key(m[0], m[1])] || (!m[5] && G.turn - m[4] > memT)) delete mem[id];
+      }
+      M.ex = ex.join("");
+    }
+    const see = (u) => !u || (u.side !== "n" && team(u.side) === tm) || !!vis[key(u.c, u.r)];
+    const exp = (t) => ex[key(t.c, t.r)] === "1";
+    const ghost = (id) => { const m = mem[id]; return m ? { id: +id, c: m[0], r: m[1], type: m[2], side: m[3], ghost: true, hp: 1, mhp: 1 } : null; };
+    // enemy pieces it knows about: seen now, or remembered (as ghosts at the last spot)
+    function known(pred) {
+      const out = [], got = new Set();
+      for (const u of G.units) if (isFoe(u) && vis[key(u.c, u.r)] && (!pred || pred(u))) { out.push(u); got.add(u.id); }
+      for (const id in mem) if (!got.has(+id) && mem[id][3] !== "n") { const g = ghost(id); if (!pred || pred(g)) out.push(g); }
+      return out;
+    }
+    const hearts = () => known((u) => u.type === "heart");
+    // where to look for the enemy base when it has not been found yet
+    function guess(from) {
+      const m = { c: COLS - 1 - from.c, r: ROWS - 1 - from.r };
+      if (!exp(m)) return m;
+      let best = null, bd = 1e9;
+      for (const t of G.map) if (!exp(t)) { const d = hexDist(t, m); if (d < bd) { bd = d; best = t; } }
+      return best ? { c: best.c, r: best.r } : m;
+    }
+    // nearest unexplored tile, leaning toward a direction
+    function frontier(u, lean) {
+      let best = null, bs = 1e9;
+      for (const t of G.map) {
+        if (exp(t) || TER[t.t].cost >= 99) continue;
+        const sc = hexDist(t, u) + (lean ? hexDist(t, lean) * 0.6 : 0);
+        if (sc < bs) { bs = sc; best = t; }
+      }
+      return best;
+    }
+    refresh();
+    return { side, refresh, see, exp, known, hearts, guess, frontier, mem, get vis() { return vis; } };
+  }
+
   // ---------------- the rival AI ----------------
   async function aiPlay(side) {
+    if (rv6()) return aiPlayK(side);
     const myHeart = heart(side);
     const foeHearts = G.units.filter((u) => u.type === "heart" && team(u.side) !== team(side));
     const foeHeart = myHeart && foeHearts.length
@@ -1884,7 +1963,17 @@
     if (!myHeart2) myHeart2 = (G.P[side].hero && G.units.includes(G.P[side].hero) ? G.P[side].hero : null) || G.units.find((u) => u.side === side) || foeHeart2;
     return aiPlay2(side, myHeart2, foeHeart2);
   }
-  async function aiPlay2(side, myHeart, foeHeart) {
+  async function aiPlayK(side) {
+    const K = aiK(side);
+    const myHeart = heart(side) || (G.P[side].hero && G.units.includes(G.P[side].hero) ? G.P[side].hero : null) || G.units.find((u) => u.side === side);
+    if (!myHeart) return;
+    const kh = K.hearts().sort((a, b) => hexDist(a, myHeart) - hexDist(b, myHeart));
+    const foeSide = order().find((sd) => team(sd) !== team(side) && !isOut(sd)) || (team(side) === "p" ? "e" : "p");
+    let foeHeart = kh[0] || null;
+    if (!foeHeart) { const g = K.guess(myHeart); foeHeart = { c: g.c, r: g.r, side: foeSide, type: "heart", ghost: true, guess: true, hp: 1, mhp: 1 }; }
+    return aiPlay2(side, myHeart, foeHeart, K);
+  }
+  async function aiPlay2(side, myHeart, foeHeart, K) {
     const foe = foeHeart ? foeHeart.side : (team(side) === "p" ? "e" : "p");
     if (!myHeart || !foeHeart) return;
     aiCamps(side);
@@ -1893,7 +1982,7 @@
     let campGoal = null, campUnit = null;
     if (rv4()) {
       const P = G.P[side];
-      const cands = G.units.filter((c) => isCamp(c) && (c.type === "inn" ? P.gold >= 70 && supplyUsed(side) + 1 <= supplyCap(side) && G.units.filter((m) => m.side === side && UT[m.type].hire).length < 3 : !c.ally) && hexDist(c, myHeart) <= 14)
+      const cands = G.units.filter((c) => isCamp(c) && (!K || K.exp(c)) && (c.type === "inn" ? P.gold >= 70 && supplyUsed(side) + 1 <= supplyCap(side) && G.units.filter((m) => m.side === side && UT[m.type].hire).length < 3 : !c.ally) && hexDist(c, myHeart) <= 14)
         .sort((a, b) => hexDist(a, myHeart) - hexDist(b, myHeart));
       campGoal = cands[0] || null;
       if (campGoal) campUnit = order0.filter((u) => !["hero", "forager", "cook", "cart"].includes(u.type) && !u.tw).sort((a, b) => hexDist(a, campGoal) - hexDist(b, campGoal))[0] || null;
@@ -1907,14 +1996,21 @@
     const army = G.units.filter((u) => u.side === side && !isBld(u) && u.type !== "hero" && u.type !== "forager" && u.type !== "cook");
     const wave = isBot(side) || side === "e";
     const attackMode = army.length >= (wave ? D.wave : 5) || G.turn >= (wave ? D.waveTurn : 13) || !!(G.mission && mdef().raid && side === "e");
-    const threats = G.units.filter((u) => team(u.side) !== team(side) && u.side !== "n" && !isBld(u) && hexDist(u, myHeart) <= 5);
+    const threats = G.units.filter((u) => team(u.side) !== team(side) && u.side !== "n" && !isBld(u) && hexDist(u, myHeart) <= 5 && (!K || K.see(u)));
     const claims = new Set(), fclaims = new Set();
     const order = G.units.filter((u) => u.side === side && !isBld(u)).sort((a, b) => (st(a).rng > 1) - (st(b).rng > 1) || hexDist(a, foeHeart) - hexDist(b, foeHeart));
+    // scouts: while the enemy base is unknown (or quiet early on), the quickest pieces explore
+    const scouts = new Set();
+    if (K && (foeHeart.guess || (!attackMode && G.turn % 4 === 1))) {
+      const quick = order.filter((u) => !["forager", "cook", "cart", "siege"].includes(u.type) && !u.tw && u !== campUnit && !(u.type === "hero" && u.hp < u.mhp * 0.6)).sort((a, b) => st(b).mv - st(a).mv || (a.type === "hero") - (b.type === "hero"));
+      quick.slice(0, foeHeart.guess ? (G.diff === "legend" ? 3 : 2) : 1).forEach((u) => scouts.add(u));
+    }
     let i = 0;
     for (const u of order) {
       if (G.over) return;
       if (!G.units.includes(u) || (u.moved && u.acted)) continue;
-      const cx = { side, foe, myHeart, foeHeart, attackMode, threats, claims, fclaims, idx: i++, campGoal: u === campUnit ? campGoal : null };
+      if (K) K.refresh();
+      const cx = { side, foe, myHeart, foeHeart, attackMode, threats, claims, fclaims, idx: i++, campGoal: u === campUnit ? campGoal : null, K, scout: scouts.has(u) };
       if (rv2() && u.type === "forager") await aiForager(u, cx);
       else if (rv2() && u.type === "cook") await aiCook(u, cx);
       else await aiUnit(u, cx);
@@ -2000,24 +2096,30 @@
     if (!goal && G.mission && mdef().goal === "slay" && side === "e" && (u.type === "hero" || ctx.idx % 2 === 0)) { const k = G.units.find((x) => x.type === "trollking"); if (k) { goal = k; creepOk = true; } }
     if (!goal && G.mission && mdef().goal === "rescue" && side === "p" && (u.captive || ctx.idx % 3 === 0)) { const w = G.units.find((x) => x.captive); if (w && w.side === "n") goal = w; else if (w && u.captive) goal = myHeart; }
     if (!goal && G.mission && mdef().goal === "hold" && ctx.idx % 3 !== 2) { const o = G.map.filter((t) => t.obj).sort((a, b) => hexDist(a, u) - hexDist(b, u))[0]; if (o) goal = o; }
+    const K = ctx.K;
     if (!goal && threats.length && hexDist(u, myHeart) <= 8 && (threats.length >= 2 || ctx.idx % 2 === 0)) goal = threats.slice().sort((a, b) => hexDist(a, u) - hexDist(b, u))[0];
+    if (!goal && K && ctx.scout && !threats.length) { const f = K.frontier(u, foeHeart); if (f && hexDist(f, u) <= 14) goal = f; }
     if (!goal && u.type === "hero" && !attackMode && hpFrac > 0.55) {
-      const cr = G.units.filter((c) => c.side === "n" && !c.peace && !isCamp(c) && !c.captive && c.type !== "trollking" && (c.type !== "troll" || u.lv >= 3)).sort((a, b) => hexDist(a, u) - hexDist(b, u));
+      const cr = G.units.filter((c) => c.side === "n" && !c.peace && !isCamp(c) && !c.captive && c.type !== "trollking" && (c.type !== "troll" || u.lv >= 3) && (!K || K.see(c) || K.mem[c.id])).sort((a, b) => hexDist(a, u) - hexDist(b, u));
       if (cr.length && hexDist(cr[0], u) <= 9) { goal = cr[0]; creepOk = true; }
     }
     if (!goal && attackMode) {
       const late = rv2() && G.turn >= 28, later = rv2() && G.turn >= 36;
-      const near = G.units.filter((d) => team(d.side) === team(foe) && d.side !== "n" && hexDist(d, u) <= (later ? 1 : late ? 2 : 4)).sort((a, b) => hexDist(a, u) - hexDist(b, u));
+      const pool = K ? K.known() : G.units.filter((d) => team(d.side) === team(foe) && d.side !== "n");
+      const near = pool.filter((d) => hexDist(d, u) <= (later ? 1 : late ? 2 : 4)).sort((a, b) => hexDist(a, u) - hexDist(b, u));
       goal = near[0] || foeHeart;
+      // the base is still unknown: head for the best guess, then sweep the fog
+      if (K && goal === foeHeart && foeHeart.guess && hexDist(u, foeHeart) <= 1) goal = K.frontier(u, foeHeart) || foeHeart;
     }
     let goalTile = null;
     if (!goal) {
-      const res = G.map.filter((t) => (TER[t.t].gold || TER[t.t].prov) && t.owner !== side && !claims.has(key(t.c, t.r)) && !(unitAt(t.c, t.r) && unitAt(t.c, t.r).side === "n"));
+      const res = G.map.filter((t) => (TER[t.t].gold || TER[t.t].prov) && t.owner !== side && !claims.has(key(t.c, t.r)) && (!K || K.exp(t)) && !(unitAt(t.c, t.r) && unitAt(t.c, t.r).side === "n" && (!K || K.see(unitAt(t.c, t.r)))));
       res.sort((a, b) => hexDist(a, u) - (TER[a.t].gold ? 1 : 0) - (hexDist(b, u) - (TER[b.t].gold ? 1 : 0)));
       if (res.length && hexDist(res[0], u) <= 10) { goalTile = res[0]; claims.add(key(goalTile.c, goalTile.r)); goal = goalTile; }
     }
+    if (!goal && K && !attackMode) { const f = K.frontier(u, foeHeart); if (f && hexDist(f, u) <= 6) goal = f; }
     if (!goal) goal = foeHeart;
-    const tgtOk = (d) => !d.peace && !isCamp(d) && ((team(d.side) === team(foe) && d.side !== "n") || (d.side === "n" && (creepOk || hexDist(d, u) === 1)));
+    const tgtOk = (d) => !d.peace && !isCamp(d) && (!K || K.see(d)) && ((team(d.side) === team(foe) && d.side !== "n") || (d.side === "n" && (creepOk || hexDist(d, u) === 1)));
     const towerAt = (c, r) => rv2() && (u.type === "bow" || u.type === "mage") && G.units.some((x) => x.type === "watch" && x.side === side && x.c === c && x.r === r && (!x.g || x.g === u.id));
     const tgtsAt = (c, r) => {
       const fake = { c, r }, tt = tileAt(c, r), inT = towerAt(c, r);
@@ -2035,14 +2137,15 @@
         if (t.t === "f") s += 4;
         if (S.rng > 1 && t.t === "h") s += 6;
         if (towerAt(c, r)) s += attackMode ? 10 : 45;
-        if (S.rng > 1) s -= 12 * G.units.filter((d) => team(d.side) === team(foe) && !isBld(d) && st(d).rng === 1 && hexDist({ c, r }, d) === 1).length;
+        if (S.rng > 1) s -= 12 * G.units.filter((d) => team(d.side) === team(foe) && !isBld(d) && st(d).rng === 1 && hexDist({ c, r }, d) === 1 && (!K || K.see(d))).length;
         if (goalTile && c === goalTile.c && r === goalTile.r) s += 40;
         if ((TER[t.t].gold || TER[t.t].prov) && t.owner !== side) s += 12;
-        if (u.type === "hero" && hpFrac < 0.35) s -= 20 * G.units.filter((d) => team(d.side) === team(foe) && hexDist({ c, r }, d) <= 2).length;
+        if (u.type === "hero" && hpFrac < 0.35) s -= 20 * G.units.filter((d) => team(d.side) === team(foe) && hexDist({ c, r }, d) <= 2 && (!K || K.see(d))).length;
         if (s > bestS) { bestS = s; best = k; }
       }
       if (best !== null && best !== key(u.c, u.r)) await moveUnit(u, best % COLS, (best / COLS) | 0, info);
       else u.moved = true;
+      if (K && G.units.includes(u)) K.refresh();
     }
     if (G.over || !G.units.includes(u) || u.acted) return;
     const here = tileAt(u.c, u.r);
@@ -2050,7 +2153,7 @@
     if (u.taunt) { const T = byId(u.taunt.id); if (T && ts.includes(T)) ts = [T]; }
     if (here.t === "r" && !here.searched && (isBot(side) || (side === "e" && !isOnline())) && !ts.length) { here.searched = true; G.P[side].gold += 30; u.acted = true; return; }
     if (u.type === "shield" && uReady("wall") && !u.buff.wall) {
-      const near = G.units.filter((d) => team(d.side) !== team(side) && d.side !== "n" && !isBld(d) && UT[d.type].atk && hexDist(d, u) <= 3).length;
+      const near = G.units.filter((d) => team(d.side) !== team(side) && d.side !== "n" && !isBld(d) && UT[d.type].atk && hexDist(d, u) <= 3 && (!K || K.see(d))).length;
       if (near && (hpFrac < 0.75 || near >= 2) && (!ts.length || hpFrac < 0.6)) { await useUAbility(u, "wall"); return; }
     }
     if (!ts.length) { u.acted = true; return; }
@@ -2121,7 +2224,7 @@
       if (hexDist(spots[0], th) <= 3) return fbuild(u, "wall", spots[0]);
     }
     if (P.prov < 30 && G.turn >= 3 && dh <= 6 && !G.map.some((t) => t.raise && t.raise.side === side) && P.gold >= RAISE[0] + 30 && canRaise(u)
-      && !G.units.some((x) => team(x.side) !== team(side) && x.side !== "n" && hexDist(x, u) <= 3)) return raiseFarm(u);
+      && !G.units.some((x) => team(x.side) !== team(side) && x.side !== "n" && hexDist(x, u) <= 3 && (!ctx.K || ctx.K.see(x)))) return raiseFarm(u);
     return false;
   }
   async function aiForager(u, ctx) {
@@ -2129,7 +2232,7 @@
     actor = u;
     if (unitSeen(u)) focus(u.c, u.r);
     await paceWait();
-    const danger = (c, r, d) => G.units.filter((x) => team(x.side) !== team(side) && !isBld(x) && UT[x.type].atk && hexDist({ c, r }, x) <= d).length;
+    const danger = (c, r, d) => G.units.filter((x) => team(x.side) !== team(side) && !isBld(x) && UT[x.type].atk && hexDist({ c, r }, x) <= d && (!ctx.K || ctx.K.see(x))).length;
     if (!u.acted && aiForagerBuild(u, ctx)) await paceWait();
     if (G.over || !G.units.includes(u)) return;
     if (!u.moved) {
@@ -2139,7 +2242,7 @@
       if (carry >= carryCap(u) * 0.5 || (carry > 0 && !gatherSpot(u))) goal = deps[0] || myHeart;
       if (!goal) {
         const wantProv = P.prov < 25;
-        const res = G.map.filter((t) => GATHER[t.t] && !(t.owner && team(t.owner) !== team(side)) && !ctx.fclaims.has(key(t.c, t.r))
+        const res = G.map.filter((t) => GATHER[t.t] && (!ctx.K || ctx.K.exp(t)) && !(t.owner && team(t.owner) !== team(side)) && !ctx.fclaims.has(key(t.c, t.r))
           && !(unitAt(t.c, t.r) && team(unitAt(t.c, t.r).side) !== team(side)) && danger(t.c, t.r, 2) === 0);
         const dd = (t) => Math.min(...deps.map((d) => hexDist(d, t)));
         res.sort((a, b) => (hexDist(a, u) + dd(a) * 0.6 - GATHER[a.t] / 6 - (wantProv && a.t === "p" ? 4 : 0)) - (hexDist(b, u) + dd(b) * 0.6 - GATHER[b.t] / 6 - (wantProv && b.t === "p" ? 4 : 0)));
@@ -2170,7 +2273,7 @@
     if (unitSeen(u)) focus(u.c, u.r);
     await paceWait();
     const allies = G.units.filter((o) => o !== u && team(o.side) === team(side) && !isBld(o) && o.type !== "forager" && o.type !== "cook");
-    const danger = (c, r) => G.units.filter((x) => team(x.side) !== team(side) && !isBld(x) && UT[x.type].atk && hexDist({ c, r }, x) <= 1).length;
+    const danger = (c, r) => G.units.filter((x) => team(x.side) !== team(side) && !isBld(x) && UT[x.type].atk && hexDist({ c, r }, x) <= 1 && (!ctx.K || ctx.K.see(x))).length;
     if (!u.moved && allies.length) {
       const hurt = allies.filter((o) => o.mhp - o.hp >= 3 && hexDist(o, u) <= 8).sort((a, b) => (b.mhp - b.hp) - (a.mhp - a.hp));
       const goal = hurt[0] || allies.slice().sort((a, b) => hexDist(a, u) + hexDist(a, foeHeart) * 0.5 - hexDist(b, u) - hexDist(b, foeHeart) * 0.5)[0];
@@ -2766,7 +2869,7 @@
       } else {
         h = G.mission
           ? `<div class="p-head"><div><h3>${mdef().name}</h3><p class="sub"><b>Objective:</b> ${mdef().obj}</p><p class="sub">${missionStatus()}</p></div></div>`
-          : `<div class="p-head"><div><h3>Your move</h3><p class="sub">Tap a piece to command it. Tap your heart to train troops and build.</p>${facOf(me()) ? `<p class="sub fac-line"><b>${FAC[facOf(me())].folk}</b> · ${FAC[facOf(me())].perk}: ${FAC[facOf(me())].perkDesc}${clsOf(me()) ? ` Hero: <b>${HCL[clsOf(me())].name}</b> (${heroTitle(me())}).` : ""}</p>` : ""}</div></div>`;
+          : `<div class="p-head"><div><h3>Your move</h3><p class="sub">Tap a piece to command it. Tap your heart to train troops and build.</p>${facOf(me()) ? `<p class="sub fac-line"><b>${FAC[facOf(me())].folk}</b> · ${FAC[facOf(me())].perk}: ${ftxt(facOf(me()), "perkDesc")}${clsOf(me()) ? ` Hero: <b>${HCL[clsOf(me())].name}</b> (${heroTitle(me())}).` : ""}</p>` : ""}</div></div>`;
       }
     } else if (u.type === "heart" && isMine(u)) {
       h = tavernPanel(u);
@@ -2946,7 +3049,7 @@
         const on = cur === f;
         if (f === "random") return `<button type="button" class="fac rnd${on ? " on" : ""}" data-go="fac-ai-random" aria-pressed="${on}"><span class="fac-ban">?</span><b>Random</b></button>`;
         return `<button type="button" class="fac${on ? " on" : ""}" data-go="fac-${ai ? "ai-" : ""}${f}" aria-pressed="${on}"><img class="fac-ban" src="${banURL(f)}" alt=""><b>${FAC[f].name}</b>${ai ? "" : `<span>${FAC[f].tag}</span>`}</button>`;
-      }).join("")}</div>` + (ai ? "" : `<p class="fac-detail"><b>${FAC[cur].folk}.</b> <i>${FAC[cur].perk}:</i> ${FAC[cur].perkDesc}<span class="fac-sw"><b>Strong:</b> ${FAC[cur].strong}.</span><span class="fac-sw"><b>Weak:</b> ${FAC[cur].weak}</span></p>`);
+      }).join("")}</div>` + (ai ? "" : `<p class="fac-detail"><b>${FAC[cur].folk}.</b> <i>${FAC[cur].perk}:</i> ${ftxt(cur, "perkDesc")}<span class="fac-sw"><b>Strong:</b> ${ftxt(cur, "strong")}.</span><span class="fac-sw"><b>Weak:</b> ${ftxt(cur, "weak")}</span></p>`);
     });
     document.querySelectorAll(".fac-note").forEach((n) => { const f = myFac(), c = myCls(); n.innerHTML = `You lead <b>${FAC[f].folk}</b> (${FAC[f].name}) with a <b>${HCL[c].name}</b> hero, ${HCL[c].title[f]}. Everyone picks their own; yours is set when your first turn starts.`; });
     renderClsPicks();
@@ -3146,7 +3249,7 @@
 
   // ---------------- online play ----------------
   function packState() {
-    const snap = { v: G.v, fac: G.fac || undefined, hcls: G.hcls || undefined, diff: G.diff, turn: G.turn, side: G.side, over: G.over, winner: G.winner || null, map: G.map, units: G.units, P: Object.fromEntries(order().map((sd) => [sd, objP(sd)])), cols: G.cols || undefined, rows: G.rows || undefined, rv: G.rv || undefined, sk: G.sk || undefined, cap: G.cap || undefined, skEnd: G.skEnd || undefined, fb: G.fb || undefined, lo: G.lo || undefined, order: G.order || undefined, out: G.out || undefined, bots: G.bots || undefined, started: G.started || undefined, log: G.log.slice(-20), quests: G.quests, stats: G.stats, rumor: G.rumor, idSeq };
+    const snap = { v: G.v, fac: G.fac || undefined, hcls: G.hcls || undefined, diff: G.diff, turn: G.turn, side: G.side, over: G.over, winner: G.winner || null, map: G.map, units: G.units, P: Object.fromEntries(order().map((sd) => [sd, objP(sd)])), cols: G.cols || undefined, rows: G.rows || undefined, rv: G.rv || undefined, sk: G.sk || undefined, cap: G.cap || undefined, skEnd: G.skEnd || undefined, fb: G.fb || undefined, lo: G.lo || undefined, order: G.order || undefined, out: G.out || undefined, bots: G.bots || undefined, started: G.started || undefined, aim: G.aim || undefined, log: G.log.slice(-20), quests: G.quests, stats: G.stats, rumor: G.rumor, idSeq };
     return JSON.parse(JSON.stringify(snap));
   }
   function objP(side) {
@@ -3577,7 +3680,7 @@
       get frames() { return frames; }, get vis() { return vis; }, get net4() { return net4; }, isTeams, team, isFriend, isBot, amController, newGame4, maybeRunBots, get pace() { return pace; }, setPace,
       packState, unpackState, me, isOnline, syncViewport,
       get recEvents() { return recEvents; }, MISSIONS, MDEF, CAMP, HIRES, newMission, startMission, renderMissions, mprog, mprogSet, missionEnd, missionTurn, missionStatus, hire, hireWhy, hireCost, tribute, tributeWhy, campStart, befriend, aiPlay, aiCamps, isCamp, freeNear, income, unlockAll() { for (const m of MISSIONS) mprogSet(m.id, 1); }, UABIL, UAB_ID, ULV, useUAbility, uabReady, uabTargets, adjFoes, gainXP, lvOn, ulv, carryCap, startTurn,
-      FAC, FACS, facOf, ub, glyphOf, applyFaction, aiBuy, HCL, HCLS, clsOf, applyClass, setCls, myCls, aiClsPref, heroMoves, habReady, habTargets, useAbility, targetsFrom, grantXP, reqOk, roster, heroTitle, ROSTER, reach, attack, train, undoMove, canUndo, get undoStack() { return undoStack; }, get undoWhy() { return undoWhy; }, lockUndo, setFac, myFac, aiFacPref, renderFacPicks, abName, nameFor, heroName, folk, maLine,
+      FAC, FACS, facOf, ub, glyphOf, aiK, rv6, hexDist, FAC6, V6, RTXT6, ftxt, applyFaction, aiBuy, HCL, HCLS, clsOf, applyClass, setCls, myCls, aiClsPref, heroMoves, habReady, habTargets, useAbility, targetsFrom, grantXP, reqOk, roster, heroTitle, ROSTER, reach, attack, train, undoMove, canUndo, get undoStack() { return undoStack; }, get undoWhy() { return undoWhy; }, lockUndo, setFac, myFac, aiFacPref, renderFacPicks, abName, nameFor, heroName, folk, maLine,
       sk, skScore, skWinner, uState, readyUnits, idleUnits, askEndTurn, endWarnClose, setWarn, warnOn, onlineStyle, setOnlineStyle, SK, newGame, dcfg,
       makeUnit, moveUnit, fbuild, raiseFarm, ladle, forage, fbSpots, tileAt, st, effRange, canTarget, attack, selectUnit, updateUI, computeVis, save, load, hasSave, income, playerAttack, gatherSpot, supplyCap, train,
       get dims() { return { COLS, ROWS, WW, WH }; }, get sel() { return sel; }, get mode() { return mode; }, tapScreen: (x, y) => tap(x, y), boot,
