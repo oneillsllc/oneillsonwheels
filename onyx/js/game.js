@@ -102,7 +102,7 @@
         brute: { hp: 30, ac: 15, dmg: [1, 10, 2], glyph: "sword", desc: "Heavy melee. A champion with a two-handed blade: 30 HP and Armor 15. Needs a Smithy." },
         flyer: { hp: 18, ac: 14, dmg: [1, 8, 2], cost: [70, 12], desc: "Flyer. A rider on a gryphon: 18 HP, Armor 14, move 5 over anything. Archers get +2 to hit it. Needs the Great Hall." },
       },
-      want: { shield: 0.3, bow: 0.26, mage: 0.12, rider: 0.14, brute: 0.08, siege: 0.07, flyer: 0.08 },
+      want: { shield: 0.26, bow: 0.26, mage: 0.12, rider: 0.14, brute: 0.12, siege: 0.07, flyer: 0.08 },
     },
     elves: {
       name: "Elves", folk: "The Greenwood", tag: "Bows, woods and old magic", perk: "Woodland Veil",
@@ -122,11 +122,11 @@
         siege: { atk: 6, rng: 4, dmg: [2, 6, 2], siege: 1, cost: [65, 10], desc: "Siege. A glade ballista: range 4, double damage to buildings and hearts, only -1 to hit troops. Move 2. Needs a Smithy." },
         flyer: { hp: 15, ac: 13, mv: 6, cost: [55, 8], desc: "Flyer. A hippogryph: move 6 over anything, a beak and talons. Archers get +2 to hit it. Needs the Great Hall." },
       },
-      want: { shield: 0.14, bow: 0.4, mage: 0.1, rider: 0.14, brute: 0.12, siege: 0.07, flyer: 0.08 },
+      want: { shield: 0.12, bow: 0.38, mage: 0.1, rider: 0.14, brute: 0.16, siege: 0.07, flyer: 0.08 },
     },
     orcs: {
       name: "Orcs", folk: "The Ironjaw Horde", tag: "Big axes, bigger appetites", perk: "Ferocity",
-      perkDesc: "Melee hits deal +1 damage, and a troop at half HP or less gets +2 to hit.",
+      perkDesc: "A troop at half HP or less deals +1 melee damage and gets +2 to hit.",
       strong: "Hard hitters with high HP", weak: "Expensive troops, poor ranged, 2 less gold a turn",
       hero: { p: "Grukk Ironjaw", e: "Mother Gnasha", q: "Borra Tuskbreaker", f: "Old Skarn" },
       names: { shield: "Grunt", bow: "Axe Thrower", mage: "Storm Shaman", rider: "Warg Rider", cook: "Grub Boss", forager: "Grunt Hauler", brute: "Hill Ogre", siege: "Catapult", flyer: "Wyvern Rider", heart: "The Ironjaw Hold" },
@@ -135,14 +135,14 @@
         shield: { hp: 20, ac: 13, atk: 4, dmg: [1, 8, 2], cost: [40, 6], glyph: "axe", desc: "A grunt with a big axe. 20 HP and a d8 swing, but Armor 13." },
         bow: { hp: 13, atk: 3, dmg: [1, 8, 1], rng: 2, cost: [38, 6], desc: "Range 2 and +3 to hit. Throwing axes; orcs would rather be close." },
         mage: { hp: 12, atk: 4, cost: [50, 9], desc: "Range 2. Lightning ignores forest cover." },
-        rider: { hp: 24, ac: 13, atk: 5, dmg: [1, 10, 3], cost: [80, 14], glyph: "tusk", desc: "Cavalry. A huge warg and its rider: 24 HP, move 5, a d10 bite and +3 damage on a charge. Needs the Great Hall." },
+        rider: { hp: 24, ac: 13, atk: 5, dmg: [1, 10, 3], cost: [85, 14], glyph: "tusk", desc: "Cavalry. A huge warg and its rider: 24 HP, move 5, a d10 bite and +3 damage on a charge. Needs the Great Hall." },
         cook: { hp: 16, cost: [40, 8] },
         forager: { hp: 12, cost: [30, 0] },
         brute: { hp: 34, ac: 13, atk: 5, dmg: [2, 6, 3], cost: [85, 14], desc: "Heavy melee. A hill ogre with a tree-trunk club: 34 HP and 2d6+3. Needs a Smithy." },
         siege: { dmg: [2, 8, 3], desc: "Siege. A catapult that throws burning boulders: range 3, double damage to buildings and hearts, -3 to hit troops. Move 2. Needs a Smithy." },
         flyer: { hp: 20, ac: 13, dmg: [1, 10, 2], cost: [70, 12], desc: "Flyer. A wyvern and its rider: 20 HP, move 5 over anything, a d10 sting. Archers get +2 to hit it. Needs the Great Hall." },
       },
-      want: { shield: 0.36, bow: 0.1, mage: 0.12, rider: 0.2, brute: 0.12, siege: 0.07, flyer: 0.08 },
+      want: { shield: 0.32, bow: 0.1, mage: 0.12, rider: 0.2, brute: 0.16, siege: 0.07, flyer: 0.08 },
     },
     undead: {
       name: "Undead", folk: "The Hollow Court", tag: "Cheap bones, endless ranks", perk: "Raise the Fallen",
@@ -162,7 +162,7 @@
         siege: { hp: 16, dmg: [2, 6, 2], cost: [50, 0], glyph: "cart", desc: "Siege. A corpse cart that lobs grisly loads: range 3, double damage to buildings and hearts, -3 to hit troops. Needs a Smithy." },
         flyer: { hp: 18, ac: 15, atk: 3, dmg: [1, 6, 1], cost: [45, 0], desc: "Flyer. A stone gargoyle: Armor 15, move 5 over anything, but a light hitter. Archers get +2 to hit it. Needs the Great Hall." },
       },
-      want: { shield: 0.36, bow: 0.26, mage: 0.1, rider: 0.1, brute: 0.08, siege: 0.07, flyer: 0.08 },
+      want: { shield: 0.32, bow: 0.26, mage: 0.1, rider: 0.1, brute: 0.12, siege: 0.07, flyer: 0.08 },
     },
   };
   // the train menu, in order (rules v5): basics, then Great Hall, then Smithy
@@ -1096,7 +1096,7 @@
         dmg += b;
         if (o.extra) { dmg += rand(6); if (crit) dmg += rand(6); }
         if (charges(a)) { dmg += 3; notes.push("charge"); }
-        if (facOf(a.side) === "orcs" && !isBld(a) && a.type !== "hero" && hexDist(a, d) === 1) dmg += 1;
+        if (facOf(a.side) === "orcs" && !isBld(a) && a.type !== "hero" && hexDist(a, d) === 1 && a.hp * 2 <= a.mhp) dmg += 1;
         if (o.plus) dmg += o.plus;
         if (rv5() && BA.siege && isBld(d)) { dmg *= 2; notes.push("siege"); }
         dmg = Math.max(1, dmg);
@@ -1942,7 +1942,7 @@
       for (let n = 0; n < 2 && cnt("forager") < wantF && fit("forager"); n++) train(side, "forager");
       const fighters = G.units.filter((u) => u.side === side && !isBld(u) && !["hero", "forager", "cook"].includes(u.type)).length;
       if (fighters >= 4 && cnt("cook") < (fighters >= 10 ? 2 : 1) && fit("cook")) train(side, "cook");
-      if (rv5() && facOf(side) && fighters >= 7) for (const t of ["flyer", "siege"]) if (cnt(t) < 1 && reqOk(side, ub(side, t)) && fit(t)) train(side, t);
+      if (rv5() && facOf(side) && fighters >= 7) { for (const t of ["flyer", "brute", "siege"]) if (cnt(t) < 1 && reqOk(side, ub(side, t)) && fit(t)) { train(side, t); break; } }
     }
     for (let n = 0; n < 4; n++) {
       const mine = G.units.filter((u) => u.side === side && UT[u.type].cost && !isBld(u));
