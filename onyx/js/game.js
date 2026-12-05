@@ -12,6 +12,9 @@
   // rules v2 (bigger tables): 13 x 21 for solo and 1v1, 17 x 21 for 2v2. Row 10 is the middle; the top half is the bottom half turned around.
   const HALF2 = ["xx..f...f..xx", "x.p...h...g.x", "..g...T...p..", "...f.....f...", ".h...p.g...h.", "f..r..c...ff.", "..w.f...g....", ".g...h...w.r.", "..c..f.p..c..", "hgf...r...fgh", "..x.c.G.c.x.."];
   const HALF42 = ["xxx..f...", "x.g...h..", "..p.T....", "...f..g..", ".h...p...", "f..r...cf", "..w.f.g..", ".c...h..w", "hgf.p....", ".r..c..h.", "x..x..c.G"].map((l) => l + l.slice(0, 8).split("").reverse().join(""));
+  // skirmish tables (rules v4): 11 x 15 for solo and 1v1, 15 x 15 for 2v2. Row 7 is the middle.
+  const SKH = ["xx..f.f..xx", "x.p..h..g.x", "..g..T...p.", ".f..h.h..f.", "h..r...c..h", "..w.f.g..w.", ".g.c..f.w.r", ".gx.cGc.xg."];
+  const SKH4 = ["xxx.f...", "x.g...h.", "..p.T...", "...f..g.", ".h...p..", "f..r...c", "..w.f.g.", "..x.c.xG"].map((l) => l + l.slice(0, 7).split("").reverse().join(""));
   const $ = (s) => document.querySelector(s);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const rand = (n) => 1 + Math.floor(Math.random() * n);
@@ -38,6 +41,11 @@
     G: "The Mother Lode. A Forager next to it gathers 25 gold a turn; holding it pays +5. A Moss Troll sleeps on it.",
     p: "Farmstead. A Forager on or next to it gathers 10 provisions a turn to haul home. Holding it also pays +1 provision a turn.",
     ".": "Open ground. Foragers can raise a new Farmstead here.",
+  };
+  const TER2SK = {
+    g: "Gold Mine. A Forager standing on or next to it gathers 30 gold a turn to haul home. Holding it also pays +4 gold a turn.",
+    G: "The Mother Lode. A Forager next to it gathers 50 gold a turn; holding it pays +10. A Moss Troll sleeps on it.",
+    p: "Farmstead. A Forager on or next to it gathers 20 provisions a turn to haul home. Holding it also pays +2 provisions a turn.",
   };
   const UT = {
     hero: { hp: 28, ac: 15, atk: 5, dmg: [1, 8, 3], mv: 4, rng: 1, sight: 4, sup: 0, xp: 80, bounty: 40, glyph: { p: "hero", e: "crown" }, names: { p: "The Emerald Warden", e: "The Pale Gourmand", q: "The Jade Sentinel", f: "The Hollow Baker" } },
@@ -307,7 +315,7 @@
     return { c, r };
   }
   function rowStr(r) {
-    const H = G && G.rv >= 2 ? (COLS === 17 ? HALF42 : HALF2) : (COLS === 15 ? HALF4 : HALF);
+    const H = G && G.sk ? (COLS === 15 ? SKH4 : SKH) : G && G.rv >= 2 ? (COLS === 17 ? HALF42 : HALF2) : (COLS === 15 ? HALF4 : HALF);
     const n = H.length * 2 - 1, mid = H.length - 1;
     return r >= mid ? H[n - 1 - r] : H[r].split("").reverse().join("").replace(/T/g, "S");
   }
@@ -370,11 +378,74 @@
   const rv2 = () => !!(G && G.rv >= 2);
   const rv3 = () => !!(G && G.rv >= 3);
   const rv4 = () => !!(G && G.rv >= 4);
+  // skirmish: a quick table. Small map, fat purses, double mines, quick builds, and a turn cap decided on score.
+  const sk = () => !!(G && G.sk);
+  const SK = { cap: 18, gold: 140, goldE: 70, prov: 30, extras: 1 };
+  const SKX = { g: 2, G: 2, p: 2 };
+  const hallCost = () => (sk() ? [60, 10] : HALL.cost);
+  const baseSup = () => (sk() ? 11 : rv2() ? 8 : 6);
+  function dcfg() {
+    const D = DIFF[G.diff] || DIFF.adventurer;
+    return sk() ? Object.assign({}, D, { wave: Math.max(3, D.wave - 2), waveTurn: Math.ceil(D.waveTurn / 2), forge: Math.ceil(D.forge / 2), hall: Math.ceil(D.hall / 2) }) : D;
+  }
+  const unitPts = (u) => { const b = UT[u.type]; if (u.type === "heart") return 2 * Math.max(0, u.hp); if (u.type === "hero") return 20; const c = (b.cost || b.hire || [20])[0]; return Math.round(c / 2); };
+  function skScore(t) {
+    let n = 0;
+    for (const sd of order()) if (team(sd) === t) {
+      n += Math.floor(Math.max(0, G.P[sd].gold) / 2);
+      for (const u of G.units) if (u.side === sd) n += unitPts(u);
+    }
+    return n;
+  }
+  function skWinner() {
+    const a = skScore("p"), b = skScore("e");
+    if (a !== b) return a > b ? "p" : "e";
+    const hp = (t) => G.units.filter((u) => u.type === "heart" && team(u.side) === t).reduce((x, u) => x + u.hp, 0);
+    return hp("p") >= hp("e") ? "p" : "e";
+  }
+  const skCapReached = () => !!(G && G.sk && G.cap && G.turn > G.cap && !G.over);
+  // action tracker: "ready" = unmoved and unacted, "part" = one of the two used, "spent" = both used.
+  // Foragers count as spent once they have moved, the cart once it has moved (neither has a second action).
+  function uState(u) {
+    if (!u || isBld(u) || u.peace) return null;
+    if (u.type === "cart" || u.type === "forager") return u.moved ? "spent" : u.acted ? "part" : "ready";
+    if (u.moved && u.acted) return "spent";
+    return u.moved || u.acted ? "part" : "ready";
+  }
+  const readyUnits = (side) => G.units.filter((u) => u.side === (side || me()) && (uState(u) === "ready" || uState(u) === "part"));
+  const idleUnits = (side) => G.units.filter((u) => u.side === (side || me()) && uState(u) === "ready" && u.type !== "forager" && u.type !== "cart");
+  const NOWARN = "onyx-no-endwarn";
+  const warnOn = () => { try { return localStorage.getItem(NOWARN) !== "1"; } catch (e) { return true; } };
+  function setWarn(v) {
+    try { if (v) localStorage.removeItem(NOWARN); else localStorage.setItem(NOWARN, "1"); } catch (e) {}
+    document.querySelectorAll(".warn-label").forEach((x) => (x.textContent = v ? "End-turn warning: On" : "End-turn warning: Off"));
+  }
+  function endWarnOpen() { const m = $("#endwarn"); return !!(m && !m.hidden); }
+  function askEndTurn() {
+    if (!G || G.busy || G.over || G.side !== me() || endWarnOpen()) return;
+    const n = idleUnits().length;
+    if (n && warnOn() && !autoplayP) {
+      $("#ew-title").textContent = `${n} unit${n > 1 ? "s" : ""} still ready`;
+      $("#ew-text").textContent = `${n > 1 ? "They haven't" : "It hasn't"} moved or acted yet. End your turn anyway?`;
+      $("#ew-skip").checked = false;
+      $("#endwarn").hidden = false;
+      return;
+    }
+    endTurn();
+  }
+  function endWarnClose(go) {
+    const m = $("#endwarn"); if (!m || m.hidden) return;
+    if ($("#ew-skip").checked && go) setWarn(false);
+    m.hidden = true;
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    if (go) endTurn();
+  }
+  async function skFinish() { G.skEnd = { p: skScore("p"), e: skScore("e") }; await endGame(skWinner()); }
   const isCamp = (u) => !!(u && UT[u.type] && UT[u.type].camp);
   const mdef = () => (G && G.mission ? MDEF[G.mission.id] : null);
   const lvOn = (u) => rv3() && u.side !== "n" && LVTYPES.includes(u.type);
   const ulv = (u) => u.lv || 1;
-  const carryCap = (u) => 30 + (lvOn(u) ? 5 * (ulv(u) - 1) : 0);
+  const carryCap = (u) => (sk() ? 60 : 30) + (lvOn(u) ? 5 * (ulv(u) - 1) : 0);
   const uabName = (A, side) => A.names[team(side)] || A.names.p;
   const CARRY = 30, GATHER = { g: 15, G: 25, p: 10 }, PASSIVE = { g: 2, G: 5 }, RAISE = [30, 0], FB = ["wall", "watch", "larder"];
   const supMax = () => (rv2() ? 22 : 18);
@@ -409,22 +480,23 @@
   function effRange(u) { const s = st(u); const t = tileAt(u.c, u.r); return s.rng + (s.rng > 1 && t.t === "h" ? 1 : 0); }
   function supplyUsed(side) { return G.units.filter((u) => u.side === side).reduce((a, u) => a + (UT[u.type].sup || 0), 0); }
   function supplyCap(side) {
-    if (G.mission && side === "p" && mdef().supCap) return Math.min(mdef().supCap, (rv2() ? 8 : 6) + 4 * G.units.filter((u) => u.side === side && u.type === "larder").length);
-    if ((side === "p" || isOnline()) && !isBot(side)) return Math.min(supMax(), (rv2() ? 8 : 6) + 4 * G.units.filter((u) => u.side === side && u.type === "larder").length);
-    const D = DIFF[G.diff];
+    if (G.mission && side === "p" && mdef().supCap) return Math.min(mdef().supCap, baseSup() + 4 * G.units.filter((u) => u.side === side && u.type === "larder").length);
+    if ((side === "p" || isOnline()) && !isBot(side)) return Math.min(supMax(), baseSup() + 4 * G.units.filter((u) => u.side === side && u.type === "larder").length);
+    const D = dcfg();
     const x = rv2() ? 3 : 0;
-    return Math.min(D.supMax + x, 6 + x + 2 * Math.floor(G.turn / 3));
+    return sk() ? Math.min(D.supMax + x, 9 + x + 2 * Math.floor(G.turn / 2)) : Math.min(D.supMax + x, 6 + x + 2 * Math.floor(G.turn / 3));
   }
   function income(side) {
     let g = rv2() ? 8 : 10, p = rv2() ? 3 : 4;
+    if (sk()) { g += 3; p += 1; }
     for (const t of G.map) if (t.owner === side) {
-      if (rv2()) { if (t.t === "p") p += 1; else g += PASSIVE[t.t] || 0; }
+      if (rv2()) { if (t.t === "p") p += 1; else g += (PASSIVE[t.t] || 0) * (sk() ? 2 : 1); }
       else { g += TER[t.t].gold || 0; p += TER[t.t].prov || 0; }
     }
     if (G.P[side].hall) g += 6;
     p += 3 * G.units.filter((u) => u.side === side && u.type === "larder").length;
     if (rv4()) for (const c of G.units) if (c.type === "hamlet" && c.ally === side) { g += 4; p += 3; }
-    if ((side === "e" && !isOnline()) || isBot(side)) { const k = (DIFF[G.diff] || DIFF.adventurer).inc; g = Math.round(g * k); p = Math.round(p * k); }
+    if ((side === "e" && !isOnline()) || isBot(side)) { const k = dcfg().inc; g = Math.round(g * k); p = Math.round(p * k); }
     return { g, p };
   }
   function tileExplored(t) {
@@ -446,6 +518,7 @@
   }
   function tinfo(t, standing) {
     let s = (rv2() && TER2[t.t]) || TER[t.t].info;
+    if (sk() && TER2SK[t.t]) s = TER2SK[t.t];
     if (t.raise) s += ` A new Farmstead is going up here: ready in ${t.raise.left} turn${t.raise.left > 1 ? "s" : ""}.`;
     if (!standing) {
       const b = G.units.find((u) => u.c === t.c && u.r === t.r && isBld(u) && u.type !== "heart");
@@ -454,11 +527,13 @@
     return s;
   }
 
-  function newGame(diff) {
-    idSeq = 1; setDims(13, 21);
-    G = { v: 1, rv: 4, cols: 13, rows: 21, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
-    G.P.p = { gold: 70, prov: 20, forge: false, hall: false, heroDown: 0, hero: null };
-    G.P.e = { gold: DIFF[diff].start, prov: 20, forge: false, hall: false, heroDown: 0, hero: null };
+  function newGame(diff, o) {
+    const skm = !!(o && o.sk);
+    idSeq = 1; setDims(skm ? 11 : 13, skm ? 15 : 21);
+    G = { v: 1, rv: 4, cols: COLS, rows: ROWS, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    if (skm) { G.sk = 1; G.cap = SK.cap; }
+    G.P.p = { gold: skm ? SK.gold : 70, prov: skm ? SK.prov : 20, forge: false, hall: false, heroDown: 0, hero: null };
+    G.P.e = { gold: skm && o.pvp ? SK.gold : DIFF[diff].start + (skm ? SK.goldE : 0), prov: skm ? SK.prov : 20, forge: false, hall: false, heroDown: 0, hero: null };
     for (let r = 0; r < ROWS; r++) {
       const row = rowStr(r);
       for (let c = 0; c < COLS; c++) {
@@ -479,6 +554,7 @@
     makeUnit("e", "shield", S.c + 1, S.r + 1); makeUnit("e", "shield", S.c - 1, S.r); makeUnit("e", "bow", S.c + 1, S.r);
     if (diff === "legend") makeUnit("e", "bow", S.c, S.r + 2);
     for (const sd of ["p", "e"]) { const sp = spawnSpot(sd); if (sp) makeUnit(sd, "forager", sp.c, sp.r); }
+    if (skm) for (const sd of ["p", "e"]) skExtras(sd);
     placeCamps();
     G.quests = [
       { id: "mines", name: "The Hungry Mine", desc: "Hold 3 gold mines at once.", reward: "+50 gold", done: false },
@@ -488,11 +564,22 @@
     ];
   }
 
-  function newGame4() {
-    idSeq = 1; setDims(17, 21);
+  // skirmish extras: one more shield, one more bow and a second forager, set down beside the tavern
+  function skExtras(sd) {
+    const T = heart(sd); if (!T) return;
+    const back = team(sd) === "p" ? 1 : -1;
+    for (const t of ["shield", "bow", "forager"]) {
+      const sp = freeNear(T, 2, (a, b) => Math.abs(a.r - (T.r + back)) - Math.abs(b.r - (T.r + back)));
+      if (sp) makeUnit(sd, t, sp.c, sp.r);
+    }
+  }
+  function newGame4(o) {
+    const skm = !!(o && o.sk);
+    idSeq = 1; setDims(skm ? 15 : 17, skm ? 15 : 21);
     const diff = (typeof net4 !== "undefined" && net4 && net4.diff) || "adventurer";
-    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 4, cols: 17, rows: 21, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
-    for (const sd of G.order) G.P[sd] = { gold: isBot(sd) ? (DIFF[G.diff] || DIFF.adventurer).start : 60, prov: 20, forge: false, hall: false, heroDown: 0, hero: null };
+    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 4, cols: COLS, rows: ROWS, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    if (skm) { G.sk = 1; G.cap = SK.cap; }
+    for (const sd of G.order) G.P[sd] = { gold: (isBot(sd) ? (DIFF[G.diff] || DIFF.adventurer).start + (skm ? SK.goldE : 0) : (skm ? SK.gold - 20 : 60)), prov: skm ? SK.prov : 20, forge: false, hall: false, heroDown: 0, hero: null };
     for (let r = 0; r < ROWS; r++) {
       const row = rowStr(r);
       for (let c = 0; c < COLS; c++) {
@@ -516,6 +603,7 @@
       }
     }
     for (const sd of G.order) { const sp = spawnSpot(sd); if (sp) makeUnit(sd, "forager", sp.c, sp.r); }
+    if (skm) for (const sd of G.order) skExtras(sd);
     placeCamps();
   }
 
@@ -849,7 +937,7 @@
     if (isFriend(d) && !isBld(d)) G.stats.lost++;
     if (d.type === "smithy" && G.P[d.side]) G.P[d.side].forge = false;
     if (d.type === "hero") {
-      G.P[d.side].heroDown = 2;
+      G.P[d.side].heroDown = sk() ? 1 : 2;
       if (isFriend(d)) log(`<b>${heroName(d.side)} falls!</b> The tavern patches them up. Back in 2 turns.`, "warn");
       else if (seenIt || (a && isFriend(a))) log(`<b>${heroName(d.side)} crumbles</b> into a pile of crumbs. Back in 2 turns.`, "good");
     } else if (seenIt) {
@@ -875,6 +963,7 @@
   // troop XP: kills (the victim's XP value) and damage dealt (half the damage). Cooks earn from healing, foragers from hauling.
   function gainXP(u, amt) {
     if (!lvOn(u) || !amt) return;
+    if (sk()) amt = Math.round(amt * 1.5);
     u.xp = (u.xp || 0) + amt;
     let up = false;
     while (ulv(u) < 4 && u.xp >= ULV[ulv(u)]) {
@@ -1136,7 +1225,7 @@
   function placeCamps() {
     if (!rv4()) return;
     const mid = (ROWS - 1) / 2;
-    const L = COLS === 17 ? 1 : 0, Rt = COLS === 17 ? 15 : 12;
+    const L = COLS >= 15 ? 1 : 0, Rt = COLS - 1 - L;
     if (!unitAt(L, mid) && TER[tileAt(L, mid).t].cost < 9) addCamp("inn", L, mid);
     if (!unitAt(Rt, mid) && TER[tileAt(Rt, mid).t].cost < 9) addCamp("hamlet", Rt, mid);
   }
@@ -1172,8 +1261,8 @@
   }
   function upgradeHall(side) {
     const P = G.P[side];
-    if (P.hall || !canAfford(side, HALL.cost)) return;
-    P.gold -= HALL.cost[0]; P.prov -= HALL.cost[1]; P.hall = true;
+    if (P.hall || !canAfford(side, hallCost())) return;
+    P.gold -= hallCost()[0]; P.prov -= hallCost()[1]; P.hall = true;
     const h = heart(side); if (h) { h.mhp += 30; h.hp += 30; }
     rec({ type: "hall", side });
     if (side === me()) { Snd.play("build"); if (h) ring(h.c, h.r, "#f0d48e"); log(`<b>The Great Hall</b> opens: more gold and Ironhoof Riders.`, "good"); }
@@ -1205,7 +1294,7 @@
     if (u.gat) return;
     const room = carryCap(u) - u.cg - u.cp; if (room <= 0) return;
     const t = gatherSpot(u); if (!t) return;
-    const amt = Math.min(room, GATHER[t.t]); u.gat = true;
+    const amt = Math.min(room, GATHER[t.t] * (sk() ? SKX[t.t] : 1)); u.gat = true;
     if (t.t === "p") u.cp += amt; else u.cg += amt;
     if (show) floatText(u.c, u.r, `+${amt} ${t.t === "p" ? "prov" : "gold"} carried`, "#f0d48e");
   }
@@ -1230,10 +1319,10 @@
   function raiseFarm(u, ev) {
     const t = tileAt(u.c, u.r);
     if (!ev && !canRaise(u)) return false;
-    G.P[u.side].gold -= RAISE[0]; u.acted = true; t.raise = { side: u.side, left: 2 };
+    G.P[u.side].gold -= RAISE[0]; u.acted = true; t.raise = { side: u.side, left: sk() ? 1 : 2 };
     rec({ type: "raise", id: u.id, c: t.c, r: t.r });
     if (unitSeen(u)) { Snd.play("build"); ring(t.c, t.r, "#9fd59a"); }
-    if (isFriend(u)) log(`${uname(u)} breaks ground for a <b>Farmstead</b>. Ready in 2 turns.`, "good");
+    if (isFriend(u)) log(`${uname(u)} breaks ground for a <b>Farmstead</b>. Ready in ${sk() ? "1 turn" : "2 turns"}.`, "good");
     return true;
   }
   const ladleName = (u) => (team(u.side) === "e" ? "Bone Broth" : "Hearty Ladle");
@@ -1315,7 +1404,7 @@
     if (rv4()) campStart(side);
     if (rv2() && side === order()[0] && lastOrders() > (G.lo || 0)) { G.lo = lastOrders(); log(`<b>Last orders!</b> The tavern is closing: every piece gets +${G.lo} to hit and damage.`, "warn"); }
     if (side === "e" && !isOnline()) {
-      const D = DIFF[G.diff];
+      const D = dcfg();
       if (!P.forge && G.turn >= D.forge) { P.forge = true; log(`Rumor: the Hollow Court lit a bone forge. Their troops hit harder.`, "warn"); }
       if (!P.hall && G.turn >= D.hall && P.gold >= 40) { P.hall = true; P.gold -= 40; if (h) { h.mhp += 30; h.hp += 30; } log(`Rumor: grave hounds are howling around the Barrow Spire.`, "warn"); }
     }
@@ -1369,6 +1458,8 @@
       log(`Turn ${G.turn}: +${inc.g} gold, +${inc.p} provisions.`);
     }
     if (G.mission && !resumed) { await missionTurn(); if (G.over) return; }
+    if (G.sk && G.turn === 1 && !resumed) log(`<b>Skirmish.</b> A quick table: ${G.cap} turns, then the highest score wins (tavern HP + pieces + gold). Topple the other tavern to win at once.`, "quest");
+    if (G.sk && G.cap && G.turn === G.cap && !resumed) log(`<b>Last round!</b> Turn ${G.cap} is the final turn. Spend your gold and strike while you can.`, "warn");
     Snd.play("horn");
     if (!isOnline()) save();
     if (isOnline() && !resumed) netSave();
@@ -1389,6 +1480,7 @@
         actor = null;
         const nx = nextSide(me());
         if (nx === order()[0]) G.turn++;
+        if (skCapReached()) { await skFinish(); return; }
         G.side = nx;
         G.started = false;
         G.recording = false;
@@ -1400,6 +1492,7 @@
       await enemyPhase();
       if (G.over) return;
       G.turn++;
+      if (skCapReached()) { await skFinish(); return; }
       await beginPlayerTurn();
     });
     if (G && isOnline() && !G.over) await maybeRunBots();
@@ -1435,6 +1528,14 @@
       $("#result-sub").textContent = iWon ? `${D.win} ${"★".repeat(stars)}${"☆".repeat(3 - stars)}` : (G.mission.why || D.lose);
       const hero = G.P[me()] && G.P[me()].hero;
       $("#result-stats").innerHTML = `<li><b>${D.name}</b></li><li><b>${G.turn}</b> turns (par ${D.par})</li><li><b>${s.kills}</b> foes defeated</li><li><b>${s.hired || 0}</b> hired</li><li>Hero level <b>${hero ? hero.lv : 1}</b></li><li>${iWon ? `<b>${stars}</b> of 3 stars` : "Try again"}</li>`;
+      $("#result").classList.toggle("win", iWon);
+      show("result"); updateUI(); return;
+    }
+    if (G.skEnd) {
+      const my = G.skEnd[team(me())], th = G.skEnd[team(me()) === "p" ? "e" : "p"];
+      $("#result-title").textContent = iWon ? "Victory on Points" : "Beaten on Points";
+      $("#result-sub").textContent = iWon ? "Last orders are called and your table holds the most. Supper is served." : "Last orders are called and the Hollow Court holds more. Dust off the dice and roll again.";
+      $("#result-stats").innerHTML = `<li><b>${my}</b> your score</li><li><b>${th}</b> their score</li><li><b>${G.cap}</b> turns</li><li><b>${mins}</b> min</li><li><b>${s.kills}</b> foes defeated</li>`;
       $("#result").classList.toggle("win", iWon);
       show("result"); updateUI(); return;
     }
@@ -1485,7 +1586,7 @@
     if (campGoal && campUnit && hexDist(campUnit, campGoal) <= 6) reserve = campGoal.type === "inn" ? 70 : CAMP[campGoal.type].tribute[0] + 20;
     if (side === "p" || isBot(side)) autoBuild(side);
     aiBuy(side, reserve);
-    const D = DIFF[G.diff] || DIFF.adventurer;
+    const D = dcfg();
     const army = G.units.filter((u) => u.side === side && !isBld(u) && u.type !== "hero" && u.type !== "forager" && u.type !== "cook");
     const wave = isBot(side) || side === "e";
     const attackMode = army.length >= (wave ? D.wave : 5) || G.turn >= (wave ? D.waveTurn : 13) || !!(G.mission && mdef().raid && side === "e");
@@ -1537,11 +1638,11 @@
   function autoBuild(side) {
     side = side || "p";
     const P = G.P[side]; if (!P) return;
-    if (!P.hall && G.turn >= 6 && canAfford(side, HALL.cost)) upgradeHall(side);
+    if (!P.hall && G.turn >= (sk() ? 3 : 6) && canAfford(side, hallCost())) upgradeHall(side);
     let spots = buildSpots(side);
     if (spots.length && supplyUsed(side) >= supplyCap(side) - 1 && supplyCap(side) < supMax() && P.gold >= 70) build("larder", spots[0], side);
     spots = buildSpots(side);
-    if (spots.length && !P.forge && G.turn >= 8 && P.gold >= 100) build("smithy", spots[0], side);
+    if (spots.length && !P.forge && G.turn >= (sk() ? 4 : 8) && P.gold >= (sk() ? 80 : 100)) build("smithy", spots[0], side);
   }
   function targetValue(u, d, attackMode) {
     const S = st(u);
@@ -1956,10 +2057,22 @@
       const big2 = big || u.type === "trollking";
       const spr = isBld(u) ? Art.plaque(u.side, glyphOf(u), 27, TS) : Art.token(u.peace ? "m" : u.side, glyphOf(u), u.type === "trollking" ? 30 : r, TS, { studs: big2 });
       const half = spr.width / TS / 2;
+      const us = isMine(u) && G.side === me() && !G.over ? uState(u) : null;
+      if (us === "ready" && !G.busy) {
+        const gl = ctx.createRadialGradient(x, y - 2, r * 0.7, x, y - 2, r * 2.4);
+        gl.addColorStop(0, `rgba(255,226,140,${0.5 + 0.35 * pulse})`); gl.addColorStop(1, "rgba(255,226,140,0)");
+        ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y - 2, r * 2.4, 0, 7); ctx.fill();
+      }
       ctx.drawImage(spr, x - half, y - half - 2, half * 2, half * 2);
-      const spent = isMine(u) && G.side === me() && !isBld(u) && u.moved && u.acted;
-      if (spent) { ctx.fillStyle = "rgba(5,8,6,0.45)"; ctx.beginPath(); ctx.arc(x, y - 2, r, 0, 7); ctx.fill(); }
-      else if (isMine(u) && G.side === me() && !isBld(u) && !G.busy && u !== sel) { ctx.strokeStyle = `rgba(240,212,142,${0.25 + 0.25 * pulse})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y - 2, r + 2.5, 0, 7); ctx.stroke(); }
+      if (us === "spent") { ctx.fillStyle = "rgba(5,8,6,0.42)"; ctx.beginPath(); ctx.arc(x, y - 2, r, 0, 7); ctx.fill(); }
+      else if (us === "ready" && !G.busy) {
+        ctx.lineWidth = 5.5; ctx.strokeStyle = "rgba(8,16,10,0.55)"; ctx.beginPath(); ctx.arc(x, y - 2, r + 4, 0, 7); ctx.stroke();
+        ctx.lineWidth = 3.5; ctx.strokeStyle = `rgba(255,232,160,${0.8 + 0.2 * pulse})`; ctx.beginPath(); ctx.arc(x, y - 2, r + 4, 0, 7); ctx.stroke();
+      } else if (us === "part" && !G.busy) {
+        ctx.lineWidth = 3.5; ctx.strokeStyle = "rgba(8,16,10,0.4)"; ctx.beginPath(); ctx.arc(x, y - 2, r + 3, 0, 7); ctx.stroke();
+        ctx.lineWidth = 2.2; ctx.strokeStyle = "rgba(246,220,150,0.8)"; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.arc(x, y - 2, r + 3, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = "rgba(240,212,142,0.9)"; ctx.beginPath(); ctx.arc(x, y + r + 6, 2.6, 0, 7); ctx.fill();
+      }
       if (actor === u) {
         ctx.strokeStyle = `rgba(240,212,142,${0.55 + 0.4 * pulse})`; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.arc(x, y - 2, (big ? 26 : 21) + 6, 0, 7); ctx.stroke();
@@ -2115,7 +2228,8 @@
     if (isOnline() && G.side === me()) netSave();
   }
   function nextUnit() {
-    const ready = G.units.filter((u) => u.side === me() && !isBld(u) && !(u.moved && u.acted));
+    if (G.side !== me()) return;
+    const ready = readyUnits();
     if (!ready.length) { banner("Every piece has acted", "Tap End Turn", 900); return; }
     const i = sel ? ready.indexOf(sel) : -1, u = ready[(i + 1) % ready.length];
     selectUnit(u);
@@ -2145,9 +2259,29 @@
     const my = G.side === me() && !G.busy && !G.over;
     $("#btn-end").disabled = !my; $("#btn-next").disabled = !my;
     document.body.classList.toggle("their-turn", !my);
-    const ready = G.units.filter((u) => u.side === me() && !isBld(u) && !(u.moved && u.acted)).length;
+    const ready = my || (G.side === me() && !G.over) ? readyUnits().length : 0;
     $("#btn-end").classList.toggle("nudge", my && ready === 0);
     $("#ready-n").textContent = ready;
+    const rb = $("#btn-ready");
+    if (rb) {
+      const mineTurn = G.side === me() && !G.over;
+      $("#ready-hud").textContent = mineTurn ? ready : "–";
+      rb.disabled = !my || !ready;
+      rb.classList.toggle("has", mineTurn && ready > 0);
+      rb.setAttribute("aria-label", mineTurn ? `${ready} unit${ready === 1 ? "" : "s"} with actions left. Tap to jump to the next one.` : "Not your turn");
+    }
+    const sb = $("#skscore");
+    if (sb) {
+      sb.hidden = !sk() || G.over;
+      if (sk()) {
+        const t = team(me()), o = t === "p" ? "e" : "p", cap = G.cap || SK.cap;
+        $("#sk-turn").textContent = `Turn ${Math.min(G.turn, cap)}/${cap}`;
+        const a = skScore(t), b = skScore(o);
+        $("#sk-me").textContent = a; $("#sk-them").textContent = b;
+        sb.classList.toggle("lead", a > b); sb.classList.toggle("trail", a < b);
+        sb.title = "Score: tavern HP + your pieces + half your gold. At the turn cap the highest score wins.";
+      }
+    }
     renderSeatBar();
     renderPanel();
     syncViewport();
@@ -2242,7 +2376,7 @@
         }
         if (rv2() && u.type === "forager") {
           const nsp = fbSpots(u).length;
-          acts.push(`<button data-act="raise" ${canRaise(u) ? "" : "disabled"} title="Stand on open meadow you or nobody holds. Takes 2 turns; if a foe steps on it first, it is lost.">Raise Farmstead<small>${costTxt(RAISE)} · 2 turns</small></button>`);
+          acts.push(`<button data-act="raise" ${canRaise(u) ? "" : "disabled"} title="Stand on open meadow you or nobody holds. Takes ${sk() ? 1 : 2} turn${sk() ? "" : "s"}; if a foe steps on it first, it is lost.">Raise Farmstead<small>${costTxt(RAISE)} · 2 turns</small></button>`);
           for (const ty of FB) {
             const b = UT[ty], ok = !u.acted && nsp && canAfford(u.side, b.cost);
             acts.push(`<button class="${mode && mode.kind === "fbuild" && mode.type === ty ? "on" : ""}" data-act="fb-${ty}" ${ok ? "" : "disabled"} title="${b.desc}">Build ${nameFor(b, u.side)}<small>${costTxt(b.cost)}</small></button>`);
@@ -2314,8 +2448,8 @@
         const ok = !lim && canAfford(me(), b.cost) && !G.busy;
         h += `<button class="card" data-act="build-${t}" ${ok ? "" : "disabled"}>${tokenImg(me(), t)}<span class="c-name">${nameFor(b, me())}</span><span class="c-cost">${costTxt(b.cost)}</span><span class="c-desc">${lim || b.desc}</span></button>`;
       }
-      const ok = !P.hall && canAfford(me(), HALL.cost) && !G.busy;
-      h += `<button class="card" data-act="hall" ${ok ? "" : "disabled"}><span class="tok hall-ic">${icon("hall")}</span><span class="c-name">Great Hall</span><span class="c-cost">${P.hall ? "Built" : costTxt(HALL.cost)}</span><span class="c-desc">${HALL.desc}</span></button>`;
+      const ok = !P.hall && canAfford(me(), hallCost()) && !G.busy;
+      h += `<button class="card" data-act="hall" ${ok ? "" : "disabled"}><span class="tok hall-ic">${icon("hall")}</span><span class="c-name">Great Hall</span><span class="c-cost">${P.hall ? "Built" : costTxt(hallCost())}</span><span class="c-desc">${HALL.desc}</span></button>`;
       h += `</div>`;
       if (rv2()) h += `<p class="hint">Foragers build walls, watchtowers, larders and farmsteads out on the table: select one.</p>`;
     } else {
@@ -2380,7 +2514,7 @@
     const go = b.dataset.go;
     Snd.play("click");
     if (go === "new") show("setup");
-    if (go === "online") show("online");
+    if (go === "online") { renderStyle(); show("online"); }
     if (go === "host") hostMatch();
     if (go === "host4") hostMatch4();
     if (go === "copy4") copyRoomLink4();
@@ -2402,13 +2536,20 @@
     if (go === "quick") { Dice.quick = !Dice.quick; document.querySelectorAll(".quick-label").forEach((x) => (x.textContent = Dice.quick ? "Dice: Quick" : "Dice: Full roll")); }
     if (go === "menu") { if (G && !G.busy) { const rs = $("#btn-restart"); if (rs) rs.hidden = isOnline(); const sn = $("#save-note"); if (sn) sn.textContent = isOnline() ? "This match is saved in the cloud. Reopen the link if you drop off." : "Your game saves at the start of every turn."; show("menu"); } }
     if (go === "resume") show(null);
-    if (go === "restart") { if (isOnline()) return; if (G && G.mission) { startMission(G.mission.id); return; } const d = G ? G.diff : "adventurer"; start(d); }
+    if (go === "restart") { if (isOnline()) return; if (G && G.mission) { startMission(G.mission.id); return; } const d = G ? G.diff : "adventurer"; start(d, G && G.sk ? { sk: 1 } : null); }
+    if (go.startsWith("sk-")) start(go.slice(3), { sk: 1 });
+    if (go === "skirmish") show("skirmish");
+    if (go.startsWith("style-")) setOnlineStyle(go.slice(6));
+    if (go === "ew-keep") endWarnClose(false);
+    if (go === "ew-end") endWarnClose(true);
+    if (go === "warn") setWarn(!warnOn());
     if (go === "missions") { renderMissions(); show("missions"); }
     if (go.startsWith("m-")) { const i = MISSIONS.findIndex((m) => m.id === go.slice(2)); if (i >= 0 && mUnlocked(i)) startMission(MISSIONS[i].id); }
     if (go === "continue") { continueGame(); }
     if (go.startsWith("diff-")) start(go.slice(5));
   });
-  $("#btn-end").addEventListener("click", () => { Snd.play("click"); endTurn(); });
+  $("#btn-end").addEventListener("click", () => { Snd.play("click"); askEndTurn(); });
+  $("#btn-ready").addEventListener("click", () => { Snd.play("click"); if (G && !G.busy) nextUnit(); });
   $("#btn-next").addEventListener("click", () => { Snd.play("click"); if (G && !G.busy) nextUnit(); });
   $("#btn-home").addEventListener("click", () => { if (!G) return; const mid = me(); const h = G.P[mid].hero && G.units.includes(G.P[mid].hero) ? G.P[mid].hero : homeHeart(); const p = center(h.c, h.r); camTween(p.x, p.y); });
   $("#btn-zin").addEventListener("click", () => { cam.z = clamp(cam.z * 1.2, 0.3, 1.9); clampCam(); });
@@ -2420,8 +2561,14 @@
   }
   window.addEventListener("keydown", (e) => {
     if (!G || !document.body.classList.contains("in-game")) return;
-    if (e.key === "Enter") endTurn();
-    if (e.key === "Tab" || e.key === "n") { e.preventDefault(); if (!G.busy) nextUnit(); }
+    if (endWarnOpen()) {
+      if (e.key === "Enter") { e.preventDefault(); endWarnClose(true); } else if (e.key === "Escape") { e.preventDefault(); endWarnClose(false); }
+      return;
+    }
+    const typing = e.target && /^(input|textarea|select)$/i.test(e.target.tagName);
+    if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "Enter") { e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); askEndTurn(); }
+    if (e.key === "Tab" || e.key === "n" || e.key === "N") { e.preventDefault(); if (!G.busy) nextUnit(); }
     if (e.key === "Escape") { mode = null; selectUnit(null); }
   });
 
@@ -2455,7 +2602,16 @@
     if (window.OnyxNet && OnyxNet.session()) { rejoinMatch(); return; }
     if (load()) { show(null); boot(true); }
   }
-  async function start(diff) { stopWatch(); newGame(diff); G.mode = "ai"; G.localSide = "p"; show(null); await boot(false); }
+  async function start(diff, o) { stopWatch(); newGame(diff, o); G.mode = "ai"; G.localSide = "p"; show(null); await boot(false); }
+  const OSTYLE = "onyx-online-style";
+  const onlineStyle = () => { try { return localStorage.getItem(OSTYLE) === "sk" ? "sk" : "std"; } catch (e) { return "std"; } };
+  function setOnlineStyle(v) { try { localStorage.setItem(OSTYLE, v); } catch (e) {} renderStyle(); }
+  function renderStyle() {
+    const v = onlineStyle();
+    document.querySelectorAll("[data-go^=style-]").forEach((b) => b.classList.toggle("on", b.getAttribute("data-go") === "style-" + v));
+    const ses = netSes(), host = !ses || (ses.kind === "4" ? ses.seat === 1 : ses.side === "p");
+    document.querySelectorAll(".style-note").forEach((n) => { n.textContent = v === "sk" && host ? "Skirmish table: small map, fat purses, 18 turns, then the highest score wins." : ""; n.hidden = !(v === "sk" && host); });
+  }
   async function boot(resumed) {
     sel = null; mode = null; reachInfo = null; tileInfo = null; panelTab = "train"; FX.float = []; FX.rings = []; FX.shots = [];
     $("#log").innerHTML = "";
@@ -2485,7 +2641,7 @@
 
   // ---------------- online play ----------------
   function packState() {
-    const snap = { v: G.v, diff: G.diff, turn: G.turn, side: G.side, over: G.over, winner: G.winner || null, map: G.map, units: G.units, P: Object.fromEntries(order().map((sd) => [sd, objP(sd)])), cols: G.cols || undefined, rows: G.rows || undefined, rv: G.rv || undefined, fb: G.fb || undefined, lo: G.lo || undefined, order: G.order || undefined, out: G.out || undefined, bots: G.bots || undefined, started: G.started || undefined, log: G.log.slice(-20), quests: G.quests, stats: G.stats, rumor: G.rumor, idSeq };
+    const snap = { v: G.v, diff: G.diff, turn: G.turn, side: G.side, over: G.over, winner: G.winner || null, map: G.map, units: G.units, P: Object.fromEntries(order().map((sd) => [sd, objP(sd)])), cols: G.cols || undefined, rows: G.rows || undefined, rv: G.rv || undefined, sk: G.sk || undefined, cap: G.cap || undefined, skEnd: G.skEnd || undefined, fb: G.fb || undefined, lo: G.lo || undefined, order: G.order || undefined, out: G.out || undefined, bots: G.bots || undefined, started: G.started || undefined, log: G.log.slice(-20), quests: G.quests, stats: G.stats, rumor: G.rumor, idSeq };
     return JSON.parse(JSON.stringify(snap));
   }
   function objP(side) {
@@ -2626,7 +2782,7 @@
     $("#l4-status").textContent = "Link copied. Send it to your three players.";
   }
   async function beginOnlineMatch4() {
-    newGame4();
+    newGame4(onlineStyle() === "sk" ? { sk: 1 } : null);
     const ses = netSes();
     G.mode = "online"; G.localSide = (ses && ses.side) || "p";
     show(null); document.body.classList.add("in-game");
@@ -2669,6 +2825,7 @@
     actor = null;
     const nx = nextSide(side);
     if (nx === order()[0]) G.turn++;
+    if (skCapReached()) { G.replaying = false; await skFinish(); return; }
     G.side = nx;
     G.started = false;
     G.recording = false;
@@ -2688,6 +2845,7 @@
     watchRoom();
   }
   function showLobby(code) {
+    renderStyle();
     $("#room-code").textContent = code;
     const link = location.origin + location.pathname.replace(/index\.html$/, "") + "?room=" + code;
     $("#room-link").value = link;
@@ -2802,7 +2960,7 @@
     else { updateUI(); await maybeRunBots(); }
   }
   async function beginOnlineMatch() {
-    newGame("adventurer");
+    newGame("adventurer", onlineStyle() === "sk" ? { sk: 1, pvp: 1 } : null);
     G.mode = "online"; G.localSide = "p";
     show(null); document.body.classList.add("in-game");
     resize(); computeVis(); updateUI(); initialCam(); buildBoard();
@@ -2910,6 +3068,7 @@
       get frames() { return frames; }, get vis() { return vis; }, get net4() { return net4; }, isTeams, team, isFriend, isBot, amController, newGame4, maybeRunBots, get pace() { return pace; }, setPace,
       packState, unpackState, me, isOnline, syncViewport,
       get recEvents() { return recEvents; }, MISSIONS, MDEF, CAMP, HIRES, newMission, startMission, renderMissions, mprog, mprogSet, missionEnd, missionTurn, missionStatus, hire, hireWhy, hireCost, tribute, tributeWhy, campStart, befriend, aiPlay, aiCamps, isCamp, freeNear, income, unlockAll() { for (const m of MISSIONS) mprogSet(m.id, 1); }, UABIL, UAB_ID, ULV, useUAbility, uabReady, uabTargets, adjFoes, gainXP, lvOn, ulv, carryCap, startTurn,
+      sk, skScore, skWinner, uState, readyUnits, idleUnits, askEndTurn, endWarnClose, setWarn, warnOn, onlineStyle, setOnlineStyle, SK, newGame, dcfg,
       makeUnit, moveUnit, fbuild, raiseFarm, ladle, forage, fbSpots, tileAt, st, effRange, canTarget, attack, selectUnit, updateUI, computeVis, save, load, hasSave, income, playerAttack, gatherSpot, supplyCap, train,
       get dims() { return { COLS, ROWS, WW, WH }; }, get sel() { return sel; }, get mode() { return mode; }, tapScreen: (x, y) => tap(x, y), boot,
       setAuto(v) { autoplayP = !!v; if (v && G && G.side === me() && !G.busy) autoTurn(); },

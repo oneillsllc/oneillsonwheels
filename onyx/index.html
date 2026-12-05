@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
 <link rel="preload" href="../assets/fonts/cinzel-decorative-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/cinzel-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="onyx.css?v=u4">
+<link rel="stylesheet" href="onyx.css?v=u5">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -49,6 +49,21 @@
   </div>
 </div>
 <div id="seatbar" hidden></div>
+<div id="subhud" class="game-ui">
+  <button id="btn-ready" type="button" aria-label="Units with actions left"><span class="rd-dot"></span><span class="rd-txt">Ready</span><b id="ready-hud">0</b></button>
+  <div id="skscore" hidden><span id="sk-turn">Turn 1/18</span><span class="sk-sc" title="Your score"><i>You</i> <b id="sk-me">0</b></span><span class="sk-sc" title="Their score"><i>Them</i> <b id="sk-them">0</b></span></div>
+</div>
+<div id="endwarn" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="ew-title">
+  <div class="modal-card">
+    <h3 id="ew-title">Units still ready</h3>
+    <p id="ew-text"></p>
+    <label class="chk"><input type="checkbox" id="ew-skip"> <span>Don't ask again</span></label>
+    <div class="m-btns">
+      <button type="button" class="btn gold" data-go="ew-keep">Keep playing</button>
+      <button type="button" class="btn" data-go="ew-end">End turn</button>
+    </div>
+  </div>
+</div>
 <div id="camtools" class="game-ui">
   <button id="btn-zin" class="ib" aria-label="Zoom in"><svg viewBox="0 0 24 24"><use href="#i-plus"/></svg></button>
   <button id="btn-zout" class="ib" aria-label="Zoom out"><svg viewBox="0 0 24 24"><use href="#i-minus"/></svg></button>
@@ -60,7 +75,7 @@
 <div id="dock" class="game-ui">
   <section id="panel"></section>
   <div id="endbar">
-    <button id="btn-next">Next piece <span class="cnt" id="ready-n">0</span></button>
+    <button id="btn-next">Next unit <span class="cnt" id="ready-n">0</span></button>
     <button id="btn-end">End Turn</button>
   </div>
 </div>
@@ -76,6 +91,7 @@
     <canvas id="title-die" aria-hidden="true"></canvas>
     <div class="t-btns">
       <button class="btn gold" data-go="new">Versus Computer</button>
+      <button class="btn gold" data-go="skirmish">Skirmish <small class="t-quick">10 min</small></button>
       <button class="btn gold" data-go="online">2 Players</button>
       <button class="btn gold" data-go="missions">Missions</button>
       <button class="btn" id="btn-continue" data-go="continue" hidden>Continue your game</button>
@@ -83,6 +99,20 @@
       <button class="btn ghost" data-go="sound"><span class="snd-label">Sound: Off</span></button>
     </div>
     <p class="t-foot"><a href="../">oneillsonwheels.net</a></p>
+  </div>
+</section>
+
+<!-- skirmish -->
+<section id="skirmish" class="screen">
+  <div class="sheet">
+    <h2>Skirmish</h2>
+    <p class="lead">A quick supper: a small table, fat purses, double mines and 18 turns. Topple the Barrow Spire, or hold the highest score when last orders are called. About ten to fifteen minutes.</p>
+    <div class="diffs">
+      <button class="diff" data-go="sk-apprentice"><b>Apprentice</b><span>The Court is slow to gather and short on coin.</span></button>
+      <button class="diff rec" data-go="sk-adventurer"><b>Adventurer</b><span>The house special, served quick.</span></button>
+      <button class="diff" data-go="sk-legend"><b>Legend</b><span>The Court is rich, early and relentless.</span></button>
+    </div>
+    <button class="btn ghost" data-go="title">Back</button>
   </div>
 </section>
 
@@ -135,6 +165,10 @@
     <p>Tap the Tavern to <b>train</b> Foragers, Shieldhands, Longbows, Hearth Cooks, Hearth Mages and Ironhoof Riders, to <b>build</b> a Larder or Smithy, to open the <b>Great Hall</b>, and to read your <b>quests</b>. Fresh troops can act next turn.</p>
     <h4>Your hero</h4>
     <p><b>The Emerald Warden</b> levels up from victories (up to level 5) and learns <b>Cast-Iron Smite</b>, <b>Hearty Stew</b>, <b>Rallying Toast</b> and <b>Natural Twenty</b>. If the hero falls, the tavern patches them up in two turns.</p>
+    <h4>Skirmish</h4>
+    <p>A faster table for a ten to fifteen minute supper. The map is small, you start with <b>140 gold</b>, an extra Shieldhand, Longbow and Forager, mines and farms pay <b>double</b>, new Farmsteads take a single turn, the Great Hall costs less, troops level faster and a fallen hero is back next turn. After <b>18 turns</b> the highest <b>score</b> wins: Tavern hit points, plus the worth of your pieces, plus half your gold. Toppling the other Tavern still wins on the spot. You can also pick Skirmish as the match style for new 1v1 and 2v2 tables.</p>
+    <h4>Ready pieces</h4>
+    <p>Pieces that haven't moved or acted glow gold and pulse. Pieces that have used one of their two actions wear a thin dashed ring, and spent pieces dim. The <b>Ready</b> counter at the top left counts pieces with actions left: tap it, or press <b>N</b> or <b>Tab</b> on a keyboard, to jump to the next one. If pieces are still idle when you end your turn, you'll get a quick check (you can switch it off, and back on in the menu).</p>
     <h4>Neutral camps</h4>
     <p>New tables have neutral camps that don't fight anyone. At the <b>Sellsword Inn</b>, a piece standing next to the door can hire a <b>Sellsword</b> (50 gold), a <b>Dwarf Axeman</b> (70 gold, 6 provisions) or a <b>Ranger</b> (55 gold), one per turn. They count toward supply. The <b>Halfling Hamlet</b> befriends you if you keep a piece beside it for 2 turns in a row, or pay a tribute of 40 gold and 15 provisions: its two Slingers join you, and it sends +4 gold and +3 provisions every turn. The <b>Ranger Lodge</b> (on some missions) wants the wolves around it cleared, or 60 gold: its Ranger joins you, you see far around it, and hires cost 20% less. The Court can befriend and hire them too, and the first side to win a camp over keeps it.</p>
     <h4>Missions</h4>
@@ -167,6 +201,7 @@
     <button class="btn" data-go="sound"><span class="snd-label">Sound: Off</span></button>
     <button class="btn" data-go="pace"><span class="pace-label">Speed: Normal</span></button>
     <button class="btn" data-go="quick"><span class="quick-label">Dice: Full roll</span></button>
+    <button class="btn" data-go="warn"><span class="warn-label">End-turn warning: On</span></button>
     <button class="btn" id="btn-restart" data-go="restart">Restart this game</button>
     <button class="btn ghost" data-go="title">Leave the table</button>
     <p class="note" id="save-note">Your game saves at the start of every turn.</p>
@@ -179,6 +214,13 @@
     <h2>Two Players</h2>
     <p class="lead">Play head to head on two phones, or team up two against two on four.</p>
     <div class="knot-rule"></div>
+    <div class="styles" role="group" aria-label="Match style">
+      <p class="t-note">Match style for new tables</p>
+      <div class="style-row">
+        <button type="button" class="diff on" data-go="style-std"><b>Standard</b><span>Big table</span></button>
+        <button type="button" class="diff" data-go="style-sk"><b>Skirmish</b><span>Quick, 18 turns</span></button>
+      </div>
+    </div>
     <button class="btn gold" data-go="host">Create match</button>
     <button class="btn gold" data-go="host4">Create 2v2 (4 players)</button>
     <button class="btn" data-go="join">Join with a code</button>
@@ -196,6 +238,7 @@
       <input id="room-link" readonly>
       <button class="btn" data-go="copy">Copy</button>
     </div>
+    <p class="note style-note" hidden></p>
     <p class="note" id="lobby-status">Waiting for your opponent to join…</p>
     <p class="note" id="lobby-err"></p>
     <button class="btn ghost" data-go="cancel-room">Cancel table</button>
@@ -223,6 +266,7 @@
         <button type="button" class="diff" data-go="diff4-legend">Legend</button>
       </div>
     </div>
+    <p class="note style-note" hidden></p>
     <button class="btn gold" id="btn-start4" data-go="start4" disabled hidden>Start match</button>
     <p class="note" id="l4-status"></p>
     <p class="note" id="l4-err"></p>
@@ -256,10 +300,10 @@
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.86.2/dist/umd/supabase.js"></script>
-<script src="js/audio.js?v=u4"></script>
-<script src="js/dice.js?v=u4"></script>
-<script src="js/art.js?v=u4"></script>
-<script src="js/net.js?v=u4"></script>
-<script src="js/game.js?v=u4"></script>
+<script src="js/audio.js?v=u5"></script>
+<script src="js/dice.js?v=u5"></script>
+<script src="js/art.js?v=u5"></script>
+<script src="js/net.js?v=u5"></script>
+<script src="js/game.js?v=u5"></script>
 </body>
 </html>
