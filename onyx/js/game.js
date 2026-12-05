@@ -557,6 +557,49 @@
   const rv4 = () => !!(G && G.rv >= 4);
   const rv5 = () => !!(G && G.rv >= 5);
   const rv6 = () => !!(G && G.rv >= 6);
+  const rv7 = () => !!(G && G.rv >= 7 && G.wx && G.wxo && (G.wxo.dn || G.wxo.w));
+  // ---------------- day/night + weather (rules v7) ----------------
+  // Conditions change every 3 turns: two blocks of day, then one of night; weather per block is clear, rain or fog
+  // (the first block is always a clear day). Seeded from G.wx, so every client and replay agrees.
+  const WXK = "onyx-wx-opts";
+  function wxOpts() { try { const o = JSON.parse(localStorage.getItem(WXK)) || {}; return { dn: o.dn !== false, w: o.w !== false }; } catch (e) { return { dn: true, w: true }; } }
+  function wxSetOpts(o) { try { localStorage.setItem(WXK, JSON.stringify(Object.assign(wxOpts(), o))); } catch (e) {} }
+  const wxSeed = () => ((Math.random() * 4294967296) >>> 0) | 1;
+  const WXN = { clear: "Clear", rain: "Rain", fog: "Fog" };
+  function wxHash(a, b) { let h = (a ^ Math.imul(b + 0x9e37, 0x85ebca6b)) >>> 0; h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0; h = Math.imul(h ^ (h >>> 12), 0x297a2d39) >>> 0; return (h ^ (h >>> 15)) >>> 0; }
+  function wxAt(turn) {
+    if (!rv7()) return { night: false, w: "clear" };
+    const t = Math.max(1, turn | 0), blk = Math.floor((t - 1) / 3), night = !!G.wxo.dn && blk % 3 === 2;
+    if (!G.wxo.w || blk === 0) return { night, w: "clear" };
+    const x = wxHash(G.wx >>> 0, blk) % 100;
+    return { night, w: x < 55 ? "clear" : x < 80 ? "rain" : "fog" };
+  }
+  const wxNow = () => wxAt(G ? G.turn : 1);
+  const wxSame = (a, b) => a.night === b.night && a.w === b.w;
+  function wxSight(u, s) {
+    const W = wxNow(), f = facOf(u.side); let d = 0;
+    if (W.night) d += f === "elves" ? 1 : -1;
+    if (W.w === "fog") d -= 1;
+    return d ? Math.max(2, s + d) : s;
+  }
+  function wxLabel(W) { return (W.night ? "Night" : "Day") + " · " + WXN[W.w]; }
+  // what each faction gets in a condition (the same text drives the tooltip)
+  function wxMods(W) {
+    const m = { humans: [], elves: [], orcs: [], undead: [] };
+    if (W.night) { m.elves.push("+1 sight"); m.humans.push("−1 sight"); m.orcs.push("−1 sight", "+1 to hit in melee"); m.undead.push("−1 sight", "+1 damage"); }
+    else if (W.w === "clear") { m.humans.push("+1 Armor against arrows and spells"); m.undead.push("−1 to hit"); }
+    if (W.w === "rain") { m.elves.push("archers and casters +1 to hit"); for (const f of ["humans", "orcs", "undead"]) m[f].push("archers and casters −1 to hit"); m.orcs.push("−1 move starting on open ground"); }
+    if (W.w === "fog") { for (const f in m) m[f].push("−1 sight"); m.orcs.push("+2 to hit from out of sight (ambush)"); m.undead.push("only spotted within 2 hexes"); }
+    return m;
+  }
+  function wxNext() { const W0 = wxNow(); for (let t = G.turn + 1; t <= G.turn + 9; t++) { const W = wxAt(t); if (!wxSame(W, W0)) return { t, W }; } return null; }
+  // fog hides Undead pieces from anyone more than 2 hexes away
+  function spotOk(u, tm) {
+    if (!rv7() || facOf(u.side) !== "undead" || isBld(u) || wxNow().w !== "fog") return true;
+    return G.units.some((o) => o.side !== "n" && !isCamp(o) && team(o.side) === tm && hexDist(o, u) <= 2);
+  }
+  // an orc attacker that none of the defender's pieces can see
+  function unseenBy(a, d) { const tm = team(d.side); return !G.units.some((o) => o.side !== "n" && !isCamp(o) && team(o.side) === tm && hexDist(o, a) <= st(o).sight); }
   const facOf = (s) => (G && G.rv >= 5 && G.fac && FAC[G.fac[s]] ? G.fac[s] : null);
   const clsOf = (s) => (G && G.rv >= 5 && G.hcls && HCL[G.hcls[s]] ? G.hcls[s] : null);
   const UBC = {};
@@ -566,19 +609,24 @@
     elves: { bow: { sight: 4, desc: "Range 4, +6 to hit, sight 4. The finest bows on the table." } },
     undead: { shield: { hp: 14, cost: [20, 0], desc: "Cheap and hungry. 14 HP and Armor 13. Costs no provisions." }, bow: { cost: [24, 0] }, rider: { sight: 5 }, hero: { hp: 26 } },
   };
+  const FAC7 = { humans: { shield: { ac: 14, desc: "Sturdy line-holders. 20 HP and Armor 14, +1 more beside an ally." } } };
   const V6 = { orcGold: 1, humBld: 1.1, humHeart: 0 };
   const RTXT6 = {
     humans: { perkDesc: "A troop standing next to an ally gets +1 Armor. Buildings are sturdier (+10% HP) and priests heal 2 more." },
     orcs: { weak: "Expensive troops, poor ranged, 1 less gold a turn" },
   };
-  const ftxt = (f, k) => ((!G || rv6()) && RTXT6[f] && RTXT6[f][k]) || FAC[f][k];
+  const RTXT7 = {
+    humans: { perkDesc: "A troop standing next to an ally gets +1 Armor, and priests heal 2 more." },
+    orcs: { weak: "Expensive troops and poor ranged" },
+  };
+  const ftxt = (f, k) => ((!G || G.rv >= 7) && RTXT7[f] && RTXT7[f][k]) || ((!G || rv6()) && RTXT6[f] && RTXT6[f][k]) || FAC[f][k];
   // a side's version of a unit type: the base stats with its faction's mods on top, and the hero class on top of that
   function ub(side, type) {
-    const b = UT[type], f = facOf(side), c = type === "hero" ? clsOf(side) : null, f6 = f && rv6() && FAC6[f] ? FAC6[f][type] : null;
-    if (!b || (!c && !f6 && (!f || !FAC[f].mods[type]))) return b;
-    const k = (f || "-") + ":" + (c || "-") + ":" + type + (f6 ? ":6" : "");
+    const b = UT[type], f = facOf(side), c = type === "hero" ? clsOf(side) : null, f6 = f && rv6() && FAC6[f] ? FAC6[f][type] : null, f7 = f && G && G.rv >= 7 && FAC7[f] ? FAC7[f][type] : null;
+    if (!b || (!c && !f6 && !f7 && (!f || !FAC[f].mods[type]))) return b;
+    const k = (f || "-") + ":" + (c || "-") + ":" + type + (f6 ? ":6" : "") + (f7 ? ":7" : "");
     if (UBC[k]) return UBC[k];
-    const m = Object.assign({}, b, f ? FAC[f].mods[type] : null, f6);
+    const m = Object.assign({}, b, f ? FAC[f].mods[type] : null, f6, f7);
     return (UBC[k] = c ? Object.assign(m, HCL[c].mods(m)) : m);
   }
   const reqOk = (side, b) => !b.req || (b.req === "hall" ? !!G.P[side].hall : b.req === "smithy" ? !!G.P[side].forge : true);
@@ -682,7 +730,7 @@
   function makeUnit(side, type, c, r, extra) {
     const b = ub(side, type);
     let hp0 = b.hp;
-    if (b.bld && !b.camp && facOf(side) === "humans") hp0 = type === "heart" ? hp0 + (rv6() ? V6.humHeart : 10) : Math.round(hp0 * (rv6() ? V6.humBld : 1.25));
+    if (b.bld && !b.camp && facOf(side) === "humans") hp0 = type === "heart" ? hp0 + (rv6() ? V6.humHeart : 10) : Math.round(hp0 * (G.rv >= 7 ? 1 : rv6() ? V6.humBld : 1.25));
     const u = Object.assign({ id: idSeq++, side, type, c, r, hp: hp0, mhp: hp0, moved: false, acted: false, movedDist: 0, stun: 0, cd: {}, buff: {}, items: [], xp: 0, lv: 1 }, extra || {});
     G.units.push(u);
     return u;
@@ -702,6 +750,11 @@
     if (u.buff.mv) mv += u.buff.mv;
     if (u.tw) { rng += 2; ac += 2; atk += 1; sight += 1; }
     const lo = lastOrders(); if (lo && dmg && !b.bld) { atk += lo; dmg[2] += lo; }
+    if (rv7() && !b.bld && u.side !== "n") {
+      const W = wxNow(), f = facOf(u.side);
+      sight = wxSight(u, sight);
+      if (W.w === "rain" && f === "orcs" && !b.fly && G.map.length) { const tt = tileAt(u.c, u.r); if (tt && tt.t === ".") mv = Math.max(1, mv - 1); }
+    }
     return { atk, dmg, ac, mv, rng, sight };
   }
   function effRange(u) { const s = st(u); const t = tileAt(u.c, u.r); return s.rng + (s.rng > 1 && t.t === "h" ? 1 : 0); }
@@ -722,7 +775,7 @@
       else { g += TER[t.t].gold || 0; p += TER[t.t].prov || 0; }
     }
     if (G.P[side].hall) g += 6;
-    if (facOf(side) === "orcs") g -= rv6() ? V6.orcGold : 2;
+    if (facOf(side) === "orcs") g -= G.rv >= 7 ? 0 : rv6() ? V6.orcGold : 2;
     p += 3 * G.units.filter((u) => u.side === side && u.type === "larder").length;
     if (rv4()) for (const c of G.units) if (c.type === "hamlet" && c.ally === side) { g += 4; p += 3; }
     if ((side === "e" && !isOnline()) || isBot(side)) { const k = dcfg().inc; g = Math.round(g * k); p = Math.round(p * k); }
@@ -759,7 +812,7 @@
   function newGame(diff, o) {
     const skm = !!(o && o.sk);
     idSeq = 1; setDims(skm ? 11 : 13, skm ? 15 : 21);
-    G = { v: 1, rv: 6, cols: COLS, rows: ROWS, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G = { v: 1, rv: 7, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     if (skm) { G.sk = 1; G.cap = SK.cap; }
     G.fac = { p: FAC[o && o.fac] ? o.fac : myFac(), e: FAC[o && o.foeFac] ? o.foeFac : (o && o.online ? "?" : aiFac()) };
     G.hcls = { p: HCL[o && o.cls] ? o.cls : myCls(), e: HCL[o && o.foeCls] ? o.foeCls : (o && o.online ? "?" : aiCls()) };
@@ -809,7 +862,7 @@
     const skm = !!(o && o.sk);
     idSeq = 1; setDims(skm ? 15 : 17, skm ? 15 : 21);
     const diff = (typeof net4 !== "undefined" && net4 && net4.diff) || "adventurer";
-    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 6, cols: COLS, rows: ROWS, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 7, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     if (skm) { G.sk = 1; G.cap = SK.cap; }
     { const ses0 = typeof netSes === "function" ? netSes() : null, host = (ses0 && ses0.side) || "p"; G.fac = {}; G.hcls = {}; for (const sd of G.order) { G.fac[sd] = isBot(sd) ? randFac() : sd === host ? myFac() : "?"; G.hcls[sd] = isBot(sd) ? randCls() : sd === host ? myCls() : "?"; } }
     undoReset();
@@ -849,7 +902,7 @@
   function newMission(id) {
     const D = MDEF[id], rows = D.map;
     idSeq = 1; setDims(rows[0].length, rows.length);
-    G = { v: 1, rv: 6, fac: { p: myFac(), e: "undead" }, hcls: { p: myCls(), e: randCls() }, cols: COLS, rows: ROWS, diff: D.diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [],
+    G = { v: 1, rv: 7, wx: wxSeed(), wxo: wxOpts(), fac: { p: myFac(), e: "undead" }, hcls: { p: myCls(), e: randCls() }, cols: COLS, rows: ROWS, diff: D.diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [],
       quests: [{ id: "mission", name: D.name, desc: D.obj, reward: "Victory", done: false }], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() },
       rumor: Math.floor(Math.random() * RUMORS.length), mission: { id, held: 0, fell: false } };
     G.P.p = { gold: D.gold || 70, prov: 20, forge: false, hall: false, heroDown: 0, hero: null };
@@ -964,7 +1017,7 @@
     fogDirty = true;
   }
   const seen = (c, r) => !!vis[key(c, r)];
-  const unitSeen = (u) => isFriend(u) || seen(u.c, u.r) || (isCamp(u) && !!(G.explored && G.explored[key(u.c, u.r)]));
+  const unitSeen = (u) => isFriend(u) || (seen(u.c, u.r) && spotOk(u, team(me()))) || (isCamp(u) && !!(G.explored && G.explored[key(u.c, u.r)]));
 
   // ---------------- movement ----------------
   function reach(u) {
@@ -1000,7 +1053,7 @@
   function pathTo(info, k) { const p = []; let cur = k; while (cur !== undefined && cur !== info.start) { p.unshift(cur); cur = info.prev.get(cur); } return p.map((kk) => ({ c: kk % COLS, r: (kk / COLS) | 0 })); }
   function canTarget(a, d) {
     if (team(d.side) === team(a.side) || d.tw || d.peace || isCamp(d)) return false;
-    if (isFriend(a) && !seen(d.c, d.r)) return false;
+    if (isFriend(a) && (!seen(d.c, d.r) || !spotOk(d, team(a.side)))) return false;
     if (facOf(d.side) === "elves" && !isBld(d) && hexDist(a, d) > 2 && tileAt(d.c, d.r).t === "f") return false;
     return hexDist(a, d) <= effRange(a);
   }
@@ -1087,6 +1140,12 @@
     const BA = ub(a.side, a.type), BD = ub(d.side, d.type);
     if (rv5() && BA.siege && !isBld(d)) { bonus -= BA.siege; notes.push("siege vs troops"); }
     if (rv5() && BD.fly && A.rng > 1 && !isBld(a)) { bonus += 2; notes.push("flyer in the open"); }
+    if (rv7() && !isBld(a) && a.side !== "n") { const W = wxNow(), fa = facOf(a.side);
+      if (!W.night && W.w === "clear" && fa === "undead") { bonus -= 1; notes.push("sunlight"); }
+      if (!W.night && W.w === "clear" && A.rng > 1 && facOf(d.side) === "humans" && !isBld(d)) { bonus -= 1; notes.push("shields up"); }
+      if (W.night && fa === "orcs" && A.rng <= 1) { bonus += 1; notes.push("night raid"); }
+      if (W.w === "rain" && A.rng > 1) { bonus += fa === "elves" ? 1 : -1; notes.push("rain"); }
+      if (W.w === "fog" && fa === "orcs" && unseenBy(a, d)) { bonus += 2; notes.push("ambush"); } }
     let ac = D.ac;
     if (td.t === "f" && !isBld(d) && !BA.magic && !(rv5() && BD.fly)) { ac += facOf(d.side) === "elves" ? 3 : 2; notes.push("forest cover"); }
     let r1, r2, roll, dmg, auto;
@@ -1110,6 +1169,7 @@
         if (o.extra) { dmg += rand(6); if (crit) dmg += rand(6); }
         if (charges(a)) { dmg += 3; notes.push("charge"); }
         if (facOf(a.side) === "orcs" && !isBld(a) && a.type !== "hero" && hexDist(a, d) === 1 && a.hp * 2 <= a.mhp) dmg += 1;
+        if (rv7() && !isBld(a) && facOf(a.side) === "undead" && wxNow().night) dmg += 1;
         if (o.plus) dmg += o.plus;
         if (rv5() && BA.siege && isBld(d)) { dmg *= 2; notes.push("siege"); }
         dmg = Math.max(1, dmg);
@@ -1673,6 +1733,7 @@
   // ---------------- turn flow ----------------
   function startTurn(side) {
     G.side = side;
+    if (rv7() && side === order()[0] && G.turn > 1) { const W = wxNow(), W0 = wxAt(G.turn - 1); if (!wxSame(W, W0)) { log(`${W.night !== W0.night ? (W.night ? "Night falls over the table." : "Dawn breaks.") : ""} ${W.w !== W0.w ? (W.w === "clear" ? "The skies clear." : W.w === "rain" ? "Rain sweeps in." : "Fog rolls in.") : ""}`.trim() + " Tap the sky badge to see who it helps.", "sys"); fogDirty = true; } }
     const P = G.P[side];
     const h = heart(side);
     for (const x of G.units) if (x.taunt && x.taunt.by === side) delete x.taunt;
@@ -1909,7 +1970,7 @@
         for (const t of G.map) if (hexDist(u, t) <= s) { const k = key(t.c, t.r); vis[k] = 1; ex[k] = "1"; }
       }
       const here = new Set();
-      for (const u of G.units) if ((isFoe(u) || (u.side === "n" && !isCamp(u))) && vis[key(u.c, u.r)]) { mem[u.id] = [u.c, u.r, u.type, u.side, G.turn, isBld(u) ? 1 : 0]; here.add(u.id); }
+      for (const u of G.units) if ((isFoe(u) || (u.side === "n" && !isCamp(u))) && vis[key(u.c, u.r)] && spotOk(u, tm)) { mem[u.id] = [u.c, u.r, u.type, u.side, G.turn, isBld(u) ? 1 : 0]; here.add(u.id); }
       for (const id in mem) {
         const m = mem[id];
         if (here.has(+id) || here.has(id)) continue;
@@ -1917,7 +1978,7 @@
       }
       M.ex = ex.join("");
     }
-    const see = (u) => !u || (u.side !== "n" && team(u.side) === tm) || !!vis[key(u.c, u.r)];
+    const see = (u) => !u || (u.side !== "n" && team(u.side) === tm) || (!!vis[key(u.c, u.r)] && spotOk(u, tm));
     const exp = (t) => ex[key(t.c, t.r)] === "1";
     const ghost = (id) => { const m = mem[id]; return m ? { id: +id, c: m[0], r: m[1], type: m[2], side: m[3], ghost: true, hp: 1, mhp: 1 } : null; };
     // enemy pieces it knows about: seen now, or remembered (as ghosts at the last spot)
@@ -2507,6 +2568,45 @@
     pip(x + dx, y + dy, actKind(u), !u.acted, k);
   }
   let frames = 0;
+  function wxHud() {
+    const wb = $("#wx"); if (!wb) return;
+    const on = rv7(); wb.hidden = !on; document.body.classList.toggle("wx-on", on); if (!on) { const pop = $("#wxpop"); if (pop) pop.hidden = true; return; }
+    const W = wxNow(), nx = wxNext();
+    wb.dataset.w = W.w; wb.classList.toggle("night", W.night);
+    $("#wx-t").textContent = wxLabel(W);
+    $("#wx-n").textContent = nx ? `→ ${nx.W.night !== W.night ? (nx.W.night ? "Night" : "Day") : WXN[nx.W.w]} T${nx.t}` : "";
+    $("#wx-s").textContent = nx ? `→T${nx.t}` : "";
+    wb.setAttribute("aria-label", `${wxLabel(W)}. ${nx ? `Next: ${wxLabel(nx.W)} on turn ${nx.t}.` : ""} Tap for details.`);
+    const pop = $("#wxpop"); if (pop && !pop.hidden) wxPop();
+  }
+  function wxPop() {
+    const pop = $("#wxpop"); if (!pop) return;
+    const W = wxNow(), nx = wxNext(), M = wxMods(W), mine = facOf(me());
+    const row = (f, L) => `<li class="${f === mine ? "me" : ""}"><b>${FAC[f].name}</b><span>${L.length ? L.join(" · ") : "no change"}</span></li>`;
+    pop.innerHTML = `<p class="wp-h">${wxLabel(W)}</p><ul class="wp-l">${FACS.map((f) => row(f, M[f])).join("")}</ul>` +
+      (nx ? `<p class="wp-n">Next: <b>${wxLabel(nx.W)}</b> from turn ${nx.t}.</p>` : "") +
+      `<p class="wp-o">${G.wxo.dn ? "Day/night on" : "Day/night off"} · ${G.wxo.w ? "weather on" : "weather off"}. Conditions change every 3 turns.</p>`;
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("#wx"), pop = $("#wxpop"); if (!pop || !b) return;
+    pop.hidden = !pop.hidden; if (!pop.hidden) wxPop();
+  });
+  window.addEventListener("pointerdown", (e) => { const pop = $("#wxpop"); if (pop && !pop.hidden && !(e.target.closest && e.target.closest("#wxpop, #wx"))) pop.hidden = true; }, true);
+  // pre-match toggles (single player, skirmish, missions, online host)
+  function wxPicks() { const o = wxOpts(); document.querySelectorAll("input[data-wx]").forEach((i) => (i.checked = !!o[i.dataset.wx])); }
+  document.addEventListener("change", (e) => { const i = e.target.closest && e.target.closest("input[data-wx]"); if (!i) return; wxSetOpts({ [i.dataset.wx]: i.checked }); wxPicks(); });
+  setTimeout(wxPicks, 0);
+  function wxDraw(now) {
+    const W = wxNow();
+    if (W.night) { ctx.fillStyle = "rgba(8,18,40,0.24)"; ctx.fillRect(0, 0, WW, WH); }
+    if (W.w === "fog") { const g = ctx.createLinearGradient(0, 0, WW, WH); const k = 0.1 + 0.03 * Math.sin(now / 1800); g.addColorStop(0, `rgba(226,232,222,${k + 0.05})`); g.addColorStop(0.5, `rgba(226,232,222,${k - 0.03})`); g.addColorStop(1, `rgba(226,232,222,${k + 0.05})`); ctx.fillStyle = g; ctx.fillRect(0, 0, WW, WH); }
+    if (W.w === "rain") {
+      ctx.strokeStyle = "rgba(200,220,235,0.22)"; ctx.lineWidth = 1.2; ctx.beginPath();
+      const t = now / 900;
+      for (let i = 0; i < 140; i++) { const fx = (Math.sin(i * 12.9898) * 43758.5453) % 1, fy = (Math.sin(i * 78.233) * 12345.678) % 1; const x = (Math.abs(fx) * WW + t * 60) % WW, y = (Math.abs(fy) * WH + t * 420 + i * 7) % WH; ctx.moveTo(x, y); ctx.lineTo(x - 5, y + 14); }
+      ctx.stroke();
+    }
+  }
   function frame(now) {
     requestAnimationFrame(frame);
     if (!G || !boardImg || !document.body.classList.contains("in-game") && !document.querySelector("#menu.open")) return;
@@ -2627,6 +2727,7 @@
     }
     if (fogDirty) drawFog();
     ctx.imageSmoothingEnabled = true; ctx.drawImage(fogCvs, 0, 0, WW, WH);
+    if (rv7()) wxDraw(now);
     for (const t of tgts) {
       const p = center(t.c, t.r), rr = t.type === "heart" ? R * 0.95 : 27;
       ctx.strokeStyle = `rgba(255,244,207,${0.55 + 0.4 * pulse})`; ctx.lineWidth = 2.5; ctx.setLineDash([6, 5]); ctx.lineDashOffset = -now / 40;
@@ -2805,6 +2906,7 @@
     $("#r-gold").textContent = P.gold; $("#r-prov").textContent = P.prov;
     $("#r-sup").textContent = `${supplyUsed(me())}/${supplyCap(me())}`;
     $("#r-turn").textContent = G.turn;
+    wxHud();
     const my = G.side === me() && !G.busy && !G.over;
     $("#btn-end").disabled = !my; $("#btn-next").disabled = !my;
     document.body.classList.toggle("their-turn", !my);
@@ -3273,7 +3375,7 @@
 
   // ---------------- online play ----------------
   function packState() {
-    const snap = { v: G.v, fac: G.fac || undefined, hcls: G.hcls || undefined, diff: G.diff, turn: G.turn, side: G.side, over: G.over, winner: G.winner || null, map: G.map, units: G.units, P: Object.fromEntries(order().map((sd) => [sd, objP(sd)])), cols: G.cols || undefined, rows: G.rows || undefined, rv: G.rv || undefined, sk: G.sk || undefined, cap: G.cap || undefined, skEnd: G.skEnd || undefined, fb: G.fb || undefined, lo: G.lo || undefined, order: G.order || undefined, out: G.out || undefined, bots: G.bots || undefined, started: G.started || undefined, aim: G.aim || undefined, log: G.log.slice(-20), quests: G.quests, stats: G.stats, rumor: G.rumor, idSeq };
+    const snap = { v: G.v, fac: G.fac || undefined, hcls: G.hcls || undefined, diff: G.diff, turn: G.turn, side: G.side, over: G.over, winner: G.winner || null, map: G.map, units: G.units, P: Object.fromEntries(order().map((sd) => [sd, objP(sd)])), cols: G.cols || undefined, rows: G.rows || undefined, rv: G.rv || undefined, sk: G.sk || undefined, cap: G.cap || undefined, skEnd: G.skEnd || undefined, fb: G.fb || undefined, lo: G.lo || undefined, order: G.order || undefined, out: G.out || undefined, bots: G.bots || undefined, started: G.started || undefined, aim: G.aim || undefined, wx: G.wx || undefined, wxo: G.wxo || undefined, log: G.log.slice(-20), quests: G.quests, stats: G.stats, rumor: G.rumor, idSeq };
     return JSON.parse(JSON.stringify(snap));
   }
   function objP(side) {
@@ -3704,7 +3806,7 @@
       get frames() { return frames; }, get vis() { return vis; }, get net4() { return net4; }, isTeams, team, isFriend, isBot, amController, newGame4, maybeRunBots, get pace() { return pace; }, setPace,
       packState, unpackState, me, isOnline, syncViewport,
       get recEvents() { return recEvents; }, MISSIONS, MDEF, CAMP, HIRES, newMission, startMission, renderMissions, mprog, mprogSet, missionEnd, missionTurn, missionStatus, hire, hireWhy, hireCost, tribute, tributeWhy, campStart, befriend, aiPlay, aiCamps, isCamp, freeNear, income, unlockAll() { for (const m of MISSIONS) mprogSet(m.id, 1); }, UABIL, UAB_ID, ULV, useUAbility, uabReady, uabTargets, adjFoes, gainXP, lvOn, ulv, carryCap, startTurn,
-      get padCur() { return padCur; }, get sel() { return sel; }, FAC, FACS, facOf, ub, glyphOf, aiK, rv6, hexDist, FAC6, V6, RTXT6, ftxt, applyFaction, aiBuy, HCL, HCLS, clsOf, applyClass, setCls, myCls, aiClsPref, heroMoves, habReady, habTargets, useAbility, targetsFrom, grantXP, reqOk, roster, heroTitle, ROSTER, reach, attack, train, undoMove, canUndo, get undoStack() { return undoStack; }, get undoWhy() { return undoWhy; }, lockUndo, setFac, myFac, aiFacPref, renderFacPicks, abName, nameFor, heroName, folk, maLine,
+      get padCur() { return padCur; }, get sel() { return sel; }, rv7, wxAt, wxNow, wxLabel, wxMods, wxNext, wxOpts, wxSetOpts, spotOk, unseenBy, FAC, FACS, facOf, ub, glyphOf, aiK, rv6, hexDist, FAC6, V6, RTXT6, ftxt, applyFaction, aiBuy, HCL, HCLS, clsOf, applyClass, setCls, myCls, aiClsPref, heroMoves, habReady, habTargets, useAbility, targetsFrom, grantXP, reqOk, roster, heroTitle, ROSTER, reach, attack, train, undoMove, canUndo, get undoStack() { return undoStack; }, get undoWhy() { return undoWhy; }, lockUndo, setFac, myFac, aiFacPref, renderFacPicks, abName, nameFor, heroName, folk, maLine,
       sk, skScore, skWinner, uState, readyUnits, idleUnits, askEndTurn, endWarnClose, setWarn, warnOn, onlineStyle, setOnlineStyle, SK, newGame, dcfg,
       makeUnit, moveUnit, fbuild, raiseFarm, ladle, forage, fbSpots, tileAt, st, effRange, canTarget, attack, selectUnit, updateUI, computeVis, save, load, hasSave, income, playerAttack, gatherSpot, supplyCap, train,
       get dims() { return { COLS, ROWS, WW, WH }; }, get sel() { return sel; }, get mode() { return mode; }, tapScreen: (x, y) => tap(x, y), boot,

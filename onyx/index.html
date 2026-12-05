@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
 <link rel="preload" href="../assets/fonts/cinzel-decorative-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/cinzel-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="onyx.css?v=u9">
+<link rel="stylesheet" href="onyx.css?v=u10">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -47,13 +47,14 @@
     <span class="r" title="Provisions"><svg class="ic" viewBox="0 0 24 24"><use href="#i-prov"/></svg><b id="r-prov">0</b></span>
     <span class="r" title="Supply used / cap"><svg class="ic" viewBox="0 0 24 24"><use href="#i-sup"/></svg><b id="r-sup">0/6</b></span>
   </div>
-  <div class="turn">Turn <b id="r-turn">1</b></div>
+  <div class="turn"><span class="t-lbl">Turn </span><b id="r-turn">1</b><button type="button" id="wx" hidden><i class="wx-ic" aria-hidden="true"></i><span id="wx-t">Day · Clear</span><span id="wx-n"></span><span id="wx-s"></span></button></div>
   <div class="tools">
     <button id="btn-snd" class="ib off" data-go="sound" aria-label="Sound off"><svg viewBox="0 0 24 24"><use href="#i-snd"/></svg></button>
     <button id="btn-pace" class="ib" data-go="pace" aria-label="Animation speed"><span class="pace-dot">N</span></button>
     <button class="ib" data-go="menu" aria-label="Menu"><svg viewBox="0 0 24 24"><use href="#i-menu"/></svg></button>
   </div>
 </div>
+<div id="wxpop" class="game-ui" hidden role="dialog" aria-label="Table conditions"></div>
 <div id="seatbar" hidden></div>
 <div id="subhud" class="game-ui">
   <button id="btn-ready" type="button" aria-label="Units with actions left"><span class="rd-dot"></span><span class="rd-txt">Ready</span><b id="ready-hud">0</b></button>
@@ -121,6 +122,7 @@
     <p class="t-note">The computer plays</p>
     <div class="facpick mini" data-for="ai"></div>
     <div class="clspick mini" data-for="ai"></div>
+    <div class="wxpick" role="group" aria-label="Table conditions"><p class="t-note">Table conditions</p><label class="chk"><input type="checkbox" data-wx="dn" checked> <span>Day &amp; night</span></label><label class="chk"><input type="checkbox" data-wx="w" checked> <span>Weather</span></label></div>
     <div class="diffs">
       <button class="diff" data-go="sk-apprentice"><b>Apprentice</b><span>The Court is slow to gather and short on coin.</span></button>
       <button class="diff rec" data-go="sk-adventurer"><b>Adventurer</b><span>The house special, served quick.</span></button>
@@ -139,6 +141,7 @@
     <div class="facpick" data-for="me"></div>
     <p class="t-note">Your hero</p>
     <div class="clspick" data-for="me"></div>
+    <div class="wxpick" role="group" aria-label="Table conditions"><p class="t-note">Table conditions</p><label class="chk"><input type="checkbox" data-wx="dn" checked> <span>Day &amp; night</span></label><label class="chk"><input type="checkbox" data-wx="w" checked> <span>Weather</span></label></div>
     <div id="mcards" class="mcards"></div>
     <button class="btn ghost" data-go="title">Back</button>
   </div>
@@ -156,6 +159,7 @@
     <p class="t-note">The computer plays</p>
     <div class="facpick mini" data-for="ai"></div>
     <div class="clspick mini" data-for="ai"></div>
+    <div class="wxpick" role="group" aria-label="Table conditions"><p class="t-note">Table conditions</p><label class="chk"><input type="checkbox" data-wx="dn" checked> <span>Day &amp; night</span></label><label class="chk"><input type="checkbox" data-wx="w" checked> <span>Weather</span></label></div>
     <div class="diffs">
       <button class="diff" data-go="diff-apprentice"><b>Apprentice</b><span>A gentle supper. The Court is slow to gather and short on coin.</span></button>
       <button class="diff rec" data-go="diff-adventurer"><b>Adventurer</b><span>The house special. A fair fight, about twenty minutes.</span></button>
@@ -301,6 +305,7 @@
     <div class="facpick" data-for="me"></div>
     <p class="t-note">Your hero</p>
     <div class="clspick" data-for="me"></div>
+    <div class="wxpick" role="group" aria-label="Table conditions"><p class="t-note">Table conditions (the host's choice is used)</p><label class="chk"><input type="checkbox" data-wx="dn" checked> <span>Day &amp; night</span></label><label class="chk"><input type="checkbox" data-wx="w" checked> <span>Weather</span></label></div>
     <button class="btn gold" data-go="host">Create match</button>
     <button class="btn gold" data-go="host4">Create 2v2 (4 players)</button>
     <button class="btn" data-go="join">Join with a code</button>
@@ -382,11 +387,11 @@
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.86.2/dist/umd/supabase.js"></script>
-<script src="js/audio.js?v=u9"></script>
-<script src="js/dice.js?v=u9"></script>
-<script src="js/art.js?v=u9"></script>
-<script src="js/net.js?v=u9"></script>
-<script src="js/pad.js?v=u9"></script>
-<script src="js/game.js?v=u9"></script>
+<script src="js/audio.js?v=u10"></script>
+<script src="js/dice.js?v=u10"></script>
+<script src="js/art.js?v=u10"></script>
+<script src="js/net.js?v=u10"></script>
+<script src="js/pad.js?v=u10"></script>
+<script src="js/game.js?v=u10"></script>
 </body>
 </html>

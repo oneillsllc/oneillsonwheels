@@ -474,3 +474,25 @@ body.pad.in-game #dock { padding-bottom: 30px; }
   #padhints { top: calc(env(safe-area-inset-top, 0px) + 92px); bottom: auto; font-size: .66rem; gap: 2px 8px; padding: 3px 8px; }
   body.pad.in-game #dock { padding-bottom: 0; }
 }
+
+/* day/night + weather (stage 4) */
+#wx { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 2px 8px 2px 5px; border-radius: 10px; border: 1px solid rgba(210,172,92,.5); background: rgba(16,40,26,.7); font: inherit; font-size: .74rem; color: #f1e7cf; white-space: nowrap; vertical-align: middle; cursor: pointer; }
+#wx[hidden] { display: none; }
+#wx .wx-ic { width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 40% 40%, #fff4cf, #f0d48e 60%, #d2ac5c); box-shadow: 0 0 6px rgba(240,212,142,.7); flex: none; }
+#wx.night .wx-ic { background: radial-gradient(circle at 65% 35%, transparent 0 4px, #e9ecf2 4.5px); box-shadow: 0 0 5px rgba(200,215,240,.6); }
+#wx.night { background: rgba(14,24,44,.78); border-color: rgba(170,190,220,.55); }
+#wx[data-w="rain"] #wx-t::before { content: "☂ "; }
+#wx[data-w="fog"] #wx-t::before { content: "≋ "; }
+#wx-n { opacity: .75; font-size: .92em; }
+#wx-n:empty, #wx-s { display: none; }
+#wxpop { display: block; text-align: left; position: fixed; top: calc(env(safe-area-inset-top, 0px) + 52px); left: 50%; transform: translateX(-50%); z-index: 70; width: min(360px, 94vw); padding: 10px 12px; border-radius: 12px; background: rgba(10,24,16,.96); border: 1px solid #d2ac5c; box-shadow: 0 10px 30px rgba(0,0,0,.6); color: #f1e7cf; font-size: .86rem; }
+#wxpop[hidden] { display: none; }
+#wxpop .wp-h { margin: 0 0 6px; font-family: var(--cin, serif); color: #f0d48e; font-weight: 700; }
+#wxpop .wp-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+#wxpop .wp-l li { display: grid; grid-template-columns: 5.2em minmax(0, 1fr); gap: 6px; }
+#wxpop .wp-l li.me b { color: #f0d48e; }
+#wxpop .wp-l span { overflow-wrap: anywhere; }
+#wxpop .wp-n, #wxpop .wp-o { margin: 6px 0 0; opacity: .85; font-size: .8rem; }
+.wxpick { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 16px; margin: 6px 0; }
+.wxpick .t-note { flex-basis: 100%; margin: 0; }
+@media (max-width: 520px) { #wx { margin-left: 5px; padding: 2px 5px; gap: 2px; font-size: .7rem; } #wx-t, #wx-n, body.wx-on .turn .t-lbl { display: none; } #wx-s:not(:empty) { display: inline; opacity: .8; } #wx[data-w="rain"]::after { content: "☂"; } #wx[data-w="fog"]::after { content: "≋"; } }
