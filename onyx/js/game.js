@@ -558,6 +558,36 @@
   const rv5 = () => !!(G && G.rv >= 5);
   const rv6 = () => !!(G && G.rv >= 6);
   const rv7 = () => !!(G && G.rv >= 7 && G.wx && G.wxo && (G.wxo.dn || G.wxo.w));
+  const rv8 = () => !!(G && G.rv >= 8);
+  // ---------------- tavern upgrades (rules v8) ----------------
+  const TUP = {
+    kitchen: { cost: [45, 0], desc: "+2 provisions a turn, and troops beside your heart heal 2 more (6 a turn)." },
+    brewery: { cost: [60, 6], desc: "+3 gold a turn." },
+    stage: { cost: [55, 8], desc: "Your troops within 2 hexes of your heart get +1 to hit." },
+    oven: { cost: [70, 10], req: "kitchen", desc: "Your heart gets +15 HP and mends 3 HP a turn. Needs the Kitchen." },
+  };
+  const TUPK = ["kitchen", "brewery", "stage", "oven"];
+  const TUPN = {
+    humans: { kitchen: "Kitchen", brewery: "Brewery", stage: "Bard's Stage", oven: "Hearth Oven" },
+    elves: { kitchen: "Glade Kitchen", brewery: "Dewmead Still", stage: "Singing Circle", oven: "Ember Hearth" },
+    orcs: { kitchen: "Grub Pit", brewery: "Grog Vats", stage: "War Drum Stage", oven: "Bone Oven" },
+    undead: { kitchen: "Crypt Kitchen", brewery: "Grave Cellar", stage: "Dirge Stage", oven: "Pyre Oven" },
+  };
+  const tupName = (side, k) => (TUPN[facOf(side)] || TUPN.humans)[k];
+  const hasUp = (side, k) => !!(rv8() && G.P[side] && G.P[side].up && G.P[side].up[k]);
+  function tupOk(side, k) { const P = G.P[side], T = TUP[k]; return rv8() && P && !(P.up && P.up[k]) && (!T.req || hasUp(side, T.req)) && canAfford(side, T.cost); }
+  function tavernUp(side, k) {
+    if (!tupOk(side, k)) return false;
+    const P = G.P[side], T = TUP[k];
+    P.gold -= T.cost[0]; P.prov -= T.cost[1]; P.up = Object.assign({}, P.up || {}, { [k]: 1 });
+    const h = heart(side);
+    if (k === "oven" && h) { h.mhp += 15; h.hp += 15; }
+    rec({ type: "tup", side, k });
+    if (h && unitSeen(h)) ring(h.c, h.r, "#f0d48e");
+    if (isFriend({ side })) { Snd.play("build"); log(`<b>${tupName(side, k)}</b> opens in the tavern. ${T.desc}`, "good"); }
+    return true;
+  }
+  const tavernName = (side) => (!facOf(side) || facOf(side) === "humans" || !FAC[facOf(side)]) ? "O'Neills Tavern" : FAC[facOf(side)].names.heart;
   // ---------------- day/night + weather (rules v7) ----------------
   // Conditions change every 3 turns: two blocks of day, then one of night; weather per block is clear, rain or fog
   // (the first block is always a clear day). Seeded from G.wx, so every client and replay agrees.
@@ -624,10 +654,11 @@
   function ub(side, type) {
     const b = UT[type], f = facOf(side), c = type === "hero" ? clsOf(side) : null, f6 = f && rv6() && FAC6[f] ? FAC6[f][type] : null, f7 = f && G && G.rv >= 7 && FAC7[f] ? FAC7[f][type] : null;
     if (!b || (!c && !f6 && !f7 && (!f || !FAC[f].mods[type]))) return b;
-    const k = (f || "-") + ":" + (c || "-") + ":" + type + (f6 ? ":6" : "") + (f7 ? ":7" : "");
+    const k = (f || "-") + ":" + (c || "-") + ":" + type + (f6 ? ":6" : "") + (f7 ? ":7" : "") + (c === "healer" && rv8() ? ":8" : "");
     if (UBC[k]) return UBC[k];
     const m = Object.assign({}, b, f ? FAC[f].mods[type] : null, f6, f7);
-    return (UBC[k] = c ? Object.assign(m, HCL[c].mods(m)) : m);
+    if (c) { Object.assign(m, HCL[c].mods(m)); if (c === "healer" && rv8()) { m.hp += 2; m.aura = (m.aura || 0) + 1; } }
+    return (UBC[k] = m);
   }
   const reqOk = (side, b) => !b.req || (b.req === "hall" ? !!G.P[side].hall : b.req === "smithy" ? !!G.P[side].forge : true);
   const roster = (side) => (rv5() && facOf(side) ? ROSTER : rv2() ? ["forager", "shield", "bow", "cook", "mage", "rider"] : ["shield", "bow", "mage", "rider"]);
@@ -775,6 +806,8 @@
       else { g += TER[t.t].gold || 0; p += TER[t.t].prov || 0; }
     }
     if (G.P[side].hall) g += 6;
+    if (hasUp(side, "brewery")) g += 3;
+    if (hasUp(side, "kitchen")) p += 2;
     if (facOf(side) === "orcs") g -= G.rv >= 7 ? 0 : rv6() ? V6.orcGold : 2;
     p += 3 * G.units.filter((u) => u.side === side && u.type === "larder").length;
     if (rv4()) for (const c of G.units) if (c.type === "hamlet" && c.ally === side) { g += 4; p += 3; }
@@ -812,7 +845,7 @@
   function newGame(diff, o) {
     const skm = !!(o && o.sk);
     idSeq = 1; setDims(skm ? 11 : 13, skm ? 15 : 21);
-    G = { v: 1, rv: 7, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G = { v: 1, rv: 8, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     if (skm) { G.sk = 1; G.cap = SK.cap; }
     G.fac = { p: FAC[o && o.fac] ? o.fac : myFac(), e: FAC[o && o.foeFac] ? o.foeFac : (o && o.online ? "?" : aiFac()) };
     G.hcls = { p: HCL[o && o.cls] ? o.cls : myCls(), e: HCL[o && o.foeCls] ? o.foeCls : (o && o.online ? "?" : aiCls()) };
@@ -862,7 +895,7 @@
     const skm = !!(o && o.sk);
     idSeq = 1; setDims(skm ? 15 : 17, skm ? 15 : 21);
     const diff = (typeof net4 !== "undefined" && net4 && net4.diff) || "adventurer";
-    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 7, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 8, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     if (skm) { G.sk = 1; G.cap = SK.cap; }
     { const ses0 = typeof netSes === "function" ? netSes() : null, host = (ses0 && ses0.side) || "p"; G.fac = {}; G.hcls = {}; for (const sd of G.order) { G.fac[sd] = isBot(sd) ? randFac() : sd === host ? myFac() : "?"; G.hcls[sd] = isBot(sd) ? randCls() : sd === host ? myCls() : "?"; } }
     undoReset();
@@ -902,7 +935,7 @@
   function newMission(id) {
     const D = MDEF[id], rows = D.map;
     idSeq = 1; setDims(rows[0].length, rows.length);
-    G = { v: 1, rv: 7, wx: wxSeed(), wxo: wxOpts(), fac: { p: myFac(), e: "undead" }, hcls: { p: myCls(), e: randCls() }, cols: COLS, rows: ROWS, diff: D.diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [],
+    G = { v: 1, rv: 8, wx: wxSeed(), wxo: wxOpts(), fac: { p: myFac(), e: "undead" }, hcls: { p: myCls(), e: randCls() }, cols: COLS, rows: ROWS, diff: D.diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [],
       quests: [{ id: "mission", name: D.name, desc: D.obj, reward: "Victory", done: false }], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() },
       rumor: Math.floor(Math.random() * RUMORS.length), mission: { id, held: 0, fell: false } };
     G.P.p = { gold: D.gold || 70, prov: 20, forge: false, hall: false, heroDown: 0, hero: null };
@@ -1140,6 +1173,7 @@
     const BA = ub(a.side, a.type), BD = ub(d.side, d.type);
     if (rv5() && BA.siege && !isBld(d)) { bonus -= BA.siege; notes.push("siege vs troops"); }
     if (rv5() && BD.fly && A.rng > 1 && !isBld(a)) { bonus += 2; notes.push("flyer in the open"); }
+    if (rv8() && !isBld(a) && hasUp(a.side, "stage")) { const hh = heart(a.side); if (hh && hexDist(a, hh) <= 2) { bonus += 1; notes.push("the stage"); } }
     if (rv7() && !isBld(a) && a.side !== "n") { const W = wxNow(), fa = facOf(a.side);
       if (!W.night && W.w === "clear" && fa === "undead") { bonus -= 1; notes.push("sunlight"); }
       if (!W.night && W.w === "clear" && A.rng > 1 && facOf(d.side) === "humans" && !isBld(d)) { bonus -= 1; notes.push("shields up"); }
@@ -1743,7 +1777,8 @@
       for (const k in u.cd) if (u.cd[k] > 0) u.cd[k]--;
       if (u.stun > 0) { u.stun--; u.moved = u.acted = true; }
       if (u.pin > 0) { u.pin--; u.moved = true; }
-      if (!isBld(u) && h && hexDist(u, h) <= 1) u.hp = Math.min(u.mhp, u.hp + 4);
+      if (!isBld(u) && h && hexDist(u, h) <= 1) u.hp = Math.min(u.mhp, u.hp + (hasUp(side, "kitchen") ? 6 : 4));
+      if (u.type === "heart" && hasUp(side, "oven") && u.hp < u.mhp) u.hp = Math.min(u.mhp, u.hp + 3);
       if (u.type === "hero") u.hp = Math.min(u.mhp, u.hp + 1);
       if (rv5() && !isBld(u) && ub(side, u.type).regen && u.hp < u.mhp) { const t0 = tileAt(u.c, u.r); heal(u, ub(side, u.type).regen * (t0 && t0.t === "f" ? 2 : 1), unitSeen(u)); }
       if (isBld(u) && u.hp < u.mhp && u.type !== "heart") u.hp = Math.min(u.mhp, u.hp + 1);
@@ -2051,7 +2086,7 @@
     // save coin for the camp when the walker is close
     let reserve = 0;
     if (campGoal && campUnit && hexDist(campUnit, campGoal) <= 6) reserve = campGoal.type === "inn" ? 70 : CAMP[campGoal.type].tribute[0] + 20;
-    if (side === "p" || isBot(side)) autoBuild(side);
+    if (side === "p" || isBot(side)) autoBuild(side); else aiTavern(side);
     aiBuy(side, reserve);
     const D = dcfg();
     const army = G.units.filter((u) => u.side === side && !isBld(u) && u.type !== "hero" && u.type !== "forager" && u.type !== "cook");
@@ -2118,6 +2153,11 @@
     if (spots.length && supplyUsed(side) >= supplyCap(side) - 1 && supplyCap(side) < supMax() && P.gold >= 70) build("larder", spots[0], side);
     spots = buildSpots(side);
     if (spots.length && !P.forge && G.turn >= (sk() ? 4 : 8) && P.gold >= (sk() ? 80 : 100)) build("smithy", spots[0], side);
+    aiTavern(side);
+  }
+  function aiTavern(side) {
+    const P = G.P[side]; if (!rv8() || !P || G.turn < (sk() ? 3 : 5)) return;
+    for (const k of ["brewery", "kitchen", "stage", "oven"]) { const T = TUP[k]; if (!hasUp(side, k) && (!T.req || hasUp(side, T.req)) && P.gold >= T.cost[0] + 60 && P.prov >= T.cost[1] + 8) { tavernUp(side, k); break; } }
   }
   function targetValue(u, d, attackMode) {
     const S = st(u);
@@ -3087,7 +3127,7 @@
     const P = G.P[me()];
     const myHeart = team(me()) === "p";
     const head = myHeart
-      ? `<img class="tok logo-tok" src="../assets/img/logo-sm.webp" alt=""><div><h3>O'Neills Tavern</h3><p class="sub">${isTeams() ? "Your heart and kitchen. If it falls you are out; your team loses when both hearts fall." : "Your heart and kitchen. If it falls, the game is lost."}</p></div>`
+      ? `<img class="tok logo-tok" src="../assets/img/logo-sm.webp" alt=""><div><h3>${rv8() ? tavernName(me()) : "O'Neills Tavern"}</h3><p class="sub">${isTeams() ? "Your heart and kitchen. If it falls you are out; your team loses when both hearts fall." : "Your heart and kitchen. If it falls, the game is lost."}</p></div>`
       : `${tokenImg("e", "heart")}<div><h3>${nameFor(UT.heart, me())}</h3><p class="sub">${isTeams() ? "Your cursed heart. If it falls you are out; your team loses when both hearts fall." : "Your cursed heart. If it falls, the game is lost."}</p></div>`;
     let h = `<div class="p-head">${head}</div>${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
     h += `<div class="tabs"><button data-tab="train" class="${panelTab === "train" ? "on" : ""}">Train</button><button data-tab="build" class="${panelTab === "build" ? "on" : ""}">Build</button>${isTeams() ? "" : `<button data-tab="quests" class="${panelTab === "quests" ? "on" : ""}">${G.mission ? "Mission" : "Quests"} <span class="qn">${G.quests.filter((q) => q.done).length}/${G.quests.length}</span></button>`}</div>`;
@@ -3114,6 +3154,12 @@
       const ok = !P.hall && canAfford(me(), hallCost()) && !G.busy;
       h += `<button class="card" data-act="hall" ${ok ? "" : "disabled"}><span class="tok hall-ic">${icon("hall")}</span><span class="c-name">Great Hall</span><span class="c-cost">${P.hall ? "Built" : costTxt(hallCost())}</span><span class="c-desc">${rv5() ? HALL.desc.replace("Ironhoof Riders", nameFor(UT.rider, me()) + "s" + (facOf(me()) ? ` and ${nameFor(UT.flyer, me())}s` : "")) : HALL.desc}</span></button>`;
       h += `</div>`;
+      if (rv8()) {
+        h += `<p class="c-group">Tavern upgrades</p><div class="cards tup">`;
+        for (const k of TUPK) { const T = TUP[k], have = hasUp(me(), k), ok = tupOk(me(), k) && !G.busy, lockd = T.req && !hasUp(me(), T.req);
+          h += `<button class="card${lockd ? " locked" : ""}" data-act="tup-${k}" ${ok ? "" : "disabled"}><span class="tok hall-ic">${icon("hall")}</span><span class="c-name">${tupName(me(), k)}</span><span class="c-cost">${have ? "Built" : costTxt(T.cost)}</span><span class="c-desc">${T.desc.replace("the Kitchen", "the " + tupName(me(), "kitchen"))}</span></button>`; }
+        h += `</div>`;
+      }
       if (rv2()) h += `<p class="hint">Foragers build walls, watchtowers, larders and farmsteads out on the table: select one.</p>`;
     } else {
       h += `<ul class="quests">${G.quests.map((q) => `<li class="${q.done ? "done" : ""}"><b>${q.name}</b> ${q.desc} <i>Reward: ${q.reward}</i></li>`).join("")}</ul>`;
@@ -3132,6 +3178,7 @@
     if (a.startsWith("train-")) { lockUndo("You trained a troop since then, so earlier moves are locked in."); train(me(), a.slice(6)); updateUI(); if (isOnline()) netSave(); return; }
     if (a.startsWith("build-")) { mode = { kind: "build", type: a.slice(6) }; reachInfo = null; sel = null; updateUI(); return; }
     if (a === "hall") { lockUndo("You opened the Great Hall since then."); upgradeHall(me()); updateUI(); if (isOnline()) netSave(); return; }
+    if (a.startsWith("tup-")) { lockUndo("You upgraded the tavern since then."); tavernUp(me(), a.slice(4)); updateUI(); if (isOnline()) netSave(); return; }
     if (a.startsWith("hire-") && sel && isCamp(sel)) { lockUndo("You hired a sellsword since then, so earlier moves are locked in."); hire(me(), sel, a.slice(5)); updateUI(); if (isOnline()) netSave(); return; }
     if (a === "tribute" && sel && isCamp(sel)) { lockUndo("You befriended a camp since then, so earlier moves are locked in."); tribute(me(), sel); updateUI(); if (isOnline()) netSave(); return; }
     const u = sel;
@@ -3380,7 +3427,7 @@
   }
   function objP(side) {
     const P = G.P[side], h = P.hero;
-    return { gold: P.gold, prov: P.prov, forge: P.forge, hall: P.hall, heroDown: P.heroDown, hero: h };
+    return { gold: P.gold, prov: P.prov, forge: P.forge, hall: P.hall, heroDown: P.heroDown, hero: h, up: P.up || undefined };
   }
   function unpackState(s) {
     const wantCols = s.cols || 11, wantRows = s.rows || 17;
@@ -3744,6 +3791,7 @@
     } else if (ev.type === "train") { train(ev.side, ev.typ); await paceWait(); }
     else if (ev.type === "build") { build(ev.typ, tileAt(ev.c, ev.r), ev.side); await paceWait(); }
     else if (ev.type === "hall") { upgradeHall(ev.side); await paceWait(); }
+    else if (ev.type === "tup") { tavernUp(ev.side, ev.k); await paceWait(); }
     else if (ev.type === "fbuild") { const u = byId(ev.id), t = tileAt(ev.c, ev.r); if (u && t && !unitAt(t.c, t.r)) { focus(t.c, t.r); fbuild(u, ev.typ, t, ev); await paceWait(); } }
     else if (ev.type === "raise") { const u = byId(ev.id); if (u) { focus(u.c, u.r); raiseFarm(u, ev); await paceWait(); } }
     else if (ev.type === "uab") { const u = byId(ev.id), A = UAB_ID[ev.ab]; if (u && A) { focus(u.c, u.r); log(`${uname(u)} uses <b>${uabName(A, u.side)}</b>!`, isFriend(u) ? "good" : ""); ring(u.c, u.r, "#f0d48e"); if (A.mode === "self" || A.mode === "free") { if (ev.ab === "wall") floatText(u.c, u.r, "Shield up", "#f0d48e"); await sleep(300); } } }
@@ -3806,7 +3854,7 @@
       get frames() { return frames; }, get vis() { return vis; }, get net4() { return net4; }, isTeams, team, isFriend, isBot, amController, newGame4, maybeRunBots, get pace() { return pace; }, setPace,
       packState, unpackState, me, isOnline, syncViewport,
       get recEvents() { return recEvents; }, MISSIONS, MDEF, CAMP, HIRES, newMission, startMission, renderMissions, mprog, mprogSet, missionEnd, missionTurn, missionStatus, hire, hireWhy, hireCost, tribute, tributeWhy, campStart, befriend, aiPlay, aiCamps, isCamp, freeNear, income, unlockAll() { for (const m of MISSIONS) mprogSet(m.id, 1); }, UABIL, UAB_ID, ULV, useUAbility, uabReady, uabTargets, adjFoes, gainXP, lvOn, ulv, carryCap, startTurn,
-      get padCur() { return padCur; }, get sel() { return sel; }, rv7, wxAt, wxNow, wxLabel, wxMods, wxNext, wxOpts, wxSetOpts, spotOk, unseenBy, FAC, FACS, facOf, ub, glyphOf, aiK, rv6, hexDist, FAC6, V6, RTXT6, ftxt, applyFaction, aiBuy, HCL, HCLS, clsOf, applyClass, setCls, myCls, aiClsPref, heroMoves, habReady, habTargets, useAbility, targetsFrom, grantXP, reqOk, roster, heroTitle, ROSTER, reach, attack, train, undoMove, canUndo, get undoStack() { return undoStack; }, get undoWhy() { return undoWhy; }, lockUndo, setFac, myFac, aiFacPref, renderFacPicks, abName, nameFor, heroName, folk, maLine,
+      get padCur() { return padCur; }, get sel() { return sel; }, rv8, TUP, TUPK, tupName, hasUp, tavernUp, tavernName, rv7, wxAt, wxNow, wxLabel, wxMods, wxNext, wxOpts, wxSetOpts, spotOk, unseenBy, FAC, FACS, facOf, ub, glyphOf, aiK, rv6, hexDist, FAC6, V6, RTXT6, ftxt, applyFaction, aiBuy, HCL, HCLS, clsOf, applyClass, setCls, myCls, aiClsPref, heroMoves, habReady, habTargets, useAbility, targetsFrom, grantXP, reqOk, roster, heroTitle, ROSTER, reach, attack, train, undoMove, canUndo, get undoStack() { return undoStack; }, get undoWhy() { return undoWhy; }, lockUndo, setFac, myFac, aiFacPref, renderFacPicks, abName, nameFor, heroName, folk, maLine,
       sk, skScore, skWinner, uState, readyUnits, idleUnits, askEndTurn, endWarnClose, setWarn, warnOn, onlineStyle, setOnlineStyle, SK, newGame, dcfg,
       makeUnit, moveUnit, fbuild, raiseFarm, ladle, forage, fbSpots, tileAt, st, effRange, canTarget, attack, selectUnit, updateUI, computeVis, save, load, hasSave, income, playerAttack, gatherSpot, supplyCap, train,
       get dims() { return { COLS, ROWS, WW, WH }; }, get sel() { return sel; }, get mode() { return mode; }, tapScreen: (x, y) => tap(x, y), boot,
