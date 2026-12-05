@@ -2633,6 +2633,7 @@
       ctx.beginPath(); ctx.arc(p.x, p.y - 2, rr + 3, 0, 7); ctx.stroke(); ctx.setLineDash([]);
     }
     if (sel && G.units.includes(sel)) { const p = center(sel.c, sel.r); hexOutline(p.x, p.y, R - 2.5, null, `rgba(240,212,142,${0.7 + 0.3 * pulse})`, 2.5); }
+    if (padCur && window.OnyxPad && window.OnyxPad.active) { const p = center(padCur.c, padCur.r); hexOutline(p.x, p.y, R - 1, "rgba(255,244,207,0.10)", "rgba(0,0,0,0.7)", 6); hexOutline(p.x, p.y, R - 1, null, `rgba(255,244,207,${0.75 + 0.25 * pulse})`, 3.2); }
     for (const s of FX.shots) {
       const x = s.x0 + (s.x1 - s.x0) * s.t, y = s.y0 + (s.y1 - s.y0) * s.t - Math.sin(s.t * Math.PI) * 30;
       const c = team(s.side) === "e" ? "200,170,230" : s.side === "n" ? "220,215,200" : "240,212,142";
@@ -2745,6 +2746,29 @@
     if (o && oSeen) { if (o === sel) { selectUnit(null); return; } selectUnit(o); return; }
     sel = null; reachInfo = null; mode = null; tileInfo = t; Snd.play("click"); updateUI();
   }
+  // ---------------- game controller (js/pad.js) ----------------
+  let padCur = null;
+  function padHome() { const u = (sel && G.units.includes(sel) && sel) || (G.P[me()] && G.P[me()].hero && G.units.includes(G.P[me()].hero) && G.P[me()].hero) || heart(me()) || G.units.find((x) => x.side === me()); return u ? { c: u.c, r: u.r } : { c: COLS >> 1, r: ROWS >> 1 }; }
+  function padTo(c, r) { padCur = { c: Math.max(0, Math.min(COLS - 1, c)), r: Math.max(0, Math.min(ROWS - 1, r)) }; focus(padCur.c, padCur.r); const t = tileAt(padCur.c, padCur.r), o = unitAt(padCur.c, padCur.r); padHint(t, o); }
+  function padHint(t, o) { const tip = $("#tip"); if (!tip || !t) return; if (!G.explored[key(t.c, t.r)]) { tip.classList.remove("show"); return; } }
+  const padMyUnits = () => G.units.filter((u) => u.side === me() && !isBld(u)).sort((a, b) => a.r - b.r || a.c - b.c);
+  window.OnyxGame = {
+    inGame: () => !!(G && document.body.classList.contains("in-game") && !document.querySelector(".screen.open")),
+    cursorMove(dx, dy) {
+      if (!padCur) padCur = padHome();
+      let c = padCur.c + dx, r = padCur.r + dy;
+      if (dy && !dx) { /* odd rows sit half a hex to the right: keep the cursor drifting straight down */ if (dy > 0 ? (padCur.r & 1) : !(padCur.r & 1)) c += 0; }
+      padTo(c, r);
+    },
+    async cursorTap() { if (!padCur) { padCur = padHome(); padTo(padCur.c, padCur.r); return; } const p = center(padCur.c, padCur.r), sc = toScreen(p.x, p.y); await tap(sc.x, sc.y); if (sel && G.units.includes(sel)) padCur = { c: sel.c, r: sel.r }; },
+    cancelOrUndo() { if (mode) { mode = null; updateUI(); return; } if (sel) { selectUnit(null); return; } if (!undoMove() && typeof undoTip === "function") undoTip(); },
+    nextReady() { if (!G || G.busy) return; nextUnit(); if (sel) padCur = { c: sel.c, r: sel.r }; },
+    endTurn() { if (G && !G.busy && G.side === me()) askEndTurn(); },
+    cycle(d) { if (!G || G.busy) return; const L = padMyUnits(); if (!L.length) return; const i = sel ? L.indexOf(sel) : -1, u = L[((i + d) % L.length + L.length) % L.length]; selectUnit(u); padCur = { c: u.c, r: u.r }; const p = center(u.c, u.r); camTween(p.x, p.y); },
+    menu() { const b = document.querySelector('#hud [data-go="menu"]'); if (b) b.click(); },
+    padChanged(on) { if (on && G && !padCur) padCur = padHome(); },
+    get cursor() { return padCur; },
+  };
   function afterAct(u) {
     if (!G || G.over) return;
     if (G.units.includes(u)) { sel = u; reachInfo = !u.moved ? reach(u) : null; } else { sel = null; reachInfo = null; }
@@ -3680,7 +3704,7 @@
       get frames() { return frames; }, get vis() { return vis; }, get net4() { return net4; }, isTeams, team, isFriend, isBot, amController, newGame4, maybeRunBots, get pace() { return pace; }, setPace,
       packState, unpackState, me, isOnline, syncViewport,
       get recEvents() { return recEvents; }, MISSIONS, MDEF, CAMP, HIRES, newMission, startMission, renderMissions, mprog, mprogSet, missionEnd, missionTurn, missionStatus, hire, hireWhy, hireCost, tribute, tributeWhy, campStart, befriend, aiPlay, aiCamps, isCamp, freeNear, income, unlockAll() { for (const m of MISSIONS) mprogSet(m.id, 1); }, UABIL, UAB_ID, ULV, useUAbility, uabReady, uabTargets, adjFoes, gainXP, lvOn, ulv, carryCap, startTurn,
-      FAC, FACS, facOf, ub, glyphOf, aiK, rv6, hexDist, FAC6, V6, RTXT6, ftxt, applyFaction, aiBuy, HCL, HCLS, clsOf, applyClass, setCls, myCls, aiClsPref, heroMoves, habReady, habTargets, useAbility, targetsFrom, grantXP, reqOk, roster, heroTitle, ROSTER, reach, attack, train, undoMove, canUndo, get undoStack() { return undoStack; }, get undoWhy() { return undoWhy; }, lockUndo, setFac, myFac, aiFacPref, renderFacPicks, abName, nameFor, heroName, folk, maLine,
+      get padCur() { return padCur; }, get sel() { return sel; }, FAC, FACS, facOf, ub, glyphOf, aiK, rv6, hexDist, FAC6, V6, RTXT6, ftxt, applyFaction, aiBuy, HCL, HCLS, clsOf, applyClass, setCls, myCls, aiClsPref, heroMoves, habReady, habTargets, useAbility, targetsFrom, grantXP, reqOk, roster, heroTitle, ROSTER, reach, attack, train, undoMove, canUndo, get undoStack() { return undoStack; }, get undoWhy() { return undoWhy; }, lockUndo, setFac, myFac, aiFacPref, renderFacPicks, abName, nameFor, heroName, folk, maLine,
       sk, skScore, skWinner, uState, readyUnits, idleUnits, askEndTurn, endWarnClose, setWarn, warnOn, onlineStyle, setOnlineStyle, SK, newGame, dcfg,
       makeUnit, moveUnit, fbuild, raiseFarm, ladle, forage, fbSpots, tileAt, st, effRange, canTarget, attack, selectUnit, updateUI, computeVis, save, load, hasSave, income, playerAttack, gatherSpot, supplyCap, train,
       get dims() { return { COLS, ROWS, WW, WH }; }, get sel() { return sel; }, get mode() { return mode; }, tapScreen: (x, y) => tap(x, y), boot,
