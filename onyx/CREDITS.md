@@ -3,8 +3,10 @@
 Game design, code and art: **O'Neills on Wheels**.
 
 ## Music
-All music is composed for the game and synthesized live in the browser with the Web Audio API
-(`js/audio.js`). No recordings or third-party samples are used, so there is nothing to license.
+All melodies and arrangements are composed for the game and sequenced live in the browser with the Web Audio API
+(`js/audio.js`). No existing score is quoted. The instruments are small CC0 (public domain) samples from
+**VSCO 2 Community Edition** (Sam Gossner) and the **Versilian Community Sample Library** (Versilian Studios),
+plus a synthesized choir and a generated reverb. Every sample file is listed in `audio/SAMPLES.md`.
 
 | Theme | Plays on |
 |---|---|
