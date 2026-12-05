@@ -447,4 +447,3 @@ body:has(.screen.open) #seatbar { visibility: hidden !important; pointer-events:
 .fac.cls .cls-ic { width: 34px; height: 34px; object-fit: contain; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #2f6b47, #102a1b 70%); border: 1px solid rgba(210,172,92,.55); padding: 2px; }
 .cards .c-group { grid-column: 1 / -1; margin: 6px 2px 0; font: 600 11px/1.2 var(--display, serif); letter-spacing: .12em; text-transform: uppercase; color: #d2ac5c; border-bottom: 1px solid rgba(210,172,92,.25); padding-bottom: 3px; }
 .cards .card.locked { opacity: .62; }
-.cards.tr5 .card .c-desc { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
