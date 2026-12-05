@@ -496,3 +496,21 @@ body.pad.in-game #dock { padding-bottom: 30px; }
 .wxpick { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 16px; margin: 6px 0; }
 .wxpick .t-note { flex-basis: 100%; margin: 0; }
 @media (max-width: 520px) { #wx { margin-left: 5px; padding: 2px 5px; gap: 2px; font-size: .7rem; } #wx-t, #wx-n, body.wx-on .turn .t-lbl { display: none; } #wx-s:not(:empty) { display: inline; opacity: .8; } #wx[data-w="rain"]::after { content: "☂"; } #wx[data-w="fog"]::after { content: "≋"; } }
+
+/* story campaign (stage 6) */
+.stabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 6px 0 10px; }
+.stab { padding: 6px 4px; border-radius: 10px; border: 1px solid rgba(210,172,92,.45); background: rgba(16,40,26,.6); color: #f1e7cf; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+.stab b { font-size: .86rem; overflow-wrap: anywhere; }
+.stab small { opacity: .8; font-size: .72rem; }
+.stab.on { background: linear-gradient(#2f5a3c, #1b3a26); border-color: #f0d48e; box-shadow: 0 0 0 2px rgba(240,212,142,.25); }
+.s-name { margin: 4px 0 2px; color: #f0d48e; font-family: var(--cin, serif); }
+.s-blurb { margin: 0 0 8px; opacity: .9; font-style: italic; }
+#scene { position: fixed; inset: 0; z-index: 90; display: flex; align-items: flex-end; justify-content: center; background: linear-gradient(rgba(6,14,9,.25), rgba(6,14,9,.82) 70%); cursor: pointer; padding: 0 10px calc(env(safe-area-inset-bottom, 0px) + 18px); }
+#scene[hidden] { display: none; }
+#scene::before { content: ""; position: absolute; inset: 0 0 34% 0; background: url(../assets/img/logo.webp) center 42% / auto min(46vh, 380px) no-repeat; opacity: .16; pointer-events: none; }
+.sc-box { position: relative; width: min(760px, 100%); background: rgba(12,28,18,.94); border: 1px solid #d2ac5c; border-radius: 14px; padding: 12px 16px 10px; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+.sc-title { margin: 0 0 6px; font: 600 .78rem/1.3 var(--cin, serif); letter-spacing: .06em; text-transform: uppercase; color: #d2ac5c; }
+.sc-line { margin: 0; font-size: 1.05rem; line-height: 1.45; color: #f6efdc; overflow-wrap: anywhere; }
+.sc-line b { display: block; color: #f0d48e; font-family: var(--cin, serif); font-size: .9rem; margin-bottom: 2px; }
+.sc-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.sc-btns .btn { width: auto; min-width: 96px; margin: 0; }

@@ -939,14 +939,15 @@
   function mprog() { try { return JSON.parse(localStorage.getItem(MKEY)) || {}; } catch (e) { return {}; } }
   function mprogSet(id, stars) { try { const p = mprog(); p[id] = Math.max(p[id] || 0, stars); localStorage.setItem(MKEY, JSON.stringify(p)); } catch (e) {} }
   const mUnlocked = (i) => i === 0 || (mprog()[MISSIONS[i - 1].id] || 0) > 0;
-  function newMission(id) {
-    const D = MDEF[id], rows = D.map;
+  function newMission(id, so) {
+    const D = MDEF[id], rows = so && so.flip ? D.map.map((x) => x.split("").reverse().join("")) : D.map;
     idSeq = 1; setDims(rows[0].length, rows.length);
-    G = { v: 1, rv: 8, wx: wxSeed(), wxo: wxOpts(), fac: { p: myFac(), e: "undead" }, hcls: { p: myCls(), e: randCls() }, cols: COLS, rows: ROWS, diff: D.diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [],
+    G = { v: 1, rv: 8, wx: wxSeed(), wxo: wxOpts(), fac: { p: so ? so.fac : myFac(), e: so ? so.foe : "undead" }, hcls: { p: myCls(), e: randCls() }, cols: COLS, rows: ROWS, diff: so ? so.diff : D.diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [],
       quests: [{ id: "mission", name: D.name, desc: D.obj, reward: "Victory", done: false }], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() },
       rumor: Math.floor(Math.random() * RUMORS.length), mission: { id, held: 0, fell: false } };
+    if (so) { G.story = { f: so.fac, i: so.i }; G.quests[0].name = so.title; }
     G.P.p = { gold: D.gold || 70, prov: 20, forge: false, hall: false, heroDown: 0, hero: null };
-    G.P.e = { gold: DIFF[D.diff].start, prov: 20, forge: false, hall: false, heroDown: 0, hero: null };
+    G.P.e = { gold: DIFF[G.diff].start, prov: 20, forge: false, hall: false, heroDown: 0, hero: null };
     const anchors = {}, camps = [];
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
       const ch = rows[r][c];
@@ -981,11 +982,115 @@
       G.P.e.hero = place("e", "hero", sp);
     } else {
       G.P.e.hero = place("e", "hero", eA);
-      for (const t of ["shield", "shield", "bow", "forager"].concat(D.diff === "legend" ? ["bow"] : [])) place("e", t, eA);
+      for (const t of ["shield", "shield", "bow", "forager"].concat(G.diff === "legend" ? ["bow"] : [])) place("e", t, eA);
     }
     if (D.goal === "escort") { const cart = G.units.find((u) => u.type === "cart"); if (cart) G.mission.cart = cart.id; }
   }
   async function startMission(id) { stopWatch(); newMission(id); show(null); await boot(false); }
+  // ---- campaign story (rules v8). Four chapters per faction, remixing the mission maps.
+  // Each chapter: base mission, the foe's faction, flip (mirror the map), difficulty, and subtitle-style scenes.
+  const STORY = {
+    humans: { name: "The Long Table", blurb: "The Hearthguard keeps the road open and the stew hot. Somebody has to.",
+      ch: [
+        { m: "ford", foe: "undead", diff: "apprentice", title: "Cheese on the Wrong Bank",
+          pre: [["Narrator", "Every tavern has a story. Ours starts with a stuck cart."], ["Captain Brann", "The Millrace is up, the brewer's wagon is mired, and the Hollow Court smells cheese."], ["Captain Brann", "Shields forward. Nobody eats if that cart sinks."]],
+          post: [["Captain Brann", "Cart's home. Cheese is safe. Someone fetch the bread."], ["Narrator", "But a cart that heavy leaves tracks. And tracks lead to the Pass."]] },
+        { m: "pass", foe: "orcs", diff: "adventurer", title: "A Lantern on the Hill",
+          pre: [["Scout Ilsa", "Ironjaw drums on Hearthhill. They want the beacon, and the caravan road with it."], ["Captain Brann", "Then we keep the lantern lit. Five nights. No foe on the crown."]],
+          post: [["Scout Ilsa", "The beacon burned all night. The caravans are coming our way."], ["Narrator", "Caravans mean coin. Coin means trouble. Trouble rows across the lake."]] },
+        { m: "isle", foe: "undead", diff: "adventurer", title: "Lantern Isle",
+          pre: [["Narrator", "The island tavern is the last light on the water. The fog brings boats with no oars."], ["Captain Brann", "Twelve turns till the ferry. Hold the hall, hold the cellar, hold your nerve."]],
+          post: [["Captain Brann", "Dawn. The boats melted into the mist."], ["Scout Ilsa", "They were fleeing something. Something under the hills."]] },
+        { m: "troll", foe: "orcs", diff: "legend", title: "The Troll King's Hoard",
+          pre: [["Scout Ilsa", "The Troll King sits on the Mother Lode. The Ironjaw want it. So does every hungry sword in the valley."], ["Captain Brann", "Then we end it. Slay the King before the Horde gets there."]],
+          post: [["Captain Brann", "The hoard pays for a new roof, a new cellar and a very long table."], ["Narrator", "Adventurers eat here. Tonight, they eat well."]] },
+      ] },
+    elves: { name: "Moonwell Lament", blurb: "The Greenwood remembers every tree that falls. This season, too many have.",
+      ch: [
+        { m: "mire", foe: "undead", diff: "apprentice", title: "Lanterns in the Mire",
+          pre: [["Narrator", "In the Mire of Lost Lanterns, a ranger called Wren went quiet three nights ago."], ["Elder Sael", "The dead keep cages now. Find her before the marsh does."]],
+          post: [["Wren", "I heard them talk. The Court is digging toward the Moonwell."], ["Elder Sael", "Then the woods will have to close."]] },
+        { m: "maze", foe: "orcs", diff: "adventurer", title: "The Thornwood Closes",
+          pre: [["Elder Sael", "The Ironjaw cut a road into the Thornwood. We will not have a tavern there."], ["Wren", "No tavern of ours either. Bows only, and the trees for cover."]],
+          post: [["Wren", "Their camp is ash. The thorns will grow back by spring."], ["Narrator", "But axes travel faster than thorns, and the Pass is open."]] },
+        { m: "pass", foe: "humans", diff: "adventurer", flip: true, title: "The Beacon Argument",
+          pre: [["Narrator", "The Hearthguard lit a beacon on elven hills. Lanterns are lovely. Borders are lovelier."], ["Elder Sael", "Hold the crown five nights. Then we talk, over supper."]],
+          post: [["Captain Brann", "Fine. The hill is yours. Is that stew?"], ["Elder Sael", "It is. Sit. We have a troll to discuss."]] },
+        { m: "troll", foe: "orcs", diff: "legend", flip: true, title: "Under the Old Hills",
+          pre: [["Wren", "The Troll King's hoard is what draws them all. Gold is louder than any song."], ["Elder Sael", "Then we quiet it."]],
+          post: [["Elder Sael", "The Moonwell is still. The woods breathe again."], ["Narrator", "And somewhere, a tavern saves the elves a table by the window."]] },
+      ] },
+    orcs: { name: "The Ironjaw Feast", blurb: "The Horde marches on its stomach. The stomach is very large.",
+      ch: [
+        { m: "pass", foe: "humans", diff: "apprentice", flip: true, title: "Drums on Hearthhill",
+          pre: [["Narrator", "Grukk Ironjaw has heard of a beacon. He has also heard of the caravans it guards."], ["Grukk", "Take the hill. Keep the fire. Caravans come to fire. Caravans have ham."]],
+          post: [["Grukk", "Hill is ours. Ham is coming."], ["Mother Gnasha", "Ham is coming across a river. With cheese."]] },
+        { m: "ford", foe: "undead", diff: "adventurer", title: "The Cart Is Ours Now",
+          pre: [["Mother Gnasha", "The bone people want the cheese cart too. Bones do not even have stomachs."], ["Grukk", "Push the cart over the ford. Hit anything that rattles."]],
+          post: [["Grukk", "Cheese. Ham. Now we need a hall to eat in."], ["Narrator", "The elves, as it happens, would rather he did not build it in their forest."]] },
+        { m: "maze", foe: "elves", diff: "adventurer", flip: true, title: "Through the Thornwood",
+          pre: [["Mother Gnasha", "Elves in the trees. Thorns in the boots. No hall of our own to fall back on."], ["Grukk", "Then we smash their hall instead. Forward!"]],
+          post: [["Grukk", "The thorns scratch. The elves scratch harder. We still won."], ["Narrator", "Victory feasts are loud. Loud enough to wake the lake."]] },
+        { m: "isle", foe: "undead", diff: "legend", title: "Feast on Lantern Isle",
+          pre: [["Mother Gnasha", "The island has a cellar. The cellar has barrels. The fog has dead men in boats."], ["Grukk", "Twelve turns. Nobody touches the barrels."]],
+          post: [["Grukk", "Dawn. Barrels safe. Best feast the Horde ever had."], ["Narrator", "They say you can still hear the drums on Lantern Isle when the stew is ready."]] },
+      ] },
+    undead: { name: "The Hollow Court Hungers", blurb: "The dead do not need supper. They simply refuse to be left out of it.",
+      ch: [
+        { m: "isle", foe: "humans", diff: "apprentice", title: "Boats Without Oars",
+          pre: [["Narrator", "The Lich Sommelier keeps a cellar of very old vintages. It wants a few more."], ["The Lich Sommelier", "Hold the isle until the fog lifts. The living will bring their best bottles to bargain."]],
+          post: [["The Pale Gourmand", "Twelve turns, and not one cork broken. Exquisite."], ["Narrator", "But every good cellar needs a cartographer of cheese."]] },
+        { m: "mire", foe: "elves", diff: "adventurer", title: "A Ranger in a Cage",
+          pre: [["The Lich Sommelier", "An elf ranger, Wren, knows every larder from here to the Moonwell."], ["The Pale Gourmand", "Then we invite her to dinner. Persuasively."]],
+          post: [["Wren", "Fine. I'll draw your map. You won't like what's on it."], ["Narrator", "On it: a forest maze, and an orc camp in the middle."]] },
+        { m: "maze", foe: "orcs", diff: "adventurer", title: "Bones in the Thornwood",
+          pre: [["The Pale Gourmand", "The Ironjaw have built a hall in the thorns. We have no hall at all."], ["The Lich Sommelier", "We are the Court. We do not need a hall. We need theirs to fall."]],
+          post: [["The Pale Gourmand", "Their drums are quiet. Their pantry is ours."], ["Narrator", "One feast remains. It sleeps on a mountain of gold."]] },
+        { m: "troll", foe: "humans", diff: "legend", title: "The Last Course",
+          pre: [["The Lich Sommelier", "The Troll King's hoard. The Hearthguard want it. We want it more, and we are patient."], ["The Pale Gourmand", "Slay the King. Raise the rest."]],
+          post: [["The Lich Sommelier", "The hoard is ours. The cellar is full. The Court is satisfied."], ["Narrator", "For now. The dead are always a little hungry."]] },
+      ] },
+  };
+  const SKEY = "onyx-story-v1";
+  function sprog() { try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; } }
+  function sprogSet(f, n) { try { const p = sprog(); p[f] = Math.max(p[f] || 0, n); localStorage.setItem(SKEY, JSON.stringify(p)); } catch (e) {} }
+  let storyFac = null;
+  function renderStory() {
+    const el = $("#scards"), tabs = $("#stabs"); if (!el || !tabs) return;
+    const p = sprog(); if (!STORY[storyFac]) storyFac = FAC[myFac()] ? myFac() : "humans";
+    tabs.innerHTML = Object.keys(STORY).map((f) => `<button class="stab${f === storyFac ? " on" : ""}" data-go="sf-${f}"><b>${FAC[f].name}</b><small>${p[f] || 0}/${STORY[f].ch.length}</small></button>`).join("");
+    const S = STORY[storyFac], done = p[storyFac] || 0;
+    $("#s-name").textContent = S.name; $("#s-blurb").textContent = S.blurb;
+    el.innerHTML = S.ch.map((c, i) => { const open = i <= done, M = MDEF[c.m];
+      return `<button class="mcard${open ? "" : " locked"}${i < done ? " done" : ""}" data-go="sc-${i}" ${open ? "" : "disabled"}>
+        <span class="m-top"><span class="m-num">${i + 1}</span><b class="m-name">${c.title}</b>${i < done ? '<span class="m-stars">Done</span>' : ""}</span>
+        <span class="m-tag">${M.name} · ${DIFF[c.diff].name} · against ${FAC[c.foe].name}</span>
+        <span class="m-obj">${open ? M.obj : "Finish the chapter before it to unlock this one."}</span></button>`; }).join("");
+  }
+  function playScene(lines, title) {
+    return new Promise((res) => {
+      const sc = $("#scene"); if (!sc || !lines || !lines.length) { res(); return; }
+      let i = 0;
+      const draw = () => { const [who, txt] = lines[i]; $("#sc-title").textContent = title || ""; $("#sc-who").textContent = who; $("#sc-txt").textContent = txt; $("#sc-next").textContent = i < lines.length - 1 ? "Next" : "Continue"; };
+      const done = () => { sc.hidden = true; sc.onclick = null; document.removeEventListener("keydown", key, true); res(); };
+      const next = () => { i++; if (i >= lines.length) done(); else draw(); };
+      const key = (e) => { if (sc.hidden) return; if (e.key === "Escape") { e.preventDefault(); done(); } else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); next(); } };
+      sc.onclick = (e) => { if (e.target.closest("#sc-skip")) { done(); return; } next(); };
+      document.addEventListener("keydown", key, true);
+      sc.hidden = false; draw();
+    });
+  }
+  async function startStory(f, i) {
+    const c = STORY[f] && STORY[f].ch[i]; if (!c) return;
+    show(null); await playScene(c.pre, `Chapter ${i + 1} · ${c.title}`);
+    stopWatch(); newMission(c.m, { fac: f, foe: c.foe, diff: c.diff, flip: !!c.flip, i, title: c.title }); show(null); await boot(false);
+  }
+  async function storyAfter() {
+    if (!G || !G.story) return;
+    const f = G.story.f, i = G.story.i, c = STORY[f].ch[i];
+    await playScene(c.post, i === STORY[f].ch.length - 1 ? `${STORY[f].name} · The End` : `Chapter ${i + 1} · ${c.title}`);
+    storyFac = f; renderStory(); show("story");
+  }
   async function missionEnd(win, why) {
     if (!G || G.over || !G.mission) return;
     G.mission.why = why || "";
@@ -1954,9 +2059,12 @@
     const s = G.stats;
     const names = isTeams() ? { p: "Team Emerald", e: "Team Pale" } : { p: heroName("p"), e: heroName("e") };
     const mbtn = $("#btn-missions"); if (mbtn) mbtn.hidden = !G.mission;
+    { const sb = $("#btn-story"); if (sb) sb.hidden = true; }
     if (G.mission) {
       const D = mdef(), stars = iWon ? 1 + (G.turn <= D.par ? 1 : 0) + (G.turn <= D.par && !G.mission.fell ? 1 : 0) : 0;
-      if (iWon) mprogSet(D.id, stars);
+      if (iWon && !G.story) mprogSet(D.id, stars);
+      if (iWon && G.story) sprogSet(G.story.f, G.story.i + 1);
+      { const sb = $("#btn-story"); if (sb) { sb.hidden = !(G.story && iWon); } if (mbtn) mbtn.hidden = !!G.story; }
       $("#result-title").textContent = iWon ? "Mission Complete" : "Mission Failed";
       $("#result-sub").textContent = iWon ? `${D.win} ${"★".repeat(stars)}${"☆".repeat(3 - stars)}` : (G.mission.why || D.lose);
       const hero = G.P[me()] && G.P[me()].hero;
@@ -3321,7 +3429,7 @@
     if (go === "quick") { Dice.quick = !Dice.quick; document.querySelectorAll(".quick-label").forEach((x) => (x.textContent = Dice.quick ? "Dice: Quick" : "Dice: Full roll")); }
     if (go === "menu") { if (G && !G.busy) { const rs = $("#btn-restart"); if (rs) rs.hidden = isOnline(); const sn = $("#save-note"); if (sn) sn.textContent = isOnline() ? "This match is saved in the cloud. Reopen the link if you drop off." : "Your game saves at the start of every turn."; show("menu"); } }
     if (go === "resume") show(null);
-    if (go === "restart") { if (isOnline()) return; if (G && G.mission) { startMission(G.mission.id); return; } const d = G ? G.diff : "adventurer"; const fo = G && G.fac && FAC[G.fac.p] && FAC[G.fac.e] ? { fac: G.fac.p, foeFac: G.fac.e } : {}; if (G && G.hcls && HCL[G.hcls.p] && HCL[G.hcls.e]) Object.assign(fo, { cls: G.hcls.p, foeCls: G.hcls.e }); start(d, Object.assign(fo, G && G.sk ? { sk: 1 } : {})); }
+    if (go === "restart") { if (isOnline()) return; if (G && G.story) { startStory(G.story.f, G.story.i); return; } if (G && G.mission) { startMission(G.mission.id); return; } const d = G ? G.diff : "adventurer"; const fo = G && G.fac && FAC[G.fac.p] && FAC[G.fac.e] ? { fac: G.fac.p, foeFac: G.fac.e } : {}; if (G && G.hcls && HCL[G.hcls.p] && HCL[G.hcls.e]) Object.assign(fo, { cls: G.hcls.p, foeCls: G.hcls.e }); start(d, Object.assign(fo, G && G.sk ? { sk: 1 } : {})); }
     if (go.startsWith("sk-")) start(go.slice(3), { sk: 1 });
     if (go === "skirmish") show("skirmish");
     if (go.startsWith("style-")) setOnlineStyle(go.slice(6));
@@ -3329,6 +3437,10 @@
     if (go === "ew-end") endWarnClose(true);
     if (go === "warn") setWarn(!warnOn());
     if (go === "missions") { renderMissions(); show("missions"); }
+    if (go === "story") { renderStory(); show("story"); return; }
+    if (go === "story-next") { storyAfter(); return; }
+    if (go.startsWith("sf-")) { storyFac = go.slice(3); renderStory(); return; }
+    if (go.startsWith("sc-")) { const i = +go.slice(3), p = sprog(); if (i <= (p[storyFac] || 0)) startStory(storyFac, i); return; }
     if (go.startsWith("m-")) { const i = MISSIONS.findIndex((m) => m.id === go.slice(2)); if (i >= 0 && mUnlocked(i)) startMission(MISSIONS[i].id); }
     if (go === "continue") { continueGame(); }
     if (go.startsWith("diff-")) start(go.slice(5));
@@ -3860,7 +3972,7 @@
       get G() { return G; }, endTurn, start, nextUnit, heart, kill, endGame, center, toScreen, reach, unitAt, cam,
       get frames() { return frames; }, get vis() { return vis; }, get net4() { return net4; }, isTeams, team, isFriend, isBot, amController, newGame4, maybeRunBots, get pace() { return pace; }, setPace,
       packState, unpackState, me, isOnline, syncViewport,
-      get recEvents() { return recEvents; }, MISSIONS, MDEF, CAMP, HIRES, newMission, startMission, renderMissions, mprog, mprogSet, missionEnd, missionTurn, missionStatus, hire, hireWhy, hireCost, tribute, tributeWhy, campStart, befriend, aiPlay, aiCamps, isCamp, freeNear, income, unlockAll() { for (const m of MISSIONS) mprogSet(m.id, 1); }, UABIL, UAB_ID, ULV, useUAbility, uabReady, uabTargets, adjFoes, gainXP, lvOn, ulv, carryCap, startTurn,
+      get recEvents() { return recEvents; }, STORY, sprog, sprogSet, startStory, renderStory, playScene, storyAfter, MISSIONS, MDEF, CAMP, HIRES, newMission, startMission, renderMissions, mprog, mprogSet, missionEnd, missionTurn, missionStatus, hire, hireWhy, hireCost, tribute, tributeWhy, campStart, befriend, aiPlay, aiCamps, isCamp, freeNear, income, unlockAll() { for (const m of MISSIONS) mprogSet(m.id, 1); }, UABIL, UAB_ID, ULV, useUAbility, uabReady, uabTargets, adjFoes, gainXP, lvOn, ulv, carryCap, startTurn,
       get padCur() { return padCur; }, get sel() { return sel; }, rv8, FAC8, CLS8, TUP, TUPK, tupName, hasUp, tavernUp, tavernName, rv7, wxAt, wxNow, wxLabel, wxMods, wxNext, wxOpts, wxSetOpts, spotOk, unseenBy, FAC, FACS, facOf, ub, glyphOf, aiK, rv6, hexDist, FAC6, V6, RTXT6, ftxt, applyFaction, aiBuy, HCL, HCLS, clsOf, applyClass, setCls, myCls, aiClsPref, heroMoves, habReady, habTargets, useAbility, targetsFrom, grantXP, reqOk, roster, heroTitle, ROSTER, reach, attack, train, undoMove, canUndo, get undoStack() { return undoStack; }, get undoWhy() { return undoWhy; }, lockUndo, setFac, myFac, aiFacPref, renderFacPicks, abName, nameFor, heroName, folk, maLine,
       sk, skScore, skWinner, uState, readyUnits, idleUnits, askEndTurn, endWarnClose, setWarn, warnOn, onlineStyle, setOnlineStyle, SK, newGame, dcfg,
       makeUnit, moveUnit, fbuild, raiseFarm, ladle, forage, fbSpots, tileAt, st, effRange, canTarget, attack, selectUnit, updateUI, computeVis, save, load, hasSave, income, playerAttack, gatherSpot, supplyCap, train,

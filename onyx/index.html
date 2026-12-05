@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
 <link rel="preload" href="../assets/fonts/cinzel-decorative-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/cinzel-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="onyx.css?v=u12">
+<link rel="stylesheet" href="onyx.css?v=u13">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -102,6 +102,7 @@
       <button class="btn gold" data-go="skirmish">Skirmish <small class="t-quick">10 min</small></button>
       <button class="btn gold" data-go="online">2 Players</button>
       <button class="btn gold" data-go="missions">Missions</button>
+      <button class="btn gold" data-go="story">Campaign</button>
       <button class="btn" id="btn-continue" data-go="continue" hidden>Continue your game</button>
       <button class="btn" data-go="howto">How to Play</button>
       <button class="btn ghost" data-go="audio"><span class="snd-label">Sound &amp; Music</span></button>
@@ -146,6 +147,28 @@
     <button class="btn ghost" data-go="title">Back</button>
   </div>
 </section>
+
+<!-- story campaign -->
+<section id="story" class="screen">
+  <div class="sheet scroll">
+    <h2>Campaign</h2>
+    <p class="lead">Four chapters for each faction, told between the battles. Your progress is saved on this device.</p>
+    <div id="stabs" class="stabs"></div>
+    <h3 id="s-name" class="s-name"></h3>
+    <p id="s-blurb" class="s-blurb"></p>
+    <p class="t-note">Your hero</p>
+    <div class="clspick" data-for="me"></div>
+    <div id="scards" class="mcards"></div>
+    <button class="btn ghost" data-go="title">Back</button>
+  </div>
+</section>
+<div id="scene" hidden role="dialog" aria-modal="true" aria-live="polite">
+  <div class="sc-box">
+    <p id="sc-title" class="sc-title"></p>
+    <p class="sc-line"><b id="sc-who"></b><span id="sc-txt"></span></p>
+    <div class="sc-btns"><button type="button" class="btn ghost" id="sc-skip">Skip</button><button type="button" class="btn gold" id="sc-next">Next</button></div>
+  </div>
+</div>
 
 <!-- difficulty -->
 <section id="setup" class="screen">
@@ -380,6 +403,7 @@
     <p class="lead" id="result-sub"></p>
     <ul id="result-stats"></ul>
     <button class="btn gold" data-go="restart">Play again</button>
+    <button class="btn gold" id="btn-story" data-go="story-next" hidden>Continue the story</button>
     <button class="btn" id="btn-missions" data-go="missions" hidden>Missions</button>
     <button class="btn" data-go="new">Change difficulty</button>
     <button class="btn ghost" data-go="title">Title screen</button>
@@ -387,11 +411,11 @@
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.86.2/dist/umd/supabase.js"></script>
-<script src="js/audio.js?v=u12"></script>
-<script src="js/dice.js?v=u12"></script>
-<script src="js/art.js?v=u12"></script>
-<script src="js/net.js?v=u12"></script>
-<script src="js/pad.js?v=u12"></script>
-<script src="js/game.js?v=u12"></script>
+<script src="js/audio.js?v=u13"></script>
+<script src="js/dice.js?v=u13"></script>
+<script src="js/art.js?v=u13"></script>
+<script src="js/net.js?v=u13"></script>
+<script src="js/pad.js?v=u13"></script>
+<script src="js/game.js?v=u13"></script>
 </body>
 </html>
