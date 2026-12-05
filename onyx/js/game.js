@@ -2049,10 +2049,13 @@
     G.winner = winner;
     try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
     if (winner === "p") { const q = G.quests.find((x) => x.id === "spire"); if (q) q.done = true; }
+    let rkSes = null;
     if (isOnline()) {
+      try { const ss = window.OnyxNet.session(); if (ss && ss.kind !== "4" && rkRooms()[ss.code]) rkSes = ss; } catch (e) {}
       if (!alreadyOver) { try { await netFinish(winner); } catch (e) {} }
       try { window.OnyxNet.session(null); } catch (e) {}
     }
+    if (rkSes) setTimeout(() => rkSettle(rkSes.code, rkSes.token), 900);
     Snd.play(iWon ? "win" : "lose");
     await sleep(700);
     const mins = Math.max(1, Math.round((Date.now() - G.stats.t0) / 60000));
@@ -3402,7 +3405,7 @@
     else if (go.startsWith("fac-")) setFac(go.slice(4), false);
     if (go.startsWith("cls-ai-")) setCls(go.slice(7), true);
     else if (go.startsWith("cls-")) setCls(go.slice(4), false);
-    if (go === "online") { renderStyle(); show("online"); }
+    if (go === "online") { renderStyle(); show("online"); renderRanked(); { const o = rkGet(); if (o.on && o.name && !rkMe) rkProfile(null).then(() => renderRanked()); } }
     if (go === "host") hostMatch();
     if (go === "host4") hostMatch4();
     if (go === "copy4") copyRoomLink4();
@@ -3437,6 +3440,8 @@
     if (go === "ew-end") endWarnClose(true);
     if (go === "warn") setWarn(!warnOn());
     if (go === "missions") { renderMissions(); show("missions"); }
+    if (go === "ladder") { show("ladder"); renderLadder(); return; }
+    if (go === "rk-save") { rkSave(); return; }
     if (go === "story") { renderStory(); show("story"); return; }
     if (go === "story-next") { storyAfter(); return; }
     if (go.startsWith("sf-")) { storyFac = go.slice(3); renderStory(); return; }
@@ -3735,12 +3740,77 @@
     if (!netStop) watchRoom();
     updateUI();
   }
+  // ---------------- ranked 1v1 + ladder ----------------
+  const RK = "onyx-ranked", RKS = "onyx-rank-secret", RKR = "onyx-rank-rooms";
+  const rkGet = () => { try { return JSON.parse(localStorage.getItem(RK)) || {}; } catch (e) { return {}; } };
+  const rkSet = (o) => { try { localStorage.setItem(RK, JSON.stringify(Object.assign(rkGet(), o))); } catch (e) {} };
+  function rkSecret() { try { let x = localStorage.getItem(RKS); if (!x || !/^[A-Za-z0-9._-]{16,80}$/.test(x)) { const a = new Uint8Array(18); crypto.getRandomValues(a); x = "r" + Array.from(a, (b) => b.toString(36).padStart(2, "0")).join(""); localStorage.setItem(RKS, x); } return x; } catch (e) { return null; } }
+  const rkRooms = () => { try { return JSON.parse(localStorage.getItem(RKR)) || {}; } catch (e) { return {}; } };
+  const rkRoomSet = (code, v) => { try { const o = rkRooms(); if (v) o[code] = v; else delete o[code]; const ks = Object.keys(o); if (ks.length > 30) delete o[ks[0]]; localStorage.setItem(RKR, JSON.stringify(o)); } catch (e) {} };
+  const BADGE = { newcomer: "Newcomer", copper: "Copper Mug", brass: "Brass Tankard", silver: "Silver Tap", gold: "Golden Keg" };
+  const badgeName = (b) => BADGE[b] || b || "";
+  const escH = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  let rkMe = null;
+  async function rkProfile(name) {
+    const sec = rkSecret(); if (!sec || !window.OnyxNet) return null;
+    try { const r = await OnyxNet.rpc("onyx_player", { p_secret: sec, p_name: name || null }); if (r && r.ok) { rkMe = r; rkSet({ name: r.name }); } return r; } catch (e) { return null; }
+  }
+  function renderRanked(msg) {
+    const box = $("#rankbox"); if (!box) return;
+    const o = rkGet();
+    $("#rk-on").checked = !!o.on; $("#rk-name").value = o.name || "";
+    const st = $("#rk-status");
+    st.textContent = msg || (rkMe ? `${rkMe.name}: ${rkMe.rating} · ${badgeName(rkMe.badge)} · ${rkMe.games} ranked games this season (${rkMe.season})` : o.on ? "Pick a tavern name to play ranked." : "Ranked is off. Friendly matches don't change your rating.");
+  }
+  async function rkSave() {
+    const name = ($("#rk-name").value || "").trim(), on = $("#rk-on").checked;
+    rkSet({ on });
+    if (!on) { renderRanked(); return; }
+    if (name.length < 2) { renderRanked("Pick a tavern name of 2 to 20 letters first."); return; }
+    const r = await rkProfile(name);
+    if (!r || !r.ok) { renderRanked(r && r.error === "bad_name" ? "That name won't do. Try letters, numbers and spaces (2 to 20)." : r && r.error === "rate_name" ? "You changed your name a moment ago. Try again in a few minutes." : "Couldn't reach the ladder. Try again."); return; }
+    renderRanked();
+  }
+  async function rkEnter(code, token) {
+    const o = rkGet(); if (!o.on || !o.name) return;
+    try {
+      if (!rkMe) { const p = await rkProfile(o.name); if (!p || !p.ok) return; }
+      const r = await OnyxNet.rpc("onyx_rank_enter", { p_code: code, p_token: token, p_secret: rkSecret() });
+      if (r && r.ok) { rkRoomSet(code, 1); const n = $("#lobby .rank-note"); if (n) { n.hidden = false; n.textContent = "Ranked: on for you. It counts if your opponent has Ranked on too."; } }
+    } catch (e) {}
+  }
+  async function rkSettle(code, token) {
+    if (!rkRooms()[code]) return null;
+    try {
+      let r = null;
+      for (let i = 0; i < 4; i++) { r = await OnyxNet.rpc("onyx_rank_settle", { p_code: code, p_token: token }); if (!r || r.ok || r.error !== "not_over") break; await sleep(1500); }
+      if (!r || !r.ok) return null;
+      rkRoomSet(code, 0);
+      const before = rkMe ? rkMe.rating : null, me2 = await rkProfile(null);
+      const li = document.createElement("li");
+      if (!r.counted) li.innerHTML = `Ranked: <b>not counted</b> (${r.reason === "one_sided" ? "your opponent wasn't playing ranked" : r.reason === "too_short" ? "the game was too short" : r.reason === "pair_cap" ? "you've played this opponent 3 times today" : "already settled"})`;
+      else if (me2 && me2.ok) { const d = before != null ? me2.rating - before : null; li.innerHTML = `Ranked: <b>${me2.rating}</b>${d != null && d ? ` (${d > 0 ? "+" : "−"}${Math.abs(d)})` : ""} · ${badgeName(me2.badge)}`; }
+      const ul = $("#result-stats"); if (ul && li.innerHTML) ul.appendChild(li);
+      return r;
+    } catch (e) { return null; }
+  }
+  async function renderLadder() {
+    const el = $("#ladder-list"); if (!el) return;
+    el.innerHTML = `<li class="lad-wait">Reading the ladder…</li>`;
+    let r = null; try { r = await OnyxNet.rpc("onyx_leaderboard", {}); } catch (e) {}
+    if (!r || !r.ok) { el.innerHTML = `<li class="lad-wait">Couldn't reach the ladder. Try again in a moment.</li>`; return; }
+    $("#ladder-season").textContent = `Season ${r.season}`;
+    const top = r.top || [];
+    el.innerHTML = top.length ? top.map((t) => `<li class="${rkMe && t.pid === rkMe.pid ? "me" : ""}"><span class="l-rk">${t.rank}</span><span class="l-nm">${escH(t.name)}<small>${badgeName(t.badge)}</small></span><span class="l-rt">${t.rating}<small>${t.wins}/${t.games} won</small></span></li>`).join("") : `<li class="lad-wait">No ranked games yet this season. Be the first name on the board.</li>`;
+    const o = rkGet(); if (o.on && o.name && !rkMe) { await rkProfile(null); }
+    $("#ladder-me").textContent = rkMe ? `You: ${rkMe.name} · ${rkMe.rating} · ${badgeName(rkMe.badge)}${rkMe.past && rkMe.past.length ? ` · Past seasons: ${rkMe.past.map((x) => `${x.season} ${badgeName(x.badge)}`).join(", ")}` : ""}` : "Turn on Ranked in 2 Players to join the ladder.";
+  }
   async function hostMatch() {
     $("#online-err").textContent = "";
     const r = await OnyxNet.create();
     if (!r || !r.ok) { $("#online-err").textContent = OnyxNet.errText(r); return; }
     OnyxNet.session({ code: r.code, token: r.token, side: "p", seq: r.seq || 0 });
-    window._onyxSide = "p";
+    window._onyxSide = "p"; rkEnter(r.code, r.token);
     netSeq = r.seq || 0;
     showLobby(r.code);
     watchRoom();
@@ -3784,7 +3854,7 @@
       return;
     }
     OnyxNet.session({ code: r.code, token: r.token, side: "e", seq: r.seq || 0 });
-    window._onyxSide = "e";
+    window._onyxSide = "e"; rkEnter(r.code, r.token);
     netSeq = r.seq || 0;
     $("#lobby-status").textContent = "Sat down. Waiting for the table to be set…";
     show("lobby");
@@ -3972,7 +4042,7 @@
       get G() { return G; }, endTurn, start, nextUnit, heart, kill, endGame, center, toScreen, reach, unitAt, cam,
       get frames() { return frames; }, get vis() { return vis; }, get net4() { return net4; }, isTeams, team, isFriend, isBot, amController, newGame4, maybeRunBots, get pace() { return pace; }, setPace,
       packState, unpackState, me, isOnline, syncViewport,
-      get recEvents() { return recEvents; }, STORY, sprog, sprogSet, startStory, renderStory, playScene, storyAfter, MISSIONS, MDEF, CAMP, HIRES, newMission, startMission, renderMissions, mprog, mprogSet, missionEnd, missionTurn, missionStatus, hire, hireWhy, hireCost, tribute, tributeWhy, campStart, befriend, aiPlay, aiCamps, isCamp, freeNear, income, unlockAll() { for (const m of MISSIONS) mprogSet(m.id, 1); }, UABIL, UAB_ID, ULV, useUAbility, uabReady, uabTargets, adjFoes, gainXP, lvOn, ulv, carryCap, startTurn,
+      get recEvents() { return recEvents; }, rkGet, rkSet, rkSecret, rkProfile, rkEnter, rkSettle, rkRooms, renderLadder, renderRanked, get rkMe() { return rkMe; }, STORY, sprog, sprogSet, startStory, renderStory, playScene, storyAfter, MISSIONS, MDEF, CAMP, HIRES, newMission, startMission, renderMissions, mprog, mprogSet, missionEnd, missionTurn, missionStatus, hire, hireWhy, hireCost, tribute, tributeWhy, campStart, befriend, aiPlay, aiCamps, isCamp, freeNear, income, unlockAll() { for (const m of MISSIONS) mprogSet(m.id, 1); }, UABIL, UAB_ID, ULV, useUAbility, uabReady, uabTargets, adjFoes, gainXP, lvOn, ulv, carryCap, startTurn,
       get padCur() { return padCur; }, get sel() { return sel; }, rv8, FAC8, CLS8, TUP, TUPK, tupName, hasUp, tavernUp, tavernName, rv7, wxAt, wxNow, wxLabel, wxMods, wxNext, wxOpts, wxSetOpts, spotOk, unseenBy, FAC, FACS, facOf, ub, glyphOf, aiK, rv6, hexDist, FAC6, V6, RTXT6, ftxt, applyFaction, aiBuy, HCL, HCLS, clsOf, applyClass, setCls, myCls, aiClsPref, heroMoves, habReady, habTargets, useAbility, targetsFrom, grantXP, reqOk, roster, heroTitle, ROSTER, reach, attack, train, undoMove, canUndo, get undoStack() { return undoStack; }, get undoWhy() { return undoWhy; }, lockUndo, setFac, myFac, aiFacPref, renderFacPicks, abName, nameFor, heroName, folk, maLine,
       sk, skScore, skWinner, uState, readyUnits, idleUnits, askEndTurn, endWarnClose, setWarn, warnOn, onlineStyle, setOnlineStyle, SK, newGame, dcfg,
       makeUnit, moveUnit, fbuild, raiseFarm, ladle, forage, fbSpots, tileAt, st, effRange, canTarget, attack, selectUnit, updateUI, computeVis, save, load, hasSave, income, playerAttack, gatherSpot, supplyCap, train,

@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
 <link rel="preload" href="../assets/fonts/cinzel-decorative-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/cinzel-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="onyx.css?v=u13">
+<link rel="stylesheet" href="onyx.css?v=u14">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -105,6 +105,7 @@
       <button class="btn gold" data-go="story">Campaign</button>
       <button class="btn" id="btn-continue" data-go="continue" hidden>Continue your game</button>
       <button class="btn" data-go="howto">How to Play</button>
+      <button class="btn" data-go="ladder">Leaderboard</button>
       <button class="btn ghost" data-go="audio"><span class="snd-label">Sound &amp; Music</span></button>
     </div>
     <p class="t-foot"><a href="../">oneillsonwheels.net</a></p>
@@ -144,6 +145,18 @@
     <div class="clspick" data-for="me"></div>
     <div class="wxpick" role="group" aria-label="Table conditions"><p class="t-note">Table conditions</p><label class="chk"><input type="checkbox" data-wx="dn" checked> <span>Day &amp; night</span></label><label class="chk"><input type="checkbox" data-wx="w" checked> <span>Weather</span></label></div>
     <div id="mcards" class="mcards"></div>
+    <button class="btn ghost" data-go="title">Back</button>
+  </div>
+</section>
+
+<!-- season ladder -->
+<section id="ladder" class="screen">
+  <div class="sheet small">
+    <h2>The Tavern Ladder</h2>
+    <p class="lead" id="ladder-season">This season</p>
+    <ol id="ladder-list" class="ladder"></ol>
+    <p class="note" id="ladder-me"></p>
+    <p class="note">Ranked 1v1 matches count when both players turn on Ranked. Seasons run three months; badges: Copper Mug, Brass Tankard (1150), Silver Tap (1275), Golden Keg (1400).</p>
     <button class="btn ghost" data-go="title">Back</button>
   </div>
 </section>
@@ -329,6 +342,11 @@
     <p class="t-note">Your hero</p>
     <div class="clspick" data-for="me"></div>
     <div class="wxpick" role="group" aria-label="Table conditions"><p class="t-note">Table conditions (the host's choice is used)</p><label class="chk"><input type="checkbox" data-wx="dn" checked> <span>Day &amp; night</span></label><label class="chk"><input type="checkbox" data-wx="w" checked> <span>Weather</span></label></div>
+    <div id="rankbox" class="rankbox">
+      <label class="chk"><input type="checkbox" id="rk-on"> <span>Ranked 1v1 (counts on the season ladder)</span></label>
+      <div class="rk-row"><input id="rk-name" maxlength="20" placeholder="Your tavern name" autocomplete="nickname" aria-label="Your tavern name"><button type="button" class="btn" data-go="rk-save">Save</button></div>
+      <p class="note" id="rk-status"></p>
+    </div>
     <button class="btn gold" data-go="host">Create match</button>
     <button class="btn gold" data-go="host4">Create 2v2 (4 players)</button>
     <button class="btn" data-go="join">Join with a code</button>
@@ -349,6 +367,7 @@
     <p class="note style-note" hidden></p>
     <p class="note" id="lobby-status">Waiting for your opponent to join…</p>
     <p class="note fac-note"></p>
+    <p class="note rank-note" hidden></p>
     <p class="note" id="lobby-err"></p>
     <button class="btn ghost" data-go="cancel-room">Cancel table</button>
   </div>
@@ -411,11 +430,11 @@
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.86.2/dist/umd/supabase.js"></script>
-<script src="js/audio.js?v=u13"></script>
-<script src="js/dice.js?v=u13"></script>
-<script src="js/art.js?v=u13"></script>
-<script src="js/net.js?v=u13"></script>
-<script src="js/pad.js?v=u13"></script>
-<script src="js/game.js?v=u13"></script>
+<script src="js/audio.js?v=u14"></script>
+<script src="js/dice.js?v=u14"></script>
+<script src="js/art.js?v=u14"></script>
+<script src="js/net.js?v=u14"></script>
+<script src="js/pad.js?v=u14"></script>
+<script src="js/game.js?v=u14"></script>
 </body>
 </html>

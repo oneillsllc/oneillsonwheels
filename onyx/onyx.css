@@ -514,3 +514,21 @@ body.pad.in-game #dock { padding-bottom: 30px; }
 .sc-line b { display: block; color: #f0d48e; font-family: var(--cin, serif); font-size: .9rem; margin-bottom: 2px; }
 .sc-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
 .sc-btns .btn { width: auto; min-width: 96px; margin: 0; }
+
+/* ranked + ladder (stage 7) */
+.rankbox { margin: 8px 0; padding: 8px 10px; border: 1px solid rgba(210,172,92,.4); border-radius: 12px; background: rgba(16,40,26,.45); text-align: left; }
+.rk-row { display: flex; gap: 6px; margin-top: 6px; }
+.rk-row input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(210,172,92,.5); background: rgba(8,20,13,.8); color: #f6efdc; font: inherit; }
+.rk-row .btn { width: auto; margin: 0; padding-left: 16px; padding-right: 16px; }
+#rk-status { margin: 6px 0 0; overflow-wrap: anywhere; }
+.ladder { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 4px; }
+.ladder li { display: grid; grid-template-columns: 2em minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; background: rgba(16,40,26,.55); border: 1px solid rgba(210,172,92,.25); text-align: left; }
+.ladder li.me { border-color: #f0d48e; background: rgba(47,90,60,.6); }
+.ladder li.lad-wait { display: block; text-align: center; opacity: .85; }
+.l-rk { font-family: var(--cin, serif); color: #f0d48e; text-align: center; }
+.l-nm { overflow-wrap: anywhere; }
+.l-nm small, .l-rt small { display: block; opacity: .75; font-size: .72rem; }
+.l-rt { text-align: right; font-weight: 700; color: #fff4cf; }
+.rankbox { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.rankbox .chk { display: flex; align-items: flex-start; gap: 8px; flex-wrap: wrap; overflow-wrap: anywhere; }
+.rankbox .chk span { min-width: 0; flex: 1 1 12em; }
