@@ -17,8 +17,11 @@ plus a synthesized choir and a generated reverb. Every sample file is listed in 
 | The Barrow Spire | Battles as the Undead |
 
 ## Figures and battle scenes
-The painted miniatures on the board and the side-view battle scenes are drawn procedurally in the browser
-(`js/figs.js`, `js/battle.js`). No image files or third-party art.
+The miniature figures (`img/figs/*.webp`) and the painted battle backdrops (`img/scenes/*.webp`) were
+generated as original artwork for O'Neills Onyx with an AI image tool, then cut out, retouched and packed into
+sprite sheets for the game. They contain no third-party artwork and no third-party licence applies.
+The round bases, team colours, glows, battle effects and the fallback figures (used while the art loads, or if it
+cannot load) are drawn in the browser (`js/figs.js`, `js/battle.js`).
 
 ## Sound effects
 Dice rolls, hits, misses, critical hits, level-ups, building, training, hiring, befriending,

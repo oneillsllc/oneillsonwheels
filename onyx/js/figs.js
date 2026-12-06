@@ -1,5 +1,6 @@
-/* O'Neills Onyx: painted tabletop miniatures. Each piece is a little figure on a round base, painted procedurally
-   once into a cached canvas (no image files). The base rim carries the team metal, an inner band the faction metal.
+/* O'Neills Onyx: painted tabletop miniatures. Each piece is a little figure on a round base, cached once per size.
+   v2: the figure itself comes from photographed-style painted miniature art (img/figs/<faction>.webp atlases, loaded
+   lazily the first time a faction is drawn). Until an atlas arrives, or if it fails, the procedural sculpts below draw. The base rim carries the team metal, an inner band the faction metal.
    Purely visual: the board and battle scenes draw these instead of the old glyph tokens. */
 (function () {
   const Art = window.OnyxArt;
@@ -281,14 +282,50 @@
     // contact shadow under the figure
     const cs = X.createRadialGradient(0, 2, 1, 0, 2, 11); cs.addColorStop(0, "rgba(0,0,0,0.55)"); cs.addColorStop(1, "rgba(0,0,0,0)"); X.fillStyle = cs; X.beginPath(); X.ellipse(0, 2, 12, 5, 0, 0, 7); X.fill();
   }
+  // ---- v2 art atlases: per faction, lazy. index: key -> [x, y, w, h] (feet at bottom centre)
+  const ATLAS = {"humans":{"bow":[0,0,149,300],"brute":[151,0,113,300],"cook":[266,0,147,300],"forager":[415,0,160,300],"hero_healer":[577,0,185,300],"hero_mage":[764,0,170,300],"hero_ranger":[0,302,181,300],"hero_warrior":[183,302,166,300],"mage":[351,302,168,300],"shield":[521,302,166,300],"flyer":[689,302,234,255],"rider":[0,604,192,255],"siege":[194,604,320,255]},"elves":{"bow":[0,0,152,300],"brute":[154,0,178,300],"cook":[334,0,153,300],"forager":[489,0,174,300],"hero_healer":[665,0,177,300],"hero_mage":[0,302,199,300],"hero_ranger":[201,302,223,300],"hero_warrior":[426,302,200,300],"mage":[628,302,195,300],"shield":[825,302,149,300],"flyer":[0,604,238,255],"rider":[240,604,238,255],"siege":[480,604,375,254]},"orcs":{"bow":[0,0,208,300],"brute":[210,0,243,300],"cook":[455,0,267,300],"forager":[724,0,253,300],"hero_healer":[0,302,180,300],"hero_mage":[182,302,206,300],"hero_ranger":[390,302,243,300],"hero_warrior":[635,302,256,300],"mage":[0,604,252,300],"shield":[254,604,226,300],"flyer":[482,604,288,255],"rider":[0,906,254,255],"siege":[256,906,358,255]},"undead":{"bow":[0,0,157,300],"brute":[159,0,209,300],"cook":[370,0,169,300],"forager":[541,0,184,300],"hero_healer":[727,0,218,300],"hero_mage":[0,302,190,300],"hero_ranger":[192,302,181,300],"hero_warrior":[375,302,180,300],"mage":[557,302,172,300],"shield":[731,302,173,300],"flyer":[0,604,260,255],"rider":[262,604,352,255],"siege":[616,604,215,255]},"neutral":{"axeman":[0,0,241,300],"ranger":[243,0,214,300],"sellsword":[459,0,162,300],"skel":[623,0,147,300],"slinger":[772,0,169,300],"troll":[0,302,204,300],"trollking":[206,302,199,300],"wight":[407,302,181,300],"wolf":[590,302,338,255],"cart":[0,604,375,242]}};
+  const AT = {}; // fac -> { img, ok, fail }
+  F.rev = 0; F.base = "img/figs/";
+  F.load = function (fac) {
+    if (!ATLAS[fac] || AT[fac] || window.__onyxNoArt) return AT[fac];
+    const a = (AT[fac] = { ok: false, fail: false, img: new Image() });
+    a.img.decoding = "async";
+    a.img.onload = () => { a.ok = true; for (const k in cache) delete cache[k]; F.rev++; try { window.dispatchEvent(new Event("onyx-figs")); } catch (e) { /* old browsers */ } };
+    a.img.onerror = () => { a.fail = true; };
+    a.img.src = F.base + fac + ".webp?v=u18";
+    return a;
+  };
+  F.ready = (fac) => !!(AT[fac] && AT[fac].ok);
+  F.failed = (fac) => !!(AT[fac] && AT[fac].fail);
+  const WIDEK = { rider: 1, flyer: 1, siege: 1, cart: 1, wolf: 1 }, BIGK = { brute: 1, troll: 1, trollking: 1 };
+  // find the art frame for a piece: its faction sheet first, then the neutral sheet (skeletons, mercs, wildlife)
+  function artFor(kind, fac, cls) {
+    const key = kind === "hero" ? "hero_" + (cls || "warrior") : kind;
+    for (const f of [fac, "neutral"]) {
+      if (!f || !ATLAS[f] || !ATLAS[f][key]) continue;
+      const a = F.load(f);
+      if (a && a.ok) return { img: a.img, r: ATLAS[f][key], kind };
+      return null; // loading (or failed): draw the sculpt for now
+    }
+    return null;
+  }
+  // draw an art frame into the figure layer, in design units (base centre at 0,0; feet at y≈3.5)
+  function drawArt(A) {
+    const [sx, sy, w, h] = A.r, k = A.kind;
+    const Hd = k === "hero" ? 59 : BIGK[k] ? 60 : k === "wolf" ? 38 : WIDEK[k] ? (k === "flyer" ? 56 : 50) : 56, Wd = k === "wolf" ? 54 : WIDEK[k] ? 66 : 60;
+    const s = Math.min(Hd / h, Wd / w), dw = w * s, dh = h * s;
+    X.imageSmoothingEnabled = true; X.imageSmoothingQuality = "high";
+    X.drawImage(A.img, sx, sy, w, h, -dw / 2, 4 - dh, dw, dh);
+  }
   // ---- sprite builder. key: kind|fac|cls|side|r|scale|variant
-  const BOX = { l: -32, t: -50, w: 64, h: 78 };
+  const BOX = { l: -34, t: -60, w: 68, h: 88 };
   const cache = {};
   function figureLayer(kind, fac, cls, sc) {
     const k = kind + "|" + fac + "|" + cls + "|" + sc;
     if (cache["L" + k]) return cache["L" + k];
     const c = mk(BOX.w * sc, BOX.h * sc); X = c.getContext("2d"); X.scale(sc, sc); X.translate(-BOX.l, -BOX.t);
-    const P = PAL[fac] || PAL.neutral;
+    const P = PAL[fac] || PAL.neutral, A = artFor(kind, fac, cls);
+    if (A) { try { drawArt(A); } catch (e) { if (window.__figErr) window.__figErr.push("art " + kind + ":" + fac + ": " + e.message); } X.setTransform(1, 0, 0, 1, 0, 0); c.art = 1; return (cache["L" + k] = c); }
     try { (DRAW[kind] || DRAW.sellsword)(P, fac || "neutral", cls); } catch (e) { /* never let art break the board */ if (window.__figErr) window.__figErr.push(kind + ":" + fac + ": " + e.message); }
     // unify the lighting: warm key light from the upper left, shade to the lower right
     X.setTransform(1, 0, 0, 1, 0, 0); X.globalCompositeOperation = "source-atop";
@@ -298,25 +335,29 @@
   }
   // outline: a dark rim around the silhouette so pieces read at small sizes
   function outlined(layer, sc) {
-    const c = mk(layer.width, layer.height), x = c.getContext("2d"), d = Math.max(1, sc * 0.75);
-    const t = mk(layer.width, layer.height), tx = t.getContext("2d"); tx.drawImage(layer, 0, 0); tx.globalCompositeOperation = "source-in"; tx.fillStyle = "rgba(8,10,8,0.9)"; tx.fillRect(0, 0, t.width, t.height);
+    const c = mk(layer.width, layer.height), x = c.getContext("2d"), d = layer.art ? Math.max(0.9, sc * 0.5) : Math.max(1, sc * 0.75);
+    const t = mk(layer.width, layer.height), tx = t.getContext("2d"); tx.drawImage(layer, 0, 0); tx.globalCompositeOperation = "source-in"; tx.fillStyle = layer.art ? "rgba(6,8,6,0.92)" : "rgba(8,10,8,0.9)"; tx.fillRect(0, 0, t.width, t.height);
     for (const [ox, oy] of [[-d, 0], [d, 0], [0, -d], [0, d], [-d * 0.7, -d * 0.7], [d * 0.7, d * 0.7], [d * 0.7, -d * 0.7], [-d * 0.7, d * 0.7]]) x.drawImage(t, ox, oy);
+    if (layer.art) { // warm rim light from the upper left so dark paint still reads against the hexes
+      const h = mk(layer.width, layer.height), hx2 = h.getContext("2d"); hx2.drawImage(layer, 0, 0); hx2.globalCompositeOperation = "source-in"; hx2.fillStyle = "rgba(255,236,190,0.75)"; hx2.fillRect(0, 0, h.width, h.height);
+      x.drawImage(h, -d * 0.9, -d * 0.9);
+    }
     x.drawImage(layer, 0, 0);
     return c;
   }
   // F.sprite(desc, r, scale, variant) -> canvas with c.ox/c.oy (base centre) and c.dw/c.dh (draw size in board px)
   // desc: { kind, fac, cls, side, hero, noBase }
   F.sprite = function (D, r, scale, variant) {
-    const k = [D.kind, D.fac, D.cls, D.side, D.hero ? 1 : 0, D.noBase ? 1 : 0, r, scale, variant || ""].join("|");
+    const k = [D.kind, D.fac, D.cls, D.side, D.hero ? 1 : 0, D.noBase ? 1 : 0, r, scale, variant || "", F.rev].join("|");
     if (cache[k]) return cache[k];
     const u = r / 21, sc = scale * u;
     const c = mk(BOX.w * sc, BOX.h * sc), x = c.getContext("2d");
     if (!D.noBase) { X = x; X.save(); X.scale(sc, sc); X.translate(-BOX.l, -BOX.t); base(D.side, D.fac, 21, D.hero); X.restore(); }
     const fig = outlined(figureLayer(D.kind, D.fac, D.cls, sc), sc);
-    if (variant === "white") { const fx = fig.getContext("2d"); fx.globalCompositeOperation = "source-atop"; fx.fillStyle = "rgba(255,250,235,0.92)"; fx.fillRect(0, 0, fig.width, fig.height); }
+    if (variant === "white") { const fx = fig.getContext("2d"); fx.globalCompositeOperation = "source-atop"; fx.fillStyle = "rgba(255,232,170,0.2)"; fx.fillRect(0, 0, fig.width, fig.height); fx.globalCompositeOperation = "lighter"; fx.globalAlpha = 0.12; fx.drawImage(fig, 0, 0); fx.globalAlpha = 1; fx.globalCompositeOperation = "source-over"; }
     x.drawImage(fig, 0, 0);
     if (variant === "dim") { x.globalCompositeOperation = "source-atop"; x.fillStyle = "rgba(5,8,6,0.45)"; x.fillRect(0, 0, c.width, c.height); }
-    c.ox = -BOX.l * u; c.oy = -BOX.t * u; c.dw = BOX.w * u; c.dh = BOX.h * u;
+    c.ox = -BOX.l * u; c.oy = -BOX.t * u; c.dw = BOX.w * u; c.dh = BOX.h * u; c.art = !!fig.art || !!figureLayer(D.kind, D.fac, D.cls, sc).art;
     return (cache[k] = c);
   };
   // draw a piece with its base centre at (x, y), in board pixels

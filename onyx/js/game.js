@@ -1355,7 +1355,7 @@
       const A = mk(), S = { img: A.img, ox: A.dw / 2, oy: A.dh * 0.92, dw: A.dw, dh: A.dh };
       return () => S;
     }
-    const D = figDesc(u.side, u.type, u.peace), r = u.type === "trollking" ? 26 : 21;
+    const D = { ...figDesc(u.side, u.type, u.peace), noBase: true }, r = u.type === "trollking" ? 26 : 21; // scenes stand the figure on the painted ground
     return (v) => window.OnyxFigs ? OnyxFigs.sprite(D, r, Math.min(8, 3 * Math.min(2, window.devicePixelRatio || 1) * 1.2), v || null) : null;
   }
   async function battleScene(a, d, R) {
@@ -1369,7 +1369,11 @@
       sfx: (n) => Snd.play(n),
     };
     window.__onyxLastScene = { a: info.a.name, d: info.d.name, kind: info.kind, dmg: info.dmg, hp0: info.d.hp0, hp1: info.d.hp1, killed: info.killed, motion: info.motion, terrain: info.terrain, speed };
-    try { await OnyxBattle.play(info); } catch (e) {}
+    try {
+      // painted backdrops stream in the background; give the two we need a brief moment, else the drawn scenery stands in
+      if (OnyxBattle.prime) { OnyxBattle.prime(); for (let i = 0; i < 8 && !(OnyxBattle.bgReady(info.terrain.a) && OnyxBattle.bgReady(info.terrain.d)); i++) await new Promise((r) => setTimeout(r, 50)); }
+      await OnyxBattle.play(info);
+    } catch (e) {}
   }
 
   // ---------------- combat ----------------
@@ -3152,7 +3156,7 @@
   const icon = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${n}"/></svg>`;
   const tokenURL = {};
   function tokenImg(side, type) {
-    const k = side + type + (facOf(side) || "") + (type === "hero" ? clsOf(side) || "" : "");
+    const k = side + type + (facOf(side) || "") + (type === "hero" ? clsOf(side) || "" : "") + (window.OnyxFigs ? "~" + OnyxFigs.rev : "");
     if (!tokenURL[k]) {
       if (type === "heart" && team(side) === "e") { const c = Art.spire(54, 2); tokenURL[k] = c.toDataURL(); }
       else if (!UT[type].bld && window.OnyxFigs) { const c = OnyxFigs.sprite(figDesc(side, type, side === "m"), 21, 2); tokenURL[k] = c.toDataURL(); tokenURL["f" + k] = 1; }
@@ -3228,7 +3232,12 @@
     if (s.mv) chips.push(`<span title="Move">MOVE ${s.mv}</span>`);
     return `<div class="chips">${chips.join("")}</div>`;
   }
+  // when a figure art sheet arrives, refresh the panel tokens once (the board redraws on its own)
+  let figsRefresh = 0;
+  window.addEventListener("onyx-figs", () => { if (figsRefresh) return; figsRefresh = requestAnimationFrame(() => { figsRefresh = 0; try { if (G) renderPanel(); } catch (e) { /* panel not ready */ } }); });
+  let bgPrimed = false;
   function renderPanel() {
+    if (!bgPrimed && scenes !== "off" && !window.__onyxNoAnim && window.OnyxBattle && OnyxBattle.prime) { bgPrimed = true; setTimeout(() => OnyxBattle.prime(), 1500); }
     const el = $("#panel");
     if (G.over) { el.innerHTML = ""; return; }
     const u = sel && G.units.includes(sel) ? sel : null;
