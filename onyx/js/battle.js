@@ -1,11 +1,11 @@
 /* O'Neills Onyx: Fire Emblem style battle scenes. Purely presentational: the attack is already resolved when a scene
-   starts, and the scene only shows that result (who, hit/miss/crit, damage, HP before and after, a fall).
+   starts, and the scene reveals that result (the d20 first, then the swing, then damage and HP).
    It never touches game state or Math.random, so dice, online sync, replays, ranked, Undo and sims are unchanged.
    Any tap, click, key or controller button skips it. */
 (function () {
   const B = (window.OnyxBattle = { active: false });
   let W = 800; const H = 450, GYL = 318; // logical scene size; portrait phones use a narrower stage so pieces stay big
-  let el = null, cv = null, cx = null, skipFn = null, kScale = 1;
+  let el = null, cv = null, cx = null, skipFn = null, kScale = 1, hideT = 0;
   // a small deterministic generator for scenery (never Math.random)
   function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
   const ease = (t) => t * t * (3 - 2 * t), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -73,7 +73,7 @@
   B.base = "img/scenes/";
   function bgImg(t) {
     const n = BG[t] || "meadow";
-    if (!BGI[n] && !window.__onyxNoArt) { const im = new Image(); im.decoding = "async"; BGI[n] = { im, ok: false }; im.onload = () => { BGI[n].ok = true; }; im.onerror = () => { BGI[n].fail = true; }; im.src = B.base + n + ".webp?v=u18"; }
+    if (!BGI[n] && !window.__onyxNoArt) { const im = new Image(); im.decoding = "async"; BGI[n] = { im, ok: false }; im.onload = () => { BGI[n].ok = true; }; im.onerror = () => { BGI[n].fail = true; }; im.src = B.base + n + ".webp?v=u19"; }
     return BGI[n] && BGI[n].ok ? BGI[n].im : null;
   }
   B.prime = (ts) => { (ts || Object.keys(BG)).forEach(bgImg); };
@@ -211,6 +211,31 @@
   }
   function mkBurst(seed, n, x, y, t0, o) { const R = rng(seed); return Array.from({ length: n }, () => { const a = (o.a0 || 0) + R() * (o.spread || Math.PI * 2), v = (o.v || 6) * (0.4 + R()); return { x: x + (R() - 0.5) * (o.jx || 0), y: y + (R() - 0.5) * (o.jy || 0), vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: (o.r || 2) * (0.6 + R() * 0.8), life: (o.life || 420) * (0.6 + R() * 0.6), t0: t0 + R() * (o.stagger || 0), a: o.al || 1, streak: o.streak, grow: o.grow }; }); }
   const eOut = (t) => 1 - Math.pow(1 - t, 3), eIn = (t) => t * t * t, eBack = (t) => { const s2 = 1.7; return 1 + (s2 + 1) * Math.pow(t - 1, 3) + s2 * Math.pow(t - 1, 2); };
+  // emerald d20, same painter as the dice card; the spin is seeded so this file never calls Math.random
+  function dieSpin(value, k, seed) {
+    const D = window.OnyxDice, R = rng(seed || (value * 17 + 91));
+    const ax = [0.85 + R() * 0.4, R() - 0.5, 0.25 + R() * 0.3], spins = 4.4 * Math.PI * 2, e = 1 - Math.pow(1 - clamp(k, 0, 1), 2.2);
+    return { M: D.mul(D.orientFor(value), D.axisAngle(ax, spins * (1 - e))), bounce: Math.abs(Math.sin(e * Math.PI * 2.5)) * (1 - e) * 20, e };
+  }
+  function drawDie(c, x, y, size, M, tint, glow) {
+    const D = window.OnyxDice; if (!D) return;
+    c.save();
+    const sg = c.createRadialGradient(x, y + size * 1.15, 2, x, y + size * 1.15, size * 1.15);
+    sg.addColorStop(0, "rgba(0,0,0,0.5)"); sg.addColorStop(1, "rgba(0,0,0,0)");
+    c.fillStyle = sg; c.beginPath(); c.ellipse(x, y + size * 1.15, size * 0.95, size * 0.32, 0, 0, 7); c.fill();
+    if (glow) { const gg = c.createRadialGradient(x, y, 8, x, y, size * 1.8); gg.addColorStop(0, "rgba(240,212,142,0.4)"); gg.addColorStop(1, "rgba(240,212,142,0)"); c.fillStyle = gg; c.beginPath(); c.arc(x, y, size * 1.8, 0, 7); c.fill(); }
+    D.draw(c, M, x, y, size, { dpr: kScale, tint: tint || [24, 118, 74] });
+    c.restore();
+  }
+  function dieCaption(c, x, y, text, fs) {
+    c.save(); c.font = `700 ${fs || 16}px Cinzel, Georgia, serif`;
+    const tw = c.measureText(text).width + 28, th = (fs || 16) + 12;
+    const bx = x - tw / 2, by = y;
+    c.fillStyle = "rgba(8,16,12,0.9)"; rr(c, bx, by, tw, th, 6); c.fill();
+    c.strokeStyle = "rgba(240,212,142,0.7)"; c.lineWidth = 1; rr(c, bx, by, tw, th, 6); c.stroke();
+    c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#f0d48e"; c.fillText(text, x, by + th / 2 + 1);
+    c.restore();
+  }
   // ---------------- the scene ----------------
   // info: { a, d, kind, dmg, crit, killed, motion, terrain:{a,d}, wx, speed, sfx(name) }
   // a/d: { name, sub, team, mhp, hp0, hp1, art(variant) -> sprite, big }
@@ -225,7 +250,8 @@
       const hit = info.kind === "hit" || info.kind === "crit", crit = info.kind === "crit";
       const M = info.motion || "melee";
       const ranged = ["arrow", "bolt", "throw", "sling", "spell", "siege", "tower", "ballista", "cart"].includes(M);
-      const T = { in: 220, wind: 480, imp: ranged ? (M === "siege" || M === "cart" ? 1250 : 1080) : (M === "charge" ? 980 : M === "swoop" ? 1000 : 900) };
+      const hasDice = info.roll >= 1 && window.OnyxDice, delay = hasDice ? 600 : 0;
+      const T = { in: 220, dice0: hasDice ? 160 : 0, diceLand: hasDice ? 780 : 0, wind: 480 + delay, imp: (ranged ? (M === "siege" || M === "cart" ? 1250 : 1080) : (M === "charge" ? 980 : M === "swoop" ? 1000 : 900)) + delay };
       T.drain = T.imp + 80; T.drainEnd = T.imp + 560; T.fall = T.drainEnd + 60; T.end = (info.killed ? T.fall + 520 : T.drainEnd + 330) - (crit ? 120 : 0); T.out = T.end + 200;
       // crit slow motion: the 300 ms around the blow play at half speed (scene time runs on a warped clock)
       const SL0 = T.imp - 160, SL1 = T.imp + 140, SLK = 0.5;
@@ -235,13 +261,23 @@
       const fired = {};
       const once = (k, fn) => { if (!fired[k]) { fired[k] = 1; fn(); } };
       let t0 = performance.now(), done = false, raf = 0;
-      el.hidden = false; B.active = true; document.body.classList.add("bt-on");
+      clearTimeout(hideT); el.hidden = false; B.active = true; document.body.classList.add("bt-on");
       const finish = () => {
         if (done) return; done = true; cancelAnimationFrame(raf); B.active = false; skipFn = null;
-        el.classList.add("bt-out"); setTimeout(() => { el.hidden = true; el.classList.remove("bt-out"); document.body.classList.remove("bt-on"); }, 140);
+        el.classList.add("bt-out"); hideT = setTimeout(() => { el.hidden = true; el.classList.remove("bt-out"); document.body.classList.remove("bt-on"); }, 140);
         resolve();
       };
-      skipFn = finish;
+      B.phase = hasDice ? "rolling" : "action"; B.roll = info.roll || 0; B.need = info.need || 0;
+      const unwarp = (tt) => !crit || tt <= SL0 ? tt : tt <= SL1 ? SL0 + (tt - SL0) / SLK : tt + (SL1 - SL0) * (1 / SLK - 1);
+      let skipped = false;
+      skipFn = () => {
+        if (skipped || !hasDice) { finish(); return; }
+        skipped = true;
+        const now = performance.now();
+        t0 = now - unwarp(Math.max(T.drainEnd, T.imp + 200)) / spd;
+        B.phase = "result";
+        setTimeout(finish, 380);
+      };
       const rain = scene.rain ? Array.from({ length: 90 }, (_, i) => { const R = rng(i + 5); return [R() * W, R() * H, 8 + R() * 8, 0.5 + R() * 0.5]; }) : null;
       const motes = Array.from({ length: scene.night ? 14 : 18 }, (_, i) => { const R = rng(i * 7 + 3); return [R() * W, 150 + R() * 200, 0.6 + R() * 1.4, R() * 6.28]; });
       const mist = scene.fog || scene.night ? Array.from({ length: 6 }, (_, i) => { const R = rng(i * 13 + 1); return [R() * W, 200 + R() * 130, 120 + R() * 140, R()]; }) : null;
@@ -293,6 +329,8 @@
         if (!hit) dx += 44 * Math.sin(seg(t, T.imp - 120, T.imp + 320) * Math.PI);
         if (info.killed && t > T.fall) { const k = seg(t, T.fall, T.fall + 480); drot = 0.5 * ease(k); dy += 18 * ease(k); dal = 1 - ease(k); }
         // sound cues
+        if (hasDice && t >= T.dice0) once("dice", () => info.sfx && info.sfx("dice"));
+        if (hasDice && t >= T.diceLand) once("dland", () => info.sfx && info.sfx("land"));
         if (t >= T.wind) once("launch", () => info.sfx && info.sfx(M === "spell" ? "spell" : ["arrow", "bolt", "tower", "ballista", "sling", "throw"].includes(M) ? "arrow" : "swing"));
         if (t >= T.imp) once("impact", () => info.sfx && info.sfx(hit ? (M === "siege" || M === "cart" ? "boom" : crit ? "crit" : "hit") : "miss"));
         if (info.killed && t >= T.fall) once("fall", () => info.sfx && info.sfx("land"));
@@ -345,9 +383,28 @@
           c.restore();
         }
         if (info.killed && t >= T.fall + 200) { c.save(); c.globalAlpha = seg(t, T.fall + 200, T.fall + 400); c.textAlign = "center"; c.font = "600 26px Cinzel, Georgia, serif"; c.lineWidth = 5; c.strokeStyle = "rgba(6,10,8,0.85)"; c.strokeText(info.fallText || "Defeated", DX, GY - 250); c.fillStyle = "#f1e7cf"; c.fillText(info.fallText || "Defeated", DX, GY - 250); c.restore(); }
-        // plates and banners (screen space, no shake)
+        // plates, the d20 and banners (screen space, no shake)
         c.setTransform(kScale, 0, 0, kScale, 0, 0);
-        if (crit && t >= T.imp - 120) { const k = seg(t, T.imp - 120, T.imp + 80); c.save(); c.globalAlpha = Math.min(1, k * 1.5); c.textAlign = "center"; const cx = W < 700 ? W * 0.3 : W / 2, cy = W < 700 ? 62 : 74, fs = (W < 700 ? 30 : 36) * (1 + 0.2 * (1 - k)); c.font = `700 ${fs}px Cinzel, Georgia, serif`; c.lineWidth = 7; c.lineJoin = "round"; c.strokeStyle = "rgba(6,12,8,0.9)"; c.strokeText("Critical!", cx, cy); const g = c.createLinearGradient(0, 50, 0, 80); g.addColorStop(0, "#fff4cf"); g.addColorStop(1, "#e0b45a"); c.fillStyle = g; c.fillText("Critical!", cx, cy); c.restore(); }
+        if (hasDice) {
+          if (t < T.diceLand) B.phase = "rolling";
+          else if (t < T.wind) B.phase = "landed";
+          else if (t < T.imp) B.phase = "action";
+          else B.phase = "result";
+        } else if (t >= T.imp) B.phase = "result";
+        if (hasDice && t >= T.dice0 && t < T.out) {
+          const phone = W < 700, k = seg(t, T.dice0, T.diceLand), landed = t >= T.diceLand;
+          const spin = dieSpin(info.roll, k, info.roll * 17 + 91);
+          const shrink = 1 - 0.32 * ease(seg(t, T.wind - 60, T.wind + 200));
+          const size = (phone ? 48 : 42) * shrink, dx0 = W / 2, dy0 = phone ? 84 : 100, dy1 = phone ? 56 : 60;
+          const dy = dy0 + (dy1 - dy0) * (1 - (shrink - 0.68) / 0.32);
+          const al = 1 - seg(t, T.end, T.out);
+          c.save(); c.globalAlpha = al;
+          drawDie(c, dx0, dy - (landed ? 0 : spin.bounce), size, spin.M, info.tint, landed && (crit || info.roll === 20) && t >= T.imp);
+          const cap = !landed ? "rolling…" : (info.need ? "needs " + info.need : "");
+          if (cap && t < T.imp + 80) { c.globalAlpha = al * (1 - seg(t, T.wind + 40, T.imp - 40)); dieCaption(c, dx0, dy + size * 1.28, cap, phone ? 20 : 16); }
+          c.restore();
+        }
+        if (crit && t >= T.imp) { const k = seg(t, T.imp, T.imp + 120); c.save(); c.globalAlpha = Math.min(1, k * 1.5); c.textAlign = "center"; const cx = W < 700 ? W * 0.3 : W / 2, cy = W < 700 ? 62 : 74, fs = (W < 700 ? 30 : 36) * (1 + 0.2 * (1 - k)); c.font = `700 ${fs}px Cinzel, Georgia, serif`; c.lineWidth = 7; c.lineJoin = "round"; c.strokeStyle = "rgba(6,12,8,0.9)"; c.strokeText("Critical!", cx, cy); const g = c.createLinearGradient(0, 50, 0, 80); g.addColorStop(0, "#fff4cf"); g.addColorStop(1, "#e0b45a"); c.fillStyle = g; c.fillText("Critical!", cx, cy); c.restore(); }
         const pw = W / 2 - 20; plate(c, 12, pw, info.a, hpA, false); plate(c, W - 12 - pw, pw, info.d, hpD, true);
         if (info.title) { c.save(); c.textAlign = "center"; c.font = "600 18px Cinzel, Georgia, serif"; c.fillStyle = "rgba(8,16,12,0.78)"; const tw = c.measureText(info.title).width + 30; rr(c, W / 2 - tw / 2, 14, tw, 30, 6); c.fill(); c.strokeStyle = "rgba(240,212,142,0.6)"; c.lineWidth = 1; rr(c, W / 2 - tw / 2, 14, tw, 30, 6); c.stroke(); c.fillStyle = "#f0d48e"; c.fillText(info.title, W / 2, 35); c.restore(); }
         // fade in / out
@@ -361,5 +418,5 @@
       setTimeout(finish, (T.out + (crit ? (SL1 - SL0) * (1 / SLK - 1) : 0)) / spd + 1500);
     });
   };
-  B.durationHint = 2000;
+  B.durationHint = 2800;
 })();

@@ -1367,6 +1367,7 @@
       motion: sceneMotion(a, d), terrain: { a: tileAt(a.c, a.r).t, d: tileAt(d.c, d.r).t }, wx: rv7() ? wxNow() : null, speed,
       glow: GLOW[facOf(a.side)] || "255,214,140", fallText: isBld(d) ? "Destroyed" : d.type === "hero" ? "Falls!" : "Defeated",
       sfx: (n) => Snd.play(n),
+      roll: R.roll, need: Math.max(1, (R.ac || 0) - (R.bonus || 0)), bonus: R.bonus, ac: R.ac, auto: R.auto, adv: R.adv, r1: R.r1, r2: R.r2, tint: R.tint,
     };
     window.__onyxLastScene = { a: info.a.name, d: info.d.name, kind: info.kind, dmg: info.dmg, hp0: info.d.hp0, hp1: info.d.hp1, killed: info.killed, motion: info.motion, terrain: info.terrain, speed };
     try {
@@ -1437,9 +1438,13 @@
       actor = a;
       focus(d.c, d.r);
       const enemyRoll = !isFriend(a) || G.replaying;
-      await Dice.roll({ value: roll, title: `${uname(a)} <em>vs</em> ${uname(d)}`, line, verdict, kind, quick: pace === "fast" || (!enemyRoll && o.quick), tint: team(a.side) === "e" ? (a.side === "f" ? [122, 84, 168] : [92, 60, 128]) : a.side === "n" ? [84, 96, 90] : a.side === "q" ? [52, 128, 98] : null });
-      if (sceneWanted(a, d, crit)) { scened = true; await battleScene(a, d, { kind, dmg: hit ? dmg : 0, crit, hit, o }); }
-      else await lunge(a, d);
+      const tint = team(a.side) === "e" ? (a.side === "f" ? [122, 84, 168] : [92, 60, 128]) : a.side === "n" ? [84, 96, 90] : a.side === "q" ? [52, 128, 98] : null;
+      // a scene that is about to play carries the roll itself, so the result is not spoiled by the dice card
+      if (sceneWanted(a, d, crit)) { scened = true; await battleScene(a, d, { kind, dmg: hit ? dmg : 0, crit, hit, o, roll, bonus, ac, r1, r2, auto, adv: !!o.adv, tint }); }
+      else {
+        await Dice.roll({ value: roll, title: `${uname(a)} <em>vs</em> ${uname(d)}`, line, verdict, kind, quick: pace === "fast" || (!enemyRoll && o.quick), tint });
+        await lunge(a, d);
+      }
     }
     if (hit) {
       d.hp -= dmg;
