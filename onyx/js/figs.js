@@ -1,0 +1,329 @@
+/* O'Neills Onyx: painted tabletop miniatures. Each piece is a little figure on a round base, painted procedurally
+   once into a cached canvas (no image files). The base rim carries the team metal, an inner band the faction metal.
+   Purely visual: the board and battle scenes draw these instead of the old glyph tokens. */
+(function () {
+  const Art = window.OnyxArt;
+  const F = (window.OnyxFigs = {});
+  const mk = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
+  // ---- faction palettes: cloth, cloth2 (trim/second colour), cloak, metal, leather, skin, hair, glow
+  const PAL = {
+    humans: { cloth: "#2f6c47", cloth2: "#d9c99c", cloak: "#1f4a31", metal: "#b9c1c6", leather: "#6a4a2c", skin: "#d8a47e", hair: "#5a3a22", glow: "#ffd27a", wood: "#7a5631" },
+    elves: { cloth: "#4a8a5c", cloth2: "#b9d3a8", cloak: "#2b5139", metal: "#ddd6ae", leather: "#7b6040", skin: "#eed8bf", hair: "#e6d193", glow: "#d6ecff", wood: "#8c6a3e" },
+    orcs: { cloth: "#6e4c2b", cloth2: "#9a7a44", cloak: "#4a3420", metal: "#7d756a", leather: "#5a3c22", skin: "#6f8c4b", hair: "#262620", glow: "#a9e2ff", wood: "#6a4a2a" },
+    undead: { cloth: "#4c3e60", cloth2: "#7a6b84", cloak: "#2d2340", metal: "#8e8874", leather: "#4a3f3a", skin: "#ddd4bd", hair: "#d8d0bb", glow: "#c39bff", wood: "#5a4a40", bone: 1 },
+    neutral: { cloth: "#6b5b3e", cloth2: "#b8a27a", cloak: "#4a3e2a", metal: "#a8a49a", leather: "#5e4630", skin: "#d4a07a", hair: "#4a3424", glow: "#ffe2a0", wood: "#6e5232" },
+  };
+  F.PAL = PAL;
+  // ---- colour helpers
+  function hx(c) { if (c[0] === "r") return c.slice(c.indexOf("(") + 1, -1).split(",").map(Number); c = c.replace("#", ""); return [parseInt(c.slice(0, 2), 16), parseInt(c.slice(2, 4), 16), parseInt(c.slice(4, 6), 16)]; }
+  function mix(c, t, k) { const a = hx(c), b = hx(t); return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(",")})`; }
+  const lt = (c, k) => mix(c, "#fff8e8", k), dk = (c, k) => mix(c, "#050605", k);
+  // ---- drawing primitives (design units: base radius 21, ground at y≈4, head top ≈ -36)
+  let X = null; // current context
+  function grad(x0, y0, x1, y1, col) { const g = X.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, lt(col, 0.28)); g.addColorStop(0.5, col); g.addColorStop(1, dk(col, 0.35)); return g; }
+  function poly(pts, col, gx) { X.beginPath(); pts.forEach(([a, b], i) => (i ? X.lineTo(a, b) : X.moveTo(a, b))); X.closePath(); fillB(pts, col, gx); }
+  function bbox(pts) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const [x, y] of pts) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); } return [a, b, c, d]; }
+  function fillB(pts, col, gx) { const [a, b, c, d] = bbox(pts); X.fillStyle = gx === false ? col : grad(a, b, c, d, col); X.fill(); }
+  function ell(x, y, rx, ry, col, rot) { X.beginPath(); X.ellipse(x, y, Math.abs(rx), Math.abs(ry), rot || 0, 0, 7); X.fillStyle = grad(x - rx, y - ry, x + rx, y + ry, col); X.fill(); }
+  function circ(x, y, r, col) { X.beginPath(); X.arc(x, y, r, 0, 7); const g = X.createRadialGradient(x - r * 0.4, y - r * 0.45, r * 0.1, x, y, r * 1.05); g.addColorStop(0, lt(col, 0.35)); g.addColorStop(0.6, col); g.addColorStop(1, dk(col, 0.4)); X.fillStyle = g; X.fill(); }
+  function line(x0, y0, x1, y1, w, col, cap) { X.lineCap = cap || "round"; X.lineWidth = w; const g = X.createLinearGradient(x0 - w, y0 - w, x1 + w, y1 + w); g.addColorStop(0, lt(col, 0.25)); g.addColorStop(1, dk(col, 0.3)); X.strokeStyle = g; X.beginPath(); X.moveTo(x0, y0); X.lineTo(x1, y1); X.stroke(); }
+  function curve(pts, w, col) { X.lineCap = "round"; X.lineJoin = "round"; X.lineWidth = w; X.strokeStyle = col; X.beginPath(); pts.forEach(([a, b], i) => (i ? X.lineTo(a, b) : X.moveTo(a, b))); X.stroke(); }
+  function glow(x, y, r, col, a) { const g = X.createRadialGradient(x, y, 0, x, y, r); const c = hx(col); g.addColorStop(0, `rgba(${c},${a || 0.95})`); g.addColorStop(0.35, `rgba(${c},${(a || 0.95) * 0.55})`); g.addColorStop(1, `rgba(${c},0)`); X.fillStyle = g; X.beginPath(); X.arc(x, y, r, 0, 7); X.fill(); }
+  // ---- body parts
+  function legs(P, o) {
+    const sp = o.wide ? 4.6 : 3.4, top = o.hip || -10, w = o.legW || 4.2;
+    line(-sp, top, -sp - 0.6, 2.5, w, o.legCol || P.leather); line(sp, top, sp + 0.6, 2.5, w, o.legCol || P.leather);
+    ell(-sp - 1, 3.4, w * 0.75, 1.9, dk(P.leather, 0.35)); ell(sp + 1, 3.4, w * 0.75, 1.9, dk(P.leather, 0.35));
+  }
+  function torso(P, o) {
+    const s = o.sh || 7.5, w = o.waist || 6, top = o.top || -22, hem = o.hem != null ? o.hem : -3, hw = o.hemW || s + 0.5, col = o.col || P.cloth;
+    poly([[-s, top], [s, top], [w, top + 12], [hw, hem], [-hw, hem], [-w, top + 12]], col);
+    if (o.belt !== false) { X.fillStyle = dk(P.leather, 0.2); X.fillRect(-w - 0.3, top + 11, w * 2 + 0.6, 2); X.fillStyle = "#d2ac5c"; X.fillRect(-1.2, top + 11.1, 2.4, 1.8); }
+    if (o.mail) { X.save(); X.globalAlpha = 0.5; X.fillStyle = P.metal; X.beginPath(); X.moveTo(-s, top); X.lineTo(s, top); X.lineTo(w, top + 6); X.lineTo(-w, top + 6); X.closePath(); X.fill(); X.restore(); }
+    if (o.trim) { X.strokeStyle = o.trim; X.lineWidth = 1; X.beginPath(); X.moveTo(0, top + 1); X.lineTo(0, hem - 0.5); X.stroke(); }
+  }
+  function robe(P, o) {
+    const top = o.top || -22, col = o.col || P.cloth;
+    poly([[-7, top], [7, top], [10, 3], [-10, 3]], col);
+    X.fillStyle = dk(col, 0.25); X.beginPath(); X.moveTo(-1, top + 8); X.lineTo(1, top + 8); X.lineTo(2.5, 3); X.lineTo(-2.5, 3); X.closePath(); X.fill();
+    if (o.trim) { X.strokeStyle = o.trim; X.lineWidth = 1.1; X.beginPath(); X.moveTo(-10, 2.4); X.lineTo(10, 2.4); X.stroke(); X.beginPath(); X.moveTo(-4, top); X.lineTo(0, top + 6); X.lineTo(4, top); X.stroke(); }
+  }
+  function cape(P, col, wide) { const w = wide || 11; poly([[-7, -22], [7, -22], [w, 3], [0, 4.5], [-w, 3]], col || P.cloak); }
+  function arm(P, sx, sy, hx2, hy, col, w) { line(sx, sy, (sx + hx2) / 2 + (sx < 0 ? -1 : 1), (sy + hy) / 2, w || 3.6, col || P.cloth); line((sx + hx2) / 2 + (sx < 0 ? -1 : 1), (sy + hy) / 2, hx2, hy, (w || 3.6) * 0.9, col || P.cloth); circ(hx2, hy, 1.7, P.bone ? P.skin : P.skin); }
+  function head(P, o) {
+    const y = o.y || -27, r = o.r || 5, x = o.x || 0;
+    line(x, y + 3, x, y + 6.5, 3, P.skin);
+    if (o.hairBack) poly([[x - r - 0.8, y - 1], [x + r + 0.8, y - 1], [x + r + 1.2, y + 9], [x - r - 1.2, y + 9]], P.hair);
+    if (o.ears) { poly([[x - r + 0.5, y], [x - r - 3.8, y - 3], [x - r + 0.6, y + 2]], P.skin); poly([[x + r - 0.5, y], [x + r + 3.8, y - 3], [x + r - 0.6, y + 2]], P.skin); }
+    circ(x, y, r, P.skin);
+    if (P.bone || o.skull) { X.fillStyle = "#1a1418"; X.beginPath(); X.arc(x - 1.9, y - 0.3, 1.35, 0, 7); X.arc(x + 1.9, y - 0.3, 1.35, 0, 7); X.fill(); X.fillRect(x - 1.6, y + 2.4, 3.2, 0.8); if (o.eyes !== false) { glowDot(x - 1.9, y - 0.3, P.glow); glowDot(x + 1.9, y - 0.3, P.glow); } }
+    else { X.fillStyle = "rgba(25,15,10,0.85)"; X.fillRect(x - 2.4, y - 0.6, 1.3, 1.1); X.fillRect(x + 1.1, y - 0.6, 1.3, 1.1); }
+    if (o.tusks) { X.fillStyle = "#f2ead2"; poly([[x - 2.2, y + 2.2], [x - 1.4, y + 2.2], [x - 2.1, y - 0.2]], "#f2ead2", false); poly([[x + 2.2, y + 2.2], [x + 1.4, y + 2.2], [x + 2.1, y - 0.2]], "#f2ead2", false); }
+    if (o.beard) poly([[x - r + 0.5, y + 1], [x + r - 0.5, y + 1], [x + 2, y + r + 6], [x - 2, y + r + 6]], o.beard);
+    if (o.hair) { X.save(); X.beginPath(); X.arc(x, y, r + 0.3, Math.PI * 1.02, Math.PI * 1.98); X.lineTo(x + r, y - 1); X.lineTo(x - r, y - 1); X.closePath(); X.fillStyle = grad(x - r, y - r, x + r, y, P.hair); X.fill(); X.restore(); }
+  }
+  function glowDot(x, y, col) { glow(x, y, 2.2, col, 0.9); }
+  function helm(P, y, o) {
+    o = o || {}; const r = 5.4;
+    X.beginPath(); X.arc(0, y, r, Math.PI, 0); X.lineTo(r, y + 1.4); X.lineTo(-r, y + 1.4); X.closePath(); X.fillStyle = grad(-r, y - r, r, y + 1, o.col || P.metal); X.fill();
+    if (o.nasal !== false) { X.fillStyle = dk(o.col || P.metal, 0.15); X.fillRect(-0.7, y, 1.4, 4); }
+    if (o.crest) { X.fillStyle = o.crest; X.beginPath(); X.moveTo(-1, y - r); X.quadraticCurveTo(4, y - r - 6, 8, y - r + 1); X.quadraticCurveTo(4, y - r - 2, 1, y - r + 1); X.closePath(); X.fill(); }
+    if (o.horns) { poly([[-r + 0.5, y - 1], [-r - 4, y - 7], [-r - 1.2, y - 2.5]], "#e8dcc0"); poly([[r - 0.5, y - 1], [r + 4, y - 7], [r + 1.2, y - 2.5]], "#e8dcc0"); }
+  }
+  function hood(P, y, col) { col = col || P.cloak; poly([[-6.3, y + 4], [-6.6, y - 2], [-3, y - 6.8], [2.5, y - 7.4], [6.6, y - 2], [6.3, y + 4], [4.4, y + 1], [4.2, y - 3], [-4.2, y - 3], [-4.4, y + 1]], col); }
+  function wizHat(P, y, col) { poly([[-8, y - 2.5], [8, y - 2.5], [5, y - 4.5], [1.5, y - 15], [-4.5, y - 4.5]], col || P.cloak); X.fillStyle = "#d2ac5c"; X.fillRect(-4.6, y - 4.6, 9.4, 1.2); }
+  function kettle(P, y) { ell(0, y - 2, 8, 2.2, P.metal); X.beginPath(); X.arc(0, y - 2.5, 4.6, Math.PI, 0); X.fillStyle = grad(-5, y - 7, 5, y, P.metal); X.fill(); }
+  function circlet(y, col) { X.strokeStyle = col || "#e4c46e"; X.lineWidth = 1.3; X.beginPath(); X.ellipse(0, y - 1.8, 5.2, 1.5, 0, 0, 7); X.stroke(); X.fillStyle = "#f6e6a6"; X.beginPath(); X.arc(0, y - 3.2, 1, 0, 7); X.fill(); }
+  function crown(y, col) { const c = col || "#e0bc5e"; poly([[-5, y - 2], [-5, y - 7], [-2.5, y - 4.5], [0, y - 8.5], [2.5, y - 4.5], [5, y - 7], [5, y - 2]], c); X.fillStyle = "#3f8f5f"; X.beginPath(); X.arc(0, y - 3.4, 0.9, 0, 7); X.fill(); }
+  function antlers(y) { curve([[-3, y - 4], [-6, y - 9], [-9, y - 12]], 1.2, "#cdbb8e"); curve([[-6, y - 9], [-8, y - 8]], 1, "#cdbb8e"); curve([[3, y - 4], [6, y - 9], [9, y - 12]], 1.2, "#cdbb8e"); curve([[6, y - 9], [8, y - 8]], 1, "#cdbb8e"); }
+  // ---- weapons
+  function sword(x, y, len, ang, P, big) { X.save(); X.translate(x, y); X.rotate(ang || 0); const w = big ? 2.8 : 2.1;
+    poly([[-w / 2, -2], [w / 2, -2], [w / 2, -len + 2], [0, -len], [-w / 2, -len + 2]], "#d9dde0"); X.fillStyle = "rgba(255,255,255,0.5)"; X.fillRect(-0.25, -len + 2, 0.5, len - 4);
+    X.fillStyle = "#c9a24f"; X.fillRect(-3.4, -2.6, 6.8, 1.6); X.fillStyle = P.leather; X.fillRect(-0.9, -1, 1.8, 3.4); X.fillStyle = "#c9a24f"; X.beginPath(); X.arc(0, 3, 1.1, 0, 7); X.fill(); X.restore(); }
+  function spear(x, y0, y1, P, tip) { line(x, y0, x - 0.8, y1, 1.6, P.wood); X.save(); X.translate(x - 0.8, y1); poly([[0, -6.5], [2, -1.5], [0, 0.5], [-2, -1.5]], tip || "#dfe3e5"); X.restore(); }
+  function axe(x, y0, y1, P, big) { line(x, y0, x, y1, big ? 2 : 1.6, P.wood); X.save(); X.translate(x, y1 + 2.5); const k = big ? 1.5 : 1;
+    X.beginPath(); X.moveTo(0, -2 * k); X.quadraticCurveTo(-7 * k, -6 * k, -7.5 * k, 1 * k); X.quadraticCurveTo(-6 * k, 4 * k, 0, 2.5 * k); X.closePath(); X.fillStyle = grad(-7 * k, -6 * k, 0, 4 * k, P.metal); X.fill();
+    if (big) { X.beginPath(); X.moveTo(0, -2 * k); X.quadraticCurveTo(6 * k, -5 * k, 6.5 * k, 1 * k); X.quadraticCurveTo(5 * k, 3.5 * k, 0, 2.5 * k); X.closePath(); X.fill(); } X.restore(); }
+  function bow(x, y0, y1, P, long) { X.save(); X.lineCap = "round"; X.strokeStyle = grad(x, y0, x + 4, y1, P.wood); X.lineWidth = long ? 1.8 : 1.6; const m = (y0 + y1) / 2, h = (y1 - y0) / 2;
+    X.beginPath(); X.moveTo(x - 1, y0); X.quadraticCurveTo(x + h * 0.55, m, x - 1, y1); X.stroke(); X.strokeStyle = "rgba(240,232,210,0.85)"; X.lineWidth = 0.5; X.beginPath(); X.moveTo(x - 1, y0); X.lineTo(x - 1, y1); X.stroke(); X.restore(); }
+  function crossbow(x, y, P) { line(x - 8, y, x + 8, y, 2, P.wood); curve([[x + 6, y - 6], [x + 8, y], [x + 6, y + 6]], 1.6, P.metal); X.strokeStyle = "rgba(230,225,210,0.8)"; X.lineWidth = 0.5; X.beginPath(); X.moveTo(x + 6, y - 6); X.lineTo(x + 2, y); X.lineTo(x + 6, y + 6); X.stroke(); }
+  function staff(x, y0, y1, P, orb) { line(x, y0, x - 0.6, y1, 1.7, P.wood); if (orb) { glow(x - 0.6, y1 - 1.5, 7.5, orb, 0.75); circ(x - 0.6, y1 - 1.5, 2, lt(orb, 0.4)); } }
+  function ladle(x, y, P) { line(x, y + 2, x - 2, y - 13, 1.3, P.metal); ell(x - 2.2, y - 14.5, 2.4, 1.7, P.metal); }
+  function shield(x, y, P, o) { o = o || {}; const w = o.w || 6.5, h = o.h || 9;
+    if (o.round) { circ(x, y, w + 0.8, o.rim || P.metal); circ(x, y, w - 0.6, o.field || P.cloth); circ(x, y, 1.6, o.rim || P.metal); return; }
+    const pts = [[x - w, y - h], [x + w, y - h], [x + w, y - 1], [x, y + h + 2], [x - w, y - 1]];
+    poly(pts, o.rim || P.metal); const k = 0.78, p2 = pts.map(([a, b]) => [x + (a - x) * k, y + (b - y) * k]); poly(p2, o.field || P.cloth);
+    X.fillStyle = o.emb || "#d9b35e"; X.beginPath(); X.arc(x, y - 1.5, 1.8, 0, 7); X.fill(); }
+  function sack(P, x, y) { ell(x, y, 5.5, 6.5, "#b49a6a"); X.strokeStyle = dk("#b49a6a", 0.4); X.lineWidth = 0.9; X.beginPath(); X.moveTo(x - 2, y - 6); X.lineTo(x + 2, y - 6); X.stroke(); }
+  // ---- whole figures
+  function humanoid(P, o) {
+    o = o || {}; const fy = o.lift || 0; X.save(); X.translate(0, fy); if (o.scale) X.scale(o.scale, o.scale);
+    if (o.back) o.back();
+    if (o.cape) cape(P, o.capeCol, o.capeW);
+    if (o.robe) robe(P, { col: o.robeCol, trim: o.trim }); else { legs(P, o); torso(P, { col: o.col, mail: o.mail, trim: o.trim, sh: o.sh, waist: o.waist, hemW: o.hemW }); }
+    const hy = o.hy || -27;
+    if (o.offBehind) o.offBehind();
+    arm(P, 7, -20.5, o.oh ? o.oh[0] : 9.5, o.oh ? o.oh[1] : -12, o.armCol || o.col || (o.robe ? o.robeCol || P.cloth : P.cloth), o.armW);
+    head(P, { y: hy, r: o.hr, hair: o.hair, hairBack: o.hairBack, ears: o.ears, tusks: o.tusks, beard: o.beard, skull: o.skull });
+    if (o.hat) o.hat(hy);
+    if (o.off) o.off();
+    arm(P, -7, -20.5, o.wh ? o.wh[0] : -10, o.wh ? o.wh[1] : -12, o.armCol || o.col || (o.robe ? o.robeCol || P.cloth : P.cloth), o.armW);
+    if (o.weapon) o.weapon();
+    X.restore();
+  }
+  function skeleton(P, o) {
+    o = o || {}; const B = "#ddd5bf";
+    line(-3, -10, -3.6, 2.5, 1.7, B); line(3, -10, 3.6, 2.5, 1.7, B); ell(-3.8, 3.2, 2, 1.1, B); ell(3.8, 3.2, 2, 1.1, B);
+    ell(0, -10, 4.6, 1.8, B); line(0, -10, 0, -21, 1.6, B);
+    for (let i = 0; i < 4; i++) curve([[-5 + i * 0.3, -19 + i * 2.2], [0, -18 + i * 2.2], [5 - i * 0.3, -19 + i * 2.2]], 1.1, B);
+    if (o.rag) { X.save(); X.globalAlpha = 0.85; poly([[-6, -22], [6, -22], [7, -8], [3, -10], [0, -6], [-3, -10], [-7, -8]], o.rag); X.restore(); }
+    if (o.offBehind) o.offBehind();
+    line(6, -21, 9, -14, 1.5, B); line(9, -14, o.oh ? o.oh[0] : 10, o.oh ? o.oh[1] : -9, 1.4, B);
+    head(P, { y: -26.5, r: 4.8, skull: true });
+    if (o.hat) o.hat(-26.5);
+    if (o.off) o.off();
+    line(-6, -21, -9, -14, 1.5, B); line(-9, -14, o.wh ? o.wh[0] : -10, o.wh ? o.wh[1] : -9, 1.4, B);
+    if (o.weapon) o.weapon();
+  }
+  function quad(o) { // a four-legged beast facing viewer-left: body, legs, neck, head, tail
+    const c = o.col, s = o.s || 1; X.save(); X.translate(o.x || 0, o.y || 0); X.scale(s, s);
+    const by = -8;
+    line(13, by - 1, 19, by - 7 + (o.tailUp ? -4 : 3), 2, dk(c, 0.15));
+    line(-10, by + 2, -11, 3, 3, dk(c, 0.2)); line(9, by + 2, 10, 3, 3, dk(c, 0.2));
+    ell(1, by, 14, 6.2, c);
+    line(-7, by + 3, -8, 3.5, 3.2, c); line(7, by + 3, 7.5, 3.5, 3.2, c);
+    if (o.barding) { X.save(); X.globalAlpha = 0.95; poly([[-10, by - 4], [12, by - 4], [13, by + 4], [-11, by + 4]], o.barding); X.fillStyle = "#d2ac5c"; X.fillRect(-11, by + 3.2, 24, 1.1); X.restore(); }
+    if (o.stripes) { X.strokeStyle = dk(c, 0.45); X.lineWidth = 1; for (let i = -6; i <= 10; i += 4) { X.beginPath(); X.moveTo(i, by - 5.5); X.lineTo(i - 1, by - 1); X.stroke(); } }
+    line(-10, by - 2, -15, by - 9, 5, c);
+    if (o.headKind === "horse") { ell(-18, by - 10.5, 5.5, 3, c, 0.5); X.fillStyle = dk(c, 0.5); X.beginPath(); X.arc(-17, by - 12, 0.8, 0, 7); X.fill(); poly([[-14.5, by - 13], [-13.5, by - 17], [-12.5, by - 13]], c); curve([[-12, by - 13], [-9, by - 6], [-7, by - 4]], 1.8, o.mane || dk(c, 0.5)); }
+    else { circ(-16, by - 10, 4.4, c); ell(-19.5, by - 8.8, 2.8, 2, lt(c, 0.1)); poly([[-17.5, by - 13.5], [-16, by - 18], [-14, by - 13.5]], c); poly([[-14.5, by - 13], [-12.5, by - 17], [-12, by - 12]], c);
+      X.fillStyle = o.eye || "#f2d27a"; X.beginPath(); X.arc(-17.5, by - 10.8, 0.9, 0, 7); X.fill(); if (o.eye) glow(-17.5, by - 10.8, 2.5, o.eye, 0.8); }
+    if (o.ribs) { X.strokeStyle = "rgba(230,222,200,0.75)"; X.lineWidth = 0.9; for (let i = -6; i <= 8; i += 3) { X.beginPath(); X.moveTo(i, by - 5); X.quadraticCurveTo(i + 1, by, i, by + 4.5); X.stroke(); } }
+    X.restore();
+  }
+  function wings(col, up, feather) {
+    for (const sgn of [-1, 1]) {
+      X.save(); X.scale(sgn, 1);
+      const pts = [[2, -16], [10, -30 - up], [22, -36 - up], [19, -28 - up], [24, -26 - up], [17, -21 - up * 0.5], [21, -17], [11, -14]];
+      poly(pts, col);
+      X.strokeStyle = feather || dk(col, 0.35); X.lineWidth = 0.7; for (let i = 0; i < 4; i++) { X.beginPath(); X.moveTo(4 + i * 1.5, -16); X.lineTo(12 + i * 3, -31 - up + i * 3); X.stroke(); }
+      X.restore();
+    }
+  }
+  function rider(P, o) { // a small seated rider: torso, head, arms; placed above a mount
+    X.save(); X.translate(o.x || 2, o.y || -12); X.scale(0.82, 0.82);
+    poly([[-6.5, -20], [6.5, -20], [6, -6], [-6, -6]], o.col || P.cloth);
+    if (o.cape) poly([[5, -20], [11, -2], [4, -4]], o.cape);
+    line(-5, -4, -9, 3, 3.6, P.leather);
+    arm(P, 6, -18.5, 8, -10, o.col || P.cloth);
+    head(P, { y: -25, hair: o.hair, ears: o.ears, tusks: o.tusks });
+    if (o.hat) o.hat(-25);
+    arm(P, -6, -18.5, -9, -11, o.col || P.cloth);
+    if (o.weapon) o.weapon();
+    X.restore();
+  }
+  // ---- the roster: what each piece looks like
+  const DRAW = {};
+  DRAW.shield = (P, f) => {
+    if (f === "elves") return humanoid(P, { col: P.cloth, hair: true, hairBack: true, ears: true, hat: (y) => circlet(y), oh: [10, -13], off: () => shield(10.5, -12, P, { w: 4.8, h: 10, field: P.cloak, rim: P.metal }), weapon: () => spear(-10, 3, -38, P) });
+    if (f === "orcs") return humanoid(P, { col: P.cloth, wide: 1, sh: 8.5, waist: 7, hemW: 9, tusks: true, mail: true, hat: (y) => helm(P, y, { horns: 1, nasal: false }), wh: [-9, -14], oh: [6, -13], weapon: () => { axe(-9, -2, -33, P, true); } });
+    if (f === "undead") return humanoid(GH(P), { col: "#5b6650", armCol: "#7f8a70", hr: 4.8, oh: [10, -13], off: () => shield(10.5, -12, P, { round: 1, w: 6, field: "#3d3248", rim: "#8e8874" }), weapon: () => sword(-10, -12, 15, -0.35, P)  });
+    return humanoid(P, { col: P.cloth, mail: true, trim: "#d2ac5c", hat: (y) => helm(P, y), oh: [10, -13], off: () => shield(10.5, -12, P, { field: P.cloth, rim: "#c9a24f" }), weapon: () => sword(-10, -12, 17, -0.25, P) });
+  };
+  const GH = (P) => ({ ...P, skin: "#9aa58a", hair: "#2a2a26", bone: 0 }); // ghouls: grey-green flesh, not bare bone
+  DRAW.bow = (P, f) => {
+    if (f === "elves") return humanoid(P, { col: P.cloth, cape: 1, capeCol: P.cloak, ears: true, hat: (y) => hood(P, y), wh: [-9, -16], oh: [11, -16], off: () => bow(12, -36, 2, P, true), back: () => { line(-5, -24, -8, -8, 2.4, P.leather); for (let i = 0; i < 3; i++) line(-5 + i * 0.6, -25, -6 + i * 0.6, -29, 0.6, "#efe6cc"); } });
+    if (f === "orcs") return humanoid(P, { col: P.cloth, wide: 1, sh: 8, tusks: true, hair: true, wh: [-12, -26], oh: [9, -10], weapon: () => { X.save(); X.translate(-12, -27); X.rotate(-0.6); axe(0, 4, -6, P); X.restore(); }, off: () => { axe(10, -6, -16, P); } });
+    if (f === "undead") return skeleton(P, { rag: P.cloth, hat: (y) => hood(P, y, P.cloak), oh: [11, -16], off: () => bow(12, -36, 2, P, true) });
+    return humanoid(P, { col: P.cloth, mail: true, hat: (y) => kettle(P, y), wh: [-7, -15], oh: [7, -15], weapon: () => crossbow(0, -15, P) });
+  };
+  DRAW.mage = (P, f) => {
+    const orb = f === "humans" ? "#ffb347" : P.glow;
+    if (f === "elves") return humanoid(P, { robe: 1, robeCol: P.cloth, trim: "#e4d79a", hair: true, hairBack: true, ears: true, hat: (y) => antlers(y), weapon: () => staff(-10, 3, -38, P, orb) });
+    if (f === "orcs") return humanoid(P, { robe: 1, robeCol: P.cloth, trim: "#9fd0e6", tusks: true, hair: true, hat: (y) => { X.fillStyle = "#e9dfc6"; X.beginPath(); X.arc(0, y - 5.5, 2.4, 0, 7); X.fill(); }, weapon: () => { staff(-10, 3, -38, P, orb); curve([[-10, -40], [-7, -44], [-11, -47]], 0.9, "#cfeeff"); } });
+    if (f === "undead") return humanoid(P, { robe: 1, robeCol: "#2b2236", trim: "#9d7fd0", hat: (y) => hood(P, y, "#1e1728"), weapon: () => staff(-10, 3, -38, P, orb), skull: true });
+    return humanoid(P, { robe: 1, robeCol: "#3b5f86", trim: "#e2c27a", beard: "#d9d4c8", hat: (y) => wizHat(P, y, "#2e4d70"), weapon: () => staff(-10, 3, -38, P, orb) });
+  };
+  DRAW.rider = (P, f) => {
+    if (f === "elves") { quad({ col: "#a68a5e", stripes: 1, eye: "#e8f2a0", headKind: "cat", tailUp: 1 }); return rider(P, { col: P.cloth, hair: true, ears: true, cape: P.cloak, weapon: () => spear(-9, -2, -30, P) }); }
+    if (f === "orcs") { quad({ col: "#4c4740", eye: "#ffcf5a", headKind: "wolf" }); return rider(P, { col: P.cloth, tusks: true, hat: (y) => helm(P, y, { horns: 1, nasal: false }), weapon: () => axe(-9, -4, -28, P) }); }
+    if (f === "undead") { X.save(); X.translate(2, 0); X.scale(1.12, 1.12); quad({ col: "#5d566a", eye: "#c39bff", ribs: 1, headKind: "wolf" }); X.restore(); return; }
+    quad({ col: "#7b5a3c", headKind: "horse", barding: P.cloth, mane: "#2a1c12" });
+    rider(P, { col: P.metal, cape: P.cloth, hat: (y) => helm(P, y, { crest: "#d2ac5c" }), weapon: () => { line(-8, -8, -26, -30, 1.6, P.wood); X.fillStyle = "#e4e6e8"; poly([[-26, -30], [-29, -35], [-24.5, -32]], "#e4e6e8"); X.fillStyle = "#2f6c47"; poly([[-22, -25], [-17, -27], [-20, -22]], P.cloth, false); } });
+  };
+  DRAW.flyer = (P, f) => {
+    const w = f === "elves" ? "#e8e2d2" : f === "orcs" ? "#5b6a3c" : f === "undead" ? "#6f6c72" : "#b08a52";
+    wings(w, 0, f === "orcs" || f === "undead" ? dk(w, 0.5) : null);
+    if (f === "undead") { // gargoyle: a stone demon, no rider
+      X.save(); X.translate(0, 0); legs(P, { legCol: "#6f6c72", wide: 1 }); torso(P, { col: "#77737a", belt: false, sh: 8, waist: 6.5 }); arm(P, 7, -20, 10, -11, "#77737a"); arm(P, -7, -20, -10, -11, "#77737a");
+      head({ ...P, skin: "#7d7980", bone: 0 }, { y: -27, r: 5, tusks: true }); poly([[-4, -31], [-6.5, -37], [-2, -32]], "#8a858e"); poly([[4, -31], [6.5, -37], [2, -32]], "#8a858e"); glowDot(-1.8, -27.3, P.glow); glowDot(1.8, -27.3, P.glow); X.restore(); return;
+    }
+    quad({ col: w, headKind: f === "orcs" ? "wolf" : "cat", eye: "#f2d27a", s: 0.95 });
+    if (f !== "orcs") { X.fillStyle = "#e8b84a"; poly([[-21, -17.5], [-26, -16], [-21, -15]], "#e8b84a"); }
+    rider(P, { col: f === "humans" ? P.metal : P.cloth, cape: P.cloak, hair: f === "elves", ears: f === "elves", tusks: f === "orcs", hat: f === "humans" ? (y) => helm(P, y) : null, weapon: () => spear(-9, -4, -30, P) });
+  };
+  DRAW.cook = (P, f) => {
+    if (f === "elves") return humanoid({ ...P, skin: "#9fbf86", hair: "#4f8a3a" }, { robe: 1, robeCol: "#5e9a4e", trim: "#cfe3a0", hair: true, hairBack: true, ears: true, hat: (y) => { for (let i = -2; i <= 2; i++) ell(i * 2.4, y - 5 - Math.abs(i) * -0.6, 2, 1.2, "#6fae52", i * 0.4); }, weapon: () => staff(-10, 3, -30, P, "#d8f5b0") });
+    if (f === "orcs") return humanoid(P, { col: P.cloth, wide: 1, sh: 9, waist: 9, hemW: 10, tusks: true, trim: null, back: null, weapon: () => ladle(-10, -11, P), off: () => { X.fillStyle = "rgba(235,228,210,0.95)"; X.fillRect(-6, -14, 12, 12); } });
+    if (f === "undead") return humanoid(GH(P), { col: "#5b6650", armCol: "#7f8a70", tusks: true, weapon: () => ladle(-10, -11, P), off: () => { X.fillStyle = "rgba(200,190,170,0.9)"; X.fillRect(-5.5, -14, 11, 11); } });
+    return humanoid(P, { robe: 1, robeCol: "#e2d6b6", trim: P.cloth, hair: true, weapon: () => ladle(-10, -11, P), off: () => { X.fillStyle = P.cloth; X.fillRect(-1.6, -21.5, 3.2, 20); } });
+  };
+  DRAW.forager = (P, f) => {
+    const tool = () => { if (f === "undead") { line(-10, 3, -11, -26, 1.5, P.wood); poly([[-13.5, -26], [-8.5, -26], [-9, -32], [-13, -32]], P.metal); } else { line(-10, 0, -11, -24, 1.5, P.wood); X.save(); X.translate(-11, -24); X.rotate(0.15); curve([[-6, 2], [0, -1], [6, 2]], 1.8, P.metal); X.restore(); } };
+    if (f === "undead") return skeleton(P, { rag: "#5a4a3a", weapon: tool, hat: (y) => kettle({ ...P, metal: "#6a5a48" }, y) });
+    return humanoid(P, { col: f === "orcs" ? P.cloth : "#8a6a3a", tusks: f === "orcs", ears: f === "elves", hair: true, back: () => sack(P, 6, -18), weapon: tool });
+  };
+  DRAW.brute = (P, f) => {
+    if (f === "elves") { // elder treant
+      line(-4, -6, -6, 3, 4, "#6b4e30"); line(4, -6, 6, 3, 4, "#6b4e30");
+      poly([[-7, -26], [7, -26], [6, -4], [-6, -4]], "#7a5a38"); X.strokeStyle = "#4c3720"; X.lineWidth = 0.8; for (let i = -4; i <= 4; i += 2.5) { X.beginPath(); X.moveTo(i, -25); X.lineTo(i + 0.6, -5); X.stroke(); }
+      curve([[-6, -22], [-13, -20], [-16, -28]], 2.6, "#6b4e30"); curve([[6, -22], [13, -20], [16, -28]], 2.6, "#6b4e30");
+      for (const [x, y, r] of [[0, -34, 9], [-9, -31, 6], [9, -31, 6], [-15, -31, 4], [15, -31, 4], [0, -41, 6]]) circ(x, y, r, "#4f8a4a");
+      glowDot(-2.2, -20, "#e8f2a0"); glowDot(2.2, -20, "#e8f2a0"); return;
+    }
+    if (f === "orcs") return humanoid({ ...P, skin: "#a08a6a" }, { scale: 1.12, col: "#5a4028", wide: 1, sh: 10, waist: 9, hemW: 10, legW: 5.5, armW: 4.6, hr: 5.4, wh: [-11, -10], weapon: () => { line(-11, -6, -15, -32, 3.6, "#6a4a2a"); circ(-15.3, -33, 3.2, "#5a3c22"); } });
+    if (f === "undead") return humanoid({ ...P, skin: "#a59bb0", bone: 0 }, { scale: 1.12, col: "#4d4458", wide: 1, sh: 10, waist: 9, hemW: 10, legW: 5.5, armW: 4.6, weapon: () => { X.save(); X.translate(-11, -12); X.rotate(-0.3); poly([[-1, 0], [1, 0], [1, -6], [5, -16], [-3, -16], [-1, -6]], "#9a9a92"); X.restore(); }, off: () => { X.strokeStyle = "#2a1f33"; X.lineWidth = 0.7; for (let i = 0; i < 3; i++) { X.beginPath(); X.moveTo(-4 + i * 4, -20); X.lineTo(-4 + i * 4, -10); X.stroke(); for (let j = 0; j < 4; j++) { X.beginPath(); X.moveTo(-5 + i * 4, -19 + j * 2.6); X.lineTo(-3 + i * 4, -19 + j * 2.6); X.stroke(); } } } });
+    return humanoid(P, { scale: 1.08, col: P.metal, mail: false, trim: "#d2ac5c", cape: 1, capeCol: P.cloth, hat: (y) => helm(P, y, { crest: "#2f6c47" }), wh: [-2, -14], oh: [2, -14], weapon: () => sword(0, -15, 26, -0.05, P, true) });
+  };
+  DRAW.siege = (P, f) => {
+    const wood = f === "undead" ? "#5e5248" : "#8a6a3e";
+    // frame and wheels
+    poly([[-16, -4], [14, -4], [14, -1], [-16, -1]], wood);
+    for (const x of [-11, 9]) { circ(x, 0, 4.3, dk(wood, 0.25)); X.strokeStyle = dk(wood, 0.6); X.lineWidth = 0.8; X.beginPath(); X.arc(x, 0, 4.3, 0, 7); X.stroke(); circ(x, 0, 1.1, P.metal); }
+    if (f === "undead") { // corpse cart: a wagon heaped with bones, a skull lantern
+      poly([[-15, -12], [13, -12], [14, -4], [-16, -4]], wood); for (let i = 0; i < 6; i++) circ(-11 + i * 4.4, -13.5 - (i % 2) * 1.8, 2.3, "#ddd5bf"); circ(-2, -17.5, 2.8, "#ddd5bf"); glowDot(-3, -18, P.glow); glowDot(-1, -18, P.glow);
+      line(12, -12, 12, -26, 1.2, wood); glow(12, -27, 5, P.glow, 0.8); return;
+    }
+    if (f === "elves") { // ballista
+      line(-2, -4, -2, -14, 2.2, wood); line(-15, -16, 12, -16, 2, wood); curve([[8, -26], [12, -16], [8, -6]], 1.8, "#c9b98a"); X.strokeStyle = "rgba(240,232,210,0.9)"; X.lineWidth = 0.6; X.beginPath(); X.moveTo(8, -26); X.lineTo(-6, -16); X.lineTo(8, -6); X.stroke();
+      line(-20, -16, 4, -16, 1, "#e9e1c8"); poly([[-23, -16], [-19, -18], [-19, -14]], P.metal); return;
+    }
+    // mangonel / catapult
+    line(-6, -4, -1, -17, 2.4, wood); line(6, -4, 1, -17, 2.4, wood); line(-4, -11, 4, -11, 1.4, wood);
+    line(0, -16, 15, -30, 2.1, wood); ell(16.5, -31.5, 3.6, 2.2, dk(wood, 0.2), -0.7); circ(16.5, -33, 2.3, "#8a8680");
+    line(0, -16, -9, -9, 2, wood); poly([[-12, -11], [-6, -11], [-6, -6], [-12, -6]], P.metal);
+    if (f === "orcs") { for (const x of [-15, 13]) { poly([[x, -4], [x + 1.2, -9], [x + 2.4, -4]], "#d9d0b0"); } }
+    else { X.fillStyle = P.cloth; X.fillRect(-15, -3.8, 29, 1.4); }
+  };
+  DRAW.hero = (P, f, cls) => {
+    const cl = cls || "warrior", hat = f === "humans" ? (y) => crown(y) : f === "elves" ? (y) => circlet(y, "#f2e2a0") : f === "orcs" ? (y) => helm(P, y, { horns: 1, nasal: false, col: "#8a7a5a" }) : (y) => crown(y, "#cfc6d8");
+    const base = { cape: 1, capeCol: f === "undead" ? "#3a2a4e" : f === "orcs" ? "#4a3a22" : P.cloak, capeW: 12, hair: f !== "undead" && f !== "orcs", hairBack: f === "elves", ears: f === "elves", tusks: f === "orcs", skull: f === "undead", sh: 8.5, hy: -28, hat };
+    if (cl === "ranger") return humanoid(P, { ...base, col: P.cloth, hat: (y) => { hood(P, y, f === "undead" ? "#2a2236" : P.cloak); }, wh: [-9, -16], oh: [11, -16], off: () => bow(12, -38, 3, P, true) });
+    if (cl === "mage") return humanoid(P, { ...base, robe: 1, robeCol: f === "humans" ? "#2e5a7a" : f === "undead" ? "#2b2236" : P.cloth, trim: "#e4c46e", weapon: () => staff(-10, 3, -40, P, f === "humans" ? "#ffb347" : P.glow) });
+    if (cl === "healer") return humanoid(P, { ...base, robe: 1, robeCol: f === "undead" ? "#6a5a72" : "#e8ddc0", trim: "#d2ac5c", weapon: () => staff(-10, 3, -40, P, f === "undead" ? P.glow : "#fff2b0") });
+    return humanoid(P, { ...base, col: f === "humans" ? P.metal : P.cloth, mail: f !== "humans", trim: "#d2ac5c", oh: [10, -13], off: () => shield(10.5, -12, P, { field: f === "undead" ? "#3d3248" : P.cloth, rim: "#d2ac5c", emb: "#f0d48e" }), weapon: () => sword(-10, -12, f === "orcs" ? 20 : 18, -0.25, P, f === "orcs") });
+  };
+  DRAW.skel = (P) => skeleton(P, { rag: "#4a3f3a", weapon: () => sword(-10, -9, 14, -0.3, { ...P, leather: "#4a3a2a" }) });
+  DRAW.wight = () => { X.save(); X.globalAlpha = 0.88; const c = "#9fc4b8"; poly([[-7, -22], [7, -22], [9, -6], [6, 2], [3, -2], [0, 3], [-3, -2], [-6, 2], [-9, -6]], c); glow(0, -18, 16, "#bfe8da", 0.35); circ(0, -26, 5, "#cfe6dc"); X.fillStyle = "#0e1a16"; X.beginPath(); X.arc(-1.9, -26, 1.3, 0, 7); X.arc(1.9, -26, 1.3, 0, 7); X.fill(); glowDot(-1.9, -26, "#e8fff4"); glowDot(1.9, -26, "#e8fff4"); X.restore(); };
+  DRAW.wolf = () => quad({ col: "#6e6a62", headKind: "wolf", eye: "#f2c84a", s: 1.05 });
+  const trollFig = (king) => { const P = { ...PAL.neutral, skin: "#6e8a5a", cloth: "#4a3e2a", leather: "#3e3020" }; humanoid(P, { scale: king ? 1.18 : 1.1, col: "#5e7a4a", armCol: "#6e8a5a", wide: 1, sh: 10, waist: 9.5, hemW: 10, legW: 5.6, armW: 4.8, hr: 5.4, tusks: true, wh: [-11, -9], weapon: () => { line(-11, -5, -16, -30, 3.8, "#5a4028"); circ(-16.3, -31, 3.6, "#4c3a26"); }, hat: king ? (y) => crown(y) : null, off: () => { for (let i = 0; i < 4; i++) ell(-5 + i * 3.4, -20 + (i % 2) * 2, 2, 1.2, "#4f7a3a"); } }); };
+  DRAW.troll = () => trollFig(false);
+  DRAW.trollking = () => trollFig(true);
+  DRAW.sellsword = () => { const P = PAL.neutral; humanoid(P, { col: "#6e5236", mail: true, hair: true, beard: "#5a3a22", wh: [-10, -12], weapon: () => sword(-10, -12, 18, -0.3, P) }); };
+  DRAW.axeman = () => { const P = { ...PAL.neutral, cloth: "#5a4a6a" }; humanoid(P, { scale: 0.92, lift: 2, col: "#5a5a66", wide: 1, sh: 9, waist: 8.5, hemW: 9.5, legW: 5, mail: true, beard: "#b8742e", hat: (y) => helm(P, y, { nasal: true }), wh: [-10, -14], weapon: () => axe(-10, -2, -30, P, true) }); };
+  DRAW.ranger = () => { const P = { ...PAL.neutral, cloth: "#3e5a3a", cloak: "#2e4a2e" }; humanoid(P, { col: P.cloth, cape: 1, hat: (y) => hood(P, y), wh: [-9, -16], oh: [11, -16], off: () => bow(12, -36, 2, P, true) }); };
+  DRAW.slinger = () => { const P = { ...PAL.neutral, cloth: "#7a8a3e", hair: "#6a4424" }; humanoid(P, { scale: 0.8, lift: 1, col: P.cloth, hair: true, wh: [-11, -24], weapon: () => { curve([[-11, -24], [-13, -30], [-9, -34]], 0.7, "#c9b48a"); circ(-9, -34, 1.6, "#8a8680"); } }); };
+  DRAW.cart = () => { const w = "#8a6a3e"; poly([[-15, -13], [13, -13], [14, -4], [-16, -4]], w); X.strokeStyle = dk(w, 0.5); X.lineWidth = 0.7; for (let x = -12; x < 13; x += 5) { X.beginPath(); X.moveTo(x, -13); X.lineTo(x, -4); X.stroke(); } for (const x of [-11, 9]) circ(x, -1, 4.3, dk(w, 0.25)); ell(-6, -16, 4, 3.4, "#7a5a32"); ell(3, -17, 4, 3.6, "#b49a6a"); ell(9, -15.5, 3, 2.5, "#9a7a48"); };
+  // ---- base: team metal rim, faction band, team enamel top
+  const TEAMM = { p: "p", e: "e", q: "q", f: "f", n: "n", m: "m" };
+  function base(side, fac, r, hero) {
+    const s = TEAMM[side] || "n", M = Art.metalGrad;
+    X.save(); X.shadowColor = "rgba(0,0,0,0.8)"; X.shadowBlur = 5; X.shadowOffsetX = 1.5; X.shadowOffsetY = 3; X.fillStyle = "#000"; X.beginPath(); X.ellipse(0, 1, r, r * 0.92, 0, 0, 7); X.fill(); X.restore();
+    X.fillStyle = M(X, 0, 0, r, s); X.beginPath(); X.ellipse(0, 1, r, r * 0.92, 0, 0, 7); X.fill();
+    const fm = fac ? "F" + fac : null;
+    if (fm && fac !== "humans") { X.strokeStyle = M(X, 0, 0, r, fm); X.lineWidth = 1.6; X.beginPath(); X.ellipse(0, 0.4, r * 0.86, r * 0.79, 0, 0, 7); X.stroke(); }
+    else if (fac === "humans") { X.strokeStyle = "rgba(240,212,142,0.85)"; X.lineWidth = 0.9; X.beginPath(); X.ellipse(0, 0.4, r * 0.86, r * 0.79, 0, 0, 7); X.stroke(); }
+    const EN = { p: ["#4f9a68", "#1f5a39", "#0b2416"], e: ["#7d5aa0", "#432a5e", "#1a0f27"], n: ["#69736d", "#373f3b", "#151a18"], q: ["#7fc58f", "#2f8159", "#0e3a28"], f: ["#a98bd2", "#5c3f88", "#25143a"], m: ["#a6844a", "#5e4524", "#231709"] }[s];
+    const ri = r * 0.76, g = X.createRadialGradient(-ri * 0.35, -ri * 0.4, ri * 0.1, 0, 0, ri * 1.1); g.addColorStop(0, EN[0]); g.addColorStop(0.6, EN[1]); g.addColorStop(1, EN[2]);
+    X.fillStyle = g; X.beginPath(); X.ellipse(0, 0, ri, ri * 0.9, 0, 0, 7); X.fill();
+    X.save(); X.beginPath(); X.ellipse(0, 0, ri, ri * 0.9, 0, 0, 7); X.clip(); X.globalAlpha = 0.22; X.globalCompositeOperation = "overlay"; X.drawImage(Art.noise(), 0, 0, 50, 50, -ri, -ri, ri * 2, ri * 2); X.restore();
+    if (hero) for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283; X.fillStyle = "rgba(255,244,207,0.85)"; X.beginPath(); X.arc(Math.cos(a) * r * 0.93, 1 + Math.sin(a) * r * 0.86, 0.9, 0, 7); X.fill(); }
+    // contact shadow under the figure
+    const cs = X.createRadialGradient(0, 2, 1, 0, 2, 11); cs.addColorStop(0, "rgba(0,0,0,0.55)"); cs.addColorStop(1, "rgba(0,0,0,0)"); X.fillStyle = cs; X.beginPath(); X.ellipse(0, 2, 12, 5, 0, 0, 7); X.fill();
+  }
+  // ---- sprite builder. key: kind|fac|cls|side|r|scale|variant
+  const BOX = { l: -32, t: -50, w: 64, h: 78 };
+  const cache = {};
+  function figureLayer(kind, fac, cls, sc) {
+    const k = kind + "|" + fac + "|" + cls + "|" + sc;
+    if (cache["L" + k]) return cache["L" + k];
+    const c = mk(BOX.w * sc, BOX.h * sc); X = c.getContext("2d"); X.scale(sc, sc); X.translate(-BOX.l, -BOX.t);
+    const P = PAL[fac] || PAL.neutral;
+    try { (DRAW[kind] || DRAW.sellsword)(P, fac || "neutral", cls); } catch (e) { /* never let art break the board */ if (window.__figErr) window.__figErr.push(kind + ":" + fac + ": " + e.message); }
+    // unify the lighting: warm key light from the upper left, shade to the lower right
+    X.setTransform(1, 0, 0, 1, 0, 0); X.globalCompositeOperation = "source-atop";
+    const g = X.createLinearGradient(0, 0, c.width, c.height); g.addColorStop(0, "rgba(255,246,222,0.22)"); g.addColorStop(0.45, "rgba(255,246,222,0)"); g.addColorStop(1, "rgba(0,0,0,0.34)");
+    X.fillStyle = g; X.fillRect(0, 0, c.width, c.height); X.globalCompositeOperation = "source-over";
+    return (cache["L" + k] = c);
+  }
+  // outline: a dark rim around the silhouette so pieces read at small sizes
+  function outlined(layer, sc) {
+    const c = mk(layer.width, layer.height), x = c.getContext("2d"), d = Math.max(1, sc * 0.75);
+    const t = mk(layer.width, layer.height), tx = t.getContext("2d"); tx.drawImage(layer, 0, 0); tx.globalCompositeOperation = "source-in"; tx.fillStyle = "rgba(8,10,8,0.9)"; tx.fillRect(0, 0, t.width, t.height);
+    for (const [ox, oy] of [[-d, 0], [d, 0], [0, -d], [0, d], [-d * 0.7, -d * 0.7], [d * 0.7, d * 0.7], [d * 0.7, -d * 0.7], [-d * 0.7, d * 0.7]]) x.drawImage(t, ox, oy);
+    x.drawImage(layer, 0, 0);
+    return c;
+  }
+  // F.sprite(desc, r, scale, variant) -> canvas with c.ox/c.oy (base centre) and c.dw/c.dh (draw size in board px)
+  // desc: { kind, fac, cls, side, hero, noBase }
+  F.sprite = function (D, r, scale, variant) {
+    const k = [D.kind, D.fac, D.cls, D.side, D.hero ? 1 : 0, D.noBase ? 1 : 0, r, scale, variant || ""].join("|");
+    if (cache[k]) return cache[k];
+    const u = r / 21, sc = scale * u;
+    const c = mk(BOX.w * sc, BOX.h * sc), x = c.getContext("2d");
+    if (!D.noBase) { X = x; X.save(); X.scale(sc, sc); X.translate(-BOX.l, -BOX.t); base(D.side, D.fac, 21, D.hero); X.restore(); }
+    const fig = outlined(figureLayer(D.kind, D.fac, D.cls, sc), sc);
+    if (variant === "white") { const fx = fig.getContext("2d"); fx.globalCompositeOperation = "source-atop"; fx.fillStyle = "rgba(255,250,235,0.92)"; fx.fillRect(0, 0, fig.width, fig.height); }
+    x.drawImage(fig, 0, 0);
+    if (variant === "dim") { x.globalCompositeOperation = "source-atop"; x.fillStyle = "rgba(5,8,6,0.45)"; x.fillRect(0, 0, c.width, c.height); }
+    c.ox = -BOX.l * u; c.oy = -BOX.t * u; c.dw = BOX.w * u; c.dh = BOX.h * u;
+    return (cache[k] = c);
+  };
+  // draw a piece with its base centre at (x, y), in board pixels
+  F.draw = function (ctx, D, x, y, r, scale, variant) {
+    const s = F.sprite(D, r, scale, variant);
+    ctx.drawImage(s, x - s.ox, y - s.oy, s.dw, s.dh);
+    return s;
+  };
+  F.kinds = Object.keys(DRAW);
+})();

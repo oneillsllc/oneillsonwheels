@@ -52,6 +52,7 @@
     return false;
   }
   function onButton(b) {
+    if (window.OnyxBattle && window.OnyxBattle.active) { window.OnyxBattle.skip(); return; } // any button skips a battle scene
     const g = G(), root = scope();
     if (root) {
       if (b === BTN.A) press(focusEl && root.contains(focusEl) ? focusEl : (setFocus(focusables(root)[0]), focusEl));

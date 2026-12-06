@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
 <link rel="preload" href="../assets/fonts/cinzel-decorative-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/cinzel-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="onyx.css?v=u16">
+<link rel="stylesheet" href="onyx.css?v=u17">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -263,7 +263,7 @@
     <h4>The tiles</h4>
     <p>Tap a piece or an empty hex to read the ground it stands on — forest cover, high ground, a claimed mine or farm, a wall, a watchtower or a farm going up.</p>
     <h4>Controls</h4>
-    <p>Drag to look around the table, pinch or scroll to zoom. On a keyboard: <b>N</b> for the next piece, <b>U</b> or <b>Ctrl+Z</b> to take back a move, <b>Enter</b> to end the turn. A speed toggle (Normal or Fast) paces the other side's moves; Normal is the default so you can watch the dice.</p>
+    <p>Drag to look around the table, pinch or scroll to zoom. On a keyboard: <b>N</b> for the next piece, <b>U</b> or <b>Ctrl+Z</b> to take back a move, <b>Enter</b> to end the turn. A speed toggle (Normal or Fast) paces the other side's moves; Normal is the default so you can watch the dice. When two pieces fight, a short battle scene plays; tap, click or press any key or button to skip it. Turn scenes off, or keep them for heroes and critical hits only, under Sound &amp; Music.</p>
     <button class="btn gold" data-go="back">Got it</button>
   </div>
 </section>
@@ -277,6 +277,7 @@
     <button class="btn" data-go="howto">How to Play</button>
     <button class="btn" data-go="audio"><span class="snd-label">Sound &amp; Music</span></button>
     <button class="btn" data-go="pace"><span class="pace-label">Speed: Normal</span></button>
+    <button class="btn" data-go="scenes"><span class="scenes-label">Battle scenes: On</span></button>
     <button class="btn" data-go="quick"><span class="quick-label">Dice: Full roll</span></button>
     <button class="btn" data-go="warn"><span class="warn-label">End-turn warning: On</span></button>
     <button class="btn" id="btn-restart" data-go="restart">Restart this game</button>
@@ -293,6 +294,7 @@
     <label class="vol"><span class="vol-name">Music</span><input type="range" id="vol-music" min="0" max="100" step="5" value="45" aria-label="Music volume"><b id="vol-music-v">45%</b></label>
     <label class="vol"><span class="vol-name">Effects</span><input type="range" id="vol-sfx" min="0" max="100" step="5" value="80" aria-label="Sound effects volume"><b id="vol-sfx-v">80%</b></label>
     <label class="chk vol-mute"><input type="checkbox" id="vol-mute"> <span>Mute everything</span></label>
+    <div class="scn-row"><button class="btn" data-go="scenes"><span class="scenes-label">Battle scenes: On</span></button><button class="btn" data-go="scene-speed"><span class="sspeed-label">Scene speed: Normal</span></button></div>
     <p class="note">Sound starts after your first tap. Settings are saved on this device.</p>
     <button class="btn" data-go="audio-test">Roll a test hit</button>
     <button class="btn" data-go="credits">Credits</button>
@@ -432,11 +434,13 @@
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.86.2/dist/umd/supabase.js"></script>
-<script src="js/audio.js?v=u16"></script>
-<script src="js/dice.js?v=u16"></script>
-<script src="js/art.js?v=u16"></script>
-<script src="js/net.js?v=u16"></script>
-<script src="js/pad.js?v=u16"></script>
-<script src="js/game.js?v=u16"></script>
+<script src="js/audio.js?v=u17"></script>
+<script src="js/dice.js?v=u17"></script>
+<script src="js/art.js?v=u17"></script>
+<script src="js/figs.js?v=u17"></script>
+<script src="js/battle.js?v=u17"></script>
+<script src="js/net.js?v=u17"></script>
+<script src="js/pad.js?v=u17"></script>
+<script src="js/game.js?v=u17"></script>
 </body>
 </html>

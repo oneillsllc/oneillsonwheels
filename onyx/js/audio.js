@@ -131,6 +131,11 @@
   // ---------- sound effects ----------
   const B = () => sfxBus;
   const S = {
+    // battle-scene effects
+    swing(t) { noise(B(), t, 0.14, 0.22, "bandpass", 900, 0.9); noise(B(), t + 0.05, 0.12, 0.16, "bandpass", 2400, 1.1); },
+    arrow(t) { pluck(B(), 45, t, 0.16, 0.12, 1800); noise(B(), t + 0.03, 0.3, 0.1, "highpass", 4500, 0.7); },
+    spell(t) { tone(B(), 523, t, 0.4, "sine", 0.06, 1046); tone(B(), 784, t + 0.06, 0.38, "triangle", 0.035, 1568); noise(B(), t, 0.4, 0.06, "highpass", 6000, 0.8); },
+    boom(t) { tone(B(), 95, t, 0.5, "sine", 0.32, 38); noise(B(), t, 0.25, 0.22, "lowpass", 380, 0.7); },
     click(t) { tone(B(), 880, t, 0.045, "triangle", 0.07); noise(B(), t, 0.02, 0.05, "highpass", 4000); },
     select(t) { pluck(B(), 76, t, 0.18, 0.12); pluck(B(), 83, t + 0.05, 0.2, 0.08); },
     dice(t) { for (let i = 0; i < 6; i++) noise(B(), t + i * 0.085 + Math.random() * 0.03, 0.05, 0.32 - i * 0.04, "bandpass", 2600 + Math.random() * 1600, 3); },

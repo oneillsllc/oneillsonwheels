@@ -16,6 +16,10 @@ plus a synthesized choir and a generated reverb. Every sample file is listed in 
 | Ironjaw Drums | Battles as the Orcs |
 | The Barrow Spire | Battles as the Undead |
 
+## Figures and battle scenes
+The painted miniatures on the board and the side-view battle scenes are drawn procedurally in the browser
+(`js/figs.js`, `js/battle.js`). No image files or third-party art.
+
 ## Sound effects
 Dice rolls, hits, misses, critical hits, level-ups, building, training, hiring, befriending,
 victory and defeat fanfares and UI clicks are all synthesized in the browser (`js/audio.js`).

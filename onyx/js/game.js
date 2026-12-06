@@ -789,6 +789,23 @@
   const byId = (id) => G.units.find((x) => x.id === id) || null;
   function uname(u) { return u.nm || (u.type === "hero" && rv5() ? heroName(u.side) : nameFor(UT[u.type], u.side)); }
   function glyphOf(u) { const f = u.side !== "n" ? facOf(u.side) : null, fm = f && FAC[f].mods[u.type]; if (fm && fm.glyph) return fm.glyph; if (u.type === "hero" && facOf(u.side) === "humans") return "hero"; const g = UT[u.type].glyph; return typeof g === "object" ? (g[u.side] || g[team(u.side)]) : g; }
+  // ---- painted miniatures (js/figs.js): what a piece looks like. Purely visual.
+  const FIGK = { hero: 1, shield: 1, bow: 1, mage: 1, rider: 1, flyer: 1, cook: 1, forager: 1, brute: 1, siege: 1, skel: 1, wight: 1, wolf: 1, troll: 1, trollking: 1, sellsword: 1, axeman: 1, ranger: 1, slinger: 1, cart: 1 };
+  const FIGN = { sellsword: 1, axeman: 1, ranger: 1, slinger: 1, cart: 1, wight: 1, wolf: 1, troll: 1, trollking: 1 };
+  const FIGD = {};
+  function figDesc(side, type, peace) {
+    const f = side === "n" || side === "m" || peace || FIGN[type] ? null : facOf(side) || (team(side) === "e" ? "undead" : "humans");
+    const cls = type === "hero" ? clsOf(side) || "warrior" : null, sd = peace ? "m" : side;
+    const k = sd + type + f + cls;
+    return FIGD[k] || (FIGD[k] = { kind: FIGK[type] ? type : "sellsword", fac: f, cls, side: sd, hero: type === "hero" || type === "trollking" });
+  }
+  const figR = (u) => (u.type === "trollking" ? 28 : u.type === "hero" || u.type === "troll" ? 25 : u.tw ? 15 : 21);
+  const ROLE = { hero: "Hero", shield: "Line infantry", bow: "Ranged", mage: "Caster", rider: "Cavalry", flyer: "Flyer", cook: "Healer", forager: "Worker", brute: "Heavy melee", siege: "Siege engine", skel: "Risen", sellsword: "Mercenary", axeman: "Mercenary", ranger: "Mercenary · ranged", slinger: "Ranged", wight: "Wild beast", wolf: "Wild beast", troll: "Wild beast", trollking: "Boss", cart: "Escort", tower: "Defence", watch: "Defence", wall: "Defence", larder: "Building", smithy: "Building", heart: "Base" };
+  function roleTxt(u) {
+    const f = facOf(u.side), who = u.side === "n" ? (u.peace ? "Neutral" : "Wild") : FIGN[u.type] && u.type !== "cart" ? "Sellsword" : f ? FAC[f].name : team(u.side) === "e" ? "The Hollow Court" : "O'Neills";
+    const r = u.type === "hero" ? (clsOf(u.side) ? `Hero · ${HCL[clsOf(u.side)].name}` : "Hero") : ROLE[u.type] || "";
+    return `${who}${r ? " · " + r : ""}`;
+  }
 
   function makeUnit(side, type, c, r, extra) {
     const b = ub(side, type);
@@ -1298,6 +1315,63 @@
     return sleep(ms || 1100);
   }
 
+  // ---------------- battle scenes (js/battle.js) ----------------
+  // Settings: "on" (every attack), "key" (heroes and critical hits only), "off". Speed 1 or 2. Saved on this device.
+  let scenes = "on", sceneSpd = 1;
+  try { const v = localStorage.getItem("onyx-scenes"); if (v === "off" || v === "key") scenes = v; if (localStorage.getItem("onyx-scene-speed") === "2") sceneSpd = 2; } catch (e) {}
+  const SCN_LBL = { on: "Battle scenes: On", key: "Battle scenes: Heroes & crits", off: "Battle scenes: Off" };
+  function setScenes(v, spd) {
+    scenes = v === "off" || v === "key" ? v : "on"; if (spd) sceneSpd = spd === 2 ? 2 : 1;
+    try { localStorage.setItem("onyx-scenes", scenes); localStorage.setItem("onyx-scene-speed", String(sceneSpd)); } catch (e) {}
+    document.querySelectorAll(".scenes-label").forEach((x) => (x.textContent = SCN_LBL[scenes]));
+    document.querySelectorAll(".sspeed-label").forEach((x) => (x.textContent = sceneSpd === 2 ? "Scene speed: ×2" : "Scene speed: Normal"));
+  }
+  function sceneWanted(a, d, crit) {
+    if (window.__onyxNoAnim || !window.OnyxBattle || scenes === "off" || !G || G.over) return false;
+    if (document.hidden) return false;
+    if (scenes === "key") return !!crit || a.type === "hero" || d.type === "hero";
+    return true;
+  }
+  function sceneMotion(a, d) {
+    if (isBld(a)) return "tower";
+    const b = ub(a.side, a.type), f = facOf(a.side), far = hexDist(a, d) > 1;
+    if (a.type === "siege") return f === "elves" ? "ballista" : f === "undead" ? "cart" : "siege";
+    if (b.magic || (a.type === "hero" && (clsOf(a.side) === "mage" || clsOf(a.side) === "healer") && far)) return "spell";
+    if (far && effRange(a) > 1) return a.type === "bow" && f === "orcs" ? "throw" : a.type === "slinger" ? "sling" : a.type === "bow" && f === "humans" ? "bolt" : "arrow";
+    if (b.fly) return "swoop";
+    if (a.type === "rider") return "charge";
+    return "melee";
+  }
+  const GLOW = { humans: "255,190,110", elves: "214,236,255", orcs: "169,226,255", undead: "195,155,255" };
+  function sceneArt(u) {
+    if (isBld(u)) {
+      const mk = () => {
+        let c;
+        if (u.type === "heart") c = team(u.side) === "p" && Art.images.logo ? Art.images.logo : Art.spire(70, 2);
+        else if (u.type === "wall") c = Art.wallSprite(u.side, 2); else if (u.type === "watch") c = Art.towerSprite(u.side, 2); else c = Art.plaque(u.side, glyphOf(u), 27, 2);
+        const w = c.w || (c.width / 2), h = c.h || (c.height / 2), k = Math.min(60 / w, 66 / h);
+        return { img: c, dw: w * k, dh: h * k };
+      };
+      const A = mk(), S = { img: A.img, ox: A.dw / 2, oy: A.dh * 0.92, dw: A.dw, dh: A.dh };
+      return () => S;
+    }
+    const D = figDesc(u.side, u.type, u.peace), r = u.type === "trollking" ? 26 : 21;
+    return (v) => window.OnyxFigs ? OnyxFigs.sprite(D, r, Math.min(8, 3 * Math.min(2, window.devicePixelRatio || 1) * 1.2), v || null) : null;
+  }
+  async function battleScene(a, d, R) {
+    const speed = (pace === "fast" ? 2 : 1) * sceneSpd * (R.o.pen || R.o.half || R.o.plus || R.o.quick ? 1.7 : 1) * (isBot(a.side) && !isFriend(a) ? 1.3 : 1);
+    const unitInfo = (u, hp0, hp1) => ({ name: uname(u), sub: roleTxt(u), team: u.side === "n" || u.peace ? "n" : team(u.side), mhp: u.mhp, hp0: Math.max(0, hp0), hp1: Math.max(0, hp1), art: sceneArt(u), big: u.type === "troll" || u.type === "trollking" || u.type === "brute" });
+    const after = d.hp - (R.hit ? R.dmg : 0);
+    const info = {
+      a: unitInfo(a, a.hp, a.hp), d: unitInfo(d, d.hp, after), kind: R.kind, dmg: R.dmg, crit: R.crit, killed: R.hit && after <= 0,
+      motion: sceneMotion(a, d), terrain: { a: tileAt(a.c, a.r).t, d: tileAt(d.c, d.r).t }, wx: rv7() ? wxNow() : null, speed,
+      glow: GLOW[facOf(a.side)] || "255,214,140", fallText: isBld(d) ? "Destroyed" : d.type === "hero" ? "Falls!" : "Defeated",
+      sfx: (n) => Snd.play(n),
+    };
+    window.__onyxLastScene = { a: info.a.name, d: info.d.name, kind: info.kind, dmg: info.dmg, hp0: info.d.hp0, hp1: info.d.hp1, killed: info.killed, motion: info.motion, terrain: info.terrain, speed };
+    try { await OnyxBattle.play(info); } catch (e) {}
+  }
+
   // ---------------- combat ----------------
   async function attack(a, d, o) {
     o = o || {};
@@ -1349,6 +1423,7 @@
     }
     if (charges(a) && notes.indexOf("charge") < 0) notes.push("charge");
     const show = unitSeen(a) || unitSeen(d);
+    let scened = false;
     const kind = crit ? "crit" : fumble ? "fumble" : hit ? "hit" : "miss";
     const sgn = bonus >= 0 ? "+" : "−";
     const line = (o.adv ? `${r1} & ${r2}, keep ${roll}` : auto ? "Natural Twenty" : `${roll}`) + ` ${sgn} ${Math.abs(bonus)} = ${roll + bonus} vs AC ${ac}` + (notes.length ? ` <i>(${notes.join(", ")})</i>` : "");
@@ -1359,17 +1434,18 @@
       focus(d.c, d.r);
       const enemyRoll = !isFriend(a) || G.replaying;
       await Dice.roll({ value: roll, title: `${uname(a)} <em>vs</em> ${uname(d)}`, line, verdict, kind, quick: pace === "fast" || (!enemyRoll && o.quick), tint: team(a.side) === "e" ? (a.side === "f" ? [122, 84, 168] : [92, 60, 128]) : a.side === "n" ? [84, 96, 90] : a.side === "q" ? [52, 128, 98] : null });
-      await lunge(a, d);
+      if (sceneWanted(a, d, crit)) { scened = true; await battleScene(a, d, { kind, dmg: hit ? dmg : 0, crit, hit, o }); }
+      else await lunge(a, d);
     }
     if (hit) {
       d.hp -= dmg;
       if (lvOn(a) && !isBld(d) && G.units.includes(a)) gainXP(a, Math.max(1, Math.floor(dmg / 2)));
       if (crit && isFriend(a)) G.stats.crits++;
-      if (show) { floatText(d.c, d.r, crit ? `${dmg}!` : `${dmg}`, crit ? "#fff4cf" : "#f0d48e", crit); Snd.play(crit ? "crit" : "hit"); }
+      if (show) { floatText(d.c, d.r, crit ? `${dmg}!` : `${dmg}`, crit ? "#fff4cf" : "#f0d48e", crit); if (!scened) Snd.play(crit ? "crit" : "hit"); else d.flash = performance.now() + 160; }
       if (o.stun && d.hp > 0 && !isBld(d)) { d.stun = 1; if (show) floatText(d.c, d.r, "Stunned", "#f1e7cf"); }
       if (o.pin && d.hp > 0 && !isBld(d)) { d.pin = 1; if (show) floatText(d.c, d.r, "Pinned", "#f1e7cf"); }
       if (d.hp <= 0) await kill(d, a);
-    } else if (show) { floatText(d.c, d.r, fumble ? "Fumble" : "Miss", "#f1e7cf"); Snd.play("miss"); }
+    } else if (show) { floatText(d.c, d.r, fumble ? "Fumble" : "Miss", "#f1e7cf"); if (!scened) Snd.play("miss"); }
     if (show && fumble && isFriend(a)) log(`${uname(a)} fumbles. The dice gods are not amused.`);
     return { hit, dmg, crit };
   }
@@ -2862,16 +2938,17 @@
       const big = u.type === "hero" || u.type === "troll";
       const r = big ? 26 : u.tw ? 15 : 21;
       const big2 = big || u.type === "trollking";
-      const spr = isBld(u) ? Art.plaque(u.side, glyphOf(u), 27, TS) : Art.token(u.peace ? "m" : u.side, glyphOf(u), u.type === "trollking" ? 30 : r, TS, { studs: big2, fac: u.peace ? null : facOf(u.side) });
-      const half = spr.width / TS / 2;
+      const spr = isBld(u) ? Art.plaque(u.side, glyphOf(u), 27, TS) : null;
+      const half = spr ? spr.width / TS / 2 : r;
       const us = isMine(u) && G.side === me() && !G.over ? uState(u) : null;
       if (us === "ready" && !G.busy) {
         const gl = ctx.createRadialGradient(x, y - 2, r * 0.7, x, y - 2, r * 2.4);
         gl.addColorStop(0, `rgba(255,226,140,${0.5 + 0.35 * pulse})`); gl.addColorStop(1, "rgba(255,226,140,0)");
         ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y - 2, r * 2.4, 0, 7); ctx.fill();
       }
-      ctx.drawImage(spr, x - half, y - half - 2, half * 2, half * 2);
-      if (us === "spent") { ctx.fillStyle = "rgba(5,8,6,0.42)"; ctx.beginPath(); ctx.arc(x, y - 2, r, 0, 7); ctx.fill(); }
+      if (spr) ctx.drawImage(spr, x - half, y - half - 2, half * 2, half * 2);
+      else if (window.OnyxFigs) OnyxFigs.draw(ctx, figDesc(u.side, u.type, u.peace), x, y - 2, figR(u), TS, us === "spent" ? "dim" : u.flash && now < u.flash ? "white" : null);
+      if (us === "spent" && spr) { ctx.fillStyle = "rgba(5,8,6,0.42)"; ctx.beginPath(); ctx.arc(x, y - 2, r, 0, 7); ctx.fill(); }
       else if (us === "ready" && !G.busy) {
         ctx.lineWidth = 5.5; ctx.strokeStyle = "rgba(8,16,10,0.55)"; ctx.beginPath(); ctx.arc(x, y - 2, r + 4, 0, 7); ctx.stroke();
         ctx.lineWidth = 3.5; ctx.strokeStyle = `rgba(255,232,160,${0.8 + 0.2 * pulse})`; ctx.beginPath(); ctx.arc(x, y - 2, r + 4, 0, 7); ctx.stroke();
@@ -3075,12 +3152,13 @@
   const icon = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${n}"/></svg>`;
   const tokenURL = {};
   function tokenImg(side, type) {
-    const k = side + type + (facOf(side) || "");
+    const k = side + type + (facOf(side) || "") + (type === "hero" ? clsOf(side) || "" : "");
     if (!tokenURL[k]) {
       if (type === "heart" && team(side) === "e") { const c = Art.spire(54, 2); tokenURL[k] = c.toDataURL(); }
+      else if (!UT[type].bld && window.OnyxFigs) { const c = OnyxFigs.sprite(figDesc(side, type, side === "m"), 21, 2); tokenURL[k] = c.toDataURL(); tokenURL["f" + k] = 1; }
       else { const gn = UT[type].glyph ? glyphOf({ side, type }) : "hall"; const c = UT[type].bld ? Art.plaque(side, gn, 27, 2) : Art.token(side, gn, 21, 2, { fac: UT[type].camp ? null : facOf(side) }); tokenURL[k] = c.toDataURL(); }
     }
-    return `<img class="tok" src="${tokenURL[k]}" alt="">`;
+    return `<img class="tok${tokenURL["f" + k] ? " fig" : ""}" src="${tokenURL[k]}" alt="">`;
   }
   function costTxt(c) { return `${icon("gold")}${c[0]}${c[1] ? ` ${icon("prov")}${c[1]}` : ""}`; }
   function updateUI() {
@@ -3191,8 +3269,9 @@
       let status = "";
       if (mine && !isBld(u)) status = u.stun > 0 ? "Stunned" : u.moved && u.acted ? "Done this turn" : u.moved ? "Moved · can still act" : u.acted ? "Acted · can still move" : "Ready";
       if (u.stun > 0 && !mine) status = "Stunned";
+      else if (!mine && !isBld(u) && !u.peace && u.side !== "n") status = G.side === u.side ? (u.moved && u.acted ? "Done this turn" : u.moved || u.acted ? "Part-way through its turn" : "Can still act this turn") : "Acts on its own turn";
       const img = u.type === "heart" ? "" : tokenImg(u.side, u.type);
-      h = `<div class="p-head">${img}<div><h3>${uname(u)}</h3><p class="sub">${who}${status}${lvl}</p></div></div>${mine && !isBld(u) ? maLine(u) : ""}${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
+      h = `<div class="p-head">${img}<div><h3>${uname(u)}</h3><p class="sub role-line">${roleTxt(u)}</p><p class="sub">${who}${status}${lvl}</p></div></div>${mine && !isBld(u) ? maLine(u) : ""}${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
       if (u.items.length) h += `<p class="items">${u.items.map((i) => `<span>${ITEMS[i].name} <i>${ITEMS[i].desc}</i></span>`).join("")}</p>`;
       if (ub(u.side, u.type).desc && (!mine || isBld(u))) h += `<p class="sub">${ub(u.side, u.type).desc}</p>`;
       if (u.tw) { const T = byId(u.tw); if (T) h += `<p class="sub">Inside a <b>Watchtower</b> (${T.hp}/${T.mhp} HP): +2 range, +1 to hit, +2 Armor. Foes must knock the tower down first.</p>`; }
@@ -3454,6 +3533,8 @@
     if (go === "credits-back") show("audio");
     if (go === "audio-test") Snd.play("crit");
     if (go === "pace") setPace(pace === "normal" ? "fast" : "normal");
+    if (go === "scenes") setScenes(scenes === "on" ? "key" : scenes === "key" ? "off" : "on");
+    if (go === "scene-speed") setScenes(scenes, sceneSpd === 2 ? 1 : 2);
     if (go === "quick") { Dice.quick = !Dice.quick; document.querySelectorAll(".quick-label").forEach((x) => (x.textContent = Dice.quick ? "Dice: Quick" : "Dice: Full roll")); }
     if (go === "menu") { if (G && !G.busy) { const rs = $("#btn-restart"); if (rs) rs.hidden = isOnline(); const sn = $("#save-note"); if (sn) sn.textContent = isOnline() ? "This match is saved in the cloud. Reopen the link if you drop off." : "Your game saves at the start of every turn."; show("menu"); } }
     if (go === "resume") show(null);
@@ -4040,7 +4121,7 @@
 
   // ---------------- boot ----------------
   async function init() {
-    setPace(pace);
+    setPace(pace); setScenes(scenes);
     Dice.init($("#dice"));
     setSound(Snd.on);
     const vm = $("#vol-music"), vx = $("#vol-sfx"), vmu = $("#vol-mute");
@@ -4065,7 +4146,7 @@
   if (/[?&]test=1(?:&|$)/.test(location.search) || (function () { try { return sessionStorage.getItem("onyx-test") === "1"; } catch (e) { return false; } })()) {
     window.__onyx = {
       get G() { return G; }, endTurn, start, nextUnit, heart, kill, endGame, center, toScreen, reach, unitAt, cam,
-      get frames() { return frames; }, get vis() { return vis; }, get net4() { return net4; }, isTeams, team, isFriend, isBot, amController, newGame4, maybeRunBots, get pace() { return pace; }, setPace,
+      get frames() { return frames; }, get vis() { return vis; }, get net4() { return net4; }, isTeams, team, isFriend, isBot, amController, newGame4, maybeRunBots, get pace() { return pace; }, setPace, get scenes() { return scenes; }, get sceneSpd() { return sceneSpd; }, setScenes, sceneWanted, sceneMotion, figDesc, roleTxt,
       packState, unpackState, me, isOnline, syncViewport,
       get recEvents() { return recEvents; }, rkGet, rkSet, rkSecret, rkProfile, rkEnter, rkSettle, rkRooms, renderLadder, renderRanked, get rkMe() { return rkMe; }, STORY, sprog, sprogSet, startStory, renderStory, playScene, storyAfter, MISSIONS, MDEF, CAMP, HIRES, newMission, startMission, renderMissions, mprog, mprogSet, missionEnd, missionTurn, missionStatus, hire, hireWhy, hireCost, tribute, tributeWhy, campStart, befriend, aiPlay, aiCamps, isCamp, freeNear, income, unlockAll() { for (const m of MISSIONS) mprogSet(m.id, 1); }, UABIL, UAB_ID, ULV, useUAbility, uabReady, uabTargets, adjFoes, gainXP, lvOn, ulv, carryCap, startTurn,
       get padCur() { return padCur; }, get sel() { return sel; }, rv9, FAC9, foeText, rv8, FAC8, CLS8, TUP, TUPK, tupName, hasUp, tavernUp, tavernName, rv7, wxAt, wxNow, wxLabel, wxMods, wxNext, wxOpts, wxSetOpts, spotOk, unseenBy, FAC, FACS, facOf, ub, glyphOf, aiK, rv6, hexDist, FAC6, V6, RTXT6, ftxt, applyFaction, aiBuy, HCL, HCLS, clsOf, applyClass, setCls, myCls, aiClsPref, heroMoves, habReady, habTargets, useAbility, targetsFrom, grantXP, reqOk, roster, heroTitle, ROSTER, reach, attack, train, undoMove, canUndo, get undoStack() { return undoStack; }, get undoWhy() { return undoWhy; }, lockUndo, setFac, myFac, aiFacPref, renderFacPicks, abName, nameFor, heroName, folk, maLine,
