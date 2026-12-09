@@ -269,7 +269,10 @@
   const TEAMM = { p: "p", e: "e", q: "q", f: "f", n: "n", m: "m" };
   function base(side, fac, r, hero) {
     const s = TEAMM[side] || "n", M = Art.metalGrad;
+    const ty = F.tiltY || 1; // the board is seen at a tilt (2.5D table): bases read as ellipses with a visible rim
+    if (ty < 1) { X.save(); X.scale(1, ty / 0.92); }
     X.save(); X.shadowColor = "rgba(0,0,0,0.8)"; X.shadowBlur = 5; X.shadowOffsetX = 1.5; X.shadowOffsetY = 3; X.fillStyle = "#000"; X.beginPath(); X.ellipse(0, 1, r, r * 0.92, 0, 0, 7); X.fill(); X.restore();
+    if (ty < 1) { const th = 3.2 * 0.92 / ty; X.fillStyle = "#14110c"; X.beginPath(); X.ellipse(0, 1 + th, r, r * 0.92, 0, 0, Math.PI); X.lineTo(-r, 1); X.ellipse(0, 1, r, r * 0.92, 0, Math.PI, 0, true); X.closePath(); X.fill(); X.fillStyle = M(X, 0, 0, r, s); X.globalAlpha = 0.55; X.fill(); X.globalAlpha = 1; }
     X.fillStyle = M(X, 0, 0, r, s); X.beginPath(); X.ellipse(0, 1, r, r * 0.92, 0, 0, 7); X.fill();
     const fm = fac ? "F" + fac : null;
     if (fm && fac !== "humans") { X.strokeStyle = M(X, 0, 0, r, fm); X.lineWidth = 1.6; X.beginPath(); X.ellipse(0, 0.4, r * 0.86, r * 0.79, 0, 0, 7); X.stroke(); }
@@ -281,6 +284,7 @@
     if (hero) for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283; X.fillStyle = "rgba(255,244,207,0.85)"; X.beginPath(); X.arc(Math.cos(a) * r * 0.93, 1 + Math.sin(a) * r * 0.86, 0.9, 0, 7); X.fill(); }
     // contact shadow under the figure
     const cs = X.createRadialGradient(0, 2, 1, 0, 2, 11); cs.addColorStop(0, "rgba(0,0,0,0.55)"); cs.addColorStop(1, "rgba(0,0,0,0)"); X.fillStyle = cs; X.beginPath(); X.ellipse(0, 2, 12, 5, 0, 0, 7); X.fill();
+    if (ty < 1) X.restore();
   }
   // ---- v2 art atlases: per faction, lazy. index: key -> [x, y, w, h] (feet at bottom centre)
   const ATLAS = {"humans":{"bow":[0,0,149,300],"brute":[151,0,113,300],"cook":[266,0,147,300],"forager":[415,0,160,300],"hero_healer":[577,0,185,300],"hero_mage":[764,0,170,300],"hero_ranger":[0,302,181,300],"hero_warrior":[183,302,166,300],"keep":[351,302,202,300],"mage":[555,302,168,300],"shield":[725,302,166,300],"flyer":[0,604,234,255],"rider":[236,604,192,255],"siege":[430,604,320,255]},"elves":{"bow":[0,0,152,300],"brute":[154,0,178,300],"cook":[334,0,153,300],"forager":[489,0,174,300],"hero_healer":[665,0,177,300],"hero_mage":[0,302,199,300],"hero_ranger":[201,302,223,300],"hero_warrior":[426,302,200,300],"mage":[628,302,195,300],"shield":[825,302,149,300],"thorn":[0,604,105,300],"flyer":[107,604,238,255],"rider":[347,604,238,255],"siege":[587,604,375,254]},"orcs":{"bow":[0,0,208,300],"brute":[210,0,243,300],"cook":[455,0,267,300],"drum":[724,0,204,300],"forager":[0,302,253,300],"hero_healer":[255,302,180,300],"hero_mage":[437,302,206,300],"hero_ranger":[645,302,243,300],"hero_warrior":[0,604,256,300],"mage":[258,604,252,300],"shield":[512,604,226,300],"flyer":[0,906,288,255],"rider":[290,906,254,255],"siege":[546,906,358,255]},"undead":{"bow":[0,0,157,300],"brute":[159,0,209,300],"cook":[370,0,169,300],"forager":[541,0,184,300],"hero_healer":[727,0,218,300],"hero_mage":[0,302,190,300],"hero_ranger":[192,302,181,300],"hero_warrior":[375,302,180,300],"mage":[557,302,172,300],"shield":[731,302,173,300],"spire":[0,604,119,300],"flyer":[121,604,260,255],"rider":[383,604,352,255],"siege":[737,604,215,255]},"neutral":{"axeman":[0,0,241,300],"ranger":[243,0,214,300],"sellsword":[459,0,162,300],"skel":[623,0,147,300],"slinger":[772,0,169,300],"troll":[0,302,204,300],"trollking":[206,302,199,300],"wight":[407,302,181,300],"wolf":[590,302,338,255],"cart":[0,604,375,242]}};
@@ -292,7 +296,7 @@
     a.img.decoding = "async";
     a.img.onload = () => { a.ok = true; for (const k in cache) delete cache[k]; F.rev++; try { window.dispatchEvent(new Event("onyx-figs")); } catch (e) { /* old browsers */ } };
     a.img.onerror = () => { a.fail = true; };
-    a.img.src = F.base + fac + ".webp?v=u21";
+    a.img.src = F.base + fac + ".webp?v=u22";
     return a;
   };
   F.ready = (fac) => !!(AT[fac] && AT[fac].ok);
