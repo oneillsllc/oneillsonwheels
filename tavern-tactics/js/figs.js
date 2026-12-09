@@ -283,7 +283,7 @@
     const cs = X.createRadialGradient(0, 2, 1, 0, 2, 11); cs.addColorStop(0, "rgba(0,0,0,0.55)"); cs.addColorStop(1, "rgba(0,0,0,0)"); X.fillStyle = cs; X.beginPath(); X.ellipse(0, 2, 12, 5, 0, 0, 7); X.fill();
   }
   // ---- v2 art atlases: per faction, lazy. index: key -> [x, y, w, h] (feet at bottom centre)
-  const ATLAS = {"humans":{"bow":[0,0,149,300],"brute":[151,0,113,300],"cook":[266,0,147,300],"forager":[415,0,160,300],"hero_healer":[577,0,185,300],"hero_mage":[764,0,170,300],"hero_ranger":[0,302,181,300],"hero_warrior":[183,302,166,300],"mage":[351,302,168,300],"shield":[521,302,166,300],"flyer":[689,302,234,255],"rider":[0,604,192,255],"siege":[194,604,320,255]},"elves":{"bow":[0,0,152,300],"brute":[154,0,178,300],"cook":[334,0,153,300],"forager":[489,0,174,300],"hero_healer":[665,0,177,300],"hero_mage":[0,302,199,300],"hero_ranger":[201,302,223,300],"hero_warrior":[426,302,200,300],"mage":[628,302,195,300],"shield":[825,302,149,300],"flyer":[0,604,238,255],"rider":[240,604,238,255],"siege":[480,604,375,254]},"orcs":{"bow":[0,0,208,300],"brute":[210,0,243,300],"cook":[455,0,267,300],"forager":[724,0,253,300],"hero_healer":[0,302,180,300],"hero_mage":[182,302,206,300],"hero_ranger":[390,302,243,300],"hero_warrior":[635,302,256,300],"mage":[0,604,252,300],"shield":[254,604,226,300],"flyer":[482,604,288,255],"rider":[0,906,254,255],"siege":[256,906,358,255]},"undead":{"bow":[0,0,157,300],"brute":[159,0,209,300],"cook":[370,0,169,300],"forager":[541,0,184,300],"hero_healer":[727,0,218,300],"hero_mage":[0,302,190,300],"hero_ranger":[192,302,181,300],"hero_warrior":[375,302,180,300],"mage":[557,302,172,300],"shield":[731,302,173,300],"flyer":[0,604,260,255],"rider":[262,604,352,255],"siege":[616,604,215,255]},"neutral":{"axeman":[0,0,241,300],"ranger":[243,0,214,300],"sellsword":[459,0,162,300],"skel":[623,0,147,300],"slinger":[772,0,169,300],"troll":[0,302,204,300],"trollking":[206,302,199,300],"wight":[407,302,181,300],"wolf":[590,302,338,255],"cart":[0,604,375,242]}};
+  const ATLAS = {"humans":{"bow":[0,0,149,300],"brute":[151,0,113,300],"cook":[266,0,147,300],"forager":[415,0,160,300],"hero_healer":[577,0,185,300],"hero_mage":[764,0,170,300],"hero_ranger":[0,302,181,300],"hero_warrior":[183,302,166,300],"keep":[351,302,202,300],"mage":[555,302,168,300],"shield":[725,302,166,300],"flyer":[0,604,234,255],"rider":[236,604,192,255],"siege":[430,604,320,255]},"elves":{"bow":[0,0,152,300],"brute":[154,0,178,300],"cook":[334,0,153,300],"forager":[489,0,174,300],"hero_healer":[665,0,177,300],"hero_mage":[0,302,199,300],"hero_ranger":[201,302,223,300],"hero_warrior":[426,302,200,300],"mage":[628,302,195,300],"shield":[825,302,149,300],"thorn":[0,604,105,300],"flyer":[107,604,238,255],"rider":[347,604,238,255],"siege":[587,604,375,254]},"orcs":{"bow":[0,0,208,300],"brute":[210,0,243,300],"cook":[455,0,267,300],"drum":[724,0,204,300],"forager":[0,302,253,300],"hero_healer":[255,302,180,300],"hero_mage":[437,302,206,300],"hero_ranger":[645,302,243,300],"hero_warrior":[0,604,256,300],"mage":[258,604,252,300],"shield":[512,604,226,300],"flyer":[0,906,288,255],"rider":[290,906,254,255],"siege":[546,906,358,255]},"undead":{"bow":[0,0,157,300],"brute":[159,0,209,300],"cook":[370,0,169,300],"forager":[541,0,184,300],"hero_healer":[727,0,218,300],"hero_mage":[0,302,190,300],"hero_ranger":[192,302,181,300],"hero_warrior":[375,302,180,300],"mage":[557,302,172,300],"shield":[731,302,173,300],"spire":[0,604,119,300],"flyer":[121,604,260,255],"rider":[383,604,352,255],"siege":[737,604,215,255]},"neutral":{"axeman":[0,0,241,300],"ranger":[243,0,214,300],"sellsword":[459,0,162,300],"skel":[623,0,147,300],"slinger":[772,0,169,300],"troll":[0,302,204,300],"trollking":[206,302,199,300],"wight":[407,302,181,300],"wolf":[590,302,338,255],"cart":[0,604,375,242]}};
   const AT = {}; // fac -> { img, ok, fail }
   F.rev = 0; F.base = "img/figs/";
   F.load = function (fac) {
@@ -292,11 +292,14 @@
     a.img.decoding = "async";
     a.img.onload = () => { a.ok = true; for (const k in cache) delete cache[k]; F.rev++; try { window.dispatchEvent(new Event("onyx-figs")); } catch (e) { /* old browsers */ } };
     a.img.onerror = () => { a.fail = true; };
-    a.img.src = F.base + fac + ".webp?v=u20";
+    a.img.src = F.base + fac + ".webp?v=u21";
     return a;
   };
   F.ready = (fac) => !!(AT[fac] && AT[fac].ok);
+  // true once this faction's sheet is in and holds a frame for the kind (starts the load if needed)
+  F.has = (kind, fac) => { if (!ATLAS[fac] || !ATLAS[fac][kind]) return false; F.load(fac); return !!(AT[fac] && AT[fac].ok); };
   F.failed = (fac) => !!(AT[fac] && AT[fac].fail);
+  const TOWK = { keep: 1, thorn: 1, drum: 1, spire: 1 }; // rules v11 defense towers: art only; the game draws its own tower sprite until the sheet is in
   const WIDEK = { rider: 1, flyer: 1, siege: 1, cart: 1, wolf: 1 }, BIGK = { brute: 1, troll: 1, trollking: 1 };
   // find the art frame for a piece: its faction sheet first, then the neutral sheet (skeletons, mercs, wildlife)
   function artFor(kind, fac, cls) {
@@ -312,7 +315,7 @@
   // draw an art frame into the figure layer, in design units (base centre at 0,0; feet at y≈3.5)
   function drawArt(A) {
     const [sx, sy, w, h] = A.r, k = A.kind;
-    const Hd = k === "hero" ? 59 : BIGK[k] ? 60 : k === "wolf" ? 38 : WIDEK[k] ? (k === "flyer" ? 56 : 50) : 56, Wd = k === "wolf" ? 54 : WIDEK[k] ? 66 : 60;
+    const Hd = TOWK[k] ? 62 : k === "hero" ? 59 : BIGK[k] ? 60 : k === "wolf" ? 38 : WIDEK[k] ? (k === "flyer" ? 56 : 50) : 56, Wd = k === "wolf" ? 54 : WIDEK[k] ? 66 : 60;
     const s = Math.min(Hd / h, Wd / w), dw = w * s, dh = h * s;
     X.imageSmoothingEnabled = true; X.imageSmoothingQuality = "high";
     X.drawImage(A.img, sx, sy, w, h, -dw / 2, 4 - dh, dw, dh);
