@@ -296,7 +296,7 @@
     a.img.decoding = "async";
     a.img.onload = () => { a.ok = true; for (const k in cache) delete cache[k]; F.rev++; try { window.dispatchEvent(new Event("onyx-figs")); } catch (e) { /* old browsers */ } };
     a.img.onerror = () => { a.fail = true; };
-    a.img.src = F.base + fac + ".webp?v=u22";
+    a.img.src = F.base + fac + ".webp?v=u23";
     return a;
   };
   F.ready = (fac) => !!(AT[fac] && AT[fac].ok);

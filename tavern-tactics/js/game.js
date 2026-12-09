@@ -2859,12 +2859,45 @@
     const h = homeHeart(), p = center(h.c, team(me()) === "e" ? Math.min(ROWS - 1, h.r + (portrait ? 2.5 : 4)) : Math.max(0, h.r - (portrait ? 2.5 : 4)));
     const L = lookAt(p.x, p.y); cam.x = L.x; cam.y = L.y; clampCam();
   }
+  // worn footpaths from each Tavern to its nearby mines, farms, camps and the middle of the map (pure decoration, no rules)
+  function trailLines() {
+    const T = {}; for (const t of G.map) T[t.c + "," + t.r] = t.t;
+    const COST = { ".": 1, p: 1, r: 2, f: 2.5, d: 2.5, g: 1.5, G: 1.5, h: 5, m: 4 };
+    const route = (a, goal) => { // plain Dijkstra, fixed neighbour order -> identical lines on every device
+      const dist = { [a.c + "," + a.r]: 0 }, prev = {}, done = {}, open = [[a.c, a.r]];
+      while (open.length) {
+        let bi = 0; for (let i = 1; i < open.length; i++) { const k = open[i][0] + "," + open[i][1], kb = open[bi][0] + "," + open[bi][1]; if (dist[k] < dist[kb]) bi = i; }
+        const [c, r] = open.splice(bi, 1)[0], k = c + "," + r; if (done[k]) continue; done[k] = 1;
+        if (goal(c, r) && k !== a.c + "," + a.r) { const out = []; let q = k; while (q) { const [x, y] = q.split(",").map(Number); out.unshift([x, y]); q = prev[q]; } return { d: dist[k], P: out }; }
+        if (dist[k] > 14) continue;
+        for (const [x, y] of nbrs(c, r)) { const kk = x + "," + y, w = COST[T[kk]]; if (w === undefined || done[kk]) continue; const nd = dist[k] + w; if (dist[kk] === undefined || nd < dist[kk]) { dist[kk] = nd; prev[kk] = k; open.push([x, y]); } }
+      }
+      return null;
+    };
+    const pt = (c, r) => { const f = flatC(c, r), e = Math.max(0, (T3.EL[T[c + "," + r]] || 0)); return [f.x, f.y - e]; };
+    const out = [], camps = G.units.filter(isCamp), mc = Math.floor(COLS / 2), mr = Math.floor(ROWS / 2);
+    for (const h of G.units.filter((u) => u.type === "heart").sort((a, b) => a.r - b.r || a.c - b.c)) {
+      const goals = [
+        (c, r) => T[c + "," + r] === "g" || T[c + "," + r] === "G",
+        (c, r) => T[c + "," + r] === "p",
+        (c, r) => camps.some((u) => u.c === c && u.r === r),
+        (c, r) => Math.abs(c - mc) <= 1 && Math.abs(r - mr) <= 1,
+      ];
+      const seen = {};
+      for (const g of goals) {
+        const p = route(h, (c, r) => g(c, r) && !seen[c + "," + r]); if (!p || p.d > 12) continue;
+        seen[p.P[p.P.length - 1].join(",")] = 1; out.push(p.P.map(([c, r]) => pt(c, r)));
+        if (g === goals[0]) { const p2 = route(h, (c, r) => g(c, r) && !seen[c + "," + r]); if (p2 && p2.d <= 9) { seen[p2.P[p2.P.length - 1].join(",")] = 1; out.push(p2.P.map(([c, r]) => pt(c, r))); } }
+      }
+    }
+    return out;
+  }
   function buildBoard() {
     TS = Math.min(2, view.dpr || 1) * (view.w < 700 ? 0.9 : 1) * (COLS * ROWS > 200 ? 0.85 : 1);
     boardKey = `${COLS}x${ROWS}:${G.fb || 0}`;
     if (T3) {
       const hexes = G.map.map((t) => Object.assign({ t: t.t, c: t.c, r: t.r }, flatC(t.c, t.r)));
-      boardImg = T3.board({ W: WW, H: WH, sc: TS, M: MG, R, hexes, nb: nbrs });
+      boardImg = T3.board({ W: WW, H: WH, sc: TS, M: MG, R, hexes, nb: nbrs, trails: trailLines() });
       boardImg.width = boardImg.img.width; scene3d = null; setTable();
     } else {
       const hexes = G.map.map((t) => Object.assign({ t: t.t, c: t.c, r: t.r }, center(t.c, t.r)));
@@ -3121,9 +3154,10 @@
         return;
       }
       if (isCamp(u)) {
-        const sp = Art.campSprite(u.type, u.ally || "m", TS), k = 0.92;
+        const pc = T3 && T3.camp && T3.camp(u.type, R, TS), sp = pc || Art.campSprite(u.type, u.ally || "m", TS), k = pc ? 1 : 0.92;
         if (u.ally) { const g = ctx.createRadialGradient(x, y, 4, x, y, R * 1.1); const col = team(u.ally) === "p" ? "60,170,105" : "130,90,170"; g.addColorStop(0, `rgba(${col},${0.22 + 0.12 * pulse})`); g.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R * 1.1, 0, 7); ctx.fill(); }
-        ctx.drawImage(sp, x - sp.ox * k, y - sp.oy * k - 4, sp.w * k, sp.h * k);
+        if (pc) { ctx.drawImage(sp, x - sp.ox, y - sp.oy, sp.w, sp.h); if (u.ally) { const col = team(u.ally) === "p" ? "#2f9a5c" : "#8a5ab0"; ctx.fillStyle = col; ctx.strokeStyle = "#e9c66a"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x + R * 0.5, y - R * 1.05); ctx.lineTo(x + R * 0.82, y - R * 1.0); ctx.lineTo(x + R * 0.5, y - R * 0.86); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.strokeStyle = "#3a2a18"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(x + R * 0.5, y - R * 1.1); ctx.lineTo(x + R * 0.5, y - R * 0.6); ctx.stroke(); } }
+        else ctx.drawImage(sp, x - sp.ox * k, y - sp.oy * k - 4, sp.w * k, sp.h * k);
         return;
       }
       if (UT[u.type].tt) {
@@ -3467,6 +3501,7 @@
   }
   // when a figure art sheet arrives, refresh the panel tokens once (the board redraws on its own)
   let figsRefresh = 0;
+  window.addEventListener("onyx-terrain", () => { if (G && T3 && boardImg) { boardKey = ""; fogDirty = true; scene3d = null; } });
   window.addEventListener("onyx-figs", () => { if (figsRefresh) return; figsRefresh = requestAnimationFrame(() => { figsRefresh = 0; try { if (G) renderPanel(); } catch (e) { /* panel not ready */ } }); });
   let bgPrimed = false;
   function renderPanel() {
