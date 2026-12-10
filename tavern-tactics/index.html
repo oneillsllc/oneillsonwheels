@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
 <link rel="preload" href="../assets/fonts/cinzel-decorative-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/cinzel-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="onyx.css?v=u32">
+<link rel="stylesheet" href="onyx.css?v=u33">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -113,7 +113,7 @@
 <section id="title" class="screen open">
   <div class="title-wrap">
     <figure class="t-hero">
-      <img src="img/tavern-hero.webp?v=u32" srcset="img/tavern-hero-640.webp?v=u32 640w, img/tavern-hero.webp?v=u32 1024w" sizes="(min-width: 900px) and (min-height: 561px) min(560px, 44vw), min(340px, 86vw)" alt="The O'Neills tavern at dusk, flying the O'Neills on Wheels Tavern Tactics flag" width="1024" height="1024" decoding="async" fetchpriority="high">
+      <img src="img/tavern-hero.webp?v=u33" srcset="img/tavern-hero-640.webp?v=u33 640w, img/tavern-hero.webp?v=u33 1024w" sizes="(min-width: 900px) and (min-height: 561px) min(560px, 44vw), min(340px, 86vw)" alt="The O'Neills tavern at dusk, flying the O'Neills on Wheels Tavern Tactics flag" width="1024" height="1024" decoding="async" fetchpriority="high">
     </figure>
     <h1><span>O'Neills</span> Tavern Tactics</h1>
     <p class="t-sub">A tabletop skirmish of dice, heroes and hot suppers</p>
@@ -122,7 +122,10 @@
     <div class="t-btns">
       <button class="btn gold" data-go="new">Versus Computer</button>
       <button class="btn gold" data-go="skirmish">Skirmish <small class="t-quick">10 min</small></button>
-      <button class="btn gold" data-go="online">2 Players</button>
+      <div class="t-row" role="group" aria-label="Play with friends">
+        <button class="btn gold" data-go="online">1v1 Online</button>
+        <button class="btn gold" data-go="online4">2v2 Teams</button>
+      </div>
       <div class="t-row" role="group" aria-label="Story">
         <button class="btn gold" data-go="missions">Missions</button>
         <button class="btn gold" data-go="story">Campaign</button>
@@ -316,7 +319,7 @@
     <h4>Two players, two phones</h4>
     <p>One player taps <b>Create match</b> and shares the five-character code or the link. The other opens the link or types the code on their own phone. Each of you sees only what your pieces can see. If a phone drops off, reopen the link and you'll rejoin the same table. Matches are cleared after about a week of no one playing.</p>
     <h4>2v2, four phones</h4>
-    <p>Tap <b>Create 2v2</b>, share the code or link, and sit three more players — or have the host fill empty seats with a <b>computer</b>. Pick a side: <b>Team Emerald</b> or <b>Team Pale</b>, two to a team. You can play two humans against two computers, or sit a computer as a teammate. Turns go round the table, one team then the other. Each player has their own hero, gold and troops, and teammates share what they see. A player whose heart falls is out; a team loses when both its hearts fall. If someone drops off, the others see who the table is waiting for, and they can rejoin by reopening the link. If the host drops off during a computer's turn, the next human at the table takes over running it.</p>
+    <p>Tap <b>2v2 Teams</b> on the title screen, then <b>Create 2v2 table</b>, share the code or link, and sit three more players — or have the host fill empty seats with a <b>computer</b>. Pick a side: <b>Team Emerald</b> or <b>Team Pale</b>, two to a team. You can play two humans against two computers, or sit a computer as a teammate. Turns go round the table, one team then the other. Each player has their own hero, gold and troops, and teammates share what they see. A player whose heart falls is out; a team loses when both its hearts fall. If someone drops off, the others see who the table is waiting for, and they can rejoin by reopening the link. If the host drops off during a computer's turn, the next human at the table takes over running it.</p>
     <h4>The tiles</h4>
     <p>Tap a piece or an empty hex to read the ground it stands on — forest cover, high ground, a claimed mine or farm, a wall, a watchtower or a farm going up.</p>
     <h4>Controls</h4>
@@ -395,8 +398,8 @@
 <!-- two players -->
 <section id="online" class="screen">
   <div class="sheet small">
-    <h2>Two Players</h2>
-    <p class="lead">Play head to head on two phones, or team up two against two on four.</p>
+    <h2>1v1 · Two Players</h2>
+    <p class="lead">Play head to head on two phones. Want two against two on four? Use <b>2v2 Teams</b> from the title screen.</p>
     <div class="knot-rule"></div>
     <div class="styles" role="group" aria-label="Match style">
       <p class="t-note">Match style for new tables</p>
@@ -417,9 +420,36 @@
       <p class="note" id="rk-status"></p>
     </div>
     <button class="btn gold" data-go="host">Create match</button>
-    <button class="btn gold" data-go="host4">Create 2v2 (4 players)</button>
     <button class="btn" data-go="join">Join with a code</button>
+    <button class="btn ghost" data-go="online4">Switch to 2v2 Teams</button>
     <p class="note" id="online-err"></p>
+    <button class="btn ghost" data-go="title">Back</button>
+  </div>
+</section>
+
+<!-- 2v2 teams -->
+<section id="online4" class="screen">
+  <div class="sheet small">
+    <h2>2v2 · Team Battle</h2>
+    <p class="lead">Four players, two teams of two: <b>Team Emerald</b> against <b>Team Pale</b>. Fill empty seats with computers if you are short. Every seat picks its own race and hero.</p>
+    <div class="knot-rule"></div>
+    <div class="styles" role="group" aria-label="Match style">
+      <p class="t-note">Match style for new tables</p>
+      <div class="style-row">
+        <button type="button" class="diff on" data-go="style-std"><b>Standard</b><span>Big table</span></button>
+        <button type="button" class="diff" data-go="style-sk"><b>Skirmish</b><span>Quick, 18 turns</span></button>
+      </div>
+    </div>
+    <p class="t-note">Your faction (each player picks their own)</p>
+    <div class="facpick" data-for="me"></div>
+    <label class="clan-field"><span class="t-note">Your clan / army name <i>(optional)</i></span><input class="clan-in" data-for="me" maxlength="24" placeholder="e.g. The Emerald Dicebreakers" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="Your clan or army name"></label>
+    <p class="t-note">Your hero</p>
+    <div class="clspick" data-for="me"></div>
+    <div class="wxpick" role="group" aria-label="Table conditions"><p class="t-note">Table conditions (the host's choice is used)</p><label class="chk"><input type="checkbox" data-wx="dn" checked> <span>Day &amp; night</span></label><label class="chk"><input type="checkbox" data-wx="w" checked> <span>Weather</span></label></div>
+    <button class="btn gold" data-go="host4">Create 2v2 table</button>
+    <button class="btn" data-go="join4">Join a 2v2 table with a code</button>
+    <button class="btn ghost" data-go="online">Switch to 1v1</button>
+    <p class="note" id="online4-err"></p>
     <button class="btn ghost" data-go="title">Back</button>
   </div>
 </section>
@@ -463,6 +493,13 @@
         <button type="button" class="diff" data-go="diff4-legend">Legend</button>
       </div>
     </div>
+    <details class="pick4" open>
+      <summary>Your race, hero and clan name</summary>
+      <p class="t-note">Each player picks their own. Yours locks in when your first turn starts.</p>
+      <div class="facpick mini" data-for="me"></div>
+      <label class="clan-field"><span class="t-note">Your clan / army name <i>(optional)</i></span><input class="clan-in" data-for="me" maxlength="24" placeholder="e.g. The Emerald Dicebreakers" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="Your clan or army name"></label>
+      <div class="clspick mini" data-for="me"></div>
+    </details>
     <p class="note style-note" hidden></p>
     <button class="btn gold" id="btn-start4" data-go="start4" disabled hidden>Start match</button>
     <p class="note" id="l4-status"></p>
@@ -475,12 +512,16 @@
 <section id="join" class="screen">
   <div class="sheet small">
     <h2>Join a match</h2>
-    <p class="lead">Type the five-character code your host sent you, or paste their invite link. You'll play as the Pale Gourmand.</p>
+    <p class="lead" id="join-lead">Type the five-character code your host sent you, or paste their invite link. You'll sit across the table as the Pale Gourmand. Pick your own race and hero below, then tap Join table.</p>
     <input id="join-code" maxlength="200" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="CODE" aria-label="Match code">
+    <p class="t-note">Your faction</p>
+    <div class="facpick" data-for="me"></div>
     <label class="clan-field join-clan"><span class="t-note">Your clan / army name <i>(optional)</i></span><input class="clan-in" data-for="me" maxlength="24" placeholder="e.g. The Emerald Dicebreakers" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="Your clan or army name"></label>
+    <p class="t-note">Your hero</p>
+    <div class="clspick" data-for="me"></div>
     <button class="btn gold" data-go="do-join">Join table</button>
     <p class="note" id="join-err"></p>
-    <button class="btn ghost" data-go="online">Back</button>
+    <button class="btn ghost" data-go="join-back">Back</button>
   </div>
 </section>
 
@@ -500,16 +541,16 @@
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.86.2/dist/umd/supabase.js"></script>
-<script src="js/audio.js?v=u32"></script>
-<script src="js/dice.js?v=u32"></script>
-<script src="js/art.js?v=u32"></script>
-<script src="js/terrain3d.js?v=u32"></script>
-<script src="js/figs.js?v=u32"></script>
-<script src="js/battle.js?v=u32"></script>
-<script src="js/net.js?v=u32"></script>
-<script src="js/pad.js?v=u32"></script>
-<script src="js/game.js?v=u32"></script>
-<script src="js/guide.js?v=u32"></script>
-<script src="js/guide-ui.js?v=u32"></script>
+<script src="js/audio.js?v=u33"></script>
+<script src="js/dice.js?v=u33"></script>
+<script src="js/art.js?v=u33"></script>
+<script src="js/terrain3d.js?v=u33"></script>
+<script src="js/figs.js?v=u33"></script>
+<script src="js/battle.js?v=u33"></script>
+<script src="js/net.js?v=u33"></script>
+<script src="js/pad.js?v=u33"></script>
+<script src="js/game.js?v=u33"></script>
+<script src="js/guide.js?v=u33"></script>
+<script src="js/guide-ui.js?v=u33"></script>
 </body>
 </html>

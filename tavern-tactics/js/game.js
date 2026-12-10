@@ -4631,6 +4631,7 @@
     else if (go.startsWith("cls-")) setCls(go.slice(4), false);
     if (go === "online") { renderStyle(); show("online"); renderRanked(); { const o = rkGet(); if (o.on && o.name && !rkMe) rkProfile(null).then(() => renderRanked()); } }
     if (go === "host") hostMatch();
+    if (go === "online4") { renderStyle(); show("online4"); }
     if (go === "host4") hostMatch4();
     if (go === "copy4") copyRoomLink4();
     if (go === "start4") start4();
@@ -4639,7 +4640,8 @@
     if (go.startsWith("bot4-")) bot4(go.slice(5), true);
     if (go.startsWith("unbot4-")) bot4(go.slice(7), false);
     if (go.startsWith("diff4-")) setDiff4(go.slice(6));
-    if (go === "join") { $("#join-err").textContent = ""; $("#join-code").value = ""; show("join"); setTimeout(() => $("#join-code").focus(), 200); }
+    if (go === "join-back") show(joinFrom === "4" ? "online4" : "online");
+    if (go === "join" || go === "join4") { joinFrom = go === "join4" ? "4" : "1"; $("#join-err").textContent = ""; $("#join-code").value = ""; $("#join-lead").textContent = JOIN_LEAD; show("join"); setTimeout(() => $("#join-code").focus(), 200); }
     if (go === "do-join") doJoin($("#join-code").value);
     if (go === "copy") copyRoomLink();
     if (go === "cancel-room") cancelRoom();
@@ -4824,9 +4826,9 @@
   let net4 = null;
   const TEAM4 = { E: { name: "Team Emerald", sides: ["p", "q"] }, P: { name: "Team Pale", sides: ["e", "f"] } };
   async function hostMatch4() {
-    $("#online-err").textContent = "";
+    $("#online4-err").textContent = "";
     const r = await OnyxNet.create4();
-    if (!r || !r.ok) { $("#online-err").textContent = OnyxNet.errText(r); return; }
+    if (!r || !r.ok) { $("#online4-err").textContent = OnyxNet.errText(r); return; }
     OnyxNet.session({ code: r.code, token: r.token, kind: "4", seat: 1, side: null, seq: 0 });
     window._onyxSide = null; netSeq = 0; net4 = null;
     showLobby4(r.code, "Waiting for three more players…");
@@ -5086,6 +5088,8 @@
     const m = /[?&#]room=([A-Za-z0-9]{5})/i.exec(raw);
     return (m ? m[1] : raw).replace(/[^A-Za-z0-9]/g, "").toUpperCase();
   }
+  let joinFrom = "1";
+  const JOIN_LEAD = "Type the five-character code your host sent you, or paste their invite link. Pick your own race and hero below, then tap Join table. In a 1v1 you sit across the table as the Pale Gourmand; in a 2v2 you choose your team in the lobby.";
   let joining = false;
   async function doJoin(code) {
     if (joining) return;
@@ -5284,8 +5288,9 @@
     const code = m[1].toUpperCase();
     const ses = netSes();
     if (ses && ses.code && ses.code.toUpperCase() === code) { rejoinMatch(); return true; }
-    show("join"); $("#join-code").value = code;
-    await doJoin(code);
+    // Don't seat the guest straight away: they land on the Join screen with the code filled in, so they can pick their own race, hero and clan name first.
+    joinFrom = code[0] === "4" ? "4" : "1"; $("#join-err").textContent = ""; show("join"); $("#join-code").value = code;
+    $("#join-lead").textContent = `Table ${code} is waiting for you. Pick your own race and hero below, then tap Join table.${code[0] === "4" ? " This is a 2v2 table: you will choose your team in the lobby." : " You'll sit across the table as the Pale Gourmand."}`;
     return true;
   }
 
@@ -5307,7 +5312,7 @@
         el.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") el.blur(); });
       });
     }
-    await Art.load({ logo: "../assets/img/logo-sm.webp", knot: "../assets/img/knot.png", tavern: "img/tavern-mini.webp?v=u32", flag: "img/oneills-flag-logo.webp?v=u32" });
+    await Art.load({ logo: "../assets/img/logo-sm.webp", knot: "../assets/img/knot.png", tavern: "img/tavern-mini.webp?v=u33", flag: "img/oneills-flag-logo.webp?v=u33" });
     if (document.fonts && document.fonts.load) { try { await Promise.all([document.fonts.load("600 20px Cinzel"), document.fonts.load('700 20px "Cinzel Decorative"'), document.fonts.load('500 20px "Cormorant Garamond"')]); } catch (e) {} }
     resize();
     Dice.idle($("#title-die"));

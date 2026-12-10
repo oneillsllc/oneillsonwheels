@@ -23,6 +23,16 @@
 
   const PATCH_NOTES = [
     {
+      id: "u33", version: "u33", date: "2026-12-09", title: "1v1 and 2v2 get their own doors; everyone picks race & hero", tag: "Fix",
+      bullets: [
+        "<b>Fix:</b> opening a host's invite link used to seat you at once as a default Humans Warrior with no way to choose. It now opens the <b>Join a match</b> screen with the code filled in, so you pick your <b>race</b>, <b>hero</b> (all eight classes) and <b>clan / army name</b> first, then tap <b>Join table</b>.",
+        "New title buttons: <b>1v1 Online</b> and <b>2v2 Teams</b>. 2v2 now has its own <b>Team Battle</b> screen (create a table, join with a code, pick your race, hero and clan name) instead of hiding inside the 1v1 screen.",
+        "Inside a 2v2 lobby every seat can change its race, hero and clan name while the table fills. Yours locks in when your first turn starts.",
+        "Works for all eight races and all eight heroes, in 1v1 and 2v2. Saved games and open tables are unchanged.",
+      ],
+      lesson: "teams",
+    },
+    {
       id: "u32", version: "u32", date: "2026-12-09", title: "Patch Notes & a step-by-step Tutorial", tag: "Guide",
       bullets: [
         "New <b>Patch Notes</b> book on the title screen and in the pause menu, newest first.",
@@ -48,7 +58,7 @@
       bullets: [
         "A framed painting of the two-story O'Neills tavern, banner over the balcony, now greets you on the title screen.",
         "Your Tavern on the board is a painted tavern miniature flying a waving <b>O'Neills On Wheels</b> flag, in battle scenes too.",
-        "New optional <b>Clan / Army name</b> fields on setup, Skirmish, Missions, 2 Players and Join.",
+        "New optional <b>Clan / Army name</b> fields on setup, Skirmish, Missions, 1v1, 2v2 and Join.",
         "Your name shows on a plate over your Tavern, in the side panel, turn banners, battle cards and results. Blank uses the faction's name.",
       ],
       lesson: "online",
@@ -304,15 +314,25 @@
       ],
     },
     {
-      id: "online", icon: "flag", title: "Clan Names, Online & Ranked 1v1", blurb: "Your army's name, tables and the ladder.", added: "u30",
+      id: "online", icon: "flag", title: "Clan Names, Online & Ranked 1v1", blurb: "Your army's name, tables and the ladder.", added: "u33",
       steps: [
-        { title: "Your clan / army name", body: "On the setup, Skirmish, Missions, 2 Players and Join screens, type your <b>Clan / Army name</b> (optional, up to 24 letters). Versus the computer you can name their army too. Leave it blank to use the faction's own name.", tip: "Your name is remembered on this device for next time.", added: "u30", requires: ".clan-in" },
+        { title: "Your clan / army name", body: "On the setup, Skirmish, Missions, 1v1, 2v2 and Join screens, type your <b>Clan / Army name</b> (optional, up to 24 letters). Versus the computer you can name their army too. Leave it blank to use the faction's own name.", tip: "Your name is remembered on this device for next time.", added: "u30", requires: ".clan-in" },
         { title: "Where your name shows", body: "Your clan's name rides on a <b>name plate</b> over your Tavern, and shows in the side panel, the <b>turn banner</b>, battle cards and the results screen.", added: "u30", requires: ".clan-in" },
-        { title: "Create or join a table", body: "Open <b>2 Players</b>. Tap <b>Create match</b> and share the five-letter code or link; your friend taps <b>Join with a code</b> or opens the link. <b>Create 2v2</b> seats four, players or computers. Drop off? Reopen the link to rejoin." },
+        { title: "1v1: create or join a table", body: "Tap <b>1v1 Online</b> on the title screen. Pick your faction and hero, then tap <b>Create match</b> and share the five-letter code or link. Your friend taps <b>Join with a code</b> or opens the link, picks <b>their own</b> faction, hero and clan name on the Join screen, then taps <b>Join table</b>. Drop off? Reopen the link to rejoin.", tip: "Each player chooses their own race and hero. Pick before you tap Join table; it locks in when your first turn starts.", added: "u33" },
         { title: "Ranked 1v1", body: "Tick <b>Ranked 1v1</b> and save <b>your tavern name</b>. A match counts when both players turn Ranked on. Seasons run three months." },
         { title: "The Tavern Ladder", body: "Open <b>Leaderboard</b> from the title screen. Climb from <b>Copper Mug</b> to <b>Brass Tankard</b> (1150), <b>Silver Tap</b> (1275) and the <b>Golden Keg</b> (1400)." },
       ],
+    },    {
+      id: "teams", icon: "flag", title: "2v2 Team Battle", blurb: "Two teams of two, with your own race and hero.", added: "u33",
+      steps: [
+        { title: "What 2v2 is", body: "<b>2v2 Teams</b> seats four: <b>Team Emerald</b> against <b>Team Pale</b>, two players on each. Open it from its own button on the title screen. It is separate from <b>1v1 Online</b>, which is one player against one.", added: "u33" },
+        { title: "Create a table", body: "On <b>2v2 · Team Battle</b>, pick your faction, hero and optional clan name, choose Standard or Skirmish, then tap <b>Create 2v2 table</b>. Share the code or link with up to three more players.", added: "u33", requires: "#online4" },
+        { title: "Join a 2v2 table", body: "Tap <b>Join a 2v2 table with a code</b> or open the host's link. On the Join screen pick <b>your own</b> race, hero and clan name, then tap <b>Join table</b>. You land in the lobby, where you choose <b>Team Emerald</b> or <b>Team Pale</b>.", tip: "Every seat picks its own race and hero, all eight of each.", added: "u33" },
+        { title: "Change your pick in the lobby", body: "Inside the lobby, open <b>Your race, hero and clan name</b> any time before the match starts. Your pick locks in when your first turn begins.", added: "u33", requires: "#lobby4" },
+        { title: "Computers and starting", body: "Short on players? The host can tap <b>Add computer</b> on a team, and set how clever the computers are. Teams must be two and two. The host taps <b>Start match</b> once all four seats are filled.", added: "u33" },
+      ],
     },
+
   ];
 
   window.TT_GUIDE = { PATCH_NOTES, TUTORIAL_LESSONS, NEW_WINDOW: 3 };
