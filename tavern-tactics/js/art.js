@@ -555,6 +555,9 @@
     Forcs: ["#f6e2c0", "#b48a52", "#4a3218", "#7d5a30", "#ddbd8a"],
     Fundead: ["#fbf6e8", "#d8cfb6", "#5b5444", "#958c74", "#eee6cf"],
     Fdwarves: ["#fff2c4", "#e0b25a", "#5a3e16", "#a47a36", "#f4d68e"], // rules v13: burnished dwarf gold
+    Flizardfolk: ["#eaf7d8", "#a9c98a", "#3c5a2c", "#6f8f4e", "#d4ebb6"], // rules v14: mossy jade
+    Fdragonborn: ["#fff6d8", "#e8c46a", "#6a4a14", "#b08a3a", "#f8e0a0"], // rules v14: hoard gold
+    Fgoblins: ["#fbe9cf", "#cf9a5e", "#5a3818", "#94663a", "#f0cc9a"], // rules v14: scrap copper
   };
   const ENAMEL = {
     p: ["#4f9a68", "#1f5a39", "#0b2416"],
@@ -571,6 +574,10 @@
   }
   Art.metalGrad = metalGrad;
   const GLYPH = {
+    // rules v14 emblems: a slit reptile eye, a horned drake head, a cog
+    scale(c) { c.beginPath(); c.moveTo(-13, 0); c.quadraticCurveTo(0, -13, 13, 0); c.quadraticCurveTo(0, 13, -13, 0); c.closePath(); c.fill(); c.save(); c.globalCompositeOperation = "destination-out"; c.beginPath(); c.ellipse(0, 0, 2.2, 7.2, 0, 0, 7); c.fill(); c.restore(); },
+    drake(c) { c.beginPath(); c.moveTo(-11, 11); c.lineTo(-8, -2); c.quadraticCurveTo(-7, -9, 0, -10); c.lineTo(6, -14); c.lineTo(5, -8); c.quadraticCurveTo(11, -6, 13, -1); c.lineTo(5, 1); c.lineTo(9, 5); c.lineTo(1, 5); c.quadraticCurveTo(-2, 8, -2, 12); c.closePath(); c.fill(); c.save(); c.globalCompositeOperation = "destination-out"; c.beginPath(); c.arc(1, -5, 1.7, 0, 7); c.fill(); c.restore(); },
+    gear(c) { c.beginPath(); for (let i = 0; i < 16; i++) { const a = (i * Math.PI) / 8, r = i % 2 ? 9 : 12.5; c.lineTo(Math.cos(a - 0.17) * r, Math.sin(a - 0.17) * r); c.lineTo(Math.cos(a + 0.17) * r, Math.sin(a + 0.17) * r); } c.closePath(); c.fill(); c.save(); c.globalCompositeOperation = "destination-out"; c.beginPath(); c.arc(0, 0, 4, 0, 7); c.fill(); c.restore(); },
     shield(c) { c.beginPath(); c.moveTo(-9, -10); c.lineTo(9, -10); c.lineTo(9, -1); c.quadraticCurveTo(8, 8, 0, 12); c.quadraticCurveTo(-8, 8, -9, -1); c.closePath(); c.fill(); c.save(); c.globalCompositeOperation = "destination-out"; c.fillRect(-1.3, -8, 2.6, 17); c.fillRect(-7, -3.5, 14, 2.6); c.restore(); },
     bow(c) { c.lineWidth = 2.6; c.lineCap = "round"; c.beginPath(); c.arc(-6, 0, 13, -1.05, 1.05); c.stroke(); c.lineWidth = 0.9; c.beginPath(); c.moveTo(0.5, -11.2); c.lineTo(0.5, 11.2); c.stroke(); c.lineWidth = 1.7; c.beginPath(); c.moveTo(-9, 0); c.lineTo(11, 0); c.stroke(); c.beginPath(); c.moveTo(12.5, 0); c.lineTo(8, -3.5); c.lineTo(8, 3.5); c.closePath(); c.fill(); },
     mage(c) { c.lineWidth = 2.4; c.lineCap = "round"; c.beginPath(); c.moveTo(-7, 12); c.lineTo(4, -4); c.stroke(); c.beginPath(); for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4 - Math.PI / 2, rr = i % 2 ? 2.6 : 8; c.lineTo(6 + Math.cos(a) * rr, -7 + Math.sin(a) * rr); } c.closePath(); c.fill(); },
@@ -708,6 +715,9 @@
     orcs: { field: ["#7a5530", "#3c2814", "#1a1009"], trim: "Forcs", emblem: "tusk" },
     undead: { field: ["#5b3d78", "#2a1c3b", "#120b1a"], trim: "Fundead", emblem: "skull" },
     dwarves: { field: ["#5e6a72", "#2e363c", "#14191c"], trim: "Fdwarves", emblem: "anvil" },
+    lizardfolk: { field: ["#3f8f7a", "#1d4a3e", "#0b2019"], trim: "Flizardfolk", emblem: "scale" },
+    dragonborn: { field: ["#4a6aa8", "#24365e", "#0e1628"], trim: "Fdragonborn", emblem: "drake" },
+    goblins: { field: ["#8a8a3a", "#44461c", "#1c1e0a"], trim: "Fgoblins", emblem: "gear" },
   };
   Art.FBAN = FBAN;
   Art.facBanner = function (fac, scale) {

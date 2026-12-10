@@ -403,9 +403,9 @@ body:has(.screen.open) #seatbar { visibility: hidden !important; pointer-events:
 .facpick, .clspick { margin: 6px 0 10px; }
 .fac-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
 .facpick.mini .fac-row, .clspick.mini .fac-row { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-/* rules v13: five factions (six with Random) sit on one row */
-.facpick .fac-row { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-.facpick.mini .fac-row { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+.facpick .fac-row { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+/* rules v14: eight factions sit 4 by 2; the computer's picker (Random + 8) sits 5 + 4 */
+.facpick.mini .fac-row { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
 .facpick .fac b { font-size: .76rem; letter-spacing: .04em; overflow-wrap: anywhere; text-align: center; }
 .fac { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px 8px; min-width: 0; border-radius: 9px; border: 1px solid var(--gm); color: var(--cream);
   background: linear-gradient(180deg, rgba(47,90,61,.55), rgba(15,28,20,.85)); box-shadow: inset 0 1px 0 rgba(255,244,207,.12); cursor: pointer; }
@@ -445,9 +445,11 @@ body:has(.screen.open) #seatbar { visibility: hidden !important; pointer-events:
   .facpick.mini .fac b, .clspick.mini .fac b { font-size: .6rem; letter-spacing: 0; }
   .facpick.mini .fac .fac-ban { width: 22px; height: 32px; }
   .facpick .fac-row { gap: 4px; }
-  .facpick .fac b { font-size: .6rem; letter-spacing: 0; }
+  .facpick .fac b { font-size: .55rem; letter-spacing: -.01em; overflow-wrap: normal; }
   .facpick .fac .fac-ban { width: 30px; height: 43px; }
-  .facpick.mini .fac b { font-size: .52rem; }
+  /* rules v14: on a phone the computer's picker (Random + 8) sits 3 by 3 */
+  .facpick.mini .fac-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .facpick.mini .fac b { font-size: .6rem; }
   #btn-undo { flex: 0.6 !important; }
   #btn-undo .u-txt { font-size: .82rem; letter-spacing: .04em; }
 }

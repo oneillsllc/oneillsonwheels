@@ -490,6 +490,89 @@
         { role: "riser", on: "A3", vol: 0.45 }, { role: "riser", on: "C", vol: 0.45 },
       ],
     },
+    // rules v14: the Mireborn. A slow 6/8 swamp: hand drums, eerie bowed strings, a breathy reed and a low hum.
+    lizardfolk: {
+      title: "Mirefang Hollow", bpm: 68, steps: 6, root: 50, scale: "phryg", loopFrom: 1, seed: 79, wet: 0.75,
+      form: ["I", "A", "A2", "B", "A3", "C", "B", "O"],
+      sec: {
+        I: { bars: 2, prog: pg("0 0") }, O: { bars: 4, prog: pg("0 1 0 0") },
+        A: { bars: 8, prog: pg("0 0 1 0 0 6 1 0"), seed: 6101, lo: 3, hi: 10, start: 5 },
+        A2: { bars: 8, prog: pg("0 0 1 0 0 6 1 0"), seed: 6101, orn: 1, lo: 3, hi: 11, start: 5 },
+        B: { bars: 8, prog: pg("5 6 0 1 5 3 1 0"), seed: 6202, scale: "dorian", lo: 4, hi: 12, long: 1, start: 7 },
+        A3: { bars: 8, prog: pg("0 0 1 0 0 6 1 0"), seed: 6103, orn: 1, lo: 4, hi: 12 },
+        C: { bars: 8, prog: pg("0 1 5 1 0 3 1 0"), seed: 6304, lo: 5, hi: 13, start: 8 },
+      },
+      layers: [
+        { role: "perc", kind: "bodhran", pat: "x..x.x", vol: 0.22, on: "I A A2 A3 C" },
+        { role: "perc", kind: "bodhran", pat: "x.....", vol: 0.16, on: "B O" },
+        { role: "perc", kind: "timp", pat: "x.....", vol: 0.2, on: "A2 A3 C" },
+        { role: "drone", inst: "cellos", vol: 0.18, hold: 2, on: "I A A2 B A3 C O" },
+        { role: "pad", inst: "pont", vol: 0.16, hold: 2, oct: 12, on: "A A2 A3 C", a: 1.0, peak: 1 },
+        { role: "pad", kind: "choir", vowel: "oo", voice: "m", vol: 0.34, hold: 2, oct: 0, on: "I B C O", a: 1.2, lp: 1800 },
+        { role: "arp", inst: "harp", vol: 0.3, pat: [0, 2, 1, 3, 1, 2], oct: 0, on: "A2 B A3 C", dur: 1.6 },
+        { role: "lead", inst: "flute", vol: 0.42, oct: 0, on: "A A2 A3 C", legato: 0.95, a: 0.08, lp: 2400 },
+        { role: "lead", inst: "fiddle", vol: 0.28, oct: 0, on: "B", long: 1, a: 0.25, legato: 1, lp: 2600 },
+        { role: "harm", inst: "flute", vol: 0.18, oct: 0, shift: -2, on: "A3 C" },
+        { role: "toll", inst: "bell", vol: 0.07, every: 4, up: 0, low: 1, on: "A2 B C" },
+        { role: "riser", on: "A3", vol: 0.35 }, { role: "riser", on: "C", vol: 0.4 },
+      ],
+    },
+    // rules v14: the Drakeguard. A soaring A-minor march for horns and strings, thunder drums and a full choir.
+    dragonborn: {
+      title: "Storm Over the Aerie", bpm: 96, steps: 8, root: 45, scale: "minor", loopFrom: 1, seed: 83, wet: 0.6,
+      form: ["I", "A", "A2", "B", "A3", "C", "B", "O"],
+      sec: {
+        I: { bars: 2, prog: pg("0 0") }, O: { bars: 4, prog: pg("0 5 6 0") },
+        A: { bars: 8, prog: pg("0 5 2 6 0 5 6 0"), seed: 7101, lo: 5, hi: 12, start: 7 },
+        A2: { bars: 8, prog: pg("0 5 2 6 0 5 6 0"), seed: 7101, orn: 1, lo: 5, hi: 13, start: 7 },
+        B: { bars: 8, prog: pg("2 6 3 0 2 6 4 4"), seed: 7202, scale: "harm", lo: 6, hi: 13, long: 1, start: 9 },
+        A3: { bars: 8, prog: pg("0 5 2 6 0 5 6 0"), seed: 7103, orn: 1, lo: 6, hi: 14 },
+        C: { bars: 8, prog: pg("5 6 0 0 5 6 4 0"), seed: 7304, scale: "dorian", lo: 7, hi: 14, start: 9 },
+      },
+      layers: [
+        { role: "perc", kind: "timp", pat: "x...x.x.", vol: 0.36, on: "I A A2 B A3 C O" },
+        { role: "perc", kind: "taiko", pat: "x..x..x.", vol: 0.38, on: "A2 A3 C" },
+        { role: "perc", kind: "taiko", pat: "x.......", vol: 0.3, on: "B" },
+        { role: "osti", inst: "cellospic", vol: 0.3, pat: "xx.xx.x.", alt: 0, on: "A A2 A3 C", accent: 0.12, low: 1 },
+        { role: "bass", inst: "cellos", vol: 0.3, hold: 2, oct: 0, on: "I A A2 B A3 C O", a: 0.2 },
+        { role: "lead", inst: "horn", vol: 0.5, oct: 0, on: "A A2 A3 C", legato: 0.9, a: 0.05 },
+        { role: "harm", inst: "horn", vol: 0.3, oct: 0, shift: -2, on: "A2 A3 C" },
+        { role: "lead", inst: "vlns", vol: 0.32, oct: 12, on: "B", long: 1, a: 0.3, legato: 1 },
+        { role: "counter", inst: "horn", vol: 0.32, oct: 0, on: "B", a: 0.12 },
+        { role: "pad", kind: "choir", vowel: "aa", voice: "m", vol: 0.34, hold: 2, oct: 0, on: "B C O", a: 0.6, lp: 2400 },
+        { role: "pad", inst: "vlns", vol: 0.1, hold: 2, oct: 12, on: "A3 C", a: 0.8 },
+        { role: "toll", inst: "bell", vol: 0.1, every: 2, up: 12, on: "C" },
+        { role: "riser", on: "A3", vol: 0.5 }, { role: "riser", on: "B", vol: 0.45 }, { role: "riser", on: "C", vol: 0.5 },
+      ],
+    },
+    // rules v14: the Tinker Guild. A quick, cheeky jig: plucked strings, clanking anvils, a scrappy fiddle and a jangle.
+    goblins: {
+      title: "Gears and Gold", bpm: 132, steps: 8, root: 50, scale: "mixo", loopFrom: 1, seed: 89, wet: 0.35,
+      form: ["I", "A", "A2", "B", "A3", "C", "B", "O"],
+      sec: {
+        I: { bars: 2, prog: pg("0 0") }, O: { bars: 4, prog: pg("0 4 6 0") },
+        A: { bars: 8, prog: pg("0 6 0 4 0 6 4 0"), seed: 8101, lo: 4, hi: 11, start: 7 },
+        A2: { bars: 8, prog: pg("0 6 0 4 0 6 4 0"), seed: 8101, orn: 1, lo: 4, hi: 12, start: 7 },
+        B: { bars: 8, prog: pg("3 0 3 4 3 0 6 4"), seed: 8202, scale: "dorian", lo: 5, hi: 12, start: 8 },
+        A3: { bars: 8, prog: pg("0 6 0 4 0 6 4 0"), seed: 8103, orn: 1, lo: 5, hi: 13 },
+        C: { bars: 8, prog: pg("0 3 6 4 0 3 4 0"), seed: 8304, lo: 6, hi: 13, start: 9 },
+      },
+      layers: [
+        { role: "perc", kind: "anvil", pat: "..x...x.", vol: 0.22, on: "A A2 A3 C" },
+        { role: "perc", kind: "anvil", pat: "x.....x.", vol: 0.14, on: "B" },
+        { role: "perc", kind: "bodhran", pat: "x..x..x.", vol: 0.2, on: "I A A2 B A3 C O" },
+        { role: "perc", kind: "jin", pat: ".x.x.x.x", vol: 0.05, on: "A2 A3 C" },
+        { role: "osti", inst: "cellospic", vol: 0.36, pat: "x.xxx.x.", alt: 0, on: "I A A2 B A3 C", accent: 0.1, low: 1 },
+        { role: "arp", inst: "harp", vol: 0.28, pat: [0, 2, 4, 2, 1, 3, 2, 1], oct: 12, on: "A2 A3 C", dur: 0.8 },
+        { role: "lead", inst: "fiddle", vol: 0.46, oct: 0, on: "A A2 A3 C", legato: 0.8, a: 0.03 },
+        { role: "harm", inst: "flute", vol: 0.2, oct: 12, shift: -2, on: "A3 C" },
+        { role: "lead", inst: "flute", vol: 0.4, oct: 12, on: "B", legato: 0.9, a: 0.04 },
+        { role: "counter", inst: "fiddle", vol: 0.26, oct: 0, on: "B" },
+        { role: "bass", inst: "horn", vol: 0.24, hold: 1, oct: 0, on: "A2 B A3 C O", a: 0.08, tri: 1 },
+        { role: "toll", inst: "bell", vol: 0.08, every: 2, up: 12, on: "A2 C" },
+        { role: "riser", on: "A3", vol: 0.4 }, { role: "riser", on: "C", vol: 0.45 },
+      ],
+    },
   };
   A.tracks = Object.keys(TRACKS).map((k) => ({ id: k, title: TRACKS[k].title }));
   A.trackInfo = (id) => { const T = TRACKS[id]; if (!T) return null; let bars = 0; for (const s of T.form) bars += T.sec[s].bars; return { bars, seconds: Math.round(bars * T.steps * 30 / T.bpm) }; };
@@ -603,7 +686,7 @@
     if (play && ctx) { const g = play.tg, t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(g.gain.value, 0.0001), t); g.gain.exponentialRampToValueAtTime(0.0001, t + (fast ? 0.6 : 1.4)); setTimeout(() => { try { g.disconnect(); } catch (e) {} }, 2000); }
     play = null;
   }
-  // Pick a track ("tavern", "humans", "elves", "orcs", "undead", "dwarves") or null for silence.
+  // Pick a track ("tavern", "humans", "elves", "orcs", "undead", "dwarves", "lizardfolk", "dragonborn", "goblins") or null for silence.
   A.music = function (id) {
     if (id && !TRACKS[id]) id = "tavern";
     if (A.track === id && (play || !A.unlocked)) return;

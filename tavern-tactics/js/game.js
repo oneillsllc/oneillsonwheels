@@ -72,6 +72,9 @@
     drum: { hp: 26, ac: 14, atk: 4, dmg: [1, 8, 1], mv: 0, rng: 2, sight: 3, bld: 1, tt: 1, cost: [50, 5], glyph: "tower", names: { p: "War Drum Tower" }, desc: "The Orcs' defense tower. At the end of your turn it hurls a spear at a foe within 2 hexes (+4 to hit, d8+1 damage). Your orcs standing next to it hit +1 harder in melee." },
     spire: { hp: 14, ac: 11, mv: 0, rng: 2, sight: 3, bld: 1, tt: 1, cost: [40, 0], glyph: "tower", names: { p: "Bone Spire" }, desc: "The Undead's defense tower. Cheap but brittle (14 HP, Armor 11). At the end of your turn it drains 1 HP from every foe within 2 hexes, no roll needed, and heals itself by the total drained." },
     bastion: { hp: 28, ac: 15, atk: 4, dmg: [1, 8, 2], mv: 0, rng: 2, sight: 3, bld: 1, tt: 1, cost: [56, 5], glyph: "tower", names: { p: "Forge Bastion" }, desc: "The Dwarves' defense tower. Stone and bronze (34 HP with the dwarf bonus, Armor 15). At the end of your turn it fires a bolt at a foe within 2 hexes (+4 to hit, d8+2 damage). At the start of your turn it repairs your buildings and Tavern next to it by 3 HP." },
+    venom: { hp: 20, ac: 13, atk: 4, dmg: [1, 6, 1], mv: 0, rng: 3, sight: 3, bld: 1, tt: 1, cost: [45, 5], glyph: "tower", names: { p: "Venom Totem" }, desc: "The Lizardfolk's defense tower. A carved totem dripping with swamp venom (20 HP, Armor 13). At the end of your turn it spits at a foe within 3 hexes (+4 to hit, d6+1 damage) and poisons it: 2 HP lost at the start of each of its next 2 turns." },
+    obelisk: { hp: 26, ac: 15, atk: 5, dmg: [1, 10, 1], mv: 0, rng: 3, sight: 3, bld: 1, tt: 1, cost: [62, 6], glyph: "tower", names: { p: "Storm Obelisk" }, desc: "The Dragonborn's defense tower. A gilded storm-stone (26 HP, Armor 15) and the priciest tower. At the end of your turn it calls lightning on a foe within 3 hexes (+5 to hit, d10+1 damage) that also arcs 2 damage into every foe next to the target." },
+    coil: { hp: 18, ac: 12, atk: 4, dmg: [1, 6, 1], mv: 0, rng: 2, sight: 3, bld: 1, tt: 1, cost: [40, 4], glyph: "tower", names: { p: "Spark Coil" }, desc: "The Goblins' defense tower. Cheap scrap and copper (18 HP, Armor 12). At the end of your turn it zaps a foe within 2 hexes (+4 to hit, d6+1 damage), and the spark chains 3 damage to up to 2 more foes within 2 hexes of the first." },
     smithy: { hp: 20, ac: 12, mv: 0, sight: 2, bld: 1, cost: [60, 10], glyph: "anvil", names: { p: "Smithy" }, desc: "All your troops get +1 to hit and +1 damage." },
     wight: { hp: 10, ac: 11, atk: 3, dmg: [1, 6, 0], rng: 1, sight: 1, xp: 30, bounty: 10, glyph: "wisp", names: { n: "Bog Wight" } },
     wolf: { hp: 14, ac: 12, atk: 4, dmg: [1, 6, 1], rng: 1, sight: 1, xp: 40, bounty: 15, glyph: "claw", names: { n: "Barrow Wolf" } },
@@ -97,7 +100,7 @@
   const HALL = { cost: [90, 20], desc: "Upgrade the Tavern: +30 HP, +6 gold each turn, and Ironhoof Riders." };
   // ---- factions (rules v5). Each maps onto the same roles (shield line, bow, mage, hall-tier signature, cook, forager, hero),
   // so levels, moves, camps and the AI keep working. Mods replace the listed base stats for that faction only.
-  const FACS = ["humans", "elves", "orcs", "undead", "dwarves"];
+  const FACS = ["humans", "elves", "orcs", "undead", "dwarves", "lizardfolk", "dragonborn", "goblins"];
   const FAC = {
     humans: {
       name: "Humans", folk: "The Hearthguard", tag: "Shields, stone and a hot meal", perk: "Hold the Line",
@@ -201,12 +204,79 @@
       },
       want: { shield: 0.28, bow: 0.26, mage: 0.1, rider: 0.12, brute: 0.14, siege: 0.08, flyer: 0.06 },
     },
+    // rules v14: three more peoples. Lizardfolk own the water, Dragonborn are few but mighty, Goblins are many and greedy.
+    lizardfolk: {
+      name: "Lizardfolk", folk: "The Mireborn", tag: "Swamps, venom and cold patience", perk: "Children of the Mire",
+      perkDesc: "Water, marsh and fords cost lizardfolk 1 move, and they wade straight through Still Water. Standing on or next to water, marsh or a ford they get +2 Armor and heal 2 HP at the start of your turn. Dart-Stalkers, Swamp Shamans and the Venom Totem poison what they hit: 2 HP at the start of its next 2 turns (poison never finishes a piece off).",
+      strong: "Rivers and swamps are roads and fortresses; poison wears foes down", weak: "Cold-blooded on dry heights: -1 Armor on hills, and their perks need water nearby",
+      hero: { p: "Chieftain Sslarr Mirefang", e: "Queen Ixa Blackwater", q: "Old Hssk the Patient", f: "Venomtongue Zeth" },
+      names: { shield: "Scale-Guard", bow: "Dart-Stalker", mage: "Swamp Shaman", rider: "Giant Gator Rider", cook: "Herbalist", forager: "Mire Gatherer", brute: "Snapjaw Brute", siege: "Mire Spitter", flyer: "Swamp Drake Rider", heart: "The Sunken Hollow", polearm: "Bayou Halberdier" },
+      mods: {
+        hero: { hp: 28, ac: 15, dmg: [1, 8, 3], glyph: "scale" },
+        shield: { hp: 18, ac: 14, cost: [30, 5], desc: "A scaled warrior with a turtle-shell shield. 18 HP and Armor 14, +2 more on or next to water. Parries melee." },
+        polearm: { hp: 16, ac: 13, cost: [44, 7], desc: "Reach 2 melee. A bayou halberdier: 16 HP, Armor 13, a d8+1 bone halberd from 2 hexes and +3 damage against cavalry. Parries melee." },
+        bow: { hp: 11, ac: 12, atk: 5, dmg: [1, 6, 1], cost: [36, 6], glyph: "bow", desc: "Range 3. A blowgun of venom darts: +5 to hit, d6+1 damage and poison (2 HP at the start of the target's next 2 turns)." },
+        mage: { hp: 10, ac: 11, atk: 5, dmg: [1, 8, 2], cost: [46, 8], desc: "Range 2. Bog-magic: d8+2 that ignores forest cover, and poisons the target (2 HP at the start of its next 2 turns)." },
+        rider: { hp: 24, ac: 15, atk: 4, dmg: [1, 10, 2], mv: 4, cost: [66, 12], glyph: "claw", desc: "Cavalry. A rider on a giant gator: 24 HP, Armor 15, move 4 (swims like a road), a d10+2 bite and +3 damage on a charge. Needs the Great Hall." },
+        cook: { hp: 12, desc: "Healer. A swamp herbalist: heals the most hurt adjacent ally 3 HP at the start of your turn. Lily Tonic: heal every adjacent ally 1d6+2 (every 3 turns)." },
+        forager: { hp: 9, desc: "Worker. Gathers gold and provisions and hauls them home, wading through swamps and rivers. Builds walls, watchtowers, larders, farmsteads, the Venom Totem and a forward Barracks." },
+        brute: { hp: 32, ac: 13, atk: 4, dmg: [2, 6, 2], cost: [80, 14], desc: "Heavy melee. A huge snapjaw: 32 HP, Armor 13 and a 2d6+2 bite. Parries melee. Needs a Smithy." },
+        siege: { hp: 18, ac: 11, atk: 4, dmg: [2, 6, 2], cost: [66, 10], desc: "Siege. A spitting swamp beast: range 3, 2d6+2, double damage to buildings and hearts, -3 to hit troops. Move 2. Needs a Smithy." },
+        flyer: { hp: 16, ac: 13, atk: 4, dmg: [1, 8, 1], cost: [58, 10], desc: "Flyer. A rider on a swamp drake: 16 HP, Armor 13, move 5 over anything. Archers get +2 to hit it. Needs the Great Hall." },
+      },
+      want: { shield: 0.26, bow: 0.26, mage: 0.14, rider: 0.12, brute: 0.12, siege: 0.06, flyer: 0.06 },
+    },
+    dragonborn: {
+      name: "Dragonborn", folk: "The Drakeguard", tag: "Scales, storm-breath and hoarded gold", perk: "Draconic Might",
+      perkDesc: "Every dragonborn is big: +4 HP, +1 Armor and heavier blows than anyone else's troops. Breath-Callers, Wyrm-Champions, Drake-Chargers and the hero breathe fire when they hit: 2 damage to every foe next to the target. The Storm Obelisk arcs the same way.",
+      strong: "The toughest, hardest-hitting troops, and splash breath that punishes crowds", weak: "A small army: troops cost about 30% more gold, and line troops and archers take 1 more supply",
+      hero: { p: "Drake Lord Vaelthar", e: "Empress Sarvexa", q: "Korrath Goldscale", f: "Old Ysmeer the Silver" },
+      names: { shield: "Scale-Vanguard", bow: "Storm-Bow", mage: "Breath-Caller", rider: "Drake-Charger", cook: "Hearth-Tender", forager: "Hoard-Bearer", brute: "Wyrm-Champion", siege: "Tempest Ballista", flyer: "Sky-Wyvern", heart: "The Gilded Aerie", polearm: "Drake-Glaive" },
+      mods: {
+        hero: { hp: 32, ac: 16, dmg: [1, 10, 3], glyph: "drake" },
+        shield: { hp: 20, ac: 15, dmg: [1, 6, 3], sup: 2, cost: [40, 6], desc: "A scaled vanguard in gilded plate. 20 HP, Armor 15, a d6+3 blade. Takes 2 supply. Parries melee." },
+        polearm: { hp: 19, ac: 14, dmg: [1, 8, 2], sup: 2, cost: [60, 8], desc: "Reach 2 melee. A drake-glaive: 19 HP, Armor 14, a d8+2 glaive from 2 hexes and +3 damage against cavalry. Takes 2 supply. Parries melee." },
+        bow: { hp: 14, ac: 13, atk: 4, dmg: [1, 8, 1], sup: 2, cost: [47, 7], desc: "Range 3. A storm-bow: +4 to hit, d8+1, 14 HP and Armor 13. Takes 2 supply." },
+        mage: { hp: 13, ac: 12, atk: 5, dmg: [1, 8, 2], sup: 3, cost: [60, 10], desc: "Range 2. Dragon breath: d8+2 that ignores forest cover and scorches every foe next to the target for 2. 13 HP. Takes 3 supply." },
+        rider: { hp: 24, ac: 16, atk: 4, dmg: [1, 8, 4], sup: 3, cost: [80, 14], desc: "Cavalry. A dragonborn on a war-drake: 24 HP, Armor 16, move 5, d8+4, +3 on a charge, and breath that scorches foes next to the target for 2. Takes 3 supply. Needs the Great Hall." },
+        cook: { hp: 16, ac: 13, cost: [45, 9], desc: "Healer. Tends the hearth-fire: heals the most hurt adjacent ally 3 HP at the start of your turn. Hearth Draught: heal every adjacent ally 1d6+2 (every 3 turns). 16 HP." },
+        forager: { hp: 13, ac: 12, cost: [32, 0], desc: "Worker. A hoard-bearer: gathers gold and provisions and hauls them home. Builds walls, watchtowers, larders, farmsteads, the Storm Obelisk and a forward Barracks. 13 HP." },
+        brute: { hp: 34, ac: 14, atk: 4, dmg: [1, 10, 4], sup: 4, cost: [106, 16], desc: "Heavy melee. A wyrm-champion: 34 HP, Armor 14, a d10+4 greatsword, and breath that scorches foes next to the target for 2. Takes 4 supply. Parries melee. Needs a Smithy." },
+        siege: { hp: 22, ac: 12, atk: 4, dmg: [2, 8, 3], cost: [93, 12], desc: "Siege. A tempest ballista: range 3, 2d8+3, double damage to buildings and hearts, -3 to hit troops. Move 2. Needs a Smithy." },
+        flyer: { hp: 20, ac: 14, atk: 4, dmg: [1, 8, 3], sup: 3, cost: [80, 12], desc: "Flyer. A sky-wyvern and rider: 20 HP, Armor 14, move 5 over anything. Archers get +2 to hit it. Takes 3 supply. Needs the Great Hall." },
+      },
+      want: { shield: 0.24, bow: 0.22, mage: 0.16, rider: 0.14, brute: 0.14, siege: 0.04, flyer: 0.08 },
+    },
+    goblins: {
+      name: "Goblins", folk: "The Tinker Guild", tag: "Gears, greed and a lot of goblins", perk: "Plunder & Hustle",
+      perkDesc: "Goblin troops move 1 hex farther and cost much less, and a goblin army packs in 4 more supply. Every time a goblin piece strikes and hits an enemy, it steals 3 gold from that player, and a goblin kill pays 8 bonus gold on top of the bounty.",
+      strong: "Fast, cheap swarms that get richer with every hit", weak: "Fragile: lower HP and Armor everywhere, and Scrap-Shields can't parry",
+      hero: { p: "Tinker Boss Grizzlewick", e: "Madame Sprocket", q: "Fizzbang the Bold", f: "Old Nibs Copperjaw" },
+      names: { shield: "Scrap-Shield", bow: "Gear-Crossbow", mage: "Zap-Mancer", rider: "Wolf-Trike Rider", cook: "Grub-Mixer", forager: "Scrounger", brute: "Clank-Suit Bruiser", siege: "Boom-Lobber", flyer: "Patchwork Zeppelin", heart: "The Rusty Cog", polearm: "Long-Gaff" },
+      mods: {
+        hero: { hp: 25, ac: 14, mv: 5, dmg: [1, 8, 2], glyph: "gear" },
+        shield: { hp: 14, ac: 13, mv: 4, cost: [22, 3], desc: "A goblin behind a dented scrap shield. Cheap and quick (move 4) but only 14 HP and Armor 13, and it can't parry." },
+        polearm: { hp: 13, ac: 12, mv: 4, cost: [34, 5], desc: "Reach 2 melee. A long gaff-hook: 13 HP, Armor 12, move 4, d8+1 from 2 hexes and +3 damage against cavalry. Parries melee." },
+        bow: { hp: 9, ac: 11, mv: 4, dmg: [1, 8, 0], cost: [26, 4], desc: "Range 3. A clockwork crossbow: d8, move 4, but only 9 HP." },
+        mage: { hp: 8, ac: 10, mv: 4, cost: [36, 6], desc: "Range 2. Zap-magic: d8+2 that ignores forest cover. Move 4, 8 HP." },
+        rider: { hp: 18, ac: 13, mv: 6, dmg: [1, 8, 2], cost: [48, 9], glyph: "claw", desc: "Cavalry. A goblin on a wolf-drawn trike: move 6, d8+2 and +3 damage on a charge. 18 HP. Needs the Great Hall." },
+        cook: { hp: 10, ac: 11, mv: 4, cost: [28, 6], desc: "Healer. Mixes bubbling grub: heals the most hurt adjacent ally 3 HP at the start of your turn. Fizzy Tonic: heal every adjacent ally 1d6+2 (every 3 turns). Move 4." },
+        forager: { hp: 8, ac: 10, mv: 5, cost: [20, 0], desc: "Worker. A scrounger: move 5, gathers gold and provisions and hauls them home. Builds walls, watchtowers, larders, farmsteads, the Spark Coil and a forward Barracks." },
+        brute: { hp: 28, ac: 13, dmg: [1, 10, 2], cost: [64, 10], glyph: "gear", desc: "Heavy melee. A goblin in a steam-driven clank suit: 28 HP, Armor 13, a d10+2 punch, move 3. Parries melee. Needs a Smithy." },
+        siege: { hp: 15, ac: 10, dmg: [2, 8, 2], cost: [56, 8], desc: "Siege. A boom-lobber: range 3, 2d8+2 bombs, double damage to buildings and hearts, -3 to hit troops. Move 2. Needs a Smithy." },
+        flyer: { hp: 14, ac: 12, mv: 6, dmg: [1, 6, 2], cost: [48, 8], desc: "Flyer. A patchwork zeppelin dropping bombs: 14 HP, Armor 12, move 6 over anything. Archers get +2 to hit it. Needs the Great Hall." },
+      },
+      want: { shield: 0.3, bow: 0.28, mage: 0.1, rider: 0.14, brute: 0.1, siege: 0.08, flyer: 0.06 },
+    },
   };
   // the train menu, in order (rules v5): basics, then Great Hall, then Smithy
   const ROSTER = ["forager", "shield", "bow", "cook", "mage", "rider", "flyer", "brute", "siege"];
   // faction names for the hero's and troops' moves (humans use the old Emerald names, undead the old Court ones)
   const FABN = {
     elves: { smite: "Thorn Strike", stew: "Moonwell Draught", toast: "Song of the Glade", wall: "Pack Circle", bash: "Hamstring", pin: "Rooting Arrow", volley: "Arrowstorm", fire: "Starfall", trample: "Root Sweep", spur: "Quickening Sap", feast: "Grove Blessing", haul: "Light Feet", ladle: "Glade Tea", smash: "Root Slam", crush: "Oaken Crush", bombard: "Thornbolt", dive: "Talon Dive", soar: "Skyward" },
+    lizardfolk: { smite: "Fang Strike", stew: "Swamp Broth", toast: "Song of the Sunken", wall: "Scale Wall", bash: "Tail Lash", pin: "Barbed Dart", volley: "Dart Storm", fire: "Bog Bolt", trample: "Gator Roll", spur: "Mud Rush", feast: "Feast of the Hollow", haul: "Mire Haul", ladle: "Lily Tonic", smash: "Snapjaw Bite", crush: "Death Roll", bombard: "Venom Glob", dive: "Drake Dive", soar: "Marsh Wind" },
+    dragonborn: { smite: "Dragonfire Strike", stew: "Ember Broth", toast: "Oath of Scales", wall: "Wing Guard", bash: "Horn Bash", pin: "Storm Pin", volley: "Lightning Volley", fire: "Dragon Breath", trample: "Drake Charge", spur: "Thunder Rush", feast: "Feast of the Aerie", haul: "Hoard Haul", ladle: "Hearth Draught", smash: "Wyrm Cleave", crush: "Tail Crush", bombard: "Tempest Bolt", dive: "Wyvern Dive", soar: "Storm Wings" },
+    goblins: { smite: "Sneaky Stab", stew: "Grub Stew", toast: "Loud Cheer", wall: "Scrap Wall", bash: "Pan Smack", pin: "Gaff Hook", volley: "Bolt Spray", fire: "Zap Blast", trample: "Trike Ram", spur: "Full Nitro", feast: "Big Grub-Up", haul: "Pocket It", ladle: "Fizzy Tonic", smash: "Clank Punch", crush: "Piston Crush", bombard: "Boom Barrel", dive: "Bomb Drop", soar: "Hot Air" },
     dwarves: { smite: "Rune Strike", stew: "Hearth Stout", toast: "Oath of the Hold", wall: "Shield Wall", bash: "Shield Bash", pin: "Pinning Bolt", volley: "Bolt Storm", fire: "Rune Blast", trample: "Ram Charge", spur: "Horned Rush", feast: "Feast of the Hold", haul: "Deep Haul", ladle: "Stout Ale", smash: "Hammer Blow", crush: "Anvil Crush", bombard: "Cannon Blast", dive: "Rotor Dive", soar: "Full Throttle" },
     orcs: { smite: "Skull Splitter", stew: "Grub Feast", toast: "War Drums", wall: "Iron Hide", bash: "Headbutt", pin: "Pinning Axe", volley: "Axe Storm", fire: "Chain Lightning", trample: "Warg Rampage", spur: "Howling Charge", feast: "Big Grub", haul: "Heave Ho", ladle: "Gristle Stew", smash: "Ogre Swing", crush: "Skull Smash", bombard: "Burning Boulder", dive: "Wyvern Dive", soar: "Storm Wings" },
   };
@@ -221,7 +291,7 @@
     warrior: {
       name: "Warrior", glyph: "sword", tag: "Tough front-liner who guards allies and taunts foes",
       stats: "+6 HP, +1 Armor, melee",
-      title: { humans: "Knight-Captain", elves: "Bladedancer", orcs: "Blademaster", undead: "Death Knight", dwarves: "Thane" },
+      title: { humans: "Knight-Captain", elves: "Bladedancer", orcs: "Blademaster", undead: "Death Knight", dwarves: "Thane", lizardfolk: "Mire Chieftain", dragonborn: "Drake Lord", goblins: "Tinker Boss" },
       mods: (b) => ({ hp: b.hp + 6, ac: b.ac + 1, rng: 1, magic: undefined }),
       moves: [
         { id: "smite", lv: 1, cd: 3, mode: "adj", name: "Crushing Strike", desc: "Strike an adjacent foe with advantage (roll two d20, keep the best). On a hit: +1d6 damage and the foe is stunned for a turn." },
@@ -234,7 +304,7 @@
     ranger: {
       name: "Ranger", glyph: "bow", tag: "Shoots from range 3 and crits on 18-20",
       stats: "Range 3, +1 to hit, crits on 18+, -4 HP",
-      title: { humans: "Marksman", elves: "Ranger", orcs: "Beastmaster", undead: "Dark Ranger", dwarves: "Crossbow Master" },
+      title: { humans: "Marksman", elves: "Ranger", orcs: "Beastmaster", undead: "Dark Ranger", dwarves: "Crossbow Master", lizardfolk: "Mire Ranger", dragonborn: "Sky-Hunter", goblins: "Sharpshot" },
       mods: (b) => ({ hp: b.hp - 4, atk: b.atk + 1, rng: 3, sight: b.sight + 1, crit: 18, magic: undefined }),
       moves: [
         { id: "hpin", fx: "pin", lv: 1, cd: 3, mode: "tgt", name: "Pinning Shot", desc: "Shoot a foe in range. On a hit it can't move on its next turn." },
@@ -247,7 +317,7 @@
     mage: {
       name: "Mage", glyph: "mage", tag: "Huge spell damage, but frail",
       stats: "2d6 magic at range 2, -6 HP, -1 Armor",
-      title: { humans: "Archmage", elves: "Moon Sage", orcs: "Far Seer", undead: "Necromancer", dwarves: "Runelord" },
+      title: { humans: "Archmage", elves: "Moon Sage", orcs: "Far Seer", undead: "Necromancer", dwarves: "Runelord", lizardfolk: "Mire Sage", dragonborn: "Storm Sorcerer", goblins: "Gizmo Wizard" },
       mods: (b) => ({ hp: b.hp - 6, ac: b.ac - 1, rng: 2, magic: true, dmg: [2, 6, b.dmg[2]] }),
       moves: [
         { id: "hfire", fx: "fire", lv: 1, cd: 3, mode: "tgt", name: "Fireburst", desc: "Blast a foe in range. Foes next to it are splashed for half damage with their own rolls." },
@@ -260,7 +330,7 @@
     healer: {
       name: "Healer", glyph: "sun", tag: "A healing aura and blessings for the whole table",
       stats: "+6 HP, +1 Armor, aura: heals adjacent allies each turn",
-      title: { humans: "Paladin", elves: "Druid", orcs: "Witch Doctor", undead: "Plague Priest", dwarves: "Forge Cleric" },
+      title: { humans: "Paladin", elves: "Druid", orcs: "Witch Doctor", undead: "Plague Priest", dwarves: "Forge Cleric", lizardfolk: "Lily-Priestess", dragonborn: "Dawn Cleric", goblins: "Patch-Doc" },
       mods: (b) => ({ hp: b.hp + 6, ac: b.ac + 1, rng: 1, aura: 3, magic: undefined }),
       moves: [
         { id: "stew", lv: 1, cd: 4, mode: "self", name: "Mending Light", desc: "Heal the hero and every ally within 2 hexes for 2d6 + level. Uses the action." },
@@ -631,6 +701,7 @@
   const rv10 = () => !!(G && G.rv >= 10);
   const rv11 = () => !!(G && G.rv >= 11);
   const rv12 = () => !!(G && G.rv >= 12);
+  const rv14 = () => !!(G && G.rv >= 14); // rules v14: Lizardfolk, Dragonborn and Goblins, with the Venom Totem, Storm Obelisk and Spark Coil
   const rv13 = () => !!(G && G.rv >= 13); // rules v13: the Dwarves (Ironhearth Clan) and the Forge Bastion
   // ---------------- tavern upgrades (rules v8) ----------------
   const TUP = {
@@ -646,6 +717,9 @@
     orcs: { kitchen: "Grub Pit", brewery: "Grog Vats", stage: "War Drum Stage", oven: "Bone Oven" },
     undead: { kitchen: "Crypt Kitchen", brewery: "Grave Cellar", stage: "Dirge Stage", oven: "Pyre Oven" },
     dwarves: { kitchen: "Hall Kitchen", brewery: "Stout Brewery", stage: "Hall of Song", oven: "Forge Oven" },
+    lizardfolk: { kitchen: "Hollow Kitchen", brewery: "Swamp Still", stage: "Croaking Circle", oven: "Peat Oven" },
+    dragonborn: { kitchen: "Aerie Kitchen", brewery: "Ember Brewery", stage: "Hall of Thunder", oven: "Dragonfire Oven" },
+    goblins: { kitchen: "Scrap Kitchen", brewery: "Fizz Works", stage: "Racket Stage", oven: "Junk Oven" },
   };
   const tupName = (side, k) => (TUPN[facOf(side)] || TUPN.humans)[k];
   const hasUp = (side, k) => !!(rv8() && G.P[side] && G.P[side].up && G.P[side].up[k]);
@@ -689,10 +763,10 @@
   function wxLabel(W) { return (W.night ? "Night" : "Day") + " · " + WXN[W.w]; }
   // what each faction gets in a condition (the same text drives the tooltip)
   function wxMods(W) {
-    const m = { humans: [], elves: [], orcs: [], undead: [], dwarves: [] };
-    if (W.night) { m.elves.push("+1 sight"); m.humans.push("−1 sight"); m.orcs.push("−1 sight", "+1 to hit in melee"); m.undead.push("−1 sight", "+1 damage"); m.dwarves.push("−1 sight"); }
+    const m = { humans: [], elves: [], orcs: [], undead: [], dwarves: [], lizardfolk: [], dragonborn: [], goblins: [] };
+    if (W.night) { m.elves.push("+1 sight"); m.humans.push("−1 sight"); m.orcs.push("−1 sight", "+1 to hit in melee"); m.undead.push("−1 sight", "+1 damage"); for (const f of ["dwarves", "lizardfolk", "dragonborn", "goblins"]) m[f].push("−1 sight"); }
     else if (W.w === "clear") { m.humans.push("+1 Armor against arrows and spells"); m.undead.push("−1 to hit"); }
-    if (W.w === "rain") { m.elves.push("archers and casters +1 to hit"); for (const f of ["humans", "orcs", "undead", "dwarves"]) m[f].push("archers and casters −1 to hit"); m.orcs.push("−1 move starting on open ground"); }
+    if (W.w === "rain") { m.elves.push("archers and casters +1 to hit"); for (const f of ["humans", "orcs", "undead", "dwarves", "dragonborn", "goblins"]) m[f].push("archers and casters −1 to hit"); m.lizardfolk.push("rain doesn't bother their archers and casters"); m.orcs.push("−1 move starting on open ground"); }
     if (W.w === "fog") { for (const f in m) m[f].push("−1 sight"); m.orcs.push("+2 to hit from out of sight (ambush)"); m.undead.push("only spotted within 2 hexes"); }
     return m;
   }
@@ -705,6 +779,9 @@
   // an orc attacker that none of the defender's pieces can see
   function unseenBy(a, d) { const tm = team(d.side); return !G.units.some((o) => o.side !== "n" && !isCamp(o) && team(o.side) === tm && hexDist(o, a) <= st(o).sight); }
   const facOf = (s) => (G && G.rv >= 5 && G.fac && FAC[G.fac[s]] ? G.fac[s] : null);
+  // rules v14: water, marsh and fords are home to the Lizardfolk
+  const WET = { w: 1, m: 1, d: 1 };
+  function wetNear(u) { const t = tileAt(u.c, u.r); if (t && WET[t.t]) return true; return nbrs(u.c, u.r).some(([c, r]) => { const n = tileAt(c, r); return !!(n && WET[n.t]); }); }
   const clsOf = (s) => (G && G.rv >= 5 && G.hcls && HCL[G.hcls[s]] ? G.hcls[s] : null);
   const UBC = {};
   // rules v6 (fog-fair AI) tuning on top of the faction mods. Older tables keep the v5 numbers.
@@ -867,7 +944,7 @@
   const carryCap = (u) => (sk() ? 60 : 30) + (isDw(u.side) ? 10 : 0) + (lvOn(u) ? 5 * (ulv(u) - 1) : 0);
   const uabName = (A, side) => (rv5() ? abName(A, side, A.id) : A.names[team(side)] || A.names.p);
   const CARRY = 30, GATHER = { g: 15, G: 25, p: 10 }, PASSIVE = { g: 2, G: 5 }, RAISE = [30, 0], FB = ["wall", "watch", "larder"];
-  const FACT = { humans: "keep", elves: "thorn", orcs: "drum", undead: "spire", dwarves: "bastion" }; // the defense tower each faction can raise (rules v11)
+  const FACT = { humans: "keep", elves: "thorn", orcs: "drum", undead: "spire", dwarves: "bastion", lizardfolk: "venom", dragonborn: "obelisk", goblins: "coil" }; // the defense tower each faction can raise (rules v11)
   const fbList = (u) => { const L = rv11() && FACT[facOf(u.side)] ? FB.concat(FACT[facOf(u.side)]) : FB; return rv12() ? L.concat("barracks") : L; };
   // rules v13 dwarf perk "Stone and Gold": miners +10 carry and +3 a dig, buildings 20% less gold and +20% HP, farmsteads in 1 turn
   function isDw(side) { return facOf(side) === "dwarves"; }
@@ -883,7 +960,7 @@
   function uname(u) { return u.nm || (u.type === "hero" && rv5() ? heroName(u.side) : nameFor(UT[u.type], u.side)); }
   function glyphOf(u) { const f = u.side !== "n" ? facOf(u.side) : null, fm = f && FAC[f].mods[u.type]; if (fm && fm.glyph) return fm.glyph; if (u.type === "hero" && facOf(u.side) === "humans") return "hero"; const g = UT[u.type].glyph; return typeof g === "object" ? (g[u.side] || g[team(u.side)]) : g; }
   // ---- painted miniatures (js/figs.js): what a piece looks like. Purely visual.
-  const FIGK = { polearm: 1, barracks: 1, bastion: 1, keep: 1, thorn: 1, drum: 1, spire: 1, hero: 1, shield: 1, bow: 1, mage: 1, rider: 1, flyer: 1, cook: 1, forager: 1, brute: 1, siege: 1, skel: 1, wight: 1, wolf: 1, troll: 1, trollking: 1, sellsword: 1, axeman: 1, ranger: 1, slinger: 1, cart: 1 };
+  const FIGK = { polearm: 1, barracks: 1, bastion: 1, venom: 1, obelisk: 1, coil: 1, keep: 1, thorn: 1, drum: 1, spire: 1, hero: 1, shield: 1, bow: 1, mage: 1, rider: 1, flyer: 1, cook: 1, forager: 1, brute: 1, siege: 1, skel: 1, wight: 1, wolf: 1, troll: 1, trollking: 1, sellsword: 1, axeman: 1, ranger: 1, slinger: 1, cart: 1 };
   const FIGN = { sellsword: 1, axeman: 1, ranger: 1, slinger: 1, cart: 1, wight: 1, wolf: 1, troll: 1, trollking: 1 };
   const FIGD = {};
   function figDesc(side, type, peace) {
@@ -893,7 +970,7 @@
     return FIGD[k] || (FIGD[k] = { kind: FIGK[type] ? type : "sellsword", fac: f, cls, side: sd, hero: type === "hero" || type === "trollking" });
   }
   const figR = (u) => (u.type === "trollking" ? 28 : u.type === "hero" || u.type === "troll" ? 25 : u.tw ? 15 : 21);
-  const ROLE = { polearm: "Reach infantry", barracks: "Forward muster hall", hero: "Hero", shield: "Line infantry", bow: "Ranged", mage: "Caster", rider: "Cavalry", flyer: "Flyer", cook: "Healer", forager: "Worker", brute: "Heavy melee", siege: "Siege engine", skel: "Risen", sellsword: "Mercenary", axeman: "Mercenary", ranger: "Mercenary · ranged", slinger: "Ranged", wight: "Wild beast", wolf: "Wild beast", troll: "Wild beast", trollking: "Boss", cart: "Escort", tower: "Defence", keep: "Defence tower", thorn: "Defence tower", drum: "Defence tower", spire: "Defence tower", bastion: "Defence tower", watch: "Defence", wall: "Defence", larder: "Building", smithy: "Building", heart: "Base" };
+  const ROLE = { polearm: "Reach infantry", barracks: "Forward muster hall", hero: "Hero", shield: "Line infantry", bow: "Ranged", mage: "Caster", rider: "Cavalry", flyer: "Flyer", cook: "Healer", forager: "Worker", brute: "Heavy melee", siege: "Siege engine", skel: "Risen", sellsword: "Mercenary", axeman: "Mercenary", ranger: "Mercenary · ranged", slinger: "Ranged", wight: "Wild beast", wolf: "Wild beast", troll: "Wild beast", trollking: "Boss", cart: "Escort", tower: "Defence", keep: "Defence tower", thorn: "Defence tower", drum: "Defence tower", spire: "Defence tower", bastion: "Defence tower", venom: "Defence tower", obelisk: "Defence tower", coil: "Defence tower", watch: "Defence", wall: "Defence", larder: "Building", smithy: "Building", heart: "Base" };
   function roleTxt(u) {
     const f = facOf(u.side), who = u.side === "n" ? (u.peace ? "Neutral" : "Wild") : FIGN[u.type] && u.type !== "cart" ? "Sellsword" : f ? FAC[f].name : team(u.side) === "e" ? "The Hollow Court" : "O'Neills";
     const r = u.type === "hero" ? (clsOf(u.side) ? `Hero · ${HCL[clsOf(u.side)].name}` : "Hero") : ROLE[u.type] || "";
@@ -916,7 +993,9 @@
     if (u.type === "hero") { atk += u.lv - 1; dmg[2] += u.lv - 1; }
     if (lvOn(u)) { const L = ulv(u); atk += (L >= 2 ? 1 : 0) + (L >= 4 ? 1 : 0); if (dmg) dmg[2] += (L >= 3 ? 1 : 0) + (L >= 4 ? 1 : 0); }
     if (u.buff.wall) ac += 3;
-    if (!b.bld && G.map.length) { const tt = tileAt(u.c, u.r); if (tt && tt.t === "m") ac -= 1; }
+    const liz = !b.bld && rv14() && facOf(u.side) === "lizardfolk";
+    if (!b.bld && G.map.length) { const tt = tileAt(u.c, u.r); if (tt && tt.t === "m" && !liz) ac -= 1; if (liz && tt && tt.t === "h") ac -= 1; }
+    if (liz && G.map.length && wetNear(u)) ac += 2;
     if (u.buff.guard) ac += 1;
     if (!b.bld && facOf(u.side) === "humans" && G.units.some((o) => o !== u && o.side === u.side && !UT[o.type].bld && Math.abs(o.r - u.r) <= 1 && hexDist(o, u) === 1)) ac += 1;
     if (P && P.forge && !b.bld && dmg) { atk++; dmg[2]++; }
@@ -936,7 +1015,7 @@
   const reachU = (u) => !!(UT[u.type] && UT[u.type].reach);
   function effRange(u) { const s = st(u); const t = tileAt(u.c, u.r); return s.rng + (s.rng > 1 && !reachU(u) && t.t === "h" ? 1 : 0); }
   function supplyUsed(side) { return G.units.filter((u) => u.side === side).reduce((a, u) => a + (ub(side, u.type).sup || 0), 0); }
-  function supplyCap(side) { return supplyCap0(side) + (facOf(side) === "undead" ? 3 : 0); }
+  function supplyCap(side) { return supplyCap0(side) + (facOf(side) === "undead" ? 3 : facOf(side) === "goblins" && rv14() ? 4 : 0); }
   function supplyCap0(side) {
     if (G.mission && side === "p" && mdef().supCap) return Math.min(mdef().supCap, baseSup() + larderSup() * G.units.filter((u) => u.side === side && u.type === "larder").length);
     if ((side === "p" || isOnline()) && !isBot(side)) return Math.min(supMax(), baseSup() + larderSup() * G.units.filter((u) => u.side === side && u.type === "larder").length);
@@ -991,7 +1070,7 @@
   function newGame(diff, o) {
     const skm = !!(o && o.sk);
     idSeq = 1; setDims(skm ? 11 : 13, skm ? 15 : 21);
-    G = { v: 1, rv: 13, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G = { v: 1, rv: 14, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     if (skm) { G.sk = 1; G.cap = SK.cap; }
     G.fac = { p: FAC[o && o.fac] ? o.fac : myFac(), e: FAC[o && o.foeFac] ? o.foeFac : (o && o.online ? "?" : aiFac()) };
     G.hcls = { p: HCL[o && o.cls] ? o.cls : myCls(), e: HCL[o && o.foeCls] ? o.foeCls : (o && o.online ? "?" : aiCls()) };
@@ -1041,7 +1120,7 @@
     const skm = !!(o && o.sk);
     idSeq = 1; setDims(skm ? 15 : 17, skm ? 15 : 21);
     const diff = (typeof net4 !== "undefined" && net4 && net4.diff) || "adventurer";
-    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 13, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 14, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     if (skm) { G.sk = 1; G.cap = SK.cap; }
     { const ses0 = typeof netSes === "function" ? netSes() : null, host = (ses0 && ses0.side) || "p"; G.fac = {}; G.hcls = {}; for (const sd of G.order) { G.fac[sd] = isBot(sd) ? randFac() : sd === host ? myFac() : "?"; G.hcls[sd] = isBot(sd) ? randCls() : sd === host ? myCls() : "?"; } }
     undoReset();
@@ -1081,7 +1160,7 @@
   function newMission(id, so) {
     const D = MDEF[id], rows = so && so.flip ? D.map.map((x) => x.split("").reverse().join("")) : D.map;
     idSeq = 1; setDims(rows[0].length, rows.length);
-    G = { v: 1, rv: 13, wx: wxSeed(), wxo: wxOpts(), fac: { p: so ? so.fac : myFac(), e: so ? so.foe : "undead" }, hcls: { p: myCls(), e: randCls() }, cols: COLS, rows: ROWS, diff: so ? so.diff : D.diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [],
+    G = { v: 1, rv: 14, wx: wxSeed(), wxo: wxOpts(), fac: { p: so ? so.fac : myFac(), e: so ? so.foe : "undead" }, hcls: { p: myCls(), e: randCls() }, cols: COLS, rows: ROWS, diff: so ? so.diff : D.diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [],
       quests: [{ id: "mission", name: D.name, desc: D.obj, reward: "Victory", done: false }], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() },
       rumor: Math.floor(Math.random() * RUMORS.length), mission: { id, held: 0, fell: false } };
     if (so) { G.story = { f: so.fac, i: so.i }; G.quests[0].name = so.title; G.quests[0].desc = foeText(D.obj); }
@@ -1305,7 +1384,7 @@
 
   // ---------------- movement ----------------
   function reach(u) {
-    const S = st(u), best = new Map(), prev = new Map(), start = key(u.c, u.r), tw = new Set(), elf = facOf(u.side) === "elves", fly = rv5() && !!ub(u.side, u.type).fly, air = new Set();
+    const S = st(u), best = new Map(), prev = new Map(), start = key(u.c, u.r), tw = new Set(), elf = facOf(u.side) === "elves", liz = rv14() && facOf(u.side) === "lizardfolk", fly = rv5() && !!ub(u.side, u.type).fly, air = new Set();
     best.set(start, 0);
     const q = [[0, u.c, u.r]];
     while (q.length) {
@@ -1313,7 +1392,7 @@
       const [d, c, r] = q.shift();
       if (d > best.get(key(c, r))) continue;
       for (const [nc, nr] of nbrs(c, r)) {
-        const t = tileAt(nc, nr), cost = fly ? 1 : elf && t.t === "f" ? 1 : TER[t.t].cost;
+        const t = tileAt(nc, nr), cost = fly ? 1 : elf && t.t === "f" ? 1 : liz && WET[t.t] ? 1 : TER[t.t].cost;
         if (cost > 9) continue;
         const o0 = unitAt(nc, nr), o = o0 && o0.tw ? byId(o0.tw) || o0 : o0;
         const nd = d + cost, k = key(nc, nr);
@@ -1430,16 +1509,16 @@
     return true;
   }
   function sceneMotion(a, d) {
-    if (isBld(a)) return a.type === "keep" || a.type === "bastion" ? "ballista" : a.type === "drum" ? "throw" : a.type === "thorn" ? "arrow" : "tower";
+    if (isBld(a)) return a.type === "keep" || a.type === "bastion" ? "ballista" : a.type === "drum" ? "throw" : a.type === "thorn" || a.type === "venom" ? "arrow" : a.type === "obelisk" || a.type === "coil" ? "spell" : "tower";
     const b = ub(a.side, a.type), f = facOf(a.side), far = hexDist(a, d) > 1;
-    if (a.type === "siege") return f === "elves" ? "ballista" : f === "undead" ? "cart" : "siege";
+    if (a.type === "siege") return f === "elves" || f === "dragonborn" ? "ballista" : f === "undead" ? "cart" : "siege";
     if (b.magic || (a.type === "hero" && (clsOf(a.side) === "mage" || clsOf(a.side) === "healer") && far)) return "spell";
-    if (far && effRange(a) > 1 && !reachU(a)) return a.type === "bow" && f === "orcs" ? "throw" : a.type === "slinger" ? "sling" : a.type === "bow" && (f === "humans" || f === "dwarves") ? "bolt" : "arrow";
+    if (far && effRange(a) > 1 && !reachU(a)) return a.type === "bow" && f === "orcs" ? "throw" : a.type === "slinger" ? "sling" : a.type === "bow" && (f === "humans" || f === "dwarves" || f === "goblins") ? "bolt" : "arrow";
     if (b.fly) return "swoop";
     if (a.type === "rider") return "charge";
     return "melee";
   }
-  const GLOW = { humans: "255,190,110", elves: "214,236,255", orcs: "169,226,255", undead: "195,155,255", dwarves: "246,206,120" };
+  const GLOW = { humans: "255,190,110", elves: "214,236,255", orcs: "169,226,255", undead: "195,155,255", dwarves: "246,206,120", lizardfolk: "182,240,160", dragonborn: "207,230,255", goblins: "160,240,230" };
   function sceneArt(u) {
     if (isBld(u) && (UT[u.type].tt && window.OnyxFigs && OnyxFigs.has(u.type, facOf(u.side)) || (u.type === "barracks" && window.OnyxFigs))) {
       const D = { ...figDesc(u.side, u.type), noBase: true };
@@ -1499,7 +1578,7 @@
   const PARRYT = { shield: 1, sellsword: 1, axeman: 1, brute: 1, polearm: 1 };
   const boonOf = (u) => (u && u.side !== "n" && G.P[u.side] && G.P[u.side].boon) || null;
   function critOf(a, BA) { let c = rv5() && BA.crit ? BA.crit : 20; if (rv12() && !isBld(a) && boonOf(a) === "crit") c -= 1; return c; }
-  function canParryT(u) { return !!(PARRYT[u.type] || (u.type === "hero" && ["warrior", "healer"].includes(clsOf(u.side) || "warrior"))); }
+  function canParryT(u) { if (u.type === "shield" && rv14() && facOf(u.side) === "goblins") return false; return !!(PARRYT[u.type] || (u.type === "hero" && ["warrior", "healer"].includes(clsOf(u.side) || "warrior"))); }
   function canParry(d, a, C) { return rv12() && !isBld(d) && !isBld(a) && !C.rngd && !C.BA.magic && canParryT(d); }
   function atkCalc(a, d, o) {
     o = o || {};
@@ -1518,7 +1597,7 @@
       if (!W.night && W.w === "clear" && fa === "undead") { bonus -= 1; notes.push("sunlight"); }
       if (!W.night && W.w === "clear" && rngd && facOf(d.side) === "humans" && !isBld(d)) { bonus -= 1; notes.push("shields up"); }
       if (W.night && fa === "orcs" && !rngd) { bonus += 1; notes.push("night raid"); }
-      if (W.w === "rain" && rngd) { bonus += fa === "elves" ? 1 : -1; notes.push("rain"); }
+      if (W.w === "rain" && rngd && !(fa === "lizardfolk" && rv14())) { bonus += fa === "elves" ? 1 : -1; notes.push("rain"); }
       if (W.w === "fog" && fa === "orcs" && unseenBy(a, d)) { bonus += 2; notes.push("ambush"); } }
     let ac = D.ac;
     if (td.t === "f" && !isBld(d) && !BA.magic && !(rv5() && BD.fly)) { ac += facOf(d.side) === "elves" ? 3 : 2; notes.push("forest cover"); }
@@ -1638,6 +1717,7 @@
       if (o.stun && d.hp > 0 && !isBld(d)) { d.stun = 1; if (show) floatText(d.c, d.r, "Stunned", "#f1e7cf"); }
       if (o.pin && d.hp > 0 && !isBld(d)) { d.pin = 1; if (show) floatText(d.c, d.r, rv11() && isBld(a) ? "Rooted" : "Pinned", "#f1e7cf"); }
       if (d.hp <= 0) await kill(d, a);
+      if (rv14() && !G.over && G.units.includes(a)) await raceHit(a, d, show);
     } else if (show) { floatText(d.c, d.r, fumble ? "Fumble" : "Miss", "#f1e7cf"); if (!scened) Snd.play("miss"); }
     if (show && fumble && isFriend(a)) log(`${uname(a)} fumbles. The dice gods are not amused.`);
     // the counterattack lands after the first blow
@@ -1663,6 +1743,29 @@
     return { hit, dmg, crit, ctr: K ? { hit: K.hit, dmg: K.dmg } : null, py: S.py };
   }
   function sparkAt(c, r) { ring(c, r, "#dfe9ee"); }
+  // rules v14: what a Lizardfolk, Dragonborn or Goblin hit does on top of its damage. No dice: replays land the same.
+  const SPLASHT = { mage: 1, brute: 1, rider: 1, hero: 1, obelisk: 1 }, POIST = { bow: 1, mage: 1, venom: 1 };
+  async function raceHit(a, d, show) {
+    const f = a.side !== "n" ? facOf(a.side) : null; if (!f) return;
+    const tm = team(a.side), alive = G.units.includes(d);
+    const foeNear = (x, n) => x !== d && x.side !== "n" && team(x.side) !== tm && !isBld(x) && !x.tw && G.units.includes(x) && hexDist(x, d) <= n;
+    if (f === "lizardfolk" && POIST[a.type] && alive && !isBld(d) && d.side !== "n") { d.poison = 2; if (show) floatText(d.c, d.r, "Poisoned", "#b6f0a0"); }
+    if (f === "dragonborn" && SPLASHT[a.type]) {
+      const near = G.units.filter((x) => foeNear(x, 1));
+      if (near.length && show) { ring(d.c, d.r, a.type === "obelisk" ? "#cfe6ff" : "#ffd27a"); if (isFriend(a) || near.some(isFriend)) log(`${a.type === "obelisk" ? "Lightning arcs" : `${uname(a)}'s breath scorches`} ${near.length} more for 2.`, isFriend(a) ? "good" : "warn"); }
+      for (const x of near) { if (!G.units.includes(x)) continue; x.hp -= 2; if (show) { floatText(x.c, x.r, "2", "#ffd27a"); x.flash = performance.now() + 160; } if (x.hp <= 0) await kill(x, a); if (G.over) return; }
+    }
+    if (f === "goblins" && a.type === "coil") {
+      const near = G.units.filter((x) => foeNear(x, 2)).sort((p, q) => p.hp - q.hp || hexDist(p, d) - hexDist(q, d) || (p.id > q.id ? 1 : -1)).slice(0, 2);
+      if (near.length && show && (isFriend(a) || near.some(isFriend))) log(`The Spark Coil's spark chains to ${near.length} more for 3.`, isFriend(a) ? "good" : "warn");
+      for (const x of near) { if (!G.units.includes(x)) continue; x.hp -= 3; if (show) { floatText(x.c, x.r, "3", "#a0f0e6"); ring(x.c, x.r, "#a0f0e6"); } if (x.hp <= 0) await kill(x, a); if (G.over) return; }
+    }
+    if (f === "goblins" && !isBld(a) && d.side !== "n" && G.P[d.side] && G.P[a.side]) {
+      const take = Math.min(3, G.P[d.side].gold), bonus = !alive && !isBld(d) ? 8 : 0;
+      G.P[d.side].gold -= take; G.P[a.side].gold += 3 + bonus;
+      if (show) floatText(a.c, a.r, `+${3 + bonus} gold`, "#f0d48e");
+    }
+  }
   const BOON = {
     def: { name: "Defense", tag: "+1 Armor", desc: "+1 Armor for all your troops, now and later." },
     hp: { name: "Health", tag: "+4 Max HP", desc: "+4 max HP for all your troops (healed 4 now), and every troop you train later." },
@@ -1671,7 +1774,7 @@
   };
   const BOONK = ["def", "hp", "atk", "crit"];
   // the computer picks to cover its people's weak spot
-  function aiBoon(side) { const f = facOf(side); return f === "elves" ? "crit" : f === "orcs" ? "def" : f === "undead" ? "hp" : f === "dwarves" ? "def" : "atk"; }
+  function aiBoon(side) { const f = facOf(side); return f === "elves" ? "crit" : f === "orcs" ? "def" : f === "undead" ? "hp" : f === "dwarves" ? "def" : f === "lizardfolk" ? "hp" : f === "goblins" ? "def" : "atk"; }
   function applyBoon(side, k) {
     const P = G.P[side]; if (!P || !BOON[k] || P.boon) return;
     P.boon = k; delete P.boonPend;
@@ -2261,6 +2364,8 @@
       if (!isBld(u) && h && hexDist(u, h) <= 1) u.hp = Math.min(u.mhp, u.hp + (hasUp(side, "kitchen") ? 6 : 4));
       if (u.type === "heart" && hasUp(side, "oven") && u.hp < u.mhp) u.hp = Math.min(u.mhp, u.hp + 3);
       if (u.type === "hero") u.hp = Math.min(u.mhp, u.hp + 1);
+      if (u.poison > 0) { const pd = Math.min(2, u.hp - 1); if (pd > 0) { u.hp -= pd; if (unitSeen(u)) floatText(u.c, u.r, `${pd} poison`, "#b6f0a0"); } u.poison--; }
+      if (rv14() && !isBld(u) && facOf(side) === "lizardfolk" && u.hp < u.mhp && wetNear(u)) heal(u, 2, unitSeen(u));
       if (rv5() && !isBld(u) && ub(side, u.type).regen && u.hp < u.mhp) { const t0 = tileAt(u.c, u.r); heal(u, ub(side, u.type).regen * (t0 && t0.t === "f" ? 2 : 1), unitSeen(u)); }
       if (isBld(u) && u.hp < u.mhp && u.type !== "heart") { if (rv11() && u.type === "thorn") { const t1 = tileAt(u.c, u.r); if (t1 && t1.t === "f") heal(u, 3, unitSeen(u)); } else u.hp = Math.min(u.mhp, u.hp + 1); }
     }
@@ -2638,7 +2743,7 @@
     const P = G.P[side];
     if (reserve) { const g = P.gold; P.gold = Math.max(0, g - reserve); try { aiBuy(side, 0); } finally { P.gold += Math.min(g, reserve); } return; }
     const want0 = facOf(side) ? FAC[facOf(side)].want : { shield: 0.38, bow: 0.3, mage: 0.14, rider: 0.18 };
-    const want = rv12() && facOf(side) ? Object.assign({}, want0, { polearm: { humans: 0.14, elves: 0.08, orcs: 0.14, undead: 0.12, dwarves: 0.14 }[facOf(side)] }) : want0;
+    const want = rv12() && facOf(side) ? Object.assign({}, want0, { polearm: { humans: 0.14, elves: 0.08, orcs: 0.14, undead: 0.12, dwarves: 0.14, lizardfolk: 0.12, dragonborn: 0.12, goblins: 0.12 }[facOf(side)] }) : want0;
     const bks = rv12() ? barracksOf(side).filter((b) => barracksSpot(b)) : [];
     const trainT = (t) => (bks.length && t !== "forager" && t !== "cook" ? train(side, t, bks[0]) || train(side, t) : train(side, t));
     if (rv2()) {
@@ -4748,7 +4853,7 @@
       get frames() { return frames; }, get vis() { return vis; }, get net4() { return net4; }, isTeams, team, isFriend, isBot, amController, newGame4, maybeRunBots, get pace() { return pace; }, setPace, get scenes() { return scenes; }, get sceneSpd() { return sceneSpd; }, setScenes, sceneWanted, sceneMotion, figDesc, roleTxt,
       packState, unpackState, me, isOnline, syncViewport,
       get recEvents() { return recEvents; }, rkGet, rkSet, rkSecret, rkProfile, rkEnter, rkSettle, rkRooms, renderLadder, renderRanked, get rkMe() { return rkMe; }, STORY, sprog, sprogSet, startStory, renderStory, playScene, storyAfter, MISSIONS, MDEF, CAMP, HIRES, newMission, startMission, renderMissions, mprog, mprogSet, missionEnd, missionTurn, missionStatus, hire, hireWhy, hireCost, tribute, tributeWhy, campStart, befriend, aiPlay, aiCamps, isCamp, freeNear, income, unlockAll() { for (const m of MISSIONS) mprogSet(m.id, 1); }, UABIL, UAB_ID, ULV, useUAbility, uabReady, uabTargets, adjFoes, gainXP, lvOn, ulv, carryCap, startTurn,
-      get padCur() { return padCur; }, get sel() { return sel; }, rv10, rv9, FAC9, foeText, rv8, FAC8, CLS8, TUP, TUPK, tupName, hasUp, tavernUp, tavernName, rv7, wxAt, wxNow, wxLabel, wxMods, wxNext, wxOpts, wxSetOpts, spotOk, unseenBy, FAC, FACS, facOf, ub, glyphOf, aiK, rv6, hexDist, FAC6, V6, RTXT6, ftxt, applyFaction, aiBuy, HCL, HCLS, clsOf, applyClass, setCls, myCls, aiClsPref, heroMoves, habReady, habTargets, useAbility, targetsFrom, grantXP, reqOk, roster, heroTitle, ROSTER, reach, attack, train, undoMove, canUndo, get undoStack() { return undoStack; }, get undoWhy() { return undoWhy; }, lockUndo, setFac, myFac, aiFacPref, renderFacPicks, abName, nameFor, heroName, folk, maLine,
+      get padCur() { return padCur; }, get sel() { return sel; }, rv10, rv9, FAC9, rv14, wetNear, raceHit, canParryT, foeText, rv8, FAC8, CLS8, TUP, TUPK, tupName, hasUp, tavernUp, tavernName, rv7, wxAt, wxNow, wxLabel, wxMods, wxNext, wxOpts, wxSetOpts, spotOk, unseenBy, FAC, FACS, facOf, ub, glyphOf, aiK, rv6, hexDist, FAC6, V6, RTXT6, ftxt, applyFaction, aiBuy, HCL, HCLS, clsOf, applyClass, setCls, myCls, aiClsPref, heroMoves, habReady, habTargets, useAbility, targetsFrom, grantXP, reqOk, roster, heroTitle, ROSTER, reach, attack, train, undoMove, canUndo, get undoStack() { return undoStack; }, get undoWhy() { return undoWhy; }, lockUndo, setFac, myFac, aiFacPref, renderFacPicks, abName, nameFor, heroName, folk, maLine,
       sk, skScore, skWinner, uState, readyUnits, idleUnits, askEndTurn, endWarnClose, setWarn, warnOn, onlineStyle, setOnlineStyle, SK, newGame, dcfg,
       structuresFire, combatPreview, canCounter, atkCalc, applyBoon, resolveBoon, aiBoon, BOON, barracksOf, barracksSpot, fbList, showPreview, hidePreview, get cpv() { return cpv; }, rv12, rv13, bCost, raiseCost, raiseTurns, canRaise, rv2Start, build, supMax, larderSup, uname, makeUnit, moveUnit, fbuild, raiseFarm, ladle, forage, fbSpots, tileAt, st, effRange, canTarget, attack, selectUnit, updateUI, computeVis, save, load, hasSave, income, playerAttack, gatherSpot, supplyCap, train,
       get dims() { return { COLS, ROWS, WW, WH }; }, get sel() { return sel; }, get mode() { return mode; }, tapScreen: (x, y) => tap(x, y), boot,

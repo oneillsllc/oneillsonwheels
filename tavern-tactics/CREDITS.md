@@ -16,6 +16,9 @@ plus a synthesized choir and a generated reverb. Every sample file is listed in 
 | Ironjaw Drums | Battles as the Orcs |
 | The Barrow Spire | Battles as the Undead |
 | Anvils of the Deep | Battles as the Dwarves |
+| Mirefang Hollow | Battles as the Lizardfolk |
+| Storm Over the Aerie | Battles as the Dragonborn |
+| Gears and Gold | Battles as the Goblins |
 
 ## Figures and battle scenes
 The miniature figures (`img/figs/*.webp`) and the painted battle backdrops (`img/scenes/*.webp`) were

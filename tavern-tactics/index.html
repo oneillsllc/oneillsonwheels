@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
 <link rel="preload" href="../assets/fonts/cinzel-decorative-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/cinzel-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="onyx.css?v=u27">
+<link rel="stylesheet" href="onyx.css?v=u28">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -246,6 +246,9 @@
       <li><b>Orcs · War Drum Tower</b> (50 gold, 5 provisions): hurls a spear at a foe within 2 hexes (+4 to hit, d8+1). Your orcs standing next to it deal +1 melee damage.</li>
       <li><b>Undead · Bone Spire</b> (40 gold): cheap but brittle, 14 HP and Armor 11. At the end of your turn it drains 1 HP from every foe within 2 hexes, no roll, and heals itself by the total drained, up to its max HP.</li>
       <li><b>Dwarves · Forge Bastion</b> (45 gold, 5 provisions): stone and bronze, 34 HP and Armor 15. At the end of your turn it fires a bolt at a foe within 2 hexes (+4 to hit, d8+2). At the start of your turn it repairs your buildings and Tavern next to it by 3 HP each.</li>
+      <li><b>Lizardfolk · Venom Totem</b> (45 gold, 5 provisions): 20 HP and Armor 13. Spits at a foe within 3 hexes (+4 to hit, d6+1) and poisons it: 2 HP at the start of each of its next 2 turns.</li>
+      <li><b>Dragonborn · Storm Obelisk</b> (62 gold, 6 provisions): 26 HP and Armor 15. Calls lightning on a foe within 3 hexes (+5 to hit, d10+1) that arcs 2 damage into every foe next to the target.</li>
+      <li><b>Goblins · Spark Coil</b> (40 gold, 4 provisions): cheap scrap, 18 HP and Armor 12. Zaps a foe within 2 hexes (+4 to hit, d6+1), then the spark chains 3 damage to up to 2 more foes within 2 hexes of the first.</li>
     </ul>
     <h4>Barracks</h4>
     <p>On new tables a Forager can raise a <b>Barracks</b> (65 gold, 10 provisions; 32 HP, Armor 14) next to it: a forward muster hall. Tap it to <b>train</b> any combat troop you have unlocked; the recruit steps out on an open hex beside it. Foragers still come only from the Tavern. You can have <b>2 Barracks</b> at a time, and none within 2 hexes of an enemy Tavern.</p>
@@ -266,11 +269,11 @@
     <h4>Your hero</h4>
     <p><b>The Emerald Warden</b> levels up from victories (up to level 5) and learns <b>Cast-Iron Smite</b>, <b>Hearty Stew</b>, <b>Rallying Toast</b> and <b>Natural Twenty</b>. If the hero falls, the tavern patches them up in two turns.</p>
     <h4>Factions</h4>
-    <p>New tables let every player pick a faction. Each has the same kinds of pieces (a front line, archers, a mage, a hall-tier signature piece, a cook, a forager and a hero), with its own names, strengths and a perk. <b>Humans</b> (the Hearthguard) are defenders: troops beside an ally get +1 Armor, buildings are sturdier, cooks heal more, and their signature is the mailed <b>Hearthguard Knight</b>. <b>Elves</b> (the Greenwood) have the best bows on the table (range 4, +6 to hit), move through forest at 1 cost, get +3 Armor in the woods and can't be shot there from more than 2 hexes away, but their Glade Wolves and Druids are lightly built. Their signature is the <b>Elder Treant</b>, which heals itself every turn. <b>Orcs</b> (the Ironjaw Horde) hit hard and take a beating: when wounded they deal +1 melee damage and get +2 to hit, the <b>Warg Rider</b> signature, but their troops cost more, their spears only reach 2 hexes and they earn 2 less gold a turn. <b>Undead</b> (the Hollow Court) swarm: cheap troops that cost no provisions, +3 supply, and foes who fall next to them rise as <b>Risen Skeletons</b> (up to 3), but their bones are brittle and hit softly. Their signature is the fast <b>Grave Hound</b>. <b>Dwarves</b> (the Ironhearth Clan) are builders and miners: their Dwarf Miners carry 40 and dig 3 more gold or provisions each time, every building they raise costs 20% less gold and has 20% more HP, and their Farmsteads rise in 1 turn. Their heavy foot wear the thickest armor on the table, but Ironbreakers, Longbeard Halberdiers and Hammerers only move 2. Their signature is the <b>Ram Rider</b>. The computer picks a faction too, or leave it on Random. Online, each player picks their own on the Two Players screen.</p>
+    <p>New tables let every player pick a faction. Each has the same kinds of pieces (a front line, archers, a mage, a hall-tier signature piece, a cook, a forager and a hero), with its own names, strengths and a perk. <b>Humans</b> (the Hearthguard) are defenders: troops beside an ally get +1 Armor, buildings are sturdier, cooks heal more, and their signature is the mailed <b>Hearthguard Knight</b>. <b>Elves</b> (the Greenwood) have the best bows on the table (range 4, +6 to hit), move through forest at 1 cost, get +3 Armor in the woods and can't be shot there from more than 2 hexes away, but their Glade Wolves and Druids are lightly built. Their signature is the <b>Elder Treant</b>, which heals itself every turn. <b>Orcs</b> (the Ironjaw Horde) hit hard and take a beating: when wounded they deal +1 melee damage and get +2 to hit, the <b>Warg Rider</b> signature, but their troops cost more, their spears only reach 2 hexes and they earn 2 less gold a turn. <b>Undead</b> (the Hollow Court) swarm: cheap troops that cost no provisions, +3 supply, and foes who fall next to them rise as <b>Risen Skeletons</b> (up to 3), but their bones are brittle and hit softly. Their signature is the fast <b>Grave Hound</b>. <b>Dwarves</b> (the Ironhearth Clan) are builders and miners: their Dwarf Miners carry 40 and dig 3 more gold or provisions each time, every building they raise costs 20% less gold and has 20% more HP, and their Farmsteads rise in 1 turn. Their heavy foot wear the thickest armor on the table, but Ironbreakers, Longbeard Halberdiers and Hammerers only move 2. Their signature is the <b>Ram Rider</b>. <b>Lizardfolk</b> (the Mireborn) own the water: water, marsh and fords cost them 1 move and they wade right through Still Water; on or next to water they get +2 Armor and heal 2 HP a turn, and their Dart-Stalkers, Swamp Shamans and Venom Totem poison what they hit (2 HP at the start of its next 2 turns). On dry hills they lose 1 Armor. Their signature is the <b>Giant Gator Rider</b>. <b>Dragonborn</b> (the Drakeguard) are few but mighty: +4 HP, +1 Armor and heavier blows, and their Breath-Callers, Wyrm-Champions, Drake-Chargers and hero scorch every foe next to the target for 2 on a hit. They pay for it: about 30% more gold, and line troops and archers take 2 supply. Their signature is the <b>Drake-Charger</b>. <b>Goblins</b> (the Tinker Guild) are many and greedy: troops move 1 farther, cost much less and pack in 4 more supply, and every goblin hit steals 3 gold from that player (a kill pays 8 more), but they are fragile and their Scrap-Shields can't parry. Their signature is the <b>Wolf-Trike Rider</b>. The computer picks a faction too, or leave it on Random. Online, each player picks their own on the Two Players screen.</p>
     <h4>Hero classes</h4>
     <p>Every match starts with a hero class pick (online, each player picks their own; the computer picks too). The class sets the hero's stats and the five moves it learns at levels 1 to 5; your faction only flavors the title. <b>Warrior</b>: +8 HP, +2 Armor, melee, with Crushing Strike, <b>Challenge</b> (a taunt: +3 Armor and adjacent foes must attack the hero), Battle Cry, Whirlwind and Executioner. <b>Ranger</b>: range 3, +1 to hit, crits on 18 to 20, with Pinning Shot, Volley, Fleetfoot, Deadeye and Hunter's Call. <b>Mage</b>: 2d6 magic at range 2 but 8 less HP and 2 less Armor, with Fireburst, Binding Hex, Arcane Surge, Chain Lightning and Overcharge. <b>Healer</b>: a healing aura that mends adjacent allies at the start of each turn, with Mending Light, Holy Strike, Sanctuary, Blessing and Renewal. So an Undead Mage is a Necromancer, an Orc Warrior a Blademaster, a Human Healer a Paladin. Items found in ruins work for every class.</p>
     <h4>Bigger rosters</h4>
-    <p>On new tables each faction trains nine kinds of piece. Basics: Forager, front line, archer, healer and caster. The <b>Great Hall</b> opens cavalry and a <b>flyer</b> (flies over water, crags and walls, but archers get +2 to hit it and it gets no forest cover). A <b>Smithy</b> opens a heavy <b>brute</b> and a <b>siege</b> engine (double damage to buildings and hearts, poor against troops). Humans: Footman, Crossbowman, Hearth Priest, Hearth Mage, Hearthguard Knight, Gryphon Rider, Greatsword Champion, Mangonel. Elves: Glade Sentinel, Greenwood Archer, Dryad, Moon Druid, Huntress, Hippogryph, Elder Treant, Glade Ballista. Orcs: Grunt, Axe Thrower, Grub Boss, Storm Shaman, Warg Rider, Wyvern Rider, Hill Ogre, Catapult. Undead: Ghoul, Skeleton Archer, Ghoul Cook, Necromancer, Grave Hound, Gargoyle, Stitched Horror, Corpse Cart. Dwarves: Ironbreaker, Longbeard Halberdier, Quarreller, Brewmaster, Runesmith, Ram Rider, Gyrocopter, Hammerer, Dwarf Cannon.</p>
+    <p>On new tables each faction trains nine kinds of piece. Basics: Forager, front line, archer, healer and caster. The <b>Great Hall</b> opens cavalry and a <b>flyer</b> (flies over water, crags and walls, but archers get +2 to hit it and it gets no forest cover). A <b>Smithy</b> opens a heavy <b>brute</b> and a <b>siege</b> engine (double damage to buildings and hearts, poor against troops). Humans: Footman, Crossbowman, Hearth Priest, Hearth Mage, Hearthguard Knight, Gryphon Rider, Greatsword Champion, Mangonel. Elves: Glade Sentinel, Greenwood Archer, Dryad, Moon Druid, Huntress, Hippogryph, Elder Treant, Glade Ballista. Orcs: Grunt, Axe Thrower, Grub Boss, Storm Shaman, Warg Rider, Wyvern Rider, Hill Ogre, Catapult. Undead: Ghoul, Skeleton Archer, Ghoul Cook, Necromancer, Grave Hound, Gargoyle, Stitched Horror, Corpse Cart. Dwarves: Ironbreaker, Longbeard Halberdier, Quarreller, Brewmaster, Runesmith, Ram Rider, Gyrocopter, Hammerer, Dwarf Cannon. Lizardfolk: Scale-Guard, Bayou Halberdier, Dart-Stalker, Herbalist, Swamp Shaman, Giant Gator Rider, Swamp Drake Rider, Snapjaw Brute, Mire Spitter. Dragonborn: Scale-Vanguard, Drake-Glaive, Storm-Bow, Hearth-Tender, Breath-Caller, Drake-Charger, Sky-Wyvern, Wyrm-Champion, Tempest Ballista. Goblins: Scrap-Shield, Long-Gaff, Gear-Crossbow, Grub-Mixer, Zap-Mancer, Wolf-Trike Rider, Patchwork Zeppelin, Clank-Suit Bruiser, Boom-Lobber.</p>
     <h4>Take back a move</h4>
     <p>Moved a piece to the wrong hex? Tap <b>Undo</b> (or press <b>Ctrl+Z</b> or <b>U</b>) to step it back, and keep tapping to unwind your moves this turn one by one. A move can't be taken back once it has shown you something new in the fog, or once you've attacked, rolled dice, used a move, trained, built, hired or befriended a camp since; the Undo button tells you why when it's greyed out. Online, the other players only see your turn when you end it, so a take-back never reaches them.</p>
     <h4>Move and action left</h4>
@@ -342,7 +345,7 @@
     <div class="knot-rule"></div>
     <p class="lead">O'Neills Tavern Tactics is made by O'Neills on Wheels.</p>
     <h4>Music</h4>
-    <p>All six themes are original compositions, played live in your browser. Instruments are small public-domain (CC0) samples from VSCO 2 Community Edition and the Versilian Community Sample Library, with a synthesized choir.</p>
+    <p>All nine themes are original compositions, played live in your browser. Instruments are small public-domain (CC0) samples from VSCO 2 Community Edition and the Versilian Community Sample Library, with a synthesized choir.</p>
     <ul class="cr-list">
       <li><b>The Hearth and the Tankard</b> · tavern menu theme</li>
       <li><b>Banners Over the Keep</b> · Humans</li>
@@ -350,6 +353,9 @@
       <li><b>Ironjaw Drums</b> · Orcs</li>
       <li><b>The Barrow Spire</b> · Undead</li>
       <li><b>Anvils of the Deep</b> · Dwarves</li>
+      <li><b>Mirefang Hollow</b> · Lizardfolk</li>
+      <li><b>Storm Over the Aerie</b> · Dragonborn</li>
+      <li><b>Gears and Gold</b> · Goblins</li>
     </ul>
     <h4>Figures and battle scenes</h4>
     <p>The miniatures and painted battle backdrops are original artwork made for this game with an AI image tool, then retouched by hand. Bases, glows and battle effects are drawn in your browser.</p>
@@ -470,14 +476,14 @@
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.86.2/dist/umd/supabase.js"></script>
-<script src="js/audio.js?v=u27"></script>
-<script src="js/dice.js?v=u27"></script>
-<script src="js/art.js?v=u27"></script>
-<script src="js/terrain3d.js?v=u27"></script>
-<script src="js/figs.js?v=u27"></script>
-<script src="js/battle.js?v=u27"></script>
-<script src="js/net.js?v=u27"></script>
-<script src="js/pad.js?v=u27"></script>
-<script src="js/game.js?v=u27"></script>
+<script src="js/audio.js?v=u28"></script>
+<script src="js/dice.js?v=u28"></script>
+<script src="js/art.js?v=u28"></script>
+<script src="js/terrain3d.js?v=u28"></script>
+<script src="js/figs.js?v=u28"></script>
+<script src="js/battle.js?v=u28"></script>
+<script src="js/net.js?v=u28"></script>
+<script src="js/pad.js?v=u28"></script>
+<script src="js/game.js?v=u28"></script>
 </body>
 </html>
