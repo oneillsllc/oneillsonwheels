@@ -849,7 +849,13 @@
   }
   const abilDef = (u, id) => heroMoves(u).find((m) => m.id === id) || Object.assign({ id }, ABIL[id]);
   const costOf = (side, t) => ub(side, t).cost;
-  const folk = (side) => { const f = facOf(side); return f ? FAC[f].folk : team(side) === "e" ? "The Hollow Court" : "O'Neills"; };
+  // custom Clan / Army names (cosmetic, optional): G.clan[side]; saves and rooms without it fall back to the faction's folk name
+  const CLKEY = "onyx-clan", CLKEY_AI = "onyx-clan-ai";
+  const clanClean = (v) => String(v || "").replace(/[<>&"`\\]/g, "").replace(/\s+/g, " ").trim().slice(0, 24);
+  const clanPref = (ai) => { try { return clanClean(localStorage.getItem(ai ? CLKEY_AI : CLKEY)); } catch (e) { return ""; } };
+  const clanOf = (side) => (G && G.clan && typeof G.clan[side] === "string" ? clanClean(G.clan[side]) : "");
+  const folk = (side) => { const c = clanOf(side); if (c) return c; const f = facOf(side); return f ? FAC[f].folk : team(side) === "e" ? "The Hollow Court" : "O'Neills"; };
+  const armyName = (side) => clanOf(side) || heroName(side);
   // Swap canned "the Court" / Pale Gourmand lines for the actual foe (campaign chapters remix the mission maps).
   function foeText(str, foe) {
     if (!str) return str;
@@ -972,7 +978,7 @@
   const figR = (u) => (u.type === "trollking" ? 28 : u.type === "hero" || u.type === "troll" ? 25 : u.tw ? 15 : 21);
   const ROLE = { polearm: "Reach infantry", barracks: "Forward muster hall", hero: "Hero", shield: "Line infantry", bow: "Ranged", mage: "Caster", rider: "Cavalry", flyer: "Flyer", cook: "Healer", forager: "Worker", brute: "Heavy melee", siege: "Siege engine", skel: "Risen", sellsword: "Mercenary", axeman: "Mercenary", ranger: "Mercenary · ranged", slinger: "Ranged", wight: "Wild beast", wolf: "Wild beast", troll: "Wild beast", trollking: "Boss", cart: "Escort", tower: "Defence", keep: "Defence tower", thorn: "Defence tower", drum: "Defence tower", spire: "Defence tower", bastion: "Defence tower", venom: "Defence tower", obelisk: "Defence tower", coil: "Defence tower", watch: "Defence", wall: "Defence", larder: "Building", smithy: "Building", heart: "Base" };
   function roleTxt(u) {
-    const f = facOf(u.side), who = u.side === "n" ? (u.peace ? "Neutral" : "Wild") : FIGN[u.type] && u.type !== "cart" ? "Sellsword" : f ? FAC[f].name : team(u.side) === "e" ? "The Hollow Court" : "O'Neills";
+    const f = facOf(u.side), who = u.side === "n" ? (u.peace ? "Neutral" : "Wild") : FIGN[u.type] && u.type !== "cart" ? "Sellsword" : clanOf(u.side) && !u.peace ? clanOf(u.side) : f ? FAC[f].name : team(u.side) === "e" ? "The Hollow Court" : "O'Neills";
     const r = u.type === "hero" ? (clsOf(u.side) ? `Hero · ${HCL[clsOf(u.side)].name}` : "Hero") : ROLE[u.type] || "";
     return `${who}${r ? " · " + r : ""}`;
   }
@@ -1073,6 +1079,7 @@
     G = { v: 1, rv: 14, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     if (skm) { G.sk = 1; G.cap = SK.cap; }
     G.fac = { p: FAC[o && o.fac] ? o.fac : myFac(), e: FAC[o && o.foeFac] ? o.foeFac : (o && o.online ? "?" : aiFac()) };
+    if (!(o && o.online)) { const cp = clanPref(false), ce = clanPref(true); if (cp || ce) { G.clan = {}; if (cp) G.clan.p = cp; if (ce) G.clan.e = ce; } }
     G.hcls = { p: HCL[o && o.cls] ? o.cls : myCls(), e: HCL[o && o.foeCls] ? o.foeCls : (o && o.online ? "?" : aiCls()) };
     undoReset();
     G.P.p = { gold: skm ? SK.gold : 70, prov: skm ? SK.prov : 20, forge: false, hall: false, heroDown: 0, hero: null };
@@ -1527,7 +1534,7 @@
     if (isBld(u)) {
       const mk = () => {
         let c;
-        if (u.type === "heart") c = team(u.side) === "p" && Art.images.logo ? Art.images.logo : Art.spire(70, 2);
+        if (u.type === "heart") c = team(u.side) === "p" && Art.images.tavern ? tavernStill() : team(u.side) === "p" && Art.images.logo ? Art.images.logo : Art.spire(70, 2);
         else if (u.type === "wall") c = Art.wallSprite(u.side, 2); else if (u.type === "watch" || UT[u.type].tt) c = Art.towerSprite(u.side, 2); else c = Art.plaque(u.side, glyphOf(u), 27, 2);
         const w = c.w || (c.width / 2), h = c.h || (c.height / 2), k = Math.min(60 / w, 66 / h);
         return { img: c, dw: w * k, dh: h * k };
@@ -2480,6 +2487,7 @@
   async function beginPlayerTurn(first, resumed) {
     if (rv5() && G.fac && G.fac[me()] === "?") applyFaction(me(), myFac());
     if (rv5() && G.hcls && G.hcls[me()] === "?") applyClass(me(), myCls());
+    { const c = clanPref(false); if (c && !G.over && clanOf(me()) !== c) G.clan = Object.assign({}, G.clan, { [me()]: c }); }
     undoReset();
     let inc = { g: 0, p: 0 };
     if (resumed) { G.side = me(); computeVis(); }
@@ -2499,7 +2507,7 @@
     if (!isOnline()) save();
     if (isOnline() && !resumed) netSave();
     updateUI();
-    const who = team(me()) === "p" ? "Your move, adventurer" : "Your move, Gourmand";
+    const who = clanOf(me()) ? `Your move, ${clanOf(me())}` : team(me()) === "p" ? "Your move, adventurer" : "Your move, Gourmand";
     await banner(`Turn ${G.turn}`, who, 1000);
     if (rv12() && G.P[me()] && G.P[me()].boonPend) { await resolveBoon(me()); if (isOnline()) netSave(); }
     if (autoplayP) setTimeout(() => autoTurn(), 30);
@@ -2559,7 +2567,7 @@
     await sleep(700);
     const mins = Math.max(1, Math.round((Date.now() - G.stats.t0) / 60000));
     const s = G.stats;
-    const names = isTeams() ? { p: "Team Emerald", e: "Team Pale" } : { p: heroName("p"), e: heroName("e") };
+    const names = isTeams() ? { p: "Team Emerald", e: "Team Pale" } : { p: armyName("p"), e: armyName("e") };
     const mbtn = $("#btn-missions"); if (mbtn) mbtn.hidden = !G.mission;
     { const sb = $("#btn-story"); if (sb) sb.hidden = true; }
     if (G.mission) {
@@ -2577,7 +2585,7 @@
     if (G.skEnd) {
       const my = G.skEnd[team(me())], th = G.skEnd[team(me()) === "p" ? "e" : "p"];
       $("#result-title").textContent = iWon ? "Victory on Points" : "Beaten on Points";
-      $("#result-sub").textContent = iWon ? "Last orders are called and your table holds the most. Supper is served." : `Last orders are called and ${rv5() ? folk(team(me()) === "p" ? "e" : "p") : "the Hollow Court"} holds more. Dust off the dice and roll again.`;
+      $("#result-sub").textContent = iWon ? `Last orders are called and ${clanOf(me()) || "your table"} holds the most. Supper is served.` : `Last orders are called and ${rv5() ? folk(team(me()) === "p" ? "e" : "p") : "the Hollow Court"} holds more. Dust off the dice and roll again.`;
       $("#result-stats").innerHTML = `<li><b>${my}</b> your score</li><li><b>${th}</b> their score</li><li><b>${G.cap}</b> turns</li><li><b>${mins}</b> min</li><li><b>${s.kills}</b> foes defeated</li>`;
       $("#result").classList.toggle("win", iWon);
       show("result"); updateUI(); return;
@@ -2589,7 +2597,7 @@
         : `${names[winner]} holds the table. The pantry is theirs tonight.`;
     } else {
       $("#result-title").textContent = iWon ? "Victory" : "The Tavern Falls";
-      $("#result-sub").textContent = rv5() ? (iWon ? `${nameFor(UT.heart, "e")} falls. ${folk("e")} scatters into the night. Supper is served.` : `${folk("e")} has raided the pantry. Dust off the dice and roll again.`) : iWon ? "The Barrow Spire cracks down the middle and rolls one last 1. Supper is served." : "The Hollow Court has raided the pantry. Dust off the dice and roll again.";
+      $("#result-sub").textContent = rv5() ? (iWon ? `${nameFor(UT.heart, "e")} falls. ${folk("e")} scatters into the night.${clanOf(me()) ? ` ${clanOf(me())} holds the table.` : ""} Supper is served.` : `${folk("e")} has raided the pantry. Dust off the dice and roll again.`) : iWon ? "The Barrow Spire cracks down the middle and rolls one last 1. Supper is served." : "The Hollow Court has raided the pantry. Dust off the dice and roll again.";
     }
     const hero = G.P[me()] && G.P[me()].hero;
     $("#result-stats").innerHTML = `<li><b>${G.turn}</b> turns</li><li><b>${mins}</b> min</li><li><b>${s.kills}</b> foes defeated</li><li><b>${s.crits}</b> critical hits</li><li><b>${s.trained}</b> troops trained</li><li>Hero level <b>${hero ? hero.lv : 1}</b></li>`;
@@ -3274,6 +3282,59 @@
     }
     fogDirty = false;
   }
+  // the player's home Tavern: painted tavern miniature flying the O'Neills On Wheels logo flag, waving (art only)
+  const TVP = { px: 211 / 379, py: 30 / 480 }; // flagpole on the tavern-mini.webp sheet (fraction of width / height)
+  let flagCvs = null;
+  function wavingFlag(c2, fx, fy, fw, fh, t, sc) {
+    const fl = Art.images.flag; if (!fl) return;
+    const amp = fh * 0.09, W = Math.max(8, Math.ceil(fw * sc)), H = Math.max(8, Math.ceil((fh + amp * 2) * sc));
+    if (!flagCvs) flagCvs = document.createElement("canvas");
+    if (flagCvs.width !== W || flagCvs.height !== H) { flagCvs.width = W; flagCvs.height = H; }
+    const f = flagCvs.getContext("2d"), N = Math.max(24, Math.min(180, Math.round(W / 1.5))), sw = fl.width / N, dw = W / N, ph = t / 420;
+    f.setTransform(1, 0, 0, 1, 0, 0); f.clearRect(0, 0, W, H); f.globalCompositeOperation = "source-over"; f.imageSmoothingEnabled = true;
+    const wv = (u) => Math.sin(ph - u * 12 * 0.42) * u; // u: 0 at the pole .. 1 at the fly; the hoist stays put
+    for (let i = 0; i < N; i++) f.drawImage(fl, i * sw, 0, sw, fl.height, i * dw, amp * sc * (1 + wv((i + 0.5) / N)), dw + 0.6, fh * sc);
+    f.globalCompositeOperation = "source-atop"; // light and shade across the folds, one smooth gradient
+    const gr = f.createLinearGradient(0, 0, W, 0);
+    for (let j = 0; j <= 24; j++) { const u = j / 24, s2 = Math.cos(ph - u * 12 * 0.42) * u; gr.addColorStop(u, s2 > 0 ? `rgba(255,240,200,${(0.16 * s2).toFixed(3)})` : `rgba(0,12,6,${(-0.3 * s2).toFixed(3)})`); }
+    f.fillStyle = gr; f.fillRect(0, 0, W, H);
+    f.globalCompositeOperation = "source-over";
+    c2.drawImage(flagCvs, fx, fy - amp, fw, fh + amp * 2);
+  }
+  function tavernPiece(x, y, t) {
+    const im = Art.images.tavern, h = R * 2.6, w = (h * im.width) / im.height, left = x - w / 2, top = y + R * 0.24 - h;
+    ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.75)"; ctx.shadowBlur = 10; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 5; ctx.drawImage(im, left, top, w, h); ctx.restore();
+    const fw = R * 1.35, fh = fw * (Art.images.flag ? Art.images.flag.height / Art.images.flag.width : 0.667);
+    const sc = Math.min(5, (view.dpr || 1) * (cam.z || 1) * 1.15);
+    wavingFlag(ctx, left + w * TVP.px - 1, top + h * TVP.py, fw, fh, t, sc);
+  }
+  // a small emerald-and-gold name plate under each Tavern: the team's Clan / Army name (or its faction's folk name)
+  const PLQ = {}, PLQL = [];
+  function namePlaque(x, y, text, tm) {
+    const sc = Math.min(4, (view.dpr || 1) * (cam.z || 1)), k = text + "|" + tm + "|" + sc.toFixed(2);
+    let c = PLQ[k];
+    if (!c) {
+      for (const q in PLQ) if (q.startsWith(text + "|" + tm + "|")) delete PLQ[q];
+      c = PLQ[k] = document.createElement("canvas"); const g = c.getContext("2d"), fs = 11;
+      g.font = `600 ${fs}px Cinzel, Georgia, serif`; const tw = Math.min(150, g.measureText(text).width), w = tw + 18, h = fs + 9;
+      c.width = Math.ceil((w + 4) * sc); c.height = Math.ceil((h + 4) * sc); c.w = w + 4; c.h = h + 4;
+      g.scale(sc, sc); g.translate(2, 2);
+      const r = h / 2; g.beginPath(); g.moveTo(r, 0); g.lineTo(w - r, 0); g.arc(w - r, r, r, -Math.PI / 2, Math.PI / 2); g.lineTo(r, h); g.arc(r, r, r, Math.PI / 2, Math.PI * 1.5); g.closePath();
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, tm === "e" ? "#2e2340" : "#174a2e"); gr.addColorStop(1, tm === "e" ? "#17121f" : "#0b2618");
+      g.fillStyle = gr; g.fill(); g.lineWidth = 1.4; g.strokeStyle = tm === "e" ? "#a888cc" : "#e2c06e"; g.stroke();
+      g.font = `600 ${fs}px Cinzel, Georgia, serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = tm === "e" ? "#e6dcf4" : "#f6dc98";
+      g.fillText(text, w / 2, h / 2 + 0.5, tw);
+    }
+    ctx.drawImage(c, x - c.w / 2, y - c.h / 2, c.w, c.h);
+  }
+  function tavernStill() { // battle scenes: the same piece, flag at rest
+    if (tavernStill.c) return tavernStill.c;
+    const im = Art.images.tavern, fl = Art.images.flag, c = document.createElement("canvas"), k = 2, h = 240, w = (h * im.width) / im.height, fw = 99, fh = fl ? (fw * fl.height) / fl.width : 66;
+    const px = w * TVP.px, W = Math.ceil(Math.max(w, px + fw + 4)), top = 10;
+    c.width = W * k; c.height = (h + top) * k; const g = c.getContext("2d"); g.scale(k, k);
+    g.drawImage(im, 0, top, w, h); if (fl) wavingFlag(g, px - 1, top + h * TVP.py, fw, fh, 1300, k);
+    c.w = W; c.h = h + top; return (tavernStill.c = c);
+  }
   const HPC = (f) => { const a = [210, 172, 92], b = [106, 166, 111], k = clamp(f, 0, 1); return `rgb(${(a[0] + (b[0] - a[0]) * k) | 0},${(a[1] + (b[1] - a[1]) * k) | 0},${(a[2] + (b[2] - a[2]) * k) | 0})`; };
   function hpBar(x, y, w, f) {
     ctx.fillStyle = "rgba(0,0,0,0.75)"; ctx.fillRect(x - w / 2 - 1.5, y - 1.5, w + 3, 7);
@@ -3454,6 +3515,7 @@
     ctx.setTransform(d * cam.z, 0, 0, d * cam.z, d * (view.w / 2 - cam.x * cam.z), d * (view.h / 2 - cam.y * cam.z));
     if (T3) { if (fogDirty || !scene3d) buildScene(); ctx.drawImage(scene3d, -boardImg.pad, -boardImg.pad, WW + boardImg.pad * 2, WH + boardImg.pad * 2); } else ctx.drawImage(boardImg, 0, 0, WW, WH);
     const pulse = 0.5 + 0.5 * Math.sin(now / 320);
+    PLQL.length = 0;
     const OV = [], LATE = []; for (let i = 0; i < ROWS; i++) { OV.push([]); LATE.push([]); }
     // tiles whose raised blocks and props must be laid again over what this frame draws (pieces, highlights)
     const dirty = new Uint8Array(COLS * ROWS);
@@ -3497,18 +3559,20 @@
       if (u === sel) { const g = ctx.createRadialGradient(x, y, 4, x, y, R); g.addColorStop(0, `rgba(240,212,142,${0.3 + 0.2 * pulse})`); g.addColorStop(1, "rgba(240,212,142,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, R, R * KZ, 0, 0, 7); ctx.fill(); }
       if (u.type === "heart") {
         if (team(u.side) === "p") {
-          const im = Art.images.logo, h = R * 2.25, w = im ? (h * im.width) / im.height : h * 0.75;
           const g = ctx.createRadialGradient(x, y - 6, 4, x, y - 6, R * 1.5); g.addColorStop(0, `rgba(60,170,105,${0.26 + 0.14 * pulse})`); g.addColorStop(1, "rgba(60,170,105,0)");
           ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - 6, R * 1.5, 0, 7); ctx.fill();
-          if (im) { ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.85)"; ctx.shadowBlur = 12; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 7; ctx.drawImage(im, x - w / 2, y - h * 0.62, w, h); ctx.restore(); }
+          if (Art.images.tavern) tavernPiece(x, y, now);
+          else { const im = Art.images.logo, h = R * 2.25, w = im ? (h * im.width) / im.height : h * 0.75;
+            if (im) { ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.85)"; ctx.shadowBlur = 12; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 7; ctx.drawImage(im, x - w / 2, y - h * 0.62, w, h); ctx.restore(); } }
         } else {
           const sp = Art.spire(R * 2.1, TS), g = ctx.createRadialGradient(x, y, 4, x, y, R * 1.4);
           g.addColorStop(0, `rgba(130,90,170,${0.22 + 0.1 * pulse})`); g.addColorStop(1, "rgba(130,90,170,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R * 1.4, 0, 7); ctx.fill();
           ctx.drawImage(sp, x - sp.ox, y - sp.oy - 6, sp.width / TS, sp.height / TS);
         }
         hpBar(x, y + R * 0.74, 58, u.hp / u.mhp);
+        if (clanOf(u.side) || facOf(u.side)) PLQL.push([x, y - R * (team(u.side) === "p" && Art.images.tavern ? 2.62 : 2.25), folk(u.side), team(u.side)]); // drawn over the terrain, after the pieces
         const hf = facOf(u.side);
-        if (hf) { const fb = Art.facBanner(hf, TS), k = 0.42; ctx.drawImage(fb, x + R * 0.62, y - R * 1.22, fb.w * k, fb.h * k); }
+        if (hf) { const fb = Art.facBanner(hf, TS), k = 0.42, tv = team(u.side) === "p" && Art.images.tavern; ctx.drawImage(fb, tv ? x - R * 0.98 - fb.w * k : x + R * 0.62, y - R * (tv ? 0.95 : 1.22), fb.w * k, fb.h * k); }
         return;
       }
       if (isCamp(u)) {
@@ -3614,6 +3678,7 @@
       if (fogDirty) drawFog();
       ctx.imageSmoothingEnabled = true; ctx.drawImage(fogCvs, 0, 0, WW, WH);
     }
+    for (const q of PLQL) namePlaque(q[0], q[1], q[2], q[3]);
     if (rv7()) wxDraw(now);
     if (T3) hearthLight(now);
     for (const t of tgts) {
@@ -3949,7 +4014,7 @@
     const waitTitle = isTeams()
       ? (G.replaying || (G.busy && G.side !== me()) ? `${heroName(G.side)} moves` : (G.busy ? "Rolling…" : `Waiting for ${heroName(G.side)}…`))
       : G.replaying || (G.busy && G.side !== me())
-      ? (isOnline() ? `${heroName(them())} moves` : `${folk("e")} moves`)
+      ? (isOnline() ? `${armyName(them())} moves` : `${folk("e")} moves`)
       : (G.busy ? "Rolling…" : (isOnline() ? "Waiting for your opponent…" : `${folk("e")} moves`));
     const waitSub = isBot(G.side) ? (G.busy || G.replaying ? "The computer is taking the table." : "Waiting for the computer…") : awayNow ? "They look away from the table. They can rejoin by reopening the link." : G.busy || G.replaying ? "Watch the table." : (isTeams() ? (sideFriend(G.side) ? "Your ally is planning. You're up after the rivals." : "You'll move in turn.") : "You'll move when they end their turn.");
     if (mode && mode.kind === "build") {
@@ -3967,7 +4032,7 @@
       } else {
         h = G.mission
           ? `<div class="p-head"><div><h3>${mdef().name}</h3><p class="sub"><b>Objective:</b> ${mdef().obj}</p><p class="sub">${missionStatus()}</p></div></div>`
-          : `<div class="p-head"><div><h3>Your move</h3><p class="sub">Tap a piece to command it. Tap your heart to train troops and build.</p>${facOf(me()) ? `<p class="sub fac-line"><b>${FAC[facOf(me())].folk}</b> · ${FAC[facOf(me())].perk}: ${ftxt(facOf(me()), "perkDesc")}${clsOf(me()) ? ` Hero: <b>${HCL[clsOf(me())].name}</b> (${heroTitle(me())}).` : ""}</p>` : ""}</div></div>`;
+          : `<div class="p-head"><div><h3>Your move</h3><p class="sub">Tap a piece to command it. Tap your heart to train troops and build.</p>${facOf(me()) ? `<p class="sub fac-line"><b>${folk(me())}</b>${clanOf(me()) ? ` (${FAC[facOf(me())].name})` : ""} · ${FAC[facOf(me())].perk}: ${ftxt(facOf(me()), "perkDesc")}${clsOf(me()) ? ` Hero: <b>${HCL[clsOf(me())].name}</b> (${heroTitle(me())}).` : ""}</p>` : ""}</div></div>`;
       }
     } else if (u.type === "heart" && isMine(u)) {
       h = tavernPanel(u);
@@ -4080,8 +4145,8 @@
     const P = G.P[me()];
     const myHeart = team(me()) === "p";
     const head = myHeart
-      ? `<img class="tok logo-tok" src="../assets/img/logo-sm.webp" alt=""><div><h3>${rv8() ? tavernName(me()) : "O'Neills Tavern"}</h3><p class="sub">${isTeams() ? "Your heart and kitchen. If it falls you are out; your team loses when both hearts fall." : "Your heart and kitchen. If it falls, the game is lost."}</p></div>`
-      : `${tokenImg("e", "heart")}<div><h3>${nameFor(UT.heart, me())}</h3><p class="sub">${isTeams() ? "Your cursed heart. If it falls you are out; your team loses when both hearts fall." : "Your cursed heart. If it falls, the game is lost."}</p></div>`;
+      ? `<img class="tok logo-tok" src="../assets/img/logo-sm.webp" alt=""><div><h3>${rv8() ? tavernName(me()) : "O'Neills Tavern"}</h3>${clanOf(me()) ? `<p class="sub clan-line">Home of <b>${clanOf(me())}</b></p>` : ""}<p class="sub">${isTeams() ? "Your heart and kitchen. If it falls you are out; your team loses when both hearts fall." : "Your heart and kitchen. If it falls, the game is lost."}</p></div>`
+      : `${tokenImg("e", "heart")}<div><h3>${nameFor(UT.heart, me())}</h3>${clanOf(me()) ? `<p class="sub clan-line">Home of <b>${clanOf(me())}</b></p>` : ""}<p class="sub">${isTeams() ? "Your cursed heart. If it falls you are out; your team loses when both hearts fall." : "Your cursed heart. If it falls, the game is lost."}</p></div>`;
     let h = `<div class="p-head">${head}</div>${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
     h += `<div class="tabs"><button data-tab="train" class="${panelTab === "train" ? "on" : ""}">Train</button><button data-tab="build" class="${panelTab === "build" ? "on" : ""}">Build</button>${isTeams() ? "" : `<button data-tab="quests" class="${panelTab === "quests" ? "on" : ""}">${G.mission ? "Mission" : "Quests"} <span class="qn">${G.quests.filter((q) => q.done).length}/${G.quests.length}</span></button>`}</div>`;
     if (panelTab === "train") {
@@ -4382,7 +4447,7 @@
 
   // ---------------- online play ----------------
   function packState() {
-    const snap = { v: G.v, fac: G.fac || undefined, hcls: G.hcls || undefined, diff: G.diff, turn: G.turn, side: G.side, over: G.over, winner: G.winner || null, map: G.map, units: G.units, P: Object.fromEntries(order().map((sd) => [sd, objP(sd)])), cols: G.cols || undefined, rows: G.rows || undefined, rv: G.rv || undefined, sk: G.sk || undefined, cap: G.cap || undefined, skEnd: G.skEnd || undefined, fb: G.fb || undefined, lo: G.lo || undefined, order: G.order || undefined, out: G.out || undefined, bots: G.bots || undefined, started: G.started || undefined, aim: G.aim || undefined, wx: G.wx || undefined, wxo: G.wxo || undefined, log: G.log.slice(-20), quests: G.quests, stats: G.stats, rumor: G.rumor, idSeq };
+    const snap = { v: G.v, fac: G.fac || undefined, hcls: G.hcls || undefined, clan: G.clan || undefined, diff: G.diff, turn: G.turn, side: G.side, over: G.over, winner: G.winner || null, map: G.map, units: G.units, P: Object.fromEntries(order().map((sd) => [sd, objP(sd)])), cols: G.cols || undefined, rows: G.rows || undefined, rv: G.rv || undefined, sk: G.sk || undefined, cap: G.cap || undefined, skEnd: G.skEnd || undefined, fb: G.fb || undefined, lo: G.lo || undefined, order: G.order || undefined, out: G.out || undefined, bots: G.bots || undefined, started: G.started || undefined, aim: G.aim || undefined, wx: G.wx || undefined, wxo: G.wxo || undefined, log: G.log.slice(-20), quests: G.quests, stats: G.stats, rumor: G.rumor, idSeq };
     return JSON.parse(JSON.stringify(snap));
   }
   function objP(side) {
@@ -4829,7 +4894,7 @@
   }
   async function replayTurn(before, events, after) {
     G.replaying = true; G.recording = false; G.busy = true; actor = null; updateUI();
-    await banner(isTeams() ? `${heroName(G.side)} moves` : `${heroName(them())} moves`, "Watch the table", pace === "fast" ? 600 : 1000);
+    await banner(isTeams() ? `${armyName(G.side)} moves` : `${armyName(them())} moves`, "Watch the table", pace === "fast" ? 600 : 1000);
     // events play on current G, which should be the pre-turn state this client had
     for (const ev of events || []) {
       if (G.over) break;
@@ -4899,7 +4964,16 @@
     if (vm) vm.addEventListener("input", () => { Snd.setMusic(vm.value / 100); $("#vol-music-v").textContent = vm.value + "%"; });
     if (vx) { vx.addEventListener("input", () => { Snd.setSfx(vx.value / 100); $("#vol-sfx-v").textContent = vx.value + "%"; }); vx.addEventListener("change", () => Snd.play("hit")); }
     if (vmu) vmu.addEventListener("change", () => setSound(!vmu.checked));
-    await Art.load({ logo: "../assets/img/logo-sm.webp", knot: "../assets/img/knot.png" });
+    { // Clan / Army name fields: every "me" field mirrors the others; saved per device
+      const sync = (ai, v, src) => document.querySelectorAll(`.clan-in[data-for="${ai ? "ai" : "me"}"]`).forEach((el) => { if (el !== src) el.value = v; });
+      document.querySelectorAll(".clan-in").forEach((el) => {
+        const ai = el.dataset.for === "ai"; el.value = clanPref(ai);
+        el.addEventListener("input", () => { const v = el.value.replace(/[<>&"`\\]/g, "").slice(0, 24); if (v !== el.value) el.value = v; try { localStorage.setItem(ai ? CLKEY_AI : CLKEY, clanClean(v)); } catch (e) {} sync(ai, v, el); });
+        el.addEventListener("change", () => { el.value = clanClean(el.value); sync(ai, el.value, el); });
+        el.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") el.blur(); });
+      });
+    }
+    await Art.load({ logo: "../assets/img/logo-sm.webp", knot: "../assets/img/knot.png", tavern: "img/tavern-mini.webp?v=u30", flag: "img/oneills-flag-logo.webp?v=u30" });
     if (document.fonts && document.fonts.load) { try { await Promise.all([document.fonts.load("600 20px Cinzel"), document.fonts.load('700 20px "Cinzel Decorative"'), document.fonts.load('500 20px "Cormorant Garamond"')]); } catch (e) {} }
     resize();
     Dice.idle($("#title-die"));

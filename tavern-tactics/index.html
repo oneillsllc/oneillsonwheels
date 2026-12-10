@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
 <link rel="preload" href="../assets/fonts/cinzel-decorative-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/cinzel-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="onyx.css?v=u29">
+<link rel="stylesheet" href="onyx.css?v=u30">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -108,7 +108,9 @@
 <!-- title -->
 <section id="title" class="screen open">
   <div class="title-wrap">
-    <img class="t-logo" src="../assets/img/logo.webp" alt="O'Neills on Wheels emerald d20 crest" width="858" height="1147">
+    <figure class="t-hero">
+      <img src="img/tavern-hero.webp?v=u30" srcset="img/tavern-hero-640.webp?v=u30 640w, img/tavern-hero.webp?v=u30 1024w" sizes="(min-width: 900px) and (min-height: 561px) min(560px, 44vw), min(340px, 86vw)" alt="The O'Neills tavern at dusk, flying the O'Neills on Wheels Tavern Tactics flag" width="1024" height="1024" decoding="async" fetchpriority="high">
+    </figure>
     <h1><span>O'Neills</span> Tavern Tactics</h1>
     <p class="t-sub">A tabletop skirmish of dice, heroes and hot suppers</p>
     <img class="t-banner" src="../assets/img/banner.webp" alt="Adventurers Eat Here" width="573" height="99">
@@ -137,11 +139,13 @@
     <p class="lead">A quick supper: a small table, fat purses, double mines and 18 turns. Topple the other heart, or hold the highest score when last orders are called. About ten to fifteen minutes.</p>
     <p class="t-note">Your faction</p>
     <div class="facpick" data-for="me"></div>
+    <label class="clan-field"><span class="t-note">Your clan / army name <i>(optional)</i></span><input class="clan-in" data-for="me" maxlength="24" placeholder="e.g. The Emerald Dicebreakers" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="Your clan or army name"></label>
     <p class="t-note">Your hero</p>
     <div class="clspick" data-for="me"></div>
     <p class="t-note">The computer plays</p>
     <div class="facpick mini" data-for="ai"></div>
     <div class="clspick mini" data-for="ai"></div>
+    <label class="clan-field mini"><span class="t-note">Their clan / army name <i>(optional)</i></span><input class="clan-in" data-for="ai" maxlength="24" placeholder="Leave blank for the faction name" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="The computer's clan or army name"></label>
     <div class="wxpick" role="group" aria-label="Table conditions"><p class="t-note">Table conditions</p><label class="chk"><input type="checkbox" data-wx="dn" checked> <span>Day &amp; night</span></label><label class="chk"><input type="checkbox" data-wx="w" checked> <span>Weather</span></label></div>
     <div class="diffs">
       <button class="diff" data-go="sk-apprentice"><b>Apprentice</b><span>The Court is slow to gather and short on coin.</span></button>
@@ -159,6 +163,7 @@
     <p class="lead">Six tables, six tales from the bar. Finish one to unlock the next. The Hollow Court is always the foe here; you pick who answers them.</p>
     <p class="t-note">Your faction</p>
     <div class="facpick" data-for="me"></div>
+    <label class="clan-field"><span class="t-note">Your clan / army name <i>(optional)</i></span><input class="clan-in" data-for="me" maxlength="24" placeholder="e.g. The Emerald Dicebreakers" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="Your clan or army name"></label>
     <p class="t-note">Your hero</p>
     <div class="clspick" data-for="me"></div>
     <div class="wxpick" role="group" aria-label="Table conditions"><p class="t-note">Table conditions</p><label class="chk"><input type="checkbox" data-wx="dn" checked> <span>Day &amp; night</span></label><label class="chk"><input type="checkbox" data-wx="w" checked> <span>Weather</span></label></div>
@@ -208,11 +213,13 @@
     <p class="lead">Pick your faction, your rival's, and how hungry they are tonight.</p>
     <p class="t-note">Your faction</p>
     <div class="facpick" data-for="me"></div>
+    <label class="clan-field"><span class="t-note">Your clan / army name <i>(optional)</i></span><input class="clan-in" data-for="me" maxlength="24" placeholder="e.g. The Emerald Dicebreakers" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="Your clan or army name"></label>
     <p class="t-note">Your hero</p>
     <div class="clspick" data-for="me"></div>
     <p class="t-note">The computer plays</p>
     <div class="facpick mini" data-for="ai"></div>
     <div class="clspick mini" data-for="ai"></div>
+    <label class="clan-field mini"><span class="t-note">Their clan / army name <i>(optional)</i></span><input class="clan-in" data-for="ai" maxlength="24" placeholder="Leave blank for the faction name" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="The computer's clan or army name"></label>
     <div class="wxpick" role="group" aria-label="Table conditions"><p class="t-note">Table conditions</p><label class="chk"><input type="checkbox" data-wx="dn" checked> <span>Day &amp; night</span></label><label class="chk"><input type="checkbox" data-wx="w" checked> <span>Weather</span></label></div>
     <div class="diffs">
       <button class="diff" data-go="diff-apprentice"><b>Apprentice</b><span>A gentle supper. The Court is slow to gather and short on coin.</span></button>
@@ -387,6 +394,7 @@
     </div>
     <p class="t-note">Your faction (each player picks their own)</p>
     <div class="facpick" data-for="me"></div>
+    <label class="clan-field"><span class="t-note">Your clan / army name <i>(optional)</i></span><input class="clan-in" data-for="me" maxlength="24" placeholder="e.g. The Emerald Dicebreakers" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="Your clan or army name"></label>
     <p class="t-note">Your hero</p>
     <div class="clspick" data-for="me"></div>
     <div class="wxpick" role="group" aria-label="Table conditions"><p class="t-note">Table conditions (the host's choice is used)</p><label class="chk"><input type="checkbox" data-wx="dn" checked> <span>Day &amp; night</span></label><label class="chk"><input type="checkbox" data-wx="w" checked> <span>Weather</span></label></div>
@@ -456,6 +464,7 @@
     <h2>Join a match</h2>
     <p class="lead">Type the five-character code your host sent you, or paste their invite link. You'll play as the Pale Gourmand.</p>
     <input id="join-code" maxlength="200" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="CODE" aria-label="Match code">
+    <label class="clan-field join-clan"><span class="t-note">Your clan / army name <i>(optional)</i></span><input class="clan-in" data-for="me" maxlength="24" placeholder="e.g. The Emerald Dicebreakers" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="Your clan or army name"></label>
     <button class="btn gold" data-go="do-join">Join table</button>
     <p class="note" id="join-err"></p>
     <button class="btn ghost" data-go="online">Back</button>
@@ -478,14 +487,14 @@
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.86.2/dist/umd/supabase.js"></script>
-<script src="js/audio.js?v=u29"></script>
-<script src="js/dice.js?v=u29"></script>
-<script src="js/art.js?v=u29"></script>
-<script src="js/terrain3d.js?v=u29"></script>
-<script src="js/figs.js?v=u29"></script>
-<script src="js/battle.js?v=u29"></script>
-<script src="js/net.js?v=u29"></script>
-<script src="js/pad.js?v=u29"></script>
-<script src="js/game.js?v=u29"></script>
+<script src="js/audio.js?v=u30"></script>
+<script src="js/dice.js?v=u30"></script>
+<script src="js/art.js?v=u30"></script>
+<script src="js/terrain3d.js?v=u30"></script>
+<script src="js/figs.js?v=u30"></script>
+<script src="js/battle.js?v=u30"></script>
+<script src="js/net.js?v=u30"></script>
+<script src="js/pad.js?v=u30"></script>
+<script src="js/game.js?v=u30"></script>
 </body>
 </html>

@@ -363,7 +363,7 @@
     if (typeof Image === "undefined") return;
     const im = new Image();
     im.onload = () => { ATL.img = im; ATL.ok = true; for (const k in PROP) delete PROP[k]; for (const k in CAMP) delete CAMP[k]; try { window.dispatchEvent(new Event("onyx-terrain")); } catch (e) { /* old browser */ } };
-    im.src = "img/terrain-props.webp?v=u29";
+    im.src = "img/terrain-props.webp?v=u30";
   })();
   // placements in R units: n = atlas piece, x/y = where its base sits (y already foreshortened), w = width; foot = bottom of the painted base
   const HILLFOOT = 14;
