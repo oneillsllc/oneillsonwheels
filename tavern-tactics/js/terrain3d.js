@@ -8,7 +8,7 @@
   const K = (T3.K = 0.7); // vertical foreshortening of the tabletop
   const SLAB = (T3.SLAB = 9); // thickness of every terrain block above the onyx slab
   // tile top height above the meadow level, in board px (negative = sunken)
-  const EL = (T3.EL = { ".": 0, p: 0, f: 0, m: -3, d: -5, w: -8, r: 2, g: 4, G: 5, h: 12, x: 16 });
+  const EL = (T3.EL = { ".": 0, p: 0, f: 0, m: -3, d: -5, w: -8, r: 2, g: 4, G: 5, h: 24, x: 16 });
   T3.TOP = 30; // headroom above row 0 for peaks and trees
   const mk = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
   let seed = 9;
@@ -16,7 +16,7 @@
   const reseed = (s) => (seed = (Math.abs(s | 0) % 2147483646) + 1);
   const lerp = (a, b, t) => a + (b - a) * t;
   const lerpCol = (a, b, t) => { const A = [1, 3, 5].map((i) => parseInt(a.substr(i, 2), 16)), B = [1, 3, 5].map((i) => parseInt(b.substr(i, 2), 16)); return "rgb(" + A.map((v, i) => Math.round(lerp(v, B[i], t))).join(",") + ")"; };
-  const FLAT = (T3.FLAT = { ".": 1, f: 1, p: 1 }); // the flocked battle-mat tiles that blend into one another
+  const FLAT = (T3.FLAT = { ".": 1, f: 1, p: 1, h: 1 }); // the flocked battle-mat tiles that blend into one another
 
   // ---------- geometry ----------
   // pointy-top hex, squashed: v0 upper-right, v1 lower-right, v2 bottom, v3 lower-left, v4 upper-left, v5 top
@@ -110,7 +110,7 @@
   // draw one terrain block: cliff faces, top (or sunken basin), bevel, cast shadows from taller neighbours
   // T = {t, x, y (flat centre), c, r}, sh = [{dx, dy, d}] shadows from taller neighbours (offsets of their centres)
   function block(ctx, T, R, sc, sh) {
-    const t = T.t, el = EL[t] || 0, top = Math.max(el, 0), mat = !!FLAT[t], r = mat ? R + 0.7 : R - 1.3;
+    const t = T.t, el = EL[t] || 0, top = t === "h" ? 0 : Math.max(el, 0), mat = !!FLAT[t], r = mat ? R + 0.7 : R - 1.3;
     const cx = T.x, cy = T.y - top;
     const P = pts(cx, cy, r), depth = SLAB + top;
     // cliff faces: lower-left (lit a little) and lower-right (in shadow)
@@ -130,7 +130,7 @@
     ctx.beginPath(); ctx.moveTo(P[2][0], P[2][1]); ctx.lineTo(P[2][0], P[2][1] + depth); ctx.stroke();
     // top
     ctx.save(); path(ctx, P); ctx.clip();
-    ctx.save(); ctx.translate(cx, cy); ctx.scale(1, K); ctx.drawImage(groundTex(t, (T.c * 7 + T.r * 13) % 4, R, sc), -R, -R, R * 2, R * 2); ctx.restore();
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(1, K); ctx.drawImage(groundTex(t === "h" ? "." : t, (T.c * 7 + T.r * 13) % 4, R, sc), -R, -R, R * 2, R * 2); ctx.restore();
     if (el < 0) basin(ctx, T, cx, cy, r, -el);
     // shadows thrown by taller neighbours behind/left of this block
     for (const s of sh || []) {
@@ -156,7 +156,7 @@
     ctx.strokeStyle = LIP[t] || "#6e9a4e"; ctx.globalAlpha = 0.55; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(P[3][0], P[3][1] + 0.8); ctx.lineTo(P[2][0], P[2][1] + 0.8); ctx.lineTo(P[1][0], P[1][1] + 0.8); ctx.stroke(); ctx.globalAlpha = 1;
     // low ground cover drawn upright on the top
     reseed(T.c * 131 + T.r * 977 + t.charCodeAt(0));
-    if (t === "." || t === "h" || t === "f") tufts(ctx, cx, cy, r, t === "f" ? 10 : 22, t);
+    if (t === "." || t === "f") tufts(ctx, cx, cy, r, t === "f" ? 10 : 22, t);
     if (t === "m") reeds(ctx, cx, cy, r);
   }
   function basin(ctx, T, cx, cy, r, d) {
@@ -209,7 +209,7 @@
   // each prop sprite: canvas + (ox, oy) anchor = tile top centre, drawn in board px
   const PROP = {};
   const PW = 2.4, PH = 3.0; // sprite box in R units (width, height above + below)
-  function propCanvas(R, sc) { const W = R * PW, H = R * PH, c = mk(W * sc, H * sc), x = c.getContext("2d"); x.scale(sc, sc); c.ox = W / 2; c.oy = H * 0.76; c.w = W; c.h = H; return [c, x]; }
+  function propCanvas(R, sc, pw, ph, oyf) { const W = R * (pw || PW), H = R * (ph || PH), c = mk(W * sc, H * sc), x = c.getContext("2d"); x.scale(sc, sc); c.ox = W / 2; c.oy = H * (oyf || 0.76); c.w = W; c.h = H; return [c, x]; }
   function groundShadow(ctx, x, y, rx, ry, a) { const g = ctx.createRadialGradient(x, y, 0, x, y, rx); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(1, "rgba(0,0,0,0)"); ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx); ctx.translate(-x, -y); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rx, 0, 7); ctx.fill(); ctx.restore(); }
   function pine(ctx, x, y, s) {
     ctx.fillStyle = "#3b2a17"; ctx.fillRect(x - s * 0.06, y - s * 0.32, s * 0.12, s * 0.34);
@@ -357,17 +357,19 @@
     ctx.save(); ctx.translate(lx, ly); ctx.rotate(-0.12); const lg = ctx.createLinearGradient(0, -5, 0, 2); lg.addColorStop(0, "#a8a896"); lg.addColorStop(1, "#4a4c42"); ctx.fillStyle = lg; ctx.fillRect(-r * 0.26, -5, r * 0.52, 6); ctx.strokeStyle = "rgba(0,0,0,0.4)"; ctx.lineWidth = 0.6; ctx.strokeRect(-r * 0.26, -5, r * 0.52, 6); ctx.restore();
   }
   // ---------- painted-miniature landmarks (atlas; the procedural props above stay as the fallback) ----------
-  const ATL = { idx: {"pines":[0,0,162,250],"crag1":[164,0,220,240],"oak":[386,0,204,240],"mixed":[592,0,208,240],"inn":[802,0,166,240],"mine":[0,252,269,220],"farm":[271,252,253,220],"ruins":[526,252,237,220],"crag2":[0,474,299,220],"lodge":[301,474,248,220],"hamlet":[551,474,300,193]}, img: null, ok: false };
+  const ATL = { idx: {"pines":[0,0,162,250],"crag1":[164,0,220,240],"oak":[386,0,204,240],"mixed":[592,0,208,240],"inn":[802,0,166,240],"mine":[0,252,269,220],"farm":[271,252,253,220],"ruins":[526,252,237,220],"crag2":[0,474,299,220],"lodge":[301,474,248,220],"hill2":[551,474,330,212],"hill1":[0,696,330,200],"hamlet":[332,696,300,193]}, img: null, ok: false };
   T3.atlasReady = () => ATL.ok;
   (function loadAtlas() {
     if (typeof Image === "undefined") return;
     const im = new Image();
     im.onload = () => { ATL.img = im; ATL.ok = true; for (const k in PROP) delete PROP[k]; for (const k in CAMP) delete CAMP[k]; try { window.dispatchEvent(new Event("onyx-terrain")); } catch (e) { /* old browser */ } };
-    im.src = "img/terrain-props.webp?v=u25";
+    im.src = "img/terrain-props.webp?v=u26";
   })();
   // placements in R units: n = atlas piece, x/y = where its base sits (y already foreshortened), w = width; foot = bottom of the painted base
+  const HILLFOOT = 14;
   function painted(t, v) {
     const P = (n, x, y, w) => ({ n, x, y: y * K, w });
+    if (t === "h") return { back: [{ n: v % 2 ? "hill2" : "hill1", x: 0.02, y: (EL.h + HILLFOOT) / 40, w: 2.75 }], front: [] }; // foot sits below the lifted crest where units stand
     if (t === "x") return { back: [v % 2 ? P("crag2", 0.02, 0.5, 2.0) : P("crag1", 0, 0.52, 1.8)], front: [] };
     if (t === "g") return { back: [P("mine", 0.06, 0.18, 1.5)], front: [] };
     if (t === "G") return { back: [P("mine", 0.04, 0.24, 1.72)], front: [], gold: 1 };
@@ -406,7 +408,7 @@
   T3.props = function (t, v, R, sc) {
     const k = t + v + R + "|" + sc + (ATL.ok ? "a" : ""); if (k in PROP) return PROP[k];
     const r = R - 1.3; let back = null, front = null;
-    const mkS = () => propCanvas(R, sc);
+    const mkS = () => (t === "h" ? propCanvas(R, sc, 3.2, 3.6, 0.68) : propCanvas(R, sc));
     const pp = ATL.ok && painted(t, v);
     if (pp) {
       const lay = (L) => { const [c, x] = mkS(); for (const q of L) stamp(x, q.n, c.ox + q.x * R, c.oy + q.y * R, q.w * R); return c; };
@@ -417,7 +419,7 @@
       [c, x] = mkS(); drawTrees(x, c.ox, c.oy, L.back); back = c;
       if (L.front.length) { [c, x] = mkS(); drawTrees(x, c.ox, c.oy, L.front); front = c; }
     } else if (t === "x") { const [c, x] = mkS(); peaks(x, c.ox, c.oy, r, v); back = c; }
-    else if (t === "h") { const [c, x] = mkS(); reseed(v * 5 + 1); knoll(x, c.ox, c.oy, r); back = c; }
+    else if (t === "h") { const [c, x] = mkS(); reseed(v * 5 + 1); knoll(x, c.ox, c.oy + EL.h, r); back = c; } // fallback knoll rests on the mat
     else if (t === "g" || t === "G") { const [c, x] = mkS(); reseed(v * 17 + 4); mineProp(x, c.ox, c.oy, r, t === "G"); back = c; }
     else if (t === "p") { const [c, x] = mkS(); reseed(v * 29 + 2); barn(x, c.ox, c.oy, r); back = c; }
     else if (t === "r") { const [c, x] = mkS(); stones(x, c.ox, c.oy, r, v); back = c; }
@@ -502,8 +504,8 @@
     const byKey = {}; for (const h of hexes) byKey[h.c + "," + h.r] = h;
     const order = hexes.slice().sort((a, b) => a.r - b.r || a.c - b.c);
     const shadowsFor = (h) => {
-      const out = [], e0 = Math.max(EL[h.t] || 0, 0);
-      for (const n of B.nb(h.c, h.r)) { const o = byKey[n[0] + "," + n[1]]; if (!o) continue; const e1 = Math.max(EL[o.t] || 0, 0); if (e1 <= e0 + 1) continue; if (o.r > h.r || (o.r === h.r && o.c > h.c)) continue; out.push({ dx: o.x - h.x, dy: (o.y - e1) - (h.y - e0), d: e1 - e0 }); }
+      const out = [], e0 = h.t === "h" ? 0 : Math.max(EL[h.t] || 0, 0);
+      for (const n of B.nb(h.c, h.r)) { const o = byKey[n[0] + "," + n[1]]; if (!o) continue; const e1 = o.t === "h" ? 0 : Math.max(EL[o.t] || 0, 0); if (e1 <= e0 + 1) continue; if (o.r > h.r || (o.r === h.r && o.c > h.c)) continue; out.push({ dx: o.x - h.x, dy: (o.y - e1) - (h.y - e0), d: e1 - e0 }); }
       return out;
     };
     const bodies = {};
@@ -513,7 +515,7 @@
       if (FLAT[h.t]) matPatches(ctx, h, R, sc);
       const top = Math.max(EL[h.t] || 0, 0);
       propShadows(ctx, h.t, (h.c * 7 + h.r * 13) % 4, h.x, h.y - top, R);
-      if (top >= 3) { // keep a copy of the block to lay over pieces standing behind it
+      if (top >= 3 && h.t !== "h") { // keep a copy of the block to lay over pieces standing behind it
         const bw = R * 2.2, bh = R * 2 * K + SLAB + top + 8, s = mk(bw * sc, bh * sc), sx = s.getContext("2d");
         sx.scale(sc, sc); sx.translate(bw / 2 - h.x, R * K + 3 - (h.y - top));
         block(sx, h, R, sc, sh);
