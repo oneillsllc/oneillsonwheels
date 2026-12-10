@@ -189,7 +189,7 @@ body.their-turn #panel { opacity: .85; }
 #title::before { content: ""; position: absolute; inset: 0; background: url("../assets/img/texture.jpg") center/700px; opacity: .5; mix-blend-mode: soft-light; pointer-events: none; }
 .title-wrap { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; max-width: 520px; width: 100%; margin: auto; }
 /* epic tavern hero: a gilt-framed painting of the O'Neills tavern flying the logo flag, with the same dusk scene glowing softly behind the title */
-#title::after { content: ""; position: absolute; inset: 0; background: url("img/tavern-hero-640.webp?v=u30") center 30%/cover no-repeat; filter: blur(26px) saturate(1.15) brightness(.42); opacity: .55; pointer-events: none; z-index: -1; }
+#title::after { content: ""; position: absolute; inset: 0; background: url("img/tavern-hero-640.webp?v=u31") center 30%/cover no-repeat; filter: blur(26px) saturate(1.15) brightness(.42); opacity: .55; pointer-events: none; z-index: -1; }
 #title { isolation: isolate; }
 #title::before { z-index: -1; }
 .t-hero { position: relative; margin: 0; width: min(340px, 86vw, 40vh); aspect-ratio: 1; border-radius: 14px; padding: 5px; background: linear-gradient(145deg, #f6dc98, #b98b3a 30%, #7a5a22 55%, #e3c272 80%, #9a7232); box-shadow: 0 0 0 1px rgba(20,14,4,.9), 0 14px 34px rgba(0,0,0,.85), 0 0 46px rgba(47,138,85,.35); animation: heroGlow 6s ease-in-out infinite; }
@@ -462,6 +462,9 @@ body:has(.screen.open) #seatbar { visibility: hidden !important; pointer-events:
   .facpick .fac b { font-size: .55rem; letter-spacing: -.01em; overflow-wrap: normal; }
   .facpick .fac .fac-ban { width: 30px; height: 43px; }
   /* rules v14: on a phone the computer's picker (Random + 8) sits 3 by 3 */
+  /* rules v15: the computer's class picker (Random + 8) too */
+  .clspick.mini .fac-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .clspick:not(.mini) .fac b { letter-spacing: 0; }
   .facpick.mini .fac-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .facpick.mini .fac b { font-size: .6rem; }
   #btn-undo { flex: 0.6 !important; }

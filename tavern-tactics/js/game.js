@@ -94,6 +94,10 @@
     brute: { hp: 30, ac: 13, atk: 4, dmg: [1, 10, 3], mv: 3, rng: 1, sight: 3, sup: 3, cost: [80, 14], req: "smithy", xp: 55, bounty: 18, glyph: "fist", names: { p: "Champion" }, desc: "Heavy melee. 30 HP and a d10 swing, but slow. Needs a Smithy." },
     siege: { hp: 18, ac: 11, atk: 4, dmg: [2, 8, 2], mv: 2, rng: 3, sight: 3, sup: 3, cost: [70, 10], req: "smithy", siege: 3, xp: 45, bounty: 15, glyph: "catapult", names: { p: "Mangonel" }, desc: "Siege. Range 3 and double damage to buildings and hearts, but -3 to hit troops and move 2. Needs a Smithy." },
     flyer: { hp: 16, ac: 13, atk: 4, dmg: [1, 8, 1], mv: 5, rng: 1, sight: 5, sup: 2, cost: [60, 10], req: "hall", fly: 1, xp: 40, bounty: 14, glyph: "wing", names: { p: "Gryphon Rider" }, desc: "Flyer. Every hex costs 1 move and it flies over water, crags and walls (it can't land on them). No forest cover, and archers and mages get +2 to hit it. Needs the Great Hall." },
+    // rules v15: the Summoner's spirits and the Artificer's turret. No supply, no bounty, no XP; they fade on a timer.
+    swolf: { hp: 10, ac: 13, atk: 4, dmg: [1, 6, 2], mv: 6, rng: 1, sight: 4, sup: 0, xp: 0, bounty: 0, summon: 1, glyph: "claw", names: { p: "Spirit Wolf" }, desc: "A ghostly wolf called by a Summoner: move 6, a d6+2 bite. Fades after 3 turns, or when its Summoner falls." },
+    sgolem: { hp: 30, ac: 15, atk: 4, dmg: [1, 10, 3], mv: 2, rng: 1, sight: 3, sup: 0, xp: 0, bounty: 0, summon: 1, glyph: "fist", names: { p: "Stone Golem" }, desc: "A rune-carved golem raised by a Summoner: 30 HP, Armor 15, a d10+3 fist, and it parries. Fades after 4 turns, or when its Summoner falls." },
+    cturret: { hp: 14, ac: 13, atk: 4, dmg: [1, 6, 2], mv: 0, rng: 2, sight: 3, bld: 1, sup: 0, xp: 0, bounty: 0, summon: 1, glyph: "gear", names: { p: "Clockwork Turret" }, desc: "An Artificer's crossbow turret. At the end of your turn it shoots the weakest foe within 2. Lasts 4 turns." },
     skel: { hp: 8, ac: 11, atk: 3, dmg: [1, 6, 0], mv: 3, rng: 1, sight: 3, sup: 0, xp: 15, bounty: 4, glyph: "skull", names: { p: "Risen Skeleton" }, desc: "A fallen foe, back on its feet for the other side. Costs no supply. Up to 2 at a time." },
   };
   for (const k in UT) UT[k].key = k;
@@ -286,7 +290,7 @@
   const randFac = () => FACS[Math.floor(Math.random() * FACS.length)];
   const aiFac = () => { const v = aiFacPref(); return v === "random" ? randFac() : v; };
   // ---- hero classes (rules v5). The class sets the hero's stats and moves; the faction only flavors the title.
-  const HCLS = ["warrior", "ranger", "mage", "healer"];
+  const HCLS = ["warrior", "ranger", "mage", "healer", "bard", "rogue", "summoner", "artificer"];
   const HCL = {
     warrior: {
       name: "Warrior", glyph: "sword", tag: "Tough front-liner who guards allies and taunts foes",
@@ -338,6 +342,59 @@
         { id: "hward", fx: "wall", lv: 3, cd: 4, mode: "self", name: "Sanctuary", desc: "+3 Armor for the hero and +1 Armor for adjacent allies until your next turn. Uses the action." },
         { id: "toast", lv: 4, cd: 5, mode: "free", free: 1, name: "Blessing", desc: "Free action. Every one of your pieces gets +2 to hit this turn, and pieces that haven't moved get +1 move." },
         { id: "renew", lv: 5, cd: 6, mode: "self", name: "Renewal", desc: "Heal every ally within 3 hexes for 3d6 + level and shake off stuns and pins. Uses the action." },
+      ],
+    },
+    // rules v15: four more classes
+    bard: {
+      name: "Bard", glyph: "note", tag: "Songs that let allies act again and hit harder",
+      stats: "Range 2 songs (magic), d6 damage, -3 HP, +1 sight",
+      title: { humans: "Troubadour", elves: "Song-Warden", orcs: "War Skald", undead: "Wailing Minstrel", dwarves: "Skald", lizardfolk: "Reed-Piper", dragonborn: "Flame-Herald", goblins: "Kazoo Maestro" },
+      mods: (b) => ({ hp: b.hp - 3, rng: 2, magic: true, dmg: [1, 6, b.dmg[2]], sight: b.sight + 1 }),
+      moves: [
+        { id: "inspire", lv: 1, cd: 4, mode: "ally", rng: 1, name: "Inspire", desc: "Uses the action. Pick an adjacent ally (not a hero or a building) that has already moved or acted: it can move and act again this turn." },
+        { id: "ballad", lv: 2, cd: 4, mode: "free", free: 1, name: "Rallying Ballad", desc: "Free action. The bard and every ally within 2 hexes get +1 to hit and +1 damage until your next turn (counters too)." },
+        { id: "march", lv: 3, cd: 4, mode: "free", free: 1, name: "Quickstep March", desc: "Free action. The bard and every piece of yours within 3 hexes that hasn't moved yet gets +1 move this turn." },
+        { id: "chord", lv: 4, cd: 3, mode: "tgt", name: "Dissonant Chord", desc: "Strike a foe in range with a jarring chord. On a hit it is Weakened through its next turn: -2 to hit and -1 damage." },
+        { id: "finale", lv: 5, cd: 6, mode: "self", name: "Grand Finale", desc: "Uses the action. Every ally within 3 hexes heals 2d6 + level, shakes off stuns and pins, and gets +1 to hit, +1 damage and +1 Armor until your next turn." },
+      ],
+    },
+    rogue: {
+      name: "Rogue", glyph: "dagger", tag: "Fast and slippery: backstabs, stealth and stolen gold",
+      stats: "Move 5, +1 to hit, crits on 18+, d6 dagger, -5 HP, -1 Armor",
+      title: { humans: "Shadow Blade", elves: "Moonshadow", orcs: "Cutthroat", undead: "Grave Stalker", dwarves: "Tunnel Skulker", lizardfolk: "Bog Stalker", dragonborn: "Wyrm Shade", goblins: "Saboteur" },
+      mods: (b) => ({ hp: b.hp - 5, ac: b.ac - 1, atk: b.atk + 1, mv: b.mv + 1, crit: 18, rng: 1, magic: undefined, dmg: [1, 6, b.dmg[2] + 1] }),
+      moves: [
+        { id: "backstab", lv: 1, cd: 2, mode: "adj", name: "Backstab", desc: "Strike an adjacent foe. Against a wounded foe (half HP or less), an isolated one (none of its friends next to it), or from hiding: roll with advantage for +2d6. Otherwise +1d6." },
+        { id: "vanish", lv: 2, cd: 4, mode: "free", free: 1, name: "Vanish", desc: "Free action, only with no foe next to the hero. Hidden until the end of your next turn: foes can only see or target the hero from right next to it. Attacking gives it away, but the first strike from hiding gets +2 to hit." },
+        { id: "pilfer", lv: 3, cd: 3, mode: "adj", name: "Pilfer", desc: "Strike an adjacent foe. On a hit, steal 10 gold from that player (20 on a critical hit). Wild beasts drop 6." },
+        { id: "smoke", lv: 4, cd: 5, mode: "self", name: "Smoke Bomb", desc: "Uses the action. Hidden until the end of your next turn even with foes next to it (nobody can target the hero), and your pieces within 1 hex get +3 Armor against shots and spells until your next turn." },
+        { id: "assassinate", lv: 5, cd: 6, mode: "adj", name: "Assassinate", desc: "Strike an adjacent foe with advantage for +4d6. A troop at 40% HP or less dies outright on a hit (not heroes, buildings or trolls). From hiding it's an automatic critical hit." },
+      ],
+    },
+    summoner: {
+      name: "Summoner", glyph: "star", tag: "Calls Spirit Wolves and a Stone Golem to fight beside you",
+      stats: "Range 2 magic, d8 damage, -6 HP, -1 Armor. Summons cost no supply",
+      title: { humans: "Spirit Caller", elves: "Grove Caller", orcs: "Beast Shaman", undead: "Bone Caller", dwarves: "Rune Caller", lizardfolk: "Mire Druid", dragonborn: "Storm Caller", goblins: "Hex Doctor" },
+      mods: (b) => ({ hp: b.hp - 6, ac: b.ac - 1, rng: 2, magic: true, dmg: [1, 8, b.dmg[2]] }),
+      moves: [
+        { id: "callwolf", lv: 1, cd: 3, mode: "hex", rng: 1, name: "Call Spirit Wolf", desc: "Uses the action. Summon a Spirit Wolf (10 HP, move 6, d6+2 bite, stronger with the hero's level) on an open hex next to the hero. It acts from your next turn and fades after 3 turns. Up to 2 wolves." },
+        { id: "frailty", lv: 2, cd: 3, mode: "tgt", name: "Hex of Frailty", desc: "A hex for half damage. On a hit the foe is Frail through your next turn: -3 Armor." },
+        { id: "soullink", lv: 3, cd: 4, mode: "ally", rng: 3, name: "Soul Link", desc: "Uses the action. Heal an ally within 3 hexes for 2d6 + level; the hero heals half as much. A summon also lasts 2 turns longer." },
+        { id: "callgolem", lv: 4, cd: 6, mode: "hex", rng: 1, name: "Call Stone Golem", desc: "Uses the action. Raise a Stone Golem (30 HP, Armor 15, d10+3, parries) next to the hero. It fades after 4 turns. One at a time." },
+        { id: "spiritstorm", lv: 5, cd: 5, mode: "tgt", name: "Spirit Storm", desc: "Spirits strike a foe in range and up to 3 more foes next to it (at -1). Your summons within 3 hexes get +1 to hit and +1 damage until your next turn." },
+      ],
+    },
+    artificer: {
+      name: "Artificer", glyph: "gear", tag: "Turrets, snare traps and bombs; mends buildings",
+      stats: "Range 2 crossbow, d8 damage, -3 HP",
+      title: { humans: "Tinkerer", elves: "Glade Wright", orcs: "Rig-Smith", undead: "Flesh-Wright", dwarves: "Runeforger", lizardfolk: "Venom Tinker", dragonborn: "Scale Wright", goblins: "Gadgeteer" },
+      mods: (b) => ({ hp: b.hp - 3, rng: 2, magic: undefined, dmg: [1, 8, b.dmg[2] - 1] }),
+      moves: [
+        { id: "turret", lv: 1, cd: 4, mode: "hex", rng: 2, name: "Clockwork Turret", desc: "Uses the action. Set a Clockwork Turret (14 HP, Armor 13) on an open hex within 2 (not on a mine, farm or ruin). At the end of your turn it shoots the weakest foe within 2. Lasts 4 turns; a new one replaces the old." },
+        { id: "repair", lv: 2, cd: 3, mode: "ally", rng: 2, name: "Field Repair", desc: "Uses the action. Mend one of your buildings, towers or turrets within 2 for 6 + level (a turret also lasts 1 turn longer), or patch up a troop for 3." },
+        { id: "trap", lv: 3, cd: 4, mode: "hex", rng: 2, name: "Snare Trap", desc: "Uses the action. Hide a Snare Trap on an open hex within 2. Foes can't see it: the first foe to walk onto it stops there, takes 1d6+2 and can't move next turn. Flyers glide over. Up to 2 traps." },
+        { id: "bomb", lv: 4, cd: 4, mode: "tgt", name: "Alchemist's Bomb", desc: "Lob a bomb at a foe in range: 2d6 + level that ignores 2 Armor, and every foe next to it is splashed for half." },
+        { id: "overdrive", lv: 5, cd: 6, mode: "free", free: 1, name: "Overdrive", desc: "Free action. Every turret and defense tower of yours within 4 hexes fires a shot right now (+2 to hit, +2 damage), and your pieces within 2 hexes get +2 to hit until your next turn." },
       ],
     },
   };
@@ -702,6 +759,7 @@
   const rv11 = () => !!(G && G.rv >= 11);
   const rv12 = () => !!(G && G.rv >= 12);
   const rv14 = () => !!(G && G.rv >= 14); // rules v14: Lizardfolk, Dragonborn and Goblins, with the Venom Totem, Storm Obelisk and Spark Coil
+  const rv15 = () => !!(G && G.rv >= 15); // rules v15: Bard, Rogue, Summoner and Artificer hero classes
   const rv13 = () => !!(G && G.rv >= 13); // rules v13: the Dwarves (Ironhearth Clan) and the Forge Bastion
   // ---------------- tavern upgrades (rules v8) ----------------
   const TUP = {
@@ -773,8 +831,15 @@
   function wxNext() { const W0 = wxNow(); for (let t = G.turn + 1; t <= G.turn + 9; t++) { const W = wxAt(t); if (!wxSame(W, W0)) return { t, W }; } return null; }
   // fog hides Undead pieces from anyone more than 2 hexes away
   function spotOk(u, tm) {
+    if (u.hid && hidFrom(u, tm)) return false;
     if (!rv7() || facOf(u.side) !== "undead" || isBld(u) || wxNow().w !== "fog") return true;
     return G.units.some((o) => o.side !== "n" && !isCamp(o) && team(o.side) === tm && hexDist(o, u) <= 2);
+  }
+  // rules v15: a hidden rogue. Vanish (hid 1) is found by a foe standing right next to it; Smoke (hid 2) can't be seen at all.
+  function hidFrom(d, tm) {
+    if (!d || !d.hid || !rv15() || team(d.side) === tm) return false;
+    if (d.hid >= 2) return true;
+    return !G.units.some((o) => o.side !== "n" && !isCamp(o) && !isBld(o) && team(o.side) === tm && hexDist(o, d) === 1);
   }
   // an orc attacker that none of the defender's pieces can see
   function unseenBy(a, d) { const tm = team(d.side); return !G.units.some((o) => o.side !== "n" && !isCamp(o) && team(o.side) === tm && hexDist(o, a) <= st(o).sight); }
@@ -966,8 +1031,8 @@
   function uname(u) { return u.nm || (u.type === "hero" && rv5() ? heroName(u.side) : nameFor(UT[u.type], u.side)); }
   function glyphOf(u) { const f = u.side !== "n" ? facOf(u.side) : null, fm = f && FAC[f].mods[u.type]; if (fm && fm.glyph) return fm.glyph; if (u.type === "hero" && facOf(u.side) === "humans") return "hero"; const g = UT[u.type].glyph; return typeof g === "object" ? (g[u.side] || g[team(u.side)]) : g; }
   // ---- painted miniatures (js/figs.js): what a piece looks like. Purely visual.
-  const FIGK = { polearm: 1, barracks: 1, bastion: 1, venom: 1, obelisk: 1, coil: 1, keep: 1, thorn: 1, drum: 1, spire: 1, hero: 1, shield: 1, bow: 1, mage: 1, rider: 1, flyer: 1, cook: 1, forager: 1, brute: 1, siege: 1, skel: 1, wight: 1, wolf: 1, troll: 1, trollking: 1, sellsword: 1, axeman: 1, ranger: 1, slinger: 1, cart: 1 };
-  const FIGN = { sellsword: 1, axeman: 1, ranger: 1, slinger: 1, cart: 1, wight: 1, wolf: 1, troll: 1, trollking: 1 };
+  const FIGK = { swolf: 1, sgolem: 1, cturret: 1, polearm: 1, barracks: 1, bastion: 1, venom: 1, obelisk: 1, coil: 1, keep: 1, thorn: 1, drum: 1, spire: 1, hero: 1, shield: 1, bow: 1, mage: 1, rider: 1, flyer: 1, cook: 1, forager: 1, brute: 1, siege: 1, skel: 1, wight: 1, wolf: 1, troll: 1, trollking: 1, sellsword: 1, axeman: 1, ranger: 1, slinger: 1, cart: 1 };
+  const FIGN = { swolf: 1, sgolem: 1, cturret: 1, sellsword: 1, axeman: 1, ranger: 1, slinger: 1, cart: 1, wight: 1, wolf: 1, troll: 1, trollking: 1 };
   const FIGD = {};
   function figDesc(side, type, peace) {
     const f = side === "n" || side === "m" || peace || FIGN[type] ? null : facOf(side) || (team(side) === "e" ? "undead" : "humans");
@@ -975,10 +1040,10 @@
     const k = sd + type + f + cls;
     return FIGD[k] || (FIGD[k] = { kind: FIGK[type] ? type : "sellsword", fac: f, cls, side: sd, hero: type === "hero" || type === "trollking" });
   }
-  const figR = (u) => (u.type === "trollking" ? 28 : u.type === "hero" || u.type === "troll" ? 25 : u.tw ? 15 : 21);
-  const ROLE = { polearm: "Reach infantry", barracks: "Forward muster hall", hero: "Hero", shield: "Line infantry", bow: "Ranged", mage: "Caster", rider: "Cavalry", flyer: "Flyer", cook: "Healer", forager: "Worker", brute: "Heavy melee", siege: "Siege engine", skel: "Risen", sellsword: "Mercenary", axeman: "Mercenary", ranger: "Mercenary · ranged", slinger: "Ranged", wight: "Wild beast", wolf: "Wild beast", troll: "Wild beast", trollking: "Boss", cart: "Escort", tower: "Defence", keep: "Defence tower", thorn: "Defence tower", drum: "Defence tower", spire: "Defence tower", bastion: "Defence tower", venom: "Defence tower", obelisk: "Defence tower", coil: "Defence tower", watch: "Defence", wall: "Defence", larder: "Building", smithy: "Building", heart: "Base" };
+  const figR = (u) => (u.type === "trollking" ? 28 : u.type === "hero" || u.type === "troll" || u.type === "sgolem" ? 25 : u.tw ? 15 : 21);
+  const ROLE = { swolf: "Summoned spirit", sgolem: "Summoned golem", cturret: "Turret", polearm: "Reach infantry", barracks: "Forward muster hall", hero: "Hero", shield: "Line infantry", bow: "Ranged", mage: "Caster", rider: "Cavalry", flyer: "Flyer", cook: "Healer", forager: "Worker", brute: "Heavy melee", siege: "Siege engine", skel: "Risen", sellsword: "Mercenary", axeman: "Mercenary", ranger: "Mercenary · ranged", slinger: "Ranged", wight: "Wild beast", wolf: "Wild beast", troll: "Wild beast", trollking: "Boss", cart: "Escort", tower: "Defence", keep: "Defence tower", thorn: "Defence tower", drum: "Defence tower", spire: "Defence tower", bastion: "Defence tower", venom: "Defence tower", obelisk: "Defence tower", coil: "Defence tower", watch: "Defence", wall: "Defence", larder: "Building", smithy: "Building", heart: "Base" };
   function roleTxt(u) {
-    const f = facOf(u.side), who = u.side === "n" ? (u.peace ? "Neutral" : "Wild") : FIGN[u.type] && u.type !== "cart" ? "Sellsword" : clanOf(u.side) && !u.peace ? clanOf(u.side) : f ? FAC[f].name : team(u.side) === "e" ? "The Hollow Court" : "O'Neills";
+    const f = facOf(u.side), who = u.side === "n" ? (u.peace ? "Neutral" : "Wild") : FIGN[u.type] && u.type !== "cart" && !SUMT[u.type] ? "Sellsword" : clanOf(u.side) && !u.peace ? clanOf(u.side) : f ? FAC[f].name : team(u.side) === "e" ? "The Hollow Court" : "O'Neills";
     const r = u.type === "hero" ? (clsOf(u.side) ? `Hero · ${HCL[clsOf(u.side)].name}` : "Hero") : ROLE[u.type] || "";
     return `${who}${r ? " · " + r : ""}`;
   }
@@ -1007,6 +1072,13 @@
     if (P && P.forge && !b.bld && dmg) { atk++; dmg[2]++; }
     for (const it of u.items) { const I = ITEMS[it]; ac += I.ac || 0; atk += I.atk || 0; if (dmg) dmg[2] += I.dmg || 0; mv += I.mv || 0; }
     if (u.buff.toast) atk += 2;
+    // rules v15: summon scaling, Weakened, Frail, the Bard's songs, Overdrive
+    if (u.sb) { atk += u.sb; if (dmg) dmg[2] += u.sb; }
+    if (u.weak > 0) { atk -= 2; if (dmg) dmg[2] -= 1; }
+    if (u.frail > 0) ac -= 3;
+    if (u.buff.ballad) { atk += 1; if (dmg) dmg[2] += 1; }
+    if (u.buff.fin) ac += 1;
+    if (u.buff.ovd) atk += 2;
     if (u.buff.mv) mv += u.buff.mv;
     if (u.tw) { rng += 2; ac += 2; atk += 1; sight += 1; }
     const lo = lastOrders(); if (lo && dmg && !b.bld) { atk += lo; dmg[2] += lo; }
@@ -1076,7 +1148,7 @@
   function newGame(diff, o) {
     const skm = !!(o && o.sk);
     idSeq = 1; setDims(skm ? 11 : 13, skm ? 15 : 21);
-    G = { v: 1, rv: 14, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G = { v: 1, rv: 15, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     if (skm) { G.sk = 1; G.cap = SK.cap; }
     G.fac = { p: FAC[o && o.fac] ? o.fac : myFac(), e: FAC[o && o.foeFac] ? o.foeFac : (o && o.online ? "?" : aiFac()) };
     if (!(o && o.online)) { const cp = clanPref(false), ce = clanPref(true); if (cp || ce) { G.clan = {}; if (cp) G.clan.p = cp; if (ce) G.clan.e = ce; } }
@@ -1127,7 +1199,7 @@
     const skm = !!(o && o.sk);
     idSeq = 1; setDims(skm ? 15 : 17, skm ? 15 : 21);
     const diff = (typeof net4 !== "undefined" && net4 && net4.diff) || "adventurer";
-    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 14, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 15, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     if (skm) { G.sk = 1; G.cap = SK.cap; }
     { const ses0 = typeof netSes === "function" ? netSes() : null, host = (ses0 && ses0.side) || "p"; G.fac = {}; G.hcls = {}; for (const sd of G.order) { G.fac[sd] = isBot(sd) ? randFac() : sd === host ? myFac() : "?"; G.hcls[sd] = isBot(sd) ? randCls() : sd === host ? myCls() : "?"; } }
     undoReset();
@@ -1167,7 +1239,7 @@
   function newMission(id, so) {
     const D = MDEF[id], rows = so && so.flip ? D.map.map((x) => x.split("").reverse().join("")) : D.map;
     idSeq = 1; setDims(rows[0].length, rows.length);
-    G = { v: 1, rv: 14, wx: wxSeed(), wxo: wxOpts(), fac: { p: so ? so.fac : myFac(), e: so ? so.foe : "undead" }, hcls: { p: myCls(), e: randCls() }, cols: COLS, rows: ROWS, diff: so ? so.diff : D.diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [],
+    G = { v: 1, rv: 15, wx: wxSeed(), wxo: wxOpts(), fac: { p: so ? so.fac : myFac(), e: so ? so.foe : "undead" }, hcls: { p: myCls(), e: randCls() }, cols: COLS, rows: ROWS, diff: so ? so.diff : D.diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [],
       quests: [{ id: "mission", name: D.name, desc: D.obj, reward: "Victory", done: false }], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() },
       rumor: Math.floor(Math.random() * RUMORS.length), mission: { id, held: 0, fell: false } };
     if (so) { G.story = { f: so.fac, i: so.i }; G.quests[0].name = so.title; G.quests[0].desc = foeText(D.obj); }
@@ -1423,6 +1495,7 @@
   function pathTo(info, k) { const p = []; let cur = k; while (cur !== undefined && cur !== info.start) { p.unshift(cur); cur = info.prev.get(cur); } return p.map((kk) => ({ c: kk % COLS, r: (kk / COLS) | 0 })); }
   function canTarget(a, d) {
     if (team(d.side) === team(a.side) || d.tw || d.peace || isCamp(d)) return false;
+    if (d.hid && hidFrom(d, team(a.side))) return false;
     if (isFriend(a) && (!seen(d.c, d.r) || !spotOk(d, team(a.side)))) return false;
     if (facOf(d.side) === "elves" && !isBld(d) && hexDist(a, d) > 2 && tileAt(d.c, d.r).t === "f") return false;
     return hexDist(a, d) <= effRange(a);
@@ -1527,7 +1600,7 @@
   }
   const GLOW = { humans: "255,190,110", elves: "214,236,255", orcs: "169,226,255", undead: "195,155,255", dwarves: "246,206,120", lizardfolk: "182,240,160", dragonborn: "207,230,255", goblins: "160,240,230" };
   function sceneArt(u) {
-    if (isBld(u) && (UT[u.type].tt && window.OnyxFigs && OnyxFigs.has(u.type, facOf(u.side)) || (u.type === "barracks" && window.OnyxFigs))) {
+    if (isBld(u) && (UT[u.type].tt && window.OnyxFigs && OnyxFigs.has(u.type, facOf(u.side)) || ((u.type === "barracks" || u.type === "cturret") && window.OnyxFigs))) {
       const D = { ...figDesc(u.side, u.type), noBase: true };
       return (v) => OnyxFigs.sprite(D, 21, Math.min(8, 3 * Math.min(2, window.devicePixelRatio || 1) * 1.2), v || null);
     }
@@ -1582,7 +1655,7 @@
   // ---------------- combat ----------------
   // ---- combat math (pure: also drives the Combat Preview)
   const NOCTR = { siege: 1, cook: 1, forager: 1, cart: 1 };
-  const PARRYT = { shield: 1, sellsword: 1, axeman: 1, brute: 1, polearm: 1 };
+  const PARRYT = { shield: 1, sellsword: 1, axeman: 1, brute: 1, polearm: 1, sgolem: 1 };
   const boonOf = (u) => (u && u.side !== "n" && G.P[u.side] && G.P[u.side].boon) || null;
   function critOf(a, BA) { let c = rv5() && BA.crit ? BA.crit : 20; if (rv12() && !isBld(a) && boonOf(a) === "crit") c -= 1; return c; }
   function canParryT(u) { if (u.type === "shield" && rv14() && facOf(u.side) === "goblins") return false; return !!(PARRYT[u.type] || (u.type === "hero" && ["warrior", "healer"].includes(clsOf(u.side) || "warrior"))); }
@@ -1606,9 +1679,13 @@
       if (W.night && fa === "orcs" && !rngd) { bonus += 1; notes.push("night raid"); }
       if (W.w === "rain" && rngd && !(fa === "lizardfolk" && rv14())) { bonus += fa === "elves" ? 1 : -1; notes.push("rain"); }
       if (W.w === "fog" && fa === "orcs" && unseenBy(a, d)) { bonus += 2; notes.push("ambush"); } }
+    if (a.hid && rv15() && !o.counter) { bonus += 2; notes.push("from hiding"); }
+    if (o.acc) bonus += o.acc;
     let ac = D.ac;
     if (td.t === "f" && !isBld(d) && !BA.magic && !(rv5() && BD.fly)) { ac += facOf(d.side) === "elves" ? 3 : 2; notes.push("forest cover"); }
     if (rv12() && boonOf(a) && !isBld(a)) notes.push("troll's boon");
+    if (o.ap) { ac -= o.ap; notes.push("armor-piercing"); }
+    if (d.buff && d.buff.smoke && (rngd || BA.magic) && !isBld(d)) { ac += 3; notes.push("smoke"); }
     return { A, D, BA, BD, rngd, bonus, ac, notes, critAt: critOf(a, BA) };
   }
   // flat damage added after the dice (charge, fury, night, drum, polearm vs cavalry)
@@ -1645,10 +1722,11 @@
     if (!R) {
       dmg = 0;
       if (hit) {
-        const [n, sz, b] = C.A.dmg, nn = crit ? n * 2 : n;
+        const [n, sz, b] = o.dice || C.A.dmg, nn = crit ? n * 2 : n;
         for (let i = 0; i < nn; i++) dmg += rand(sz);
         dmg += b;
         if (o.extra) { dmg += rand(6); if (crit) dmg += rand(6); }
+        if (o.xd) for (let i = 0; i < (crit ? 2 : 1) * o.xd; i++) dmg += rand(6);
         dmg += dmgMods(a, d, o, C, C.notes);
         dmg = finishDmg(dmg, a, d, o, C, C.notes);
         if (canParry(d, a, C) && rand(20) >= 17) { py = true; dmg = Math.max(1, Math.floor(dmg / 2)); }
@@ -1689,6 +1767,7 @@
   async function attack(a, d, o) {
     o = o || {};
     const C = atkCalc(a, d, o), S = strike(a, d, o, C, o.rec || null);
+    if (a.hid) a.hid = 0; // striking gives a hidden rogue away
     const notes = C.notes, { bonus, ac } = C, { r1, r2, roll, crit, fumble, hit, auto } = S;
     const dmg = S.dmg;
     // the counter is settled up front (and recorded with the swing) so replays and scenes see both blows
@@ -1701,7 +1780,7 @@
     const sgn = bonus >= 0 ? "+" : "−";
     const line = (o.adv ? `${r1} & ${r2}, keep ${roll}` : auto ? "Natural Twenty" : `${roll}`) + ` ${sgn} ${Math.abs(bonus)} = ${roll + bonus} vs AC ${ac}` + (notes.length ? ` <i>(${notes.join(", ")})</i>` : "");
     const verdict = crit ? `Critical! ${dmg} damage` : fumble ? "Fumble!" : hit ? (S.py ? `Parried · ${dmg} damage` : `Hit · ${dmg} damage`) : "Miss";
-    rec({ type: "attack", aid: a.id, did: d.id, r1, r2, roll, dmg, auto, adv: !!o.adv, extra: !!o.extra, stun: !!o.stun, pen: o.pen || 0, pin: !!o.pin, py: S.py ? 1 : 0, ct: K ? { r1: K.r1, roll: K.roll, dmg: K.dmg, auto: K.auto, py: K.py ? 1 : 0 } : undefined });
+    rec({ type: "attack", aid: a.id, did: d.id, r1, r2, roll, dmg, auto, adv: !!o.adv, extra: !!o.extra, stun: !!o.stun, pen: o.pen || 0, pin: !!o.pin, x15: o.weak || o.frail || o.steal || o.exec || o.ap || o.acc ? { weak: o.weak ? 1 : 0, frail: o.frail ? 1 : 0, steal: o.steal || 0, exec: o.exec ? 1 : 0, ap: o.ap || 0, acc: o.acc || 0 } : undefined, py: S.py ? 1 : 0, ct: K ? { r1: K.r1, roll: K.roll, dmg: K.dmg, auto: K.auto, py: K.py ? 1 : 0 } : undefined });
     const tintOf = (u) => (team(u.side) === "e" ? (u.side === "f" ? [122, 84, 168] : [92, 60, 128]) : u.side === "n" ? [84, 96, 90] : u.side === "q" ? [52, 128, 98] : null);
     if (show) {
       actor = a;
@@ -1723,13 +1802,14 @@
       if (S.py && show) { floatText(d.c, d.r, "Parry!", "#dfe9ee", true); if (!scened) Snd.play("parry"); sparkAt(d.c, d.r); }
       if (o.stun && d.hp > 0 && !isBld(d)) { d.stun = 1; if (show) floatText(d.c, d.r, "Stunned", "#f1e7cf"); }
       if (o.pin && d.hp > 0 && !isBld(d)) { d.pin = 1; if (show) floatText(d.c, d.r, rv11() && isBld(a) ? "Rooted" : "Pinned", "#f1e7cf"); }
+      if (rv15()) hit15(a, d, o, S, show);
       if (d.hp <= 0) await kill(d, a);
       if (rv14() && !G.over && G.units.includes(a)) await raceHit(a, d, show);
     } else if (show) { floatText(d.c, d.r, fumble ? "Fumble" : "Miss", "#f1e7cf"); if (!scened) Snd.play("miss"); }
     if (show && fumble && isFriend(a)) log(`${uname(a)} fumbles. The dice gods are not amused.`);
     // the counterattack lands after the first blow
     if (K && !G.over && G.units.includes(d) && G.units.includes(a)) {
-      d.ctr = 1;
+      d.ctr = 1; if (d.hid) d.hid = 0;
       if (show && !scened) {
         const sg = KC.bonus >= 0 ? "+" : "−", kl = (K.auto ? "Natural Twenty" : `${K.roll}`) + ` ${sg} ${Math.abs(KC.bonus)} = ${K.roll + KC.bonus} vs AC ${KC.ac}` + (KC.notes.length ? ` <i>(${KC.notes.join(", ")})</i>` : "");
         const kv = K.crit ? `Critical! ${K.dmg} damage` : K.fumble ? "Fumble!" : K.hit ? (K.py ? `Parried · ${K.dmg} damage` : `Hit · ${K.dmg} damage`) : "Miss";
@@ -1750,6 +1830,22 @@
     return { hit, dmg, crit, ctr: K ? { hit: K.hit, dmg: K.dmg } : null, py: S.py };
   }
   function sparkAt(c, r) { ring(c, r, "#dfe9ee"); }
+  // rules v15: what a class move's hit does on top of its damage (Assassinate, Dissonant Chord, Hex of Frailty, Pilfer)
+  function hit15(a, d, o, S, show) {
+    if (o.exec && d.hp > 0 && G.units.includes(d)) { d.hp = 0; if (show) floatText(d.c, d.r, "Assassinated!", "#fff4cf", true); }
+    if (d.hp > 0 && !isBld(d)) {
+      if (o.weak) { d.weak = 2; if (show) floatText(d.c, d.r, "Weakened", "#e6dcf2"); }
+      if (o.frail) { d.frail = 2; if (show) floatText(d.c, d.r, "Frail", "#cfe8f2"); }
+    }
+    if (o.steal && a.side !== "n" && G.P[a.side]) {
+      const want = S.crit ? o.steal * 2 : o.steal, P2 = d.side !== "n" && G.P[d.side] ? G.P[d.side] : null;
+      const got = P2 ? Math.min(want, Math.max(0, P2.gold)) : 6;
+      if (P2) P2.gold -= got;
+      G.P[a.side].gold += got;
+      if (got && show) { floatText(a.c, a.r, `+${got} gold`, "#d2ac5c"); Snd.play("coin"); }
+      if (got && (isFriend(a) || (P2 && sideFriend(d.side)))) log(isFriend(a) ? `${uname(a)} lifts ${got} gold from ${uname(d)}.` : `${uname(a)} picks your pocket: -${got} gold.`, isFriend(a) ? "good" : "warn");
+    }
+  }
   // rules v14: what a Lizardfolk, Dragonborn or Goblin hit does on top of its damage. No dice: replays land the same.
   const SPLASHT = { mage: 1, brute: 1, rider: 1, hero: 1, obelisk: 1 }, POIST = { bow: 1, mage: 1, venom: 1 };
   async function raceHit(a, d, show) {
@@ -1858,8 +1954,8 @@
       }
       if (isFriend(a)) { G.stats.kills++; if (d.side === "n") G.stats.creeps++; }
     }
-    if (isFriend(d) && !isBld(d)) G.stats.lost++;
-    if (rv5() && !isBld(d) && !isCamp(d) && !["hero", "skel", "cart", "trollking"].includes(d.type) && !d.peace && !d.captive && !unitAt(d.c, d.r)) {
+    if (isFriend(d) && !isBld(d) && !SUMT[d.type]) G.stats.lost++;
+    if (rv5() && !isBld(d) && !isCamp(d) && !["hero", "skel", "cart", "trollking", "swolf", "sgolem"].includes(d.type) && !d.peace && !d.captive && !unitAt(d.c, d.r)) {
       const raisers = order().filter((s) => facOf(s) === "undead" && a && a.side === s && team(s) !== team(d.side) && !isOut(s) && G.units.filter((x) => x.side === s && x.type === "skel").length < 2 && G.units.some((x) => x.side === s && !isBld(x) && hexDist(x, d) === 1));
       const s = a && raisers.includes(a.side) ? a.side : raisers[0];
       if (s) {
@@ -1869,6 +1965,7 @@
     }
     if (d.type === "smithy" && G.P[d.side]) G.P[d.side].forge = false;
     if (d.type === "hero") {
+      if (rv15()) for (const x of G.units.filter((x) => x.own === d.id && (x.type === "swolf" || x.type === "sgolem"))) unsummon(x, true);
       G.P[d.side].heroDown = sk() ? 1 : 2;
       if (isFriend(d)) log(`<b>${heroName(d.side)} falls!</b> The tavern patches them up. Back in 2 turns.`, "warn");
       else if (seenIt || (a && isFriend(a))) log(`<b>${heroName(d.side)} crumbles</b> into a pile of crumbs. Back in 2 turns.`, "good");
@@ -1917,7 +2014,7 @@
   // ---------------- actions ----------------
   function capture(u) {
     const t = tileAt(u.c, u.r);
-    if (!(TER[t.t].gold || TER[t.t].prov) || t.owner === u.side || u.side === "n") return;
+    if (!(TER[t.t].gold || TER[t.t].prov) || t.owner === u.side || u.side === "n" || SUMT[u.type]) return;
     const prev = t.owner; t.owner = u.side;
     if (isMine(u) || (!isTeams() && u.side === "p")) { log(`You claim the <b>${TER[t.t].name}</b>.`, "good"); Snd.play("coin"); floatText(u.c, u.r, "Claimed", "#f0d48e"); }
     else if (isTeams() && isFriend(u) && seen(u.c, u.r)) log(`${heroName(u.side)} claims the <b>${TER[t.t].name}</b>.`, "good");
@@ -1928,14 +2025,19 @@
     info = info || reach(u);
     const k = key(c, r);
     if (!info.res.has(k)) return false;
-    const path = pathTo(info, k);
-    rec({ type: "move", id: u.id, path, c, r, dist: info.res.get(k) });
+    let path = pathTo(info, k), sprung = null, dist = info.res.get(k);
+    // rules v15: a hidden Snare Trap stops the first foe that walks onto it
+    if (rv15() && u.side !== "n" && !ub(u.side, u.type).fly) {
+      const ti = path.findIndex((p) => { const tt = tileAt(p.c, p.r); return tt && tt.trap && team(tt.trap.side) !== team(u.side) && !unitAt(p.c, p.r); });
+      if (ti >= 0) { path = path.slice(0, ti + 1); c = path[ti].c; r = path[ti].r; sprung = tileAt(c, r); if (info.res.has(key(c, r))) dist = info.res.get(key(c, r)); }
+    }
+    rec({ type: "move", id: u.id, path, c, r, dist });
     actor = u;
     // follow other pieces' moves only where you can see them (a march deep in the fog no longer drags the bigger, closer table view away)
     if (!isMine(u) || G.replaying) { if (unitSeen(u)) focus(u.c, u.r); else if (seen(c, r)) focus(c, r); await paceWait(); }
     if (u.tw) { const T0 = byId(u.tw); if (T0) T0.g = null; u.tw = null; }
     await animMove(u, path, pace === "fast");
-    u.movedDist = info.res.get(k);
+    u.movedDist = dist;
     u.c = c; u.r = r; u.moved = true;
     capture(u);
     if (rv2()) {
@@ -1946,6 +2048,7 @@
       forage(u, unitSeen(u));
     }
     computeVis();
+    if (sprung && sprung.trap) { await springTrap(u, sprung); if (!G.units.includes(u)) return true; }
     if (G.mission) await missionAfterMove(u);
     if (!isMine(u) || G.replaying) await paceWait(pace === "fast" ? 0 : 80);
     return true;
@@ -1953,7 +2056,7 @@
   async function playerAttack(u, t, o) { u.acted = true; await attack(u, t, o); }
   async function searchRuins(u) {
     const t = tileAt(u.c, u.r);
-    if (t.t !== "r" || t.searched || u.acted) return;
+    if (t.t !== "r" || t.searched || u.acted || SUMT[u.type]) return;
     u.acted = true; t.searched = true;
     const bonus = u.type === "hero" ? 2 : 0;
     const roll = d20(), tot = roll + bonus;
@@ -1978,7 +2081,7 @@
   async function useAbility(u, id, target) {
     const A = abilDef(u, id), fx = A.fx || id;
     u.cd[id] = A.cd + 1;
-    const nm = abName(A, u.side, id), show = unitSeen(u) || (target && unitSeen(target));
+    const nm = abName(A, u.side, id), show = unitSeen(u) || (target && target.id !== undefined && unitSeen(target));
     if (fx === "smite") { u.acted = true; if (isFriend(u) || unitSeen(target)) log(`${uname(u)} uses <b>${nm}</b>!`); await attack(u, target, { adv: true, extra: true, stun: true }); }
     else if (fx === "stew") {
       u.acted = true;
@@ -2006,12 +2109,13 @@
       if (show) { log(`${uname(u)} roars a <b>${nm}</b>: ${foes.length ? `${foes.length} foe${foes.length > 1 ? "s" : ""} must face the hero` : "+3 Armor"}.`, isFriend(u) ? "good" : "warn"); Snd.play("build"); floatText(u.c, u.r, "Taunt", "#f0d48e"); ring(u.c, u.r, "#f0d48e"); }
       await sleep(300);
     }
+    else if (rv15() && FX15[fx]) await heroFx15(u, A, fx, target, nm, show);
     else {
       if (!A.free) u.acted = true;
       if (show) { log(`${uname(u)} uses <b>${nm}</b>!`, isFriend(u) ? "good" : ""); ring(u.c, u.r, "#f0d48e"); }
       await fxRun(u, fx, target, show);
     }
-    rec({ type: "ability", id: u.id, ab: id, target: target && target.id });
+    rec({ type: "ability", id: u.id, ab: id, target: target && target.id, hx: target && target.id === undefined ? target.c : undefined, hy: target && target.id === undefined ? target.r : undefined });
   }
   // a hero move's readiness and targets
   function habReady(u, A) {
@@ -2023,13 +2127,163 @@
     if (fx === "nat20") return !u.buff.nat20;
     if (fx === "spur") return !u.moved;
     if (fx === "wall" || fx === "guard") return !u.buff.wall;
+    if (FX15[fx] && rv15()) { const r15 = hab15Ready(u, A, fx); if (r15 !== null) return r15; }
     if (A.mode === "tgt") return targetsFrom(u).length > 0;
     return true;
   }
   function habTargets(u, id) {
     const A = abilDef(u, id), fx = A.fx || id;
-    if (fx === "smite") return targetsFrom(u).filter((t) => hexDist(t, u) === 1 && !isBld(t));
+    if (fx === "smite" || ADJ15[fx]) return targetsFrom(u).filter((t) => hexDist(t, u) === 1 && !isBld(t));
+    if (A.mode === "hex") return [];
+    if (fx === "inspire") return G.units.filter((o) => o.side === u.side && o !== u && !isBld(o) && o.type !== "hero" && hexDist(o, u) === 1 && (o.moved || o.acted) && !o.buff.insp && !(o.stun > 0));
+    if (fx === "soullink") return G.units.filter((o) => team(o.side) === team(u.side) && o !== u && !isBld(o) && hexDist(o, u) <= (A.rng || 3) && (o.hp < o.mhp || (SUMT[o.type] && o.ttl)));
+    if (fx === "repair") return G.units.filter((o) => o.side === u.side && o !== u && !isCamp(o) && hexDist(o, u) <= (A.rng || 2) && o.hp < o.mhp);
     return targetsFrom(u);
+  }
+  const habFoes = (u, id) => { const m = abilDef(u, id).mode; return m !== "hex" && m !== "ally"; };
+  // ---- rules v15 class moves: Bard, Rogue, Summoner, Artificer
+  const SUMT = { swolf: 1, sgolem: 1, cturret: 1 };
+  const ADJ15 = { backstab: 1, pilfer: 1, assassinate: 1 };
+  const FX15 = { inspire: 1, ballad: 1, march: 1, chord: 1, finale: 1, backstab: 1, vanish: 1, pilfer: 1, smoke: 1, assassinate: 1, callwolf: 1, frailty: 1, soullink: 1, callgolem: 1, spiritstorm: 1, turret: 1, repair: 1, trap: 1, bomb: 1, overdrive: 1 };
+  const summonsOf = (u, type) => G.units.filter((x) => x.own === u.id && x.side === u.side && (type ? x.type === type : SUMT[x.type]));
+  const openHex = (t, bld) => !!t && TER[t.t].cost < 9 && !unitAt(t.c, t.r) && !t.raise && !(bld && (TER[t.t].gold || TER[t.t].prov || t.t === "r" || t.obj));
+  function habSpots(u, A) {
+    const fx = A.fx || A.id, R = A.rng || 1, bld = fx === "turret" || fx === "trap";
+    return G.map.filter((t) => { const d = hexDist(t, u); return d >= 1 && d <= R && openHex(t, bld) && !t.trap && (!isFriend(u) || seen(t.c, t.r)); });
+  }
+  function hab15Ready(u, A, fx) {
+    if (ADJ15[fx] || fx === "inspire" || fx === "soullink" || fx === "repair") return habTargets(u, A.id).length > 0;
+    if (fx === "vanish") return !u.hid && !G.units.some((d) => team(d.side) !== team(u.side) && d.side !== "n" && !isBld(d) && !d.peace && !isCamp(d) && hexDist(d, u) === 1);
+    if (fx === "smoke") return u.hid !== 2;
+    if (fx === "callwolf") return summonsOf(u, "swolf").length < 2 && habSpots(u, A).length > 0;
+    if (fx === "callgolem") return !summonsOf(u, "sgolem").length && habSpots(u, A).length > 0;
+    if (fx === "turret" || fx === "trap") return habSpots(u, A).length > 0;
+    return null;
+  }
+  function summon(u, type, t, show) {
+    const L = u.lv || 1, ttl = type === "swolf" ? 3 : 4, sb = type === "cturret" ? Math.floor(L / 2) : Math.floor(L / 3);
+    const s = makeUnit(u.side, type, t.c, t.r, { moved: true, acted: true, own: u.id, ttl, sb });
+    const add = 2 * (L - 1); s.mhp += add; s.hp += add;
+    rec({ type: "summon", id: u.id, sid: s.id, typ: type, c: t.c, r: t.r, ttl, sb, hp: s.hp, mhp: s.mhp });
+    if (show) { ring(t.c, t.r, type === "cturret" ? "#f0d48e" : "#7fe3a2"); floatText(t.c, t.r, nameFor(UT[type], u.side), "#cfeee0"); }
+    return s;
+  }
+  function unsummon(x, show) {
+    const i = G.units.indexOf(x); if (i < 0) return;
+    G.units.splice(i, 1);
+    if (x.tw) { const T = byId(x.tw); if (T) T.g = null; }
+    if (sel === x) sel = null;
+    if (show && (isFriend(x) || seen(x.c, x.r))) { ring(x.c, x.r, "#cfeee0"); floatText(x.c, x.r, "Fades", "#cfeee0"); }
+  }
+  function setTrap(u, t, show) {
+    const old = G.map.filter((x) => x.trap && x.trap.id === u.id && x.trap.side === u.side).sort((a, b) => a.trap.n - b.trap.n);
+    while (old.length >= 2) delete old.shift().trap;
+    const n = G.turn * 10 + (old.length ? (old[old.length - 1].trap.n % 10) + 1 : 0);
+    t.trap = { side: u.side, id: u.id, n };
+    rec({ type: "trap", side: u.side, id: u.id, c: t.c, r: t.r, n });
+    if (show && sideFriend(u.side)) { ring(t.c, t.r, "#d2ac5c"); floatText(t.c, t.r, "Snare set", "#f0d48e"); }
+  }
+  async function springTrap(u, t) {
+    const T = t.trap; delete t.trap;
+    const dm = rand(6) + 2, show = unitSeen(u) || sideFriend(T.side);
+    u.hp -= dm; u.pin = Math.max(u.pin || 0, 1); u.moved = true;
+    if (show) {
+      ring(t.c, t.r, "#d2ac5c"); floatText(t.c, t.r, `Snared! ${dm}`, "#f0d48e", true); Snd.play("hit");
+      log(sideFriend(T.side) ? `Your Snare Trap catches ${uname(u)} for ${dm}: it can't move next turn.` : `${uname(u)} steps in a hidden Snare Trap: ${dm} damage, and it can't move next turn.`, sideFriend(T.side) ? "good" : "warn");
+      await sleep(pace === "fast" ? 120 : 300);
+    }
+    if (u.hp <= 0) { const by = byId(T.id); await kill(u, by && G.units.includes(by) ? by : null); }
+  }
+  async function heroFx15(u, A, fx, t, nm, show) {
+    const fr = isFriend(u), say = (m) => { if (show || fr) log(m, fr ? "good" : "warn"); };
+    if (!A.free) u.acted = true;
+    if (fx === "inspire") {
+      t.moved = false; t.acted = false; t.movedDist = 0; t.buff.insp = true;
+      if (show) { ring(t.c, t.r, "#f0d48e"); floatText(t.c, t.r, "Inspired!", "#fff4cf", true); Snd.play("level"); }
+      say(`${uname(u)} plays <b>${nm}</b>: ${uname(t)} can move and act again.`);
+      await sleep(250);
+    } else if (fx === "ballad" || fx === "finale") {
+      const R = fx === "ballad" ? 2 : 3, amt = fx === "finale" ? rand(6) + rand(6) + u.lv : 0;
+      const L = G.units.filter((o) => team(o.side) === team(u.side) && !isBld(o) && hexDist(o, u) <= R);
+      for (const o of L) {
+        o.buff.ballad = true;
+        if (fx === "finale") { heal(o, amt, show); o.buff.fin = true; if (o.side === u.side) { o.stun = 0; o.pin = 0; } }
+        if (show) ring(o.c, o.r, "#f0d48e");
+      }
+      if (show) Snd.play(fx === "finale" ? "heal" : "level");
+      say(fx === "ballad" ? `${uname(u)} strikes up a <b>${nm}</b>: ${L.length} ${L.length === 1 ? "piece gets" : "pieces get"} +1 to hit and +1 damage.` : `${uname(u)} plays the <b>${nm}</b>: allies heal ${amt} and get +1 to hit, damage and Armor.`);
+      await sleep(300);
+    } else if (fx === "march") {
+      const L = G.units.filter((o) => o.side === u.side && !isBld(o) && !o.moved && hexDist(o, u) <= 3);
+      for (const o of L) { o.buff.mv = (o.buff.mv || 0) + 1; if (show) floatText(o.c, o.r, "+1 move", "#f0d48e"); }
+      if (show) Snd.play("level");
+      say(`${uname(u)} plays a <b>${nm}</b>: +1 move for ${L.length} ${L.length === 1 ? "piece" : "pieces"}.`);
+    } else if (fx === "chord") { say(`${uname(u)} strikes a <b>${nm}</b>!`); await attack(u, t, { weak: 1 }); }
+    else if (fx === "backstab") {
+      const iso = !G.units.some((x) => x !== t && x.side !== "n" && team(x.side) === team(t.side) && !isBld(x) && hexDist(x, t) === 1);
+      const big = !!(u.hid || t.hp * 2 <= t.mhp || iso);
+      say(`${uname(u)} ${big ? "finds an opening: <b>" + nm + "</b>!" : "uses <b>" + nm + "</b>."}`);
+      await attack(u, t, { adv: big, xd: big ? 2 : 1 });
+    } else if (fx === "vanish" || fx === "smoke") {
+      if (fx === "smoke") for (const o of G.units) if (o.side === u.side && !isBld(o) && hexDist(o, u) <= 1) o.buff.smoke = true;
+      if (show || fr) { ring(u.c, u.r, fx === "smoke" ? "#a9c2a0" : "#8a9a92"); floatText(u.c, u.r, fx === "smoke" ? "Smoke!" : "Vanished", "#dfe9e4", true); Snd.play("miss"); }
+      u.hid = fx === "smoke" ? 2 : 1; u.hidT = 2;
+      say(fx === "smoke" ? `${uname(u)} throws a <b>${nm}</b> and disappears.` : `${uname(u)} <b>vanishes</b> into the shadows.`);
+      await sleep(250);
+    } else if (fx === "pilfer") { say(`${uname(u)} tries to <b>${nm}</b>.`); await attack(u, t, { steal: 10 }); }
+    else if (fx === "assassinate") {
+      const ex = t.type !== "hero" && !isBld(t) && t.type !== "trollking" && t.type !== "troll" && t.hp <= t.mhp * 0.4;
+      if (u.hid) u.buff.nat20 = true;
+      say(`${uname(u)} moves to <b>${nm}</b>!`);
+      await attack(u, t, { adv: true, xd: 4, exec: ex });
+    } else if (fx === "callwolf" || fx === "callgolem" || fx === "turret") {
+      const ty = fx === "callwolf" ? "swolf" : fx === "callgolem" ? "sgolem" : "cturret";
+      if (ty === "cturret") for (const x of summonsOf(u, "cturret")) unsummon(x, show);
+      summon(u, ty, t, show || fr);
+      if (show || fr) Snd.play(ty === "cturret" ? "build" : "spell");
+      say(`${uname(u)} ${ty === "cturret" ? "sets up" : "calls"} a <b>${nameFor(UT[ty], u.side)}</b>.`);
+      await sleep(300);
+    } else if (fx === "frailty") { say(`${uname(u)} casts <b>${nm}</b>.`); await attack(u, t, { half: true, frail: 1 }); }
+    else if (fx === "soullink") {
+      const amt = rand(6) + rand(6) + u.lv;
+      heal(t, amt, show); if (t !== u) heal(u, Math.ceil(amt / 2), show);
+      if (SUMT[t.type] && t.ttl) t.ttl += 2;
+      if (show) { Snd.play("heal"); ring(t.c, t.r, "#7fe3a2"); }
+      say(`${uname(u)} binds a <b>${nm}</b> with ${uname(t)}: heals ${amt}.`);
+      await sleep(250);
+    } else if (fx === "spiritstorm") {
+      for (const o of G.units) if (o.own === u.id && SUMT[o.type] && hexDist(o, u) <= 3) o.buff.ballad = true;
+      const more = foesNear(u, t, 1).filter((x) => hexDist(x, t) === 1 && !isCamp(x)).slice(0, 3);
+      if (show) ring(t.c, t.r, "#7fe3d2");
+      say(`${uname(u)} unleashes a <b>${nm}</b>!`);
+      await attack(u, t, {});
+      for (const x of more) { if (G.over || !G.units.includes(u)) break; if (G.units.includes(x)) await attack(u, x, { pen: 1, quick: true }); }
+    } else if (fx === "repair") {
+      const amt = isBld(t) ? 6 + u.lv : 3;
+      heal(t, amt, show);
+      if (t.type === "cturret") t.ttl = Math.min(6, (t.ttl || 0) + 1);
+      if (show) { Snd.play("build"); ring(t.c, t.r, "#f0d48e"); }
+      say(`${uname(u)} patches up ${uname(t)}.`);
+      await sleep(250);
+    } else if (fx === "trap") { setTrap(u, t, show || fr); if (fr) { Snd.play("build"); log(`${uname(u)} hides a <b>${nm}</b>. Foes can't see it.`, "good"); } }
+    else if (fx === "bomb") {
+      const sp = foesNear(u, t, 1).filter((x) => hexDist(x, t) === 1 && !isCamp(x)), dice = [2, 6, u.lv];
+      if (show) { ring(t.c, t.r, "#7fe3a2"); ring(t.c, t.r, "#f0d48e"); }
+      say(`${uname(u)} lobs an <b>${nm}</b>!`);
+      await attack(u, t, { dice, ap: 2 });
+      for (const x of sp) { if (G.over || !G.units.includes(u)) break; if (G.units.includes(x)) await attack(u, x, { dice, ap: 2, half: true, noCtr: true, quick: true }); }
+    } else if (fx === "overdrive") {
+      for (const o of G.units) if (o.side === u.side && !isBld(o) && hexDist(o, u) <= 2) { o.buff.ovd = true; if (show) floatText(o.c, o.r, "+2 to hit", "#f0d48e"); }
+      if (show) { Snd.play("level"); ring(u.c, u.r, "#7fe3a2"); }
+      const T = G.units.filter((x) => x.side === u.side && isBld(x) && UT[x.type].atk && hexDist(x, u) <= 4 && (!UT[x.type].tt || rv11()));
+      say(`${uname(u)} throws the <b>${nm}</b> lever: ${T.length} ${T.length === 1 ? "turret fires" : "turrets and towers fire"}.`);
+      for (const x of T) {
+        if (G.over) break; if (!G.units.includes(x)) continue;
+        x.buff.ovd = true;
+        const foes = G.units.filter((d) => team(d.side) !== team(u.side) && d.side !== "n" && !isBld(d) && !d.tw && !hidFrom(d, team(u.side)) && hexDist(x, d) <= UT[x.type].rng).sort((a, b) => a.hp - b.hp);
+        if (foes.length) await attack(x, foes[0], { quick: true, plus: 2 });
+      }
+    }
   }
   // ---- troop moves (rules v3)
   function uabReady(u, A) {
@@ -2044,14 +2298,14 @@
     if (A.mode === "tgt") return targetsFrom(u).length > 0;
     return true;
   }
-  const adjFoes = (u) => G.units.filter((d) => team(d.side) !== team(u.side) && !isBld(d) && !d.tw && !d.peace && hexDist(d, u) === 1 && (!isFriend(u) || seen(d.c, d.r))).slice(0, 3);
+  const adjFoes = (u) => G.units.filter((d) => team(d.side) !== team(u.side) && !isBld(d) && !d.tw && !d.peace && hexDist(d, u) === 1 && (!isFriend(u) || seen(d.c, d.r)) && !hidFrom(d, team(u.side))).slice(0, 3);
   function uabTargets(u, id) {
     const A0 = UAB_ID[id]; id = A0 ? A0.fx || id : id;
     if (id === "bash" || id === "lunge") return targetsFrom(u).filter((t) => hexDist(t, u) === 1 && !isBld(t));
     return targetsFrom(u);
   }
   function foesNear(u, t, d) {
-    return G.units.filter((x) => x !== t && team(x.side) !== team(u.side) && !isBld(x) && !x.tw && !x.peace && hexDist(x, t) <= d && (!isFriend(u) || seen(x.c, x.r)));
+    return G.units.filter((x) => x !== t && team(x.side) !== team(u.side) && !isBld(x) && !x.tw && !x.peace && hexDist(x, t) <= d && (!isFriend(u) || seen(x.c, x.r)) && !hidFrom(x, team(u.side)));
   }
   async function useUAbility(u, id, target) {
     const A = UAB_ID[id]; if (!A || !lvOn(u)) return;
@@ -2362,6 +2616,7 @@
     const P = G.P[side];
     const h = heart(side);
     for (const x of G.units) if (x.taunt && x.taunt.by === side) delete x.taunt;
+    if (rv15()) for (const x of G.units) if (x.hid && team(x.side) !== team(side) && --x.hidT <= 0) { x.hid = 0; x.hidT = 0; }
     if (rv12()) for (const x of G.units) if (x.side !== side && x.ctr) x.ctr = 0;
     for (const u of G.units) {
       if (u.side !== side) continue;
@@ -2369,6 +2624,9 @@
       for (const k in u.cd) if (u.cd[k] > 0) u.cd[k]--;
       if (u.stun > 0) { u.stun--; u.moved = u.acted = true; }
       if (u.pin > 0) { u.pin--; u.moved = true; }
+      if (u.weak > 0) u.weak--;
+      if (u.frail > 0) u.frail--;
+      if (u.ttl > 0) u.ttl--;
       if (!isBld(u) && h && hexDist(u, h) <= 1) u.hp = Math.min(u.mhp, u.hp + (hasUp(side, "kitchen") ? 6 : 4));
       if (u.type === "heart" && hasUp(side, "oven") && u.hp < u.mhp) u.hp = Math.min(u.mhp, u.hp + 3);
       if (u.type === "hero") u.hp = Math.min(u.mhp, u.hp + 1);
@@ -2377,6 +2635,7 @@
       if (rv5() && !isBld(u) && ub(side, u.type).regen && u.hp < u.mhp) { const t0 = tileAt(u.c, u.r); heal(u, ub(side, u.type).regen * (t0 && t0.t === "f" ? 2 : 1), unitSeen(u)); }
       if (isBld(u) && u.hp < u.mhp && u.type !== "heart") { if (rv11() && u.type === "thorn") { const t1 = tileAt(u.c, u.r); if (t1 && t1.t === "f") heal(u, 3, unitSeen(u)); } else u.hp = Math.min(u.mhp, u.hp + 1); }
     }
+    if (rv15()) for (const x of G.units.filter((x) => x.side === side && SUMT[x.type] && x.ttl !== undefined && x.ttl <= 0)) { unsummon(x, true); if (sideFriend(side)) log(`Your ${uname(x)} fades away.`, "sys"); }
     const hh = P.hero;
     if (rv5() && hh && G.units.includes(hh) && ub(side, "hero").aura) {
       const amt = ub(side, "hero").aura + Math.floor(hh.lv / 2);
@@ -2434,7 +2693,7 @@
       if (s.type === "spire") { if (rv11()) await boneDrain(s); continue; }
       if (!UT[s.type].atk) continue;
       if (UT[s.type].tt && !rv11()) continue;
-      const foes = G.units.filter((d) => team(d.side) !== team(side) && d.side !== "n" && !isBld(d) && !d.tw && hexDist(s, d) <= UT[s.type].rng);
+      const foes = G.units.filter((d) => team(d.side) !== team(side) && d.side !== "n" && !isBld(d) && !d.tw && hexDist(s, d) <= UT[s.type].rng && !hidFrom(d, team(side)));
       if (!foes.length) continue;
       foes.sort((a, b) => a.hp - b.hp);
       await attack(s, foes[0], s.type === "thorn" ? { quick: true, pin: true } : { quick: true });
@@ -2445,7 +2704,7 @@
       if (G.over) return;
       if (c.side !== "n" || !G.units.includes(c) || c.peace || isCamp(c) || !UT[c.type].atk) continue;
       if (c.stun > 0) { c.stun--; continue; }
-      const foes = G.units.filter((d) => d.side !== "n" && !isBld(d) && !d.tw && hexDist(c, d) === 1);
+      const foes = G.units.filter((d) => d.side !== "n" && !isBld(d) && !d.tw && hexDist(c, d) === 1 && !hidFrom(d, "n"));
       if (!foes.length) continue;
       foes.sort((a, b) => a.hp - b.hp);
       await attack(c, foes[0], { quick: true });
@@ -2644,7 +2903,7 @@
     // enemy pieces it knows about: seen now, or remembered (as ghosts at the last spot)
     function known(pred) {
       const out = [], got = new Set();
-      for (const u of G.units) if (isFoe(u) && vis[key(u.c, u.r)] && (!pred || pred(u))) { out.push(u); got.add(u.id); }
+      for (const u of G.units) if (isFoe(u) && vis[key(u.c, u.r)] && spotOk(u, tm) && (!pred || pred(u))) { out.push(u); got.add(u.id); }
       for (const id in mem) if (!got.has(+id) && mem[id][3] !== "n") { const g = ghost(id); if (!pred || pred(g)) out.push(g); }
       return out;
     }
@@ -2815,9 +3074,10 @@
     if (u.type === "hero" && clsOf(side)) {
       const hm = (fx) => heroMoves(u).find((m) => (m.fx || m.id) === fx && habReady(u, m));
       const hurt = G.units.filter((o) => team(o.side) === team(side) && !isBld(o) && hexDist(o, u) <= 2).reduce((t, o) => t + o.mhp - o.hp, 0);
-      const H = hm("renew") || hm("stew");
+      const H = hm("renew") || hm("stew") || hm("finale");
       if (H && (hpFrac < 0.6 || hurt >= 16)) await useAbility(u, H.id);
       const sp = hm("spur"); if (sp && attackMode && !u.moved && !u.acted) { await useAbility(u, sp.id); S = st(u); }
+      if (rv15() && !G.over && G.units.includes(u)) { await aiHero15Pre(u, ctx, hm); S = st(u); }
     }
     if ((u.type === "flyer") && attackMode && !u.moved && uReady("soar")) { await useUAbility(u, "soar"); S = st(u); }
     if (u.type === "hero" && hpFrac < 0.35) goal = myHeart;
@@ -2880,7 +3140,7 @@
     const here = tileAt(u.c, u.r);
     let ts = tgtsAt(u.c, u.r);
     if (u.taunt) { const T = byId(u.taunt.id); if (T && ts.includes(T)) ts = [T]; }
-    if (here.t === "r" && !here.searched && (isBot(side) || (side === "e" && !isOnline())) && !ts.length) { here.searched = true; G.P[side].gold += 30; u.acted = true; return; }
+    if (here.t === "r" && !here.searched && !SUMT[u.type] && (isBot(side) || (side === "e" && !isOnline())) && !ts.length) { here.searched = true; G.P[side].gold += 30; u.acted = true; return; }
     if (u.type === "shield" && uReady("wall") && !u.buff.wall) {
       const near = G.units.filter((d) => team(d.side) !== team(side) && d.side !== "n" && !isBld(d) && UT[d.type].atk && hexDist(d, u) <= 3 && (!K || K.see(d))).length;
       if (near && (hpFrac < 0.75 || near >= 2) && (!ts.length || hpFrac < 0.6)) { await useUAbility(u, "wall"); return; }
@@ -2920,6 +3180,7 @@
       if ((m = hm("guard")) && (adj.length >= 2 || (adj.length === 1 && hpFrac < 0.7))) { await useAbility(u, m.id); return; }
       if ((m = hm("wall")) && adj.length >= 1 && hpFrac < 0.6) { await useAbility(u, m.id); return; }
       if ((m = hm("trample")) && (adj.length >= 2 || (adj.length === 1 && hexDist(u, t) === 1))) { await useAbility(u, m.id); return; }
+      if (rv15() && (await aiHero15Act(u, ctx, t, hm))) return;
       if (!isBld(t)) {
         if ((m = hm("smite")) && hexDist(u, t) === 1) { await useAbility(u, m.id, t); return; }
         if ((m = hm("fire")) && foesNear(u, t, 1).filter((x) => hexDist(x, t) === 1).length >= 1) { await useAbility(u, m.id, t); return; }
@@ -2937,6 +3198,54 @@
     await attack(u, t);
   }
 
+  // rules v15: the computer's Bard, Rogue, Summoner and Artificer. Before moving: songs, stealth, summons, turrets, traps.
+  async function aiHero15Pre(u, ctx, hm) {
+    const { side, attackMode, threats, K } = ctx, c = clsOf(side), hpFrac = u.hp / u.mhp;
+    const foes = G.units.filter((d) => team(d.side) !== team(side) && d.side !== "n" && !d.peace && !isCamp(d) && (!K || K.see(d)));
+    const near = (n) => foes.filter((d) => hexDist(d, u) <= n);
+    const allies = (n) => G.units.filter((o) => o.side === side && !isBld(o) && hexDist(o, u) <= n);
+    const spotToward = (A) => { const sp = habSpots(u, A); if (!sp.length) return null; const nf = near(10).sort((a, b) => hexDist(a, u) - hexDist(b, u))[0] || ctx.foeHeart; sp.sort((a, b) => hexDist(a, nf) - hexDist(b, nf)); return sp[0]; };
+    let m;
+    if (c === "bard") {
+      if ((m = hm("march")) && attackMode && !u.moved && allies(3).filter((o) => !o.moved).length >= 2) await useAbility(u, m.id);
+      if ((m = hm("ballad")) && (attackMode || threats.length) && allies(2).length >= 2 && near(6).length) await useAbility(u, m.id);
+    } else if (c === "rogue") {
+      if ((m = hm("smoke")) && hpFrac < 0.4 && near(2).length) { await useAbility(u, m.id); return; }
+      if ((m = hm("vanish")) && near(7).length && (attackMode || hpFrac < 0.6 || threats.length)) await useAbility(u, m.id);
+    } else if (c === "summoner") {
+      if ((m = hm("callgolem")) && near(7).length) { const sp = spotToward(m); if (sp) await useAbility(u, m.id, sp); }
+      if (!u.acted && (m = hm("callwolf")) && (near(9).length || attackMode)) { const sp = spotToward(m); if (sp) await useAbility(u, m.id, sp); }
+      if (!u.acted && (m = hm("soullink")) && !near(3).length) { const L = habTargets(u, m.id).filter((o) => o.mhp - o.hp >= 8).sort((a, b) => a.hp / a.mhp - b.hp / b.mhp); if (L.length) await useAbility(u, m.id, L[0]); }
+    } else if (c === "artificer") {
+      if ((m = hm("overdrive")) && G.units.some((x) => x.side === side && isBld(x) && UT[x.type].atk && hexDist(x, u) <= 4 && foes.some((d) => !isBld(d) && hexDist(d, x) <= UT[x.type].rng))) await useAbility(u, m.id);
+      if (!u.acted && (m = hm("turret")) && near(6).length && !summonsOf(u, "cturret").length) { const sp = spotToward(m); if (sp) await useAbility(u, m.id, sp); }
+      if (!u.acted && (m = hm("repair")) && !near(2).length) { const L = habTargets(u, m.id).filter((o) => isBld(o) && o.mhp - o.hp >= 8); if (L.length) await useAbility(u, m.id, L[0]); }
+      if (!u.acted && (m = hm("trap")) && (threats.length || near(5).length) && !near(1).length) { const sp = spotToward(m); if (sp) await useAbility(u, m.id, sp); }
+    }
+  }
+  // after moving, with a target in reach: the class's best strike (true when the action is spent)
+  async function aiHero15Act(u, ctx, t, hm) {
+    const c = clsOf(u.side); let m;
+    if (!G.units.includes(t) || u.acted) return false;
+    const adj = hexDist(u, t) === 1 && !isBld(t), splash = () => foesNear(u, t, 1).filter((x) => hexDist(x, t) === 1 && !isCamp(x)).length;
+    if (c === "bard") {
+      if ((m = hm("inspire"))) {
+        const L = habTargets(u, m.id).filter((o) => UT[o.type].atk && !["forager", "cook", "cart"].includes(o.type)).sort((a, b) => (st(b).dmg ? st(b).dmg[1] : 0) - (st(a).dmg ? st(a).dmg[1] : 0));
+        if (L.length) { const o = L[0]; await useAbility(u, m.id, o); if (G.units.includes(o) && !G.over) await aiUnit(o, { ...ctx, idx: ctx.idx + 1, campGoal: null, scout: false }); return true; }
+      }
+      if ((m = hm("chord")) && !isBld(t) && t.hp > 6) { await useAbility(u, m.id, t); return true; }
+    } else if (c === "rogue") {
+      if ((m = hm("assassinate")) && adj && (t.type === "hero" || t.hp <= t.mhp * 0.4 || t.hp >= 14)) { await useAbility(u, m.id, t); return true; }
+      if ((m = hm("backstab")) && adj) { await useAbility(u, m.id, t); return true; }
+      if ((m = hm("pilfer")) && adj && (t.side === "n" || (G.P[t.side] && G.P[t.side].gold >= 10))) { await useAbility(u, m.id, t); return true; }
+    } else if (c === "summoner") {
+      if ((m = hm("spiritstorm")) && !isBld(t) && splash() >= 1) { await useAbility(u, m.id, t); return true; }
+      if ((m = hm("frailty")) && !isBld(t) && t.hp > 10) { await useAbility(u, m.id, t); return true; }
+    } else if (c === "artificer") {
+      if ((m = hm("bomb")) && !isBld(t) && (splash() >= 1 || t.hp > 12)) { await useAbility(u, m.id, t); return true; }
+    }
+    return false;
+  }
   // workers: gather, haul home, and now and then raise a farm, a wall or a watchtower
   function aiForagerBuild(u, ctx) {
     const { side, myHeart, foeHeart, threats } = ctx, P = G.P[side];
@@ -3548,11 +3857,19 @@
       });
     }
     if (mode && mode.kind === "fbuild" && sel && G.units.includes(sel)) for (const t of fbSpots(sel, mode.type)) ovAt(t.c, t.r, () => { const p = center(t.c, t.r); hexOutline(p.x, p.y, R - 4, `rgba(210,172,92,${0.16 + 0.14 * pulse})`, "rgba(0,0,0,0.55)", 4.5); hexOutline(p.x, p.y, R - 4, null, "rgba(240,212,142,0.95)", 2.2); });
+    if (rv15()) for (const t of G.map) if (t.trap && sideFriend(t.trap.side) && G.explored[key(t.c, t.r)]) ovAt(t.c, t.r, () => { const p = center(t.c, t.r); if (window.OnyxFigs) OnyxFigs.prop(ctx, "snare", p.x, p.y + 6, 15, TS); else hexOutline(p.x, p.y, R - 10, null, "rgba(210,172,92,0.8)", 1.6); });
+    if (mode && mode.kind === "hab" && sel && isMine(sel) && G.units.includes(sel) && !habFoes(sel, mode.ab)) {
+      const A15 = abilDef(sel, mode.ab);
+      if (A15.mode === "hex") for (const t of habSpots(sel, A15)) ovAt(t.c, t.r, () => { const p = center(t.c, t.r); hexOutline(p.x, p.y, R - 4, `rgba(210,172,92,${0.16 + 0.14 * pulse})`, "rgba(0,0,0,0.55)", 4.5); hexOutline(p.x, p.y, R - 4, null, "rgba(240,212,142,0.95)", 2.2); });
+      else for (const o of habTargets(sel, mode.ab)) ovAt(o.c, o.r, () => { const p = center(o.c, o.r); hexOutline(p.x, p.y, R - 4, `rgba(127,227,162,${0.16 + 0.14 * pulse})`, "rgba(0,0,0,0.55)", 4.5); hexOutline(p.x, p.y, R - 4, null, "rgba(159,240,190,0.95)", 2.2); });
+    }
     if (mode && mode.kind === "build") for (const t of buildSpots()) ovAt(t.c, t.r, () => { const p = center(t.c, t.r); hexOutline(p.x, p.y, R - 4, `rgba(210,172,92,${0.16 + 0.14 * pulse})`, "rgba(0,0,0,0.55)", 4.5); hexOutline(p.x, p.y, R - 4, null, "rgba(240,212,142,0.95)", 2.2); });
     const myTurn = G.side === me() && !G.busy;
     if (sel && reachInfo && myTurn) for (const [k] of reachInfo.res) { const c = k % COLS, r = (k / COLS) | 0; ovAt(c, r, () => { const p = center(c, r); hexOutline(p.x, p.y, R - 4, "rgba(240,212,142,0.34)", "rgba(0,0,0,0.5)", 4.5); hexOutline(p.x, p.y, R - 4, null, "rgba(255,236,170,0.98)", 2.4); }); }
-    const tgts = sel && isMine(sel) && !sel.acted && myTurn && UT[sel.type].atk && !isBld(sel) ? (mode && mode.kind === "hab" ? habTargets(sel, mode.ab) : mode && mode.kind === "uab" ? uabTargets(sel, mode.ab) : targetsFrom(sel)) : [];
+    const tgts = sel && isMine(sel) && !sel.acted && myTurn && UT[sel.type].atk && !isBld(sel) ? (mode && mode.kind === "hab" ? (habFoes(sel, mode.ab) ? habTargets(sel, mode.ab) : []) : mode && mode.kind === "uab" ? uabTargets(sel, mode.ab) : targetsFrom(sel)) : [];
     const list = G.units.filter((u) => unitSeen(u)).sort((a, b) => a.r - b.r || a.c - b.c || (a.tw ? 1 : 0) - (b.tw ? 1 : 0));
+    // rules v15: a hidden rogue shows as a faint ghost to its own side
+    const drawUH = (u) => { if (u.hid) { ctx.save(); ctx.globalAlpha = 0.5; drawU(u); ctx.restore(); } else drawU(u); };
     const drawU = (u) => {
       const base = center(u.c, u.r), x = u.ax !== undefined ? u.ax : base.x, y = (u.ay !== undefined ? u.ay : base.y) - (u.tw && u.ay === undefined ? 38 : 0);
       contactShadow(u, x, y);
@@ -3580,6 +3897,11 @@
         if (u.ally) { const g = ctx.createRadialGradient(x, y, 4, x, y, R * 1.1); const col = team(u.ally) === "p" ? "60,170,105" : "130,90,170"; g.addColorStop(0, `rgba(${col},${0.22 + 0.12 * pulse})`); g.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R * 1.1, 0, 7); ctx.fill(); }
         if (pc) { ctx.drawImage(sp, x - sp.ox, y - sp.oy, sp.w, sp.h); if (u.ally) { const col = team(u.ally) === "p" ? "#2f9a5c" : "#8a5ab0"; ctx.fillStyle = col; ctx.strokeStyle = "#e9c66a"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x + R * 0.5, y - R * 1.05); ctx.lineTo(x + R * 0.82, y - R * 1.0); ctx.lineTo(x + R * 0.5, y - R * 0.86); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.strokeStyle = "#3a2a18"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(x + R * 0.5, y - R * 1.1); ctx.lineTo(x + R * 0.5, y - R * 0.6); ctx.stroke(); } }
         else ctx.drawImage(sp, x - sp.ox * k, y - sp.oy * k - 4, sp.w * k, sp.h * k);
+        return;
+      }
+      if (u.type === "cturret" && window.OnyxFigs) {
+        OnyxFigs.draw(ctx, figDesc(u.side, "cturret"), x, y - 2, 21, TS, null);
+        hpBar(x, y + R * (T3 ? 0.62 : 0.78), 40, u.hp / u.mhp);
         return;
       }
       if (u.type === "barracks") {
@@ -3667,13 +3989,13 @@
         lay(r, (c) => { const b = boardImg.bodies[c + "," + r]; if (b) { const f = flatC(c, r); ctx.drawImage(b, f.x - b.ox, f.y - elevOf(c, r) - b.oy, b.w, b.h); } });
         for (const f of OV[r]) f();
         lay(r, (c) => propAt(c, r, "back", ctx));
-        for (const u of UB[r]) drawU(u);
+        for (const u of UB[r]) drawUH(u);
         lay(r, (c) => propAt(c, r, "front", ctx));
         for (const f of LATE[r]) f();
       }
     } else {
       for (const f of OV.flat()) f();
-      for (const u of list) drawU(u);
+      for (const u of list) drawUH(u);
       for (const f of LATE.flat()) f();
       if (fogDirty) drawFog();
       ctx.imageSmoothingEnabled = true; ctx.drawImage(fogCvs, 0, 0, WW, WH);
@@ -3844,6 +4166,12 @@
       if (o && oSeen && !isFriend(o) && uabTargets(u, id).includes(o)) { mode = null; lockUndo("A move was used since then, so earlier moves are locked in."); await run(() => useUAbility(u, id, o)); afterAct(u); return; }
       mode = null; updateUI(); return;
     }
+    if (sel && isMine(sel) && mode && mode.kind === "hab" && !habFoes(sel, mode.ab)) {
+      const id = mode.ab, A = abilDef(sel, id), u = sel;
+      if (A.mode === "hex" && habSpots(u, A).some((s) => s.c === h.c && s.r === h.r)) { mode = null; lockUndo("A move was used since then, so earlier moves are locked in."); await run(() => useAbility(u, id, t)); afterAct(u); return; }
+      if (A.mode === "ally" && o && habTargets(u, id).includes(o)) { mode = null; lockUndo("A move was used since then, so earlier moves are locked in."); await run(() => useAbility(u, id, o)); afterAct(u); return; }
+      mode = null; updateUI(); return;
+    }
     if (sel && isMine(sel) && mode && mode.kind === "hab") {
       const id = mode.ab;
       if (o && oSeen && !isFriend(o) && habTargets(sel, id).includes(o)) { const u = sel; mode = null; lockUndo("An attack was rolled since then, so the moves before it are locked in."); await run(() => useAbility(u, id, o)); afterAct(u); return; }
@@ -3910,7 +4238,7 @@
     const k = side + type + (facOf(side) || "") + (type === "hero" ? clsOf(side) || "" : "") + (window.OnyxFigs ? "~" + OnyxFigs.rev : "");
     if (!tokenURL[k]) {
       if (type === "heart" && team(side) === "e") { const c = Art.spire(54, 2); tokenURL[k] = c.toDataURL(); }
-      else if (type === "barracks" && window.OnyxFigs) { const c = OnyxFigs.sprite({ ...figDesc(side, type), noBase: true }, 21, 2); tokenURL[k] = c.toDataURL(); tokenURL["f" + k] = 1; }
+      else if ((type === "barracks" || type === "cturret") && window.OnyxFigs) { const c = OnyxFigs.sprite({ ...figDesc(side, type), noBase: true }, 21, 2); tokenURL[k] = c.toDataURL(); tokenURL["f" + k] = 1; }
       else if ((!UT[type].bld || (UT[type].tt && window.OnyxFigs && OnyxFigs.has(type, facOf(side)))) && window.OnyxFigs) { const c = OnyxFigs.sprite(figDesc(side, type, side === "m"), 21, 2); tokenURL[k] = c.toDataURL(); tokenURL["f" + k] = 1; }
       else { const gn = UT[type].glyph ? glyphOf({ side, type }) : "hall"; const c = UT[type].bld ? Art.plaque(side, gn, 27, 2) : Art.token(side, gn, 21, 2, { fac: UT[type].camp ? null : facOf(side) }); tokenURL[k] = c.toDataURL(); }
     }
@@ -4053,6 +4381,9 @@
       if (u.items.length) h += `<p class="items">${u.items.map((i) => `<span>${ITEMS[i].name} <i>${ITEMS[i].desc}</i></span>`).join("")}</p>`;
       if (ub(u.side, u.type).desc && (!mine || isBld(u))) h += `<p class="sub">${ub(u.side, u.type).desc}</p>`;
       if (rv12()) h += traitLine(u);
+      if (u.ttl && SUMT[u.type]) h += `<p class="sub">${isBld(u) ? "" : ub(u.side, u.type).desc + " "}<b>Fades in ${u.ttl} turn${u.ttl === 1 ? "" : "s"}.</b></p>`;
+      if (u.hid && isFriend(u)) h += `<p class="sub"><b>Hidden</b>${u.hid >= 2 ? " in smoke: no foe can target it" : ": only a foe right next to it can see it"}. Attacking gives it away.</p>`;
+      if (u.weak > 0 || u.frail > 0) h += `<p class="sub">${u.weak > 0 ? "<b>Weakened</b>: -2 to hit, -1 damage. " : ""}${u.frail > 0 ? "<b>Frail</b>: -3 Armor." : ""}</p>`;
       if (u.tw) { const T = byId(u.tw); if (T) h += `<p class="sub">Inside a <b>Watchtower</b> (${T.hp}/${T.mhp} HP): +2 range, +1 to hit, +2 Armor. Foes must knock the tower down first.</p>`; }
       if (u.type === "forager" && isFriend(u)) h += `<p class="sub">Carrying ${u.cg || 0} gold and ${u.cp || 0} provisions (holds ${carryCap(u)}). Picks up from a mine or farm it stands on or next to, once a turn; unloads next to your Tavern or a Larder.</p>`;
       if (u.type === "cook" && mine) h += `<p class="sub">Heals the most hurt adjacent ally 3 HP at the start of each of your turns.</p>`;
@@ -4089,10 +4420,10 @@
           acts.push(`<button data-act="ladle" ${!u.acted && !cd ? "" : "disabled"} title="Heal every adjacent ally 1d6+2. Ready again 3 turns later.">${ladleName(u)}<small>${cd ? `Ready in ${cd}` : "Heal adjacent allies"}</small></button>`);
         }
         const t = tileAt(u.c, u.r);
-        if (t.t === "r" && !t.searched) acts.push(`<button data-act="search" ${u.acted ? "disabled" : ""}>Search the Ruins<small>d20 check</small></button>`);
+        if (t.t === "r" && !t.searched && !SUMT[u.type]) acts.push(`<button data-act="search" ${u.acted ? "disabled" : ""}>Search the Ruins<small>d20 check</small></button>`);
         if (!(u.moved && u.acted)) acts.push(`<button data-act="rest">Hold<small>Done for this turn</small></button>`);
         h += `<div class="acts${acts.length > 3 ? " many" : ""}">${acts.join("")}</div>`;
-        if (mode && mode.kind === "hab") { const A = abilDef(u, mode.ab); h += `<p class="hint">${(A.fx || A.id) === "smite" ? "Tap an adjacent foe" : "Tap a foe with a dashed ring"} to use ${abName(A, u.side, A.id)}.</p>`; }
+        if (mode && mode.kind === "hab") { const A = abilDef(u, mode.ab); h += `<p class="hint">${A.mode === "hex" ? "Tap a glowing hex" : A.mode === "ally" ? "Tap a glowing ally" : (A.fx || A.id) === "smite" || A.mode === "adj" ? "Tap an adjacent foe" : "Tap a foe with a dashed ring"} to use ${abName(A, u.side, A.id)}.</p>`; }
         else if (mode && mode.kind === "uab") h += `<p class="hint">Tap a foe with a dashed ring to use ${uabName(UAB_ID[mode.ab], u.side)}.</p>`;
         else if (mode && mode.kind === "fbuild") h += `<p class="hint">Tap a glowing hex next to the ${uname(u)} to build there.</p>`;
         else if (u.type === "hero" && !u.acted && u.lv < 2) h += `<p class="hint">Press and hold an ability to read what it does.</p>`;
@@ -4208,6 +4539,7 @@
       const id = a.slice(3);
       const A = abilDef(u, id);
       if (!habReady(u, A)) return;
+      if (A.mode === "hex" || A.mode === "ally") { mode = mode && mode.kind === "hab" && mode.ab === id ? null : { kind: "hab", ab: id }; reachInfo = mode ? null : (!u.moved ? reach(u) : null); updateUI(); return; }
       if (A.mode === "adj" || A.mode === "tgt") { mode = mode && mode.kind === "hab" && mode.ab === id ? null : { kind: "hab", ab: id }; updateUI(); return; }
       lockUndo("An ability was used since then, so earlier moves are locked in."); await run(() => useAbility(u, id)); afterAct(u); return;
     }
@@ -4916,7 +5248,7 @@
       const a = G.units.find((x) => x.id === ev.aid), d = G.units.find((x) => x.id === ev.did);
       if (!a || !d) return;
       a.acted = true;
-      await attack(a, d, { adv: ev.adv, extra: ev.extra, stun: ev.stun, pen: ev.pen, pin: ev.pin, rec: ev });
+      await attack(a, d, { adv: ev.adv, extra: ev.extra, stun: ev.stun, pen: ev.pen, pin: ev.pin, ...(ev.x15 || {}), rec: ev });
     } else if (ev.type === "train") { train(ev.side, ev.typ, ev.at ? byId(ev.at) : null); await paceWait(); }
     else if (ev.type === "boon") { applyBoon(ev.side, ev.k); await paceWait(); }
     else if (ev.type === "build") { build(ev.typ, tileAt(ev.c, ev.r), ev.side); await paceWait(); }
@@ -4929,6 +5261,8 @@
     else if (ev.type === "tribute") { const c = byId(ev.cid); if (c && !c.ally) { focus(c.c, c.r); tribute(ev.side, c, ev); await paceWait(); } }
     else if (ev.type === "feast") { const u = byId(ev.id); if (u) { focus(u.c, u.r); await feastHeal(u, ev.amt, true); } }
     else if (ev.type === "drain") { const u = byId(ev.id); if (u && u.type === "spire") { await boneDrain(u); } }
+    else if (ev.type === "summon") { const u = byId(ev.id); if (u && !byId(ev.sid) && !unitAt(ev.c, ev.r) && UT[ev.typ]) { if (ev.typ === "cturret") for (const x of G.units.filter((x) => x.own === u.id && x.type === "cturret")) unsummon(x, true); const s = makeUnit(u.side, ev.typ, ev.c, ev.r, { moved: true, acted: true, own: u.id, ttl: ev.ttl, sb: ev.sb }); s.id = ev.sid; s.hp = ev.hp; s.mhp = ev.mhp; if (unitSeen(s)) { focus(ev.c, ev.r); ring(ev.c, ev.r, "#7fe3a2"); floatText(ev.c, ev.r, nameFor(UT[ev.typ], u.side), "#cfeee0"); } await paceWait(); } }
+    else if (ev.type === "trap") { const t = tileAt(ev.c, ev.r); if (t) { for (const x of G.map) if (x.trap && x.trap.id === ev.id && x.trap.side === ev.side && G.map.filter((y) => y.trap && y.trap.id === ev.id).length >= 2 && x.trap.n < ev.n) { delete x.trap; break; } t.trap = { side: ev.side, id: ev.id, n: ev.n }; } }
     else if (ev.type === "ladle") { const u = byId(ev.id); if (u) { focus(u.c, u.r); await ladleHeal(u, ev.amt); } }
   }
   function wrapPath(u, ev) {
@@ -4973,7 +5307,7 @@
         el.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") el.blur(); });
       });
     }
-    await Art.load({ logo: "../assets/img/logo-sm.webp", knot: "../assets/img/knot.png", tavern: "img/tavern-mini.webp?v=u30", flag: "img/oneills-flag-logo.webp?v=u30" });
+    await Art.load({ logo: "../assets/img/logo-sm.webp", knot: "../assets/img/knot.png", tavern: "img/tavern-mini.webp?v=u31", flag: "img/oneills-flag-logo.webp?v=u31" });
     if (document.fonts && document.fonts.load) { try { await Promise.all([document.fonts.load("600 20px Cinzel"), document.fonts.load('700 20px "Cinzel Decorative"'), document.fonts.load('500 20px "Cormorant Garamond"')]); } catch (e) {} }
     resize();
     Dice.idle($("#title-die"));
@@ -4998,7 +5332,7 @@
       get frames() { return frames; }, get vis() { return vis; }, get net4() { return net4; }, isTeams, team, isFriend, isBot, amController, newGame4, maybeRunBots, get pace() { return pace; }, setPace, get scenes() { return scenes; }, get sceneSpd() { return sceneSpd; }, setScenes, sceneWanted, sceneMotion, figDesc, roleTxt,
       packState, unpackState, me, isOnline, syncViewport,
       get recEvents() { return recEvents; }, rkGet, rkSet, rkSecret, rkProfile, rkEnter, rkSettle, rkRooms, renderLadder, renderRanked, get rkMe() { return rkMe; }, STORY, sprog, sprogSet, startStory, renderStory, playScene, storyAfter, MISSIONS, MDEF, CAMP, HIRES, newMission, startMission, renderMissions, mprog, mprogSet, missionEnd, missionTurn, missionStatus, hire, hireWhy, hireCost, tribute, tributeWhy, campStart, befriend, aiPlay, aiCamps, isCamp, freeNear, income, unlockAll() { for (const m of MISSIONS) mprogSet(m.id, 1); }, UABIL, UAB_ID, ULV, useUAbility, uabReady, uabTargets, adjFoes, gainXP, lvOn, ulv, carryCap, startTurn,
-      get padCur() { return padCur; }, get sel() { return sel; }, rv10, rv9, FAC9, rv14, wetNear, raceHit, canParryT, foeText, rv8, FAC8, CLS8, TUP, TUPK, tupName, hasUp, tavernUp, tavernName, rv7, wxAt, wxNow, wxLabel, wxMods, wxNext, wxOpts, wxSetOpts, spotOk, unseenBy, FAC, FACS, facOf, ub, glyphOf, aiK, rv6, hexDist, FAC6, V6, RTXT6, ftxt, applyFaction, aiBuy, HCL, HCLS, clsOf, applyClass, setCls, myCls, aiClsPref, heroMoves, habReady, habTargets, useAbility, targetsFrom, grantXP, reqOk, roster, heroTitle, ROSTER, reach, attack, train, undoMove, canUndo, get undoStack() { return undoStack; }, get undoWhy() { return undoWhy; }, lockUndo, setFac, myFac, aiFacPref, renderFacPicks, abName, nameFor, heroName, folk, maLine,
+      get padCur() { return padCur; }, get sel() { return sel; }, rv10, rv9, FAC9, rv14, wetNear, raceHit, canParryT, foeText, rv8, FAC8, CLS8, TUP, TUPK, tupName, hasUp, tavernUp, tavernName, rv7, wxAt, wxNow, wxLabel, wxMods, wxNext, wxOpts, wxSetOpts, spotOk, unseenBy, FAC, FACS, facOf, ub, glyphOf, aiK, rv6, hexDist, FAC6, V6, RTXT6, ftxt, applyFaction, aiBuy, HCL, HCLS, clsOf, applyClass, rv15, hidFrom, habSpots, summonsOf, summon, unsummon, setTrap, springTrap, SUMT, FX15, heroFx15, aiHero15Pre, aiHero15Act, setCls, myCls, aiClsPref, heroMoves, habReady, habTargets, useAbility, targetsFrom, grantXP, reqOk, roster, heroTitle, ROSTER, reach, attack, train, undoMove, canUndo, get undoStack() { return undoStack; }, get undoWhy() { return undoWhy; }, lockUndo, setFac, myFac, aiFacPref, renderFacPicks, abName, nameFor, heroName, folk, maLine,
       sk, skScore, skWinner, uState, readyUnits, idleUnits, askEndTurn, endWarnClose, setWarn, warnOn, onlineStyle, setOnlineStyle, SK, newGame, dcfg,
       structuresFire, combatPreview, canCounter, atkCalc, applyBoon, resolveBoon, aiBoon, BOON, barracksOf, barracksSpot, fbList, showPreview, hidePreview, get cpv() { return cpv; }, rv12, rv13, bCost, raiseCost, raiseTurns, canRaise, rv2Start, build, supMax, larderSup, uname, makeUnit, moveUnit, fbuild, raiseFarm, ladle, forage, fbSpots, tileAt, st, effRange, canTarget, attack, selectUnit, updateUI, computeVis, save, load, hasSave, income, playerAttack, gatherSpot, supplyCap, train,
       get dims() { return { COLS, ROWS, WW, WH }; }, get sel() { return sel; }, get mode() { return mode; }, tapScreen: (x, y) => tap(x, y), boot,
