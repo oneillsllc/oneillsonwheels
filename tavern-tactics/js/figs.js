@@ -171,6 +171,25 @@
     if (f === "undead") return humanoid(GH(P), { col: "#5b6650", armCol: "#7f8a70", hr: 4.8, oh: [10, -13], off: () => shield(10.5, -12, P, { round: 1, w: 6, field: "#3d3248", rim: "#8e8874" }), weapon: () => sword(-10, -12, 15, -0.35, P)  });
     return humanoid(P, { col: P.cloth, mail: true, trim: "#d2ac5c", hat: (y) => helm(P, y), oh: [10, -13], off: () => shield(10.5, -12, P, { field: P.cloth, rim: "#c9a24f" }), weapon: () => sword(-10, -12, 17, -0.25, P) });
   };
+  // rules v12: reach-2 polearm troops and the forward Barracks (procedural stand-ins until the painted sheet is in)
+  DRAW.polearm = (P, f) => {
+    const blade = f === "undead" ? "#8e8874" : f === "orcs" ? "#e6dcc0" : "#d7dcde";
+    const pole = () => { line(-10, 6, -11.5, -47, 1.7, P.wood); X.save(); X.translate(-11.5, -47); poly([[0, -7], [1.9, -1.2], [0, 0.6], [-1.9, -1.2]], blade); X.restore(); if (f !== "orcs") poly([[-11.2, -43], [-18, -45.5], [-17.5, -37], [-11, -39]], blade); else { line(-12.5, -40, -10, -40, 1.2, P.leather); } };
+    if (f === "elves") return humanoid(P, { col: P.cloth, cape: 1, capeCol: P.cloak, hair: true, hairBack: true, ears: true, hat: (y) => circlet(y), wh: [-10, -14], oh: [-9, -26], weapon: pole });
+    if (f === "orcs") return humanoid(P, { col: P.cloth, wide: 1, sh: 8.5, waist: 7, hemW: 9, tusks: true, mail: true, hat: (y) => helm(P, y, { horns: 1, nasal: false }), wh: [-10, -14], oh: [-9, -26], weapon: pole });
+    if (f === "undead") return humanoid(GH(P), { col: "#5b6650", armCol: "#7f8a70", hr: 4.8, wh: [-10, -14], oh: [-9, -26], weapon: pole });
+    return humanoid(P, { col: P.cloth, mail: true, trim: "#d2ac5c", hat: (y) => kettle(P, y), wh: [-10, -14], oh: [-9, -26], weapon: pole });
+  };
+  DRAW.barracks = (P) => {
+    const st = "#7b7d78", st2 = "#5b5d58", oak = "#5a3c22", roof = "#6b4a2c";
+    X.fillStyle = "rgba(60,44,28,0.9)"; X.beginPath(); X.ellipse(0, 3, 30, 6, 0, 0, 7); X.fill();
+    X.fillStyle = st; X.fillRect(-24, -20, 48, 23); X.fillStyle = st2; for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) X.fillRect(-24 + c * 8 + (r & 1 ? 4 : 0), -20 + r * 6, 7, 0.8);
+    X.fillStyle = "#8a6a44"; X.fillRect(-24, -34, 48, 14); X.fillStyle = oak; for (const xx of [-24, -12, 0, 12, 22]) X.fillRect(xx, -34, 2, 14); X.fillRect(-24, -21, 48, 2); X.fillRect(-24, -35, 48, 2);
+    poly([[-29, -33], [0, -56], [29, -33]], roof); X.fillStyle = "#4a321c"; for (let i = 1; i < 5; i++) X.fillRect(-27 + i * 1.2, -33 - i * 4.6, 54 - i * 2.4, 1);
+    X.fillStyle = st2; X.fillRect(12, -58, 7, 14);
+    X.fillStyle = "#3b2715"; X.beginPath(); X.moveTo(-6, 3); X.lineTo(-6, -10); X.arc(0, -10, 6, Math.PI, 0); X.lineTo(6, 3); X.closePath(); X.fill();
+    X.fillStyle = P.cloth || "#2f6c47"; X.fillRect(-4, -32, 8, 11); X.fillStyle = "#d2ac5c"; X.fillRect(-1, -30, 2, 6);
+  };
   const GH = (P) => ({ ...P, skin: "#9aa58a", hair: "#2a2a26", bone: 0 }); // ghouls: grey-green flesh, not bare bone
   DRAW.bow = (P, f) => {
     if (f === "elves") return humanoid(P, { col: P.cloth, cape: 1, capeCol: P.cloak, ears: true, hat: (y) => hood(P, y), wh: [-9, -16], oh: [11, -16], off: () => bow(12, -36, 2, P, true), back: () => { line(-5, -24, -8, -8, 2.4, P.leather); for (let i = 0; i < 3; i++) line(-5 + i * 0.6, -25, -6 + i * 0.6, -29, 0.6, "#efe6cc"); } });
@@ -287,7 +306,7 @@
     if (ty < 1) X.restore();
   }
   // ---- v2 art atlases: per faction, lazy. index: key -> [x, y, w, h] (feet at bottom centre)
-  const ATLAS = {"humans":{"bow":[0,0,149,300],"brute":[151,0,113,300],"cook":[266,0,147,300],"forager":[415,0,160,300],"hero_healer":[577,0,185,300],"hero_mage":[764,0,170,300],"hero_ranger":[0,302,181,300],"hero_warrior":[183,302,166,300],"keep":[351,302,202,300],"mage":[555,302,168,300],"shield":[725,302,166,300],"flyer":[0,604,234,255],"rider":[236,604,192,255],"siege":[430,604,320,255]},"elves":{"bow":[0,0,152,300],"brute":[154,0,178,300],"cook":[334,0,153,300],"forager":[489,0,174,300],"hero_healer":[665,0,177,300],"hero_mage":[0,302,199,300],"hero_ranger":[201,302,223,300],"hero_warrior":[426,302,200,300],"mage":[628,302,195,300],"shield":[825,302,149,300],"thorn":[0,604,105,300],"flyer":[107,604,238,255],"rider":[347,604,238,255],"siege":[587,604,375,254]},"orcs":{"bow":[0,0,208,300],"brute":[210,0,243,300],"cook":[455,0,267,300],"drum":[724,0,204,300],"forager":[0,302,253,300],"hero_healer":[255,302,180,300],"hero_mage":[437,302,206,300],"hero_ranger":[645,302,243,300],"hero_warrior":[0,604,256,300],"mage":[258,604,252,300],"shield":[512,604,226,300],"flyer":[0,906,288,255],"rider":[290,906,254,255],"siege":[546,906,358,255]},"undead":{"bow":[0,0,157,300],"brute":[159,0,209,300],"cook":[370,0,169,300],"forager":[541,0,184,300],"hero_healer":[727,0,218,300],"hero_mage":[0,302,190,300],"hero_ranger":[192,302,181,300],"hero_warrior":[375,302,180,300],"mage":[557,302,172,300],"shield":[731,302,173,300],"spire":[0,604,119,300],"flyer":[121,604,260,255],"rider":[383,604,352,255],"siege":[737,604,215,255]},"neutral":{"axeman":[0,0,241,300],"ranger":[243,0,214,300],"sellsword":[459,0,162,300],"skel":[623,0,147,300],"slinger":[772,0,169,300],"troll":[0,302,204,300],"trollking":[206,302,199,300],"wight":[407,302,181,300],"wolf":[590,302,338,255],"cart":[0,604,375,242]}};
+  const ATLAS = {"humans":{"bow":[0,0,149,300],"brute":[151,0,113,300],"cook":[266,0,147,300],"forager":[415,0,160,300],"hero_healer":[577,0,185,300],"hero_mage":[764,0,170,300],"hero_ranger":[0,302,181,300],"hero_warrior":[183,302,166,300],"keep":[351,302,202,300],"mage":[555,302,168,300],"shield":[725,302,166,300],"polearm":[0,604,137,300],"barracks":[139,604,270,290],"flyer":[411,604,234,255],"rider":[647,604,192,255],"siege":[0,906,320,255]},"elves":{"bow":[0,0,152,300],"brute":[154,0,178,300],"cook":[334,0,153,300],"forager":[489,0,174,300],"hero_healer":[665,0,177,300],"hero_mage":[0,302,199,300],"hero_ranger":[201,302,223,300],"hero_warrior":[426,302,200,300],"mage":[628,302,195,300],"shield":[825,302,149,300],"thorn":[0,604,105,300],"polearm":[107,604,176,300],"barracks":[285,604,270,290],"flyer":[557,604,238,255],"rider":[0,906,238,255],"siege":[240,906,375,254]},"orcs":{"bow":[0,0,208,300],"brute":[210,0,243,300],"cook":[455,0,267,300],"drum":[724,0,204,300],"forager":[0,302,253,300],"hero_healer":[255,302,180,300],"hero_mage":[437,302,206,300],"hero_ranger":[645,302,243,300],"hero_warrior":[0,604,256,300],"mage":[258,604,252,300],"shield":[512,604,226,300],"polearm":[740,604,167,300],"barracks":[0,906,270,290],"flyer":[272,906,288,255],"rider":[562,906,254,255],"siege":[0,1198,358,255]},"undead":{"bow":[0,0,157,300],"brute":[159,0,209,300],"cook":[370,0,169,300],"forager":[541,0,184,300],"hero_healer":[727,0,218,300],"hero_mage":[0,302,190,300],"hero_ranger":[192,302,181,300],"hero_warrior":[375,302,180,300],"mage":[557,302,172,300],"shield":[731,302,173,300],"spire":[0,604,119,300],"polearm":[121,604,153,300],"barracks":[276,604,270,290],"flyer":[548,604,260,255],"rider":[0,906,352,255],"siege":[354,906,215,255]},"neutral":{"axeman":[0,0,241,300],"ranger":[243,0,214,300],"sellsword":[459,0,162,300],"skel":[623,0,147,300],"slinger":[772,0,169,300],"troll":[0,302,204,300],"trollking":[206,302,199,300],"wight":[407,302,181,300],"wolf":[590,302,338,255],"cart":[0,604,375,242]}};
   const AT = {}; // fac -> { img, ok, fail }
   F.rev = 0; F.base = "img/figs/";
   F.load = function (fac) {
@@ -296,7 +315,7 @@
     a.img.decoding = "async";
     a.img.onload = () => { a.ok = true; for (const k in cache) delete cache[k]; F.rev++; try { window.dispatchEvent(new Event("onyx-figs")); } catch (e) { /* old browsers */ } };
     a.img.onerror = () => { a.fail = true; };
-    a.img.src = F.base + fac + ".webp?v=u23";
+    a.img.src = F.base + fac + ".webp?v=u24";
     return a;
   };
   F.ready = (fac) => !!(AT[fac] && AT[fac].ok);
@@ -319,7 +338,7 @@
   // draw an art frame into the figure layer, in design units (base centre at 0,0; feet at y≈3.5)
   function drawArt(A) {
     const [sx, sy, w, h] = A.r, k = A.kind;
-    const Hd = TOWK[k] ? 62 : k === "hero" ? 59 : BIGK[k] ? 60 : k === "wolf" ? 38 : WIDEK[k] ? (k === "flyer" ? 56 : 50) : 56, Wd = k === "wolf" ? 54 : WIDEK[k] ? 66 : 60;
+    const Hd = k === "barracks" ? 56 : k === "polearm" ? 60 : TOWK[k] ? 62 : k === "hero" ? 59 : BIGK[k] ? 60 : k === "wolf" ? 38 : WIDEK[k] ? (k === "flyer" ? 56 : 50) : 56, Wd = k === "barracks" ? 66 : k === "wolf" ? 54 : WIDEK[k] ? 66 : 60;
     const s = Math.min(Hd / h, Wd / w), dw = w * s, dh = h * s;
     X.imageSmoothingEnabled = true; X.imageSmoothingQuality = "high";
     X.drawImage(A.img, sx, sy, w, h, -dw / 2, 4 - dh, dw, dh);

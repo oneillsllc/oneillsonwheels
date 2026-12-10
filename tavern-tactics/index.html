@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
 <link rel="preload" href="../assets/fonts/cinzel-decorative-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/cinzel-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="onyx.css?v=u23">
+<link rel="stylesheet" href="onyx.css?v=u24">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -58,7 +58,21 @@
 <div id="seatbar" hidden></div>
 <div id="subhud" class="game-ui">
   <button id="btn-ready" type="button" aria-label="Units with actions left"><span class="rd-dot"></span><span class="rd-txt">Ready</span><b id="ready-hud">0</b></button>
+  <span id="boonhud" hidden title="Troll's Boon"></span>
   <div id="skscore" hidden><span id="sk-turn">Turn 1/18</span><span class="sk-sc" title="Your score"><i>You</i> <b id="sk-me">0</b></span><span class="sk-sc" title="Their score"><i>Them</i> <b id="sk-them">0</b></span></div>
+</div>
+<div id="cpv" class="game-ui" hidden role="dialog" aria-label="Combat preview"></div>
+<div id="boon" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="boon-title">
+  <div class="modal-card boon-card">
+    <h3 id="boon-title">The Troll's Boon</h3>
+    <p class="boon-sub">The Moss Troll is down. Its hoard is yours, and the whole warband takes one lasting blessing. Pick one; it holds for every troop you have now and every troop you train later.</p>
+    <div class="boon-grid">
+      <button type="button" class="boon-btn" data-boon="def"><b>Defense</b><span>+1 Armor for every troop</span></button>
+      <button type="button" class="boon-btn" data-boon="hp"><b>Health</b><span>+4 max HP, and +4 HP right now</span></button>
+      <button type="button" class="boon-btn" data-boon="atk"><b>Attack</b><span>+1 to hit and +1 damage</span></button>
+      <button type="button" class="boon-btn" data-boon="crit"><b>Crit Chance</b><span>Crits on one more number (19&ndash;20)</span></button>
+    </div>
+  </div>
 </div>
 <div id="endwarn" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="ew-title">
   <div class="modal-card">
@@ -219,7 +233,7 @@
     <h4>Every swing is a d20</h4>
     <p>Roll + the attacker's bonus. Meet or beat the target's <b>Armor (AC)</b> to hit. A <b>natural 20</b> is a critical hit and doubles the damage dice. A <b>natural 1</b> always fumbles.</p>
     <h4>Gold and provisions</h4>
-    <p>Park any piece on a <b>gold mine</b> or <b>farmstead</b> to claim it. A claimed tile pays a little every turn until the enemy steps on it. The real money comes from <b>Foragers</b>: a Forager standing on or next to a mine picks up 15 gold a turn (the Mother Lode 25, a farm 10 provisions) and carries up to 30. Walk it back next to your Tavern or a Larder and it unloads into your purse. Gold and provisions buy troops; supply (the tankard) limits how many you can field. Larders raise it.</p>
+    <p>Park any piece on a <b>gold mine</b> or <b>farmstead</b> to claim it. A claimed tile pays a little every turn until the enemy steps on it. The real money comes from <b>Foragers</b>: a Forager standing on or next to a mine picks up 15 gold a turn (the Mother Lode 25, a farm 10 provisions) and carries up to 30. Walk it back next to your Tavern or a Larder and it unloads into your purse. Gold and provisions buy troops; supply (the tankard) limits how many you can field. Larders raise it. On new tables the cap is <b>50 supply</b> and each Larder adds <b>+6</b>.</p>
     <h4>Workers and building</h4>
     <p>Select a Forager to build next to it: a <b>Stone Wall</b> (blocks everyone until it is knocked down), a <b>Watchtower</b>, or a <b>Larder</b> (a drop-off point out in the field). Standing on open meadow, it can <b>raise a Farmstead</b>: it is ready two turns later, unless a foe tramples it first.</p>
     <h4>Watchtowers</h4>
@@ -232,6 +246,16 @@
       <li><b>Orcs · War Drum Tower</b> (50 gold, 5 provisions): hurls a spear at a foe within 2 hexes (+4 to hit, d8+1). Your orcs standing next to it deal +1 melee damage.</li>
       <li><b>Undead · Bone Spire</b> (40 gold): cheap but brittle, 14 HP and Armor 11. At the end of your turn it drains 1 HP from every foe within 2 hexes, no roll, and heals itself by the total drained, up to its max HP.</li>
     </ul>
+    <h4>Barracks</h4>
+    <p>On new tables a Forager can raise a <b>Barracks</b> (65 gold, 10 provisions; 32 HP, Armor 14) next to it: a forward muster hall. Tap it to <b>train</b> any combat troop you have unlocked; the recruit steps out on an open hex beside it. Foragers still come only from the Tavern. You can have <b>2 Barracks</b> at a time, and none within 2 hexes of an enemy Tavern.</p>
+    <h4>Combat Preview</h4>
+    <p>Tap a foe in reach and a preview bar shows the odds before anything is rolled: your chance to hit and your damage range (crits aside), say <b>75% · 4&ndash;9 dmg</b>, and what comes back at you: <b>Counter: 55% · 3&ndash;7 dmg</b> or <b>No counter</b>. Tap <b>Attack</b> or tap the same foe again to swing; tap anywhere else or <b>Cancel</b> to think again.</p>
+    <h4>Counterattacks and Parry</h4>
+    <p>A troop that survives a blow strikes back once, at <b>&minus;2 to hit</b>, if the attacker stands within its own reach. Each troop counters at most once per enemy turn. Buildings, siege engines, cooks, Foragers and carts never counter, so an archer shooting from 3 hexes is safe from a swordsman. <b>Parry:</b> Shieldhands, hero Warriors and Healers, Sellswords, Axemen, Brutes and Polearms have about a <b>1 in 5</b> chance to turn a melee hit aside and take half the damage (at least 1). Arrows and spells can't be parried.</p>
+    <h4>Polearms</h4>
+    <p>A new line troop on new tables, trained from the Tavern or a Barracks from the start (45 gold, 7 provisions, 1 supply; 15 HP, Armor 13, +4 to hit, d8+1). It is <b>melee with reach 2</b>: it strikes foes two hexes away, so a sword can't swing back at it from there, and it deals <b>+3 damage to Riders</b>. Humans field the <b>Halberdier</b>, Elves the <b>Glaive-Guard</b>, Orcs the <b>Bone-Pike</b>, and the Undead the cheaper, more brittle <b>Tomb Halberdier</b> (no provisions).</p>
+    <h4>The Moss Troll's Boon</h4>
+    <p>Bring down the Moss Troll in the middle of the map and you still take its gold, and your whole army earns one lasting blessing. Pick one of four: <b>Defense</b> (+1 Armor), <b>Health</b> (+4 max HP, healed now), <b>Attack</b> (+1 to hit and +1 damage) or <b>Crit Chance</b> (crits on one more number, usually 19&ndash;20). It covers your troops on the table and every troop you train later, and shows as a badge by the Ready counter and on info cards. The computer picks its own.</p>
     <h4>The Hearth Cook</h4>
     <p>A healer, and no fighter. At the start of your turn it patches up the most hurt piece next to it, and its <b>Hearty Ladle</b> heals every ally beside it. Keep it behind the shield line.</p>
     <h4>Last orders</h4>
@@ -444,14 +468,14 @@
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.86.2/dist/umd/supabase.js"></script>
-<script src="js/audio.js?v=u23"></script>
-<script src="js/dice.js?v=u23"></script>
-<script src="js/art.js?v=u23"></script>
-<script src="js/terrain3d.js?v=u23"></script>
-<script src="js/figs.js?v=u23"></script>
-<script src="js/battle.js?v=u23"></script>
-<script src="js/net.js?v=u23"></script>
-<script src="js/pad.js?v=u23"></script>
-<script src="js/game.js?v=u23"></script>
+<script src="js/audio.js?v=u24"></script>
+<script src="js/dice.js?v=u24"></script>
+<script src="js/art.js?v=u24"></script>
+<script src="js/terrain3d.js?v=u24"></script>
+<script src="js/figs.js?v=u24"></script>
+<script src="js/battle.js?v=u24"></script>
+<script src="js/net.js?v=u24"></script>
+<script src="js/pad.js?v=u24"></script>
+<script src="js/game.js?v=u24"></script>
 </body>
 </html>

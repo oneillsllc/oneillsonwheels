@@ -57,9 +57,12 @@
     mage: { hp: 9, ac: 11, atk: 5, dmg: [1, 8, 2], mv: 3, rng: 2, sight: 4, sup: 2, cost: [45, 8], magic: true, xp: 40, bounty: 12, glyph: "mage", names: { p: "Hearth Mage", e: "Hex Weaver" }, desc: "Range 2. Hearth-fire ignores forest cover." },
     rider: { hp: 20, ac: 15, atk: 4, dmg: [1, 8, 3], mv: 5, rng: 1, sight: 4, sup: 2, cost: [60, 12], req: "hall", xp: 45, bounty: 15, glyph: "rider", names: { p: "Ironhoof Rider", e: "Grave Hound" }, desc: "Move 5. +3 damage on a charge of 3+ hexes. Needs the Great Hall." },
     heart: { hp: 70, ac: 12, atk: 3, dmg: [1, 6, 1], mv: 0, rng: 2, sight: 4, bld: 1, names: { p: "O'Neills Tavern", e: "The Barrow Spire" } },
-    larder: { hp: 18, ac: 12, mv: 0, sight: 2, bld: 1, cost: [35, 0], glyph: "barrel", names: { p: "Larder" }, desc: "+4 supply and +3 provisions each turn." },
+    larder: { hp: 18, ac: 12, mv: 0, sight: 2, bld: 1, cost: [35, 0], glyph: "barrel", names: { p: "Larder" }, desc: "+6 supply and +3 provisions each turn." },
+    // rules v12: a forward Barracks raised by a Forager (train troops out on the table) and a reach-2 polearm troop
+    barracks: { hp: 32, ac: 14, mv: 0, sight: 3, bld: 1, fig: 1, cost: [65, 10], glyph: "hall", names: { p: "Barracks" }, desc: "A forward muster hall raised by a Forager. Tap it to train any troop you have unlocked (not Foragers); they step out next to it. Up to 2 per side, never within 2 hexes of a foe's tavern." },
+    polearm: { hp: 15, ac: 13, atk: 4, dmg: [1, 8, 1], mv: 3, rng: 2, reach: 1, vsCav: 3, sight: 3, sup: 1, cost: [45, 7], xp: 30, bounty: 9, glyph: "spear", names: { p: "Halberdier" }, desc: "Reach 2 melee. Strikes over the front rank from 2 hexes, so foot soldiers can't hit back, and +3 damage against cavalry. Parries melee." },
     tower: { hp: 24, ac: 14, atk: 4, dmg: [1, 6, 1], mv: 0, rng: 2, sight: 4, bld: 1, cost: [45, 0], glyph: "tower", names: { p: "Watchtower" }, desc: "Looses an arrow at a foe within 2 hexes at the end of your turn." },
-    forager: { hp: 9, ac: 11, atk: 1, dmg: [1, 4, 0], mv: 4, rng: 1, sight: 3, sup: 1, cost: [25, 0], xp: 15, bounty: 6, glyph: "sack", names: { p: "Forager", e: "Gravedigger" }, desc: "Worker. Gathers gold and provisions next to mines and farms (carries 30) and hauls them home to the Tavern or a Larder. Builds walls, watchtowers, larders, new farmsteads and (from the newest rules) its people's own defense tower." },
+    forager: { hp: 9, ac: 11, atk: 1, dmg: [1, 4, 0], mv: 4, rng: 1, sight: 3, sup: 1, cost: [25, 0], xp: 15, bounty: 6, glyph: "sack", names: { p: "Forager", e: "Gravedigger" }, desc: "Worker. Gathers gold and provisions next to mines and farms (carries 30) and hauls them home to the Tavern or a Larder. Builds walls, watchtowers, larders, new farmsteads, its people's own defense tower and a forward Barracks." },
     cook: { hp: 12, ac: 12, atk: 1, dmg: [1, 4, 0], mv: 3, rng: 1, sight: 3, sup: 1, cost: [35, 8], xp: 20, bounty: 8, glyph: "ladle", names: { p: "Hearth Cook", e: "Ghoul Cook" }, desc: "Healer. At the start of your turn heals the most hurt adjacent ally 3 HP. Hearty Ladle: heal every adjacent ally 1d6+2 (every 3 turns). Weak in a fight." },
     wall: { hp: 22, ac: 15, mv: 0, sight: 1, bld: 1, cost: [15, 0], glyph: "wall", names: { p: "Stone Wall" }, desc: "Blocks movement for everyone. Foes have to break it to pass." },
     watch: { hp: 26, ac: 14, mv: 0, sight: 4, bld: 1, cost: [45, 5], glyph: "tower", names: { p: "Watchtower" }, desc: "Move a Longbow or Mage onto it to climb in: +2 range, +1 to hit and +2 Armor. Foes must knock the tower down to reach it." },
@@ -100,7 +103,7 @@
       perkDesc: "A troop standing next to an ally gets +1 Armor. Buildings are sturdier (+25% HP, the heart +10) and priests heal 2 more.",
       strong: "Great defense, healing and sturdy buildings", weak: "Average damage. Nothing fancy.",
       hero: { p: "The Emerald Warden", e: "The Silver Marshal", q: "The Jade Sentinel", f: "The Iron Steward" },
-      names: { shield: "Footman", bow: "Crossbowman", mage: "Hearth Mage", rider: "Hearthguard Knight", cook: "Hearth Priest", forager: "Forager", brute: "Greatsword Champion", siege: "Mangonel", flyer: "Gryphon Rider", heart: "The Silver Keep" },
+      names: { shield: "Footman", bow: "Crossbowman", mage: "Hearth Mage", rider: "Hearthguard Knight", cook: "Hearth Priest", forager: "Forager", brute: "Greatsword Champion", siege: "Mangonel", flyer: "Gryphon Rider", heart: "The Silver Keep", polearm: "Halberdier" },
       mods: {
         hero: { hp: 30, ac: 16 },
         shield: { hp: 20, ac: 15, desc: "Sturdy line-holders. 20 HP and Armor 15, +1 more beside an ally." },
@@ -109,6 +112,7 @@
         cook: { desc: "Healer. Heals the most hurt adjacent ally 5 HP at the start of your turn. Hearty Ladle: heal every adjacent ally 1d6+4 (every 3 turns)." },
         brute: { hp: 30, ac: 15, dmg: [1, 10, 2], glyph: "sword", desc: "Heavy melee. A champion with a two-handed blade: 30 HP and Armor 15. Needs a Smithy." },
         flyer: { hp: 18, ac: 14, dmg: [1, 8, 2], cost: [70, 12], desc: "Flyer. A rider on a gryphon: 18 HP, Armor 14, move 5 over anything. Archers get +2 to hit it. Needs the Great Hall." },
+        polearm: { hp: 16, ac: 14, desc: "Reach 2 melee. A halberdier in mail: 16 HP, Armor 14, a d8+1 halberd from 2 hexes and +3 damage against cavalry. Parries melee." },
       },
       want: { shield: 0.26, bow: 0.26, mage: 0.12, rider: 0.14, brute: 0.12, siege: 0.07, flyer: 0.08 },
     },
@@ -117,7 +121,7 @@
       perkDesc: "Forest costs elves 1 move. In a forest they get +3 Armor instead of +2, and foes can't shoot them from more than 2 hexes away.",
       strong: "The best archers (range 4, +6 to hit) and forest ambushes", weak: "Light armor, weak in melee",
       hero: { p: "The Thornwood Ranger", e: "The Moonlit Archon", q: "The Willow Seer", f: "The Ashen Huntress" },
-      names: { shield: "Glade Sentinel", bow: "Greenwood Archer", mage: "Moon Druid", rider: "Huntress", cook: "Dryad", forager: "Gatherer", brute: "Elder Treant", siege: "Glade Ballista", flyer: "Hippogryph", heart: "The Moonwell" },
+      names: { shield: "Glade Sentinel", bow: "Greenwood Archer", mage: "Moon Druid", rider: "Huntress", cook: "Dryad", forager: "Gatherer", brute: "Elder Treant", siege: "Glade Ballista", flyer: "Hippogryph", heart: "The Moonwell", polearm: "Glaive-Guard" },
       mods: {
         hero: { hp: 26, ac: 14, atk: 6, dmg: [1, 8, 2], glyph: "leaf" },
         shield: { hp: 16, ac: 15, atk: 4, dmg: [1, 6, 1], cost: [28, 4], glyph: "spear", desc: "A spear-carrying sentinel. Armor 15 and quick to strike, but only 16 HP." },
@@ -129,6 +133,7 @@
         brute: { hp: 32, ac: 13, atk: 4, dmg: [1, 10, 2], cost: [62, 10], glyph: "tree", regen: 3, desc: "Heavy melee. A walking oak: 32 HP and a d10 slam. Heals 3 HP a turn, 6 in a forest. Needs a Smithy." },
         siege: { atk: 6, rng: 4, dmg: [2, 6, 2], siege: 1, cost: [65, 10], desc: "Siege. A glade ballista: range 4, double damage to buildings and hearts, only -1 to hit troops. Move 2. Needs a Smithy." },
         flyer: { hp: 15, ac: 13, mv: 6, cost: [55, 8], desc: "Flyer. A hippogryph: move 6 over anything, a beak and talons. Archers get +2 to hit it. Needs the Great Hall." },
+        polearm: { hp: 14, atk: 5, cost: [44, 6], glyph: "spear", desc: "Reach 2 melee. A quick glaive: +5 to hit from 2 hexes, but only 14 HP. +3 damage against cavalry. Parries melee." },
       },
       want: { shield: 0.12, bow: 0.38, mage: 0.1, rider: 0.14, brute: 0.16, siege: 0.07, flyer: 0.08 },
     },
@@ -137,7 +142,7 @@
       perkDesc: "A troop at half HP or less deals +1 melee damage and gets +2 to hit.",
       strong: "Hard hitters with high HP", weak: "Expensive troops, poor ranged, 2 less gold a turn",
       hero: { p: "Grukk Ironjaw", e: "Mother Gnasha", q: "Borra Tuskbreaker", f: "Old Skarn" },
-      names: { shield: "Grunt", bow: "Axe Thrower", mage: "Storm Shaman", rider: "Warg Rider", cook: "Grub Boss", forager: "Grunt Hauler", brute: "Hill Ogre", siege: "Catapult", flyer: "Wyvern Rider", heart: "The Ironjaw Hold" },
+      names: { shield: "Grunt", bow: "Axe Thrower", mage: "Storm Shaman", rider: "Warg Rider", cook: "Grub Boss", forager: "Grunt Hauler", brute: "Hill Ogre", siege: "Catapult", flyer: "Wyvern Rider", heart: "The Ironjaw Hold", polearm: "Bone-Pike" },
       mods: {
         hero: { hp: 32, ac: 14, dmg: [1, 10, 3], glyph: "tusk" },
         shield: { hp: 20, ac: 13, atk: 4, dmg: [1, 8, 2], cost: [40, 6], glyph: "axe", desc: "A grunt with a big axe. 20 HP and a d8 swing, but Armor 13." },
@@ -149,6 +154,7 @@
         brute: { hp: 34, ac: 13, atk: 5, dmg: [2, 6, 3], cost: [85, 14], desc: "Heavy melee. A hill ogre with a tree-trunk club: 34 HP and 2d6+3. Needs a Smithy." },
         siege: { dmg: [2, 8, 3], desc: "Siege. A catapult that throws burning boulders: range 3, double damage to buildings and hearts, -3 to hit troops. Move 2. Needs a Smithy." },
         flyer: { hp: 20, ac: 13, dmg: [1, 10, 2], cost: [70, 12], desc: "Flyer. A wyvern and its rider: 20 HP, move 5 over anything, a d10 sting. Archers get +2 to hit it. Needs the Great Hall." },
+        polearm: { hp: 17, ac: 12, dmg: [1, 8, 2], cost: [48, 7], desc: "Reach 2 melee. A bone-tipped pike: 17 HP and d8+2 from 2 hexes, but Armor 12. +3 damage against cavalry. Parries melee." },
       },
       want: { shield: 0.32, bow: 0.1, mage: 0.12, rider: 0.2, brute: 0.16, siege: 0.07, flyer: 0.08 },
     },
@@ -157,7 +163,7 @@
       perkDesc: "Troops cost no provisions and you get +3 supply. When you slay a foe's troop next to one of your pieces, it rises as a Risen Skeleton on your side (up to 2 at a time).",
       strong: "Cheap and quick to raise. Swarm the table.", weak: "Low HP and damage",
       hero: { p: "The Lich Sommelier", e: "The Pale Gourmand", q: "The Grave Warden", f: "The Hollow Baker" },
-      names: { shield: "Ghoul", bow: "Skeleton Archer", mage: "Necromancer", rider: "Grave Hound", cook: "Ghoul Cook", forager: "Gravedigger", brute: "Stitched Horror", siege: "Corpse Cart", flyer: "Gargoyle", heart: "The Barrow Spire" },
+      names: { shield: "Ghoul", bow: "Skeleton Archer", mage: "Necromancer", rider: "Grave Hound", cook: "Ghoul Cook", forager: "Gravedigger", brute: "Stitched Horror", siege: "Corpse Cart", flyer: "Gargoyle", heart: "The Barrow Spire", polearm: "Tomb Halberdier" },
       mods: {
         hero: { hp: 24, ac: 14, dmg: [1, 8, 2], glyph: "crown" },
         shield: { hp: 13, ac: 13, atk: 3, dmg: [1, 6, 1], cost: [22, 0], desc: "Cheap and hungry. 13 HP and Armor 13. Costs no provisions." },
@@ -169,6 +175,7 @@
         brute: { hp: 34, ac: 12, atk: 4, dmg: [1, 10, 2], cost: [55, 0], desc: "Heavy melee. A stitched-together horror: 34 HP and a meat-hook swing, but Armor 12. Needs a Smithy." },
         siege: { hp: 16, dmg: [2, 6, 2], cost: [50, 0], glyph: "cart", desc: "Siege. A corpse cart that lobs grisly loads: range 3, double damage to buildings and hearts, -3 to hit troops. Needs a Smithy." },
         flyer: { hp: 18, ac: 15, atk: 3, dmg: [1, 6, 1], cost: [45, 0], desc: "Flyer. A stone gargoyle: Armor 15, move 5 over anything, but a light hitter. Archers get +2 to hit it. Needs the Great Hall." },
+        polearm: { hp: 13, ac: 12, cost: [38, 0], desc: "Reach 2 melee. A rusted halberd on old bones: 13 HP and Armor 12, but cheap and no provisions. +3 damage against cavalry. Parries melee." },
       },
       want: { shield: 0.32, bow: 0.26, mage: 0.1, rider: 0.1, brute: 0.12, siege: 0.07, flyer: 0.08 },
     },
@@ -460,9 +467,9 @@
   ];
   const MDEF = Object.fromEntries(MISSIONS.map((m) => [m.id, m]));
   const DIFF = {
-    apprentice: { name: "Apprentice", inc: 0.8, wave: 6, waveTurn: 16, supMax: 10, forge: 9, hall: 12, start: 50 },
-    adventurer: { name: "Adventurer", inc: 1.0, wave: 5, waveTurn: 13, supMax: 14, forge: 7, hall: 9, start: 60 },
-    legend: { name: "Legend", inc: 1.3, wave: 4, waveTurn: 10, supMax: 20, forge: 5, hall: 7, start: 80 },
+    apprentice: { name: "Apprentice", inc: 0.8, wave: 6, waveTurn: 16, supMax: 10, supMax12: 12, forge: 9, hall: 12, start: 50 },
+    adventurer: { name: "Adventurer", inc: 1.0, wave: 5, waveTurn: 13, supMax: 14, supMax12: 18, forge: 7, hall: 9, start: 60 },
+    legend: { name: "Legend", inc: 1.3, wave: 4, waveTurn: 10, supMax: 20, supMax12: 26, forge: 5, hall: 7, start: 80 },
   };
   const RUMORS = [
     "A travelling bard swears the gumbo here once raised a man from the dead. He was only napping.",
@@ -600,6 +607,7 @@
   const rv9 = () => !!(G && G.rv >= 9);
   const rv10 = () => !!(G && G.rv >= 10);
   const rv11 = () => !!(G && G.rv >= 11);
+  const rv12 = () => !!(G && G.rv >= 12);
   // ---------------- tavern upgrades (rules v8) ----------------
   const TUP = {
     kitchen: { cost: [45, 0], desc: "+2 provisions a turn, and troops beside your heart heal 2 more (6 a turn)." },
@@ -728,7 +736,8 @@
     return (UBC[k] = m);
   }
   const reqOk = (side, b) => !b.req || (b.req === "hall" ? !!G.P[side].hall : b.req === "smithy" ? !!G.P[side].forge : true);
-  const roster = (side) => (rv5() && facOf(side) ? ROSTER : rv2() ? ["forager", "shield", "bow", "cook", "mage", "rider"] : ["shield", "bow", "mage", "rider"]);
+  const ROSTER12 = ["forager", "shield", "polearm", "bow", "cook", "mage", "rider", "flyer", "brute", "siege"];
+  const roster = (side) => (rv12() && facOf(side) ? ROSTER12 : rv5() && facOf(side) ? ROSTER : rv2() ? ["forager", "shield", "bow", "cook", "mage", "rider"] : ["shield", "bow", "mage", "rider"]);
   const heroTitle = (s) => { const c = clsOf(s); return c ? HCL[c].title[facOf(s) || "humans"] : ""; };
   // the hero's moves: the class list, or the classic four for older tables
   function heroMoves(u) {
@@ -834,15 +843,16 @@
   const uabName = (A, side) => (rv5() ? abName(A, side, A.id) : A.names[team(side)] || A.names.p);
   const CARRY = 30, GATHER = { g: 15, G: 25, p: 10 }, PASSIVE = { g: 2, G: 5 }, RAISE = [30, 0], FB = ["wall", "watch", "larder"];
   const FACT = { humans: "keep", elves: "thorn", orcs: "drum", undead: "spire" }; // the defense tower each faction can raise (rules v11)
-  const fbList = (u) => (rv11() && FACT[facOf(u.side)] ? FB.concat(FACT[facOf(u.side)]) : FB);
-  const supMax = () => (rv2() ? 22 : 18);
+  const fbList = (u) => { const L = rv11() && FACT[facOf(u.side)] ? FB.concat(FACT[facOf(u.side)]) : FB; return rv12() ? L.concat("barracks") : L; };
+  const supMax = () => (rv12() ? 50 : rv2() ? 22 : 18);
+  const larderSup = () => (rv12() ? 6 : 4);
   // "Last orders": from turn 31 every piece hits a little harder each 10 turns, so long games come to a close
   const lastOrders = () => (rv2() && G.turn > 30 ? Math.min(3, Math.floor((G.turn - 21) / 10)) : 0);
   const byId = (id) => G.units.find((x) => x.id === id) || null;
   function uname(u) { return u.nm || (u.type === "hero" && rv5() ? heroName(u.side) : nameFor(UT[u.type], u.side)); }
   function glyphOf(u) { const f = u.side !== "n" ? facOf(u.side) : null, fm = f && FAC[f].mods[u.type]; if (fm && fm.glyph) return fm.glyph; if (u.type === "hero" && facOf(u.side) === "humans") return "hero"; const g = UT[u.type].glyph; return typeof g === "object" ? (g[u.side] || g[team(u.side)]) : g; }
   // ---- painted miniatures (js/figs.js): what a piece looks like. Purely visual.
-  const FIGK = { keep: 1, thorn: 1, drum: 1, spire: 1, hero: 1, shield: 1, bow: 1, mage: 1, rider: 1, flyer: 1, cook: 1, forager: 1, brute: 1, siege: 1, skel: 1, wight: 1, wolf: 1, troll: 1, trollking: 1, sellsword: 1, axeman: 1, ranger: 1, slinger: 1, cart: 1 };
+  const FIGK = { polearm: 1, barracks: 1, keep: 1, thorn: 1, drum: 1, spire: 1, hero: 1, shield: 1, bow: 1, mage: 1, rider: 1, flyer: 1, cook: 1, forager: 1, brute: 1, siege: 1, skel: 1, wight: 1, wolf: 1, troll: 1, trollking: 1, sellsword: 1, axeman: 1, ranger: 1, slinger: 1, cart: 1 };
   const FIGN = { sellsword: 1, axeman: 1, ranger: 1, slinger: 1, cart: 1, wight: 1, wolf: 1, troll: 1, trollking: 1 };
   const FIGD = {};
   function figDesc(side, type, peace) {
@@ -852,7 +862,7 @@
     return FIGD[k] || (FIGD[k] = { kind: FIGK[type] ? type : "sellsword", fac: f, cls, side: sd, hero: type === "hero" || type === "trollking" });
   }
   const figR = (u) => (u.type === "trollking" ? 28 : u.type === "hero" || u.type === "troll" ? 25 : u.tw ? 15 : 21);
-  const ROLE = { hero: "Hero", shield: "Line infantry", bow: "Ranged", mage: "Caster", rider: "Cavalry", flyer: "Flyer", cook: "Healer", forager: "Worker", brute: "Heavy melee", siege: "Siege engine", skel: "Risen", sellsword: "Mercenary", axeman: "Mercenary", ranger: "Mercenary · ranged", slinger: "Ranged", wight: "Wild beast", wolf: "Wild beast", troll: "Wild beast", trollking: "Boss", cart: "Escort", tower: "Defence", keep: "Defence tower", thorn: "Defence tower", drum: "Defence tower", spire: "Defence tower", watch: "Defence", wall: "Defence", larder: "Building", smithy: "Building", heart: "Base" };
+  const ROLE = { polearm: "Reach infantry", barracks: "Forward muster hall", hero: "Hero", shield: "Line infantry", bow: "Ranged", mage: "Caster", rider: "Cavalry", flyer: "Flyer", cook: "Healer", forager: "Worker", brute: "Heavy melee", siege: "Siege engine", skel: "Risen", sellsword: "Mercenary", axeman: "Mercenary", ranger: "Mercenary · ranged", slinger: "Ranged", wight: "Wild beast", wolf: "Wild beast", troll: "Wild beast", trollking: "Boss", cart: "Escort", tower: "Defence", keep: "Defence tower", thorn: "Defence tower", drum: "Defence tower", spire: "Defence tower", watch: "Defence", wall: "Defence", larder: "Building", smithy: "Building", heart: "Base" };
   function roleTxt(u) {
     const f = facOf(u.side), who = u.side === "n" ? (u.peace ? "Neutral" : "Wild") : FIGN[u.type] && u.type !== "cart" ? "Sellsword" : f ? FAC[f].name : team(u.side) === "e" ? "The Hollow Court" : "O'Neills";
     const r = u.type === "hero" ? (clsOf(u.side) ? `Hero · ${HCL[clsOf(u.side)].name}` : "Hero") : ROLE[u.type] || "";
@@ -863,6 +873,7 @@
     const b = ub(side, type);
     let hp0 = b.hp;
     if (b.bld && !b.camp && facOf(side) === "humans") hp0 = type === "heart" ? hp0 + (rv6() ? V6.humHeart : 10) : Math.round(hp0 * (G.rv >= 7 ? 1 : rv6() ? V6.humBld : 1.25));
+    if (rv12() && !b.bld && side !== "n" && G.P[side] && G.P[side].boon === "hp") hp0 += 4;
     const u = Object.assign({ id: idSeq++, side, type, c, r, hp: hp0, mhp: hp0, moved: false, acted: false, movedDist: 0, stun: 0, cd: {}, buff: {}, items: [], xp: 0, lv: 1 }, extra || {});
     G.units.push(u);
     return u;
@@ -882,6 +893,7 @@
     if (u.buff.mv) mv += u.buff.mv;
     if (u.tw) { rng += 2; ac += 2; atk += 1; sight += 1; }
     const lo = lastOrders(); if (lo && dmg && !b.bld) { atk += lo; dmg[2] += lo; }
+    if (rv12() && !b.bld && P && P.boon && u.side !== "n") { if (P.boon === "def") ac += 1; else if (P.boon === "atk" && dmg) { atk += 1; dmg[2] += 1; } }
     if (rv7() && !b.bld && u.side !== "n") {
       const W = wxNow(), f = facOf(u.side);
       sight = wxSight(u, sight);
@@ -889,15 +901,16 @@
     }
     return { atk, dmg, ac, mv, rng, sight };
   }
-  function effRange(u) { const s = st(u); const t = tileAt(u.c, u.r); return s.rng + (s.rng > 1 && t.t === "h" ? 1 : 0); }
+  const reachU = (u) => !!(UT[u.type] && UT[u.type].reach);
+  function effRange(u) { const s = st(u); const t = tileAt(u.c, u.r); return s.rng + (s.rng > 1 && !reachU(u) && t.t === "h" ? 1 : 0); }
   function supplyUsed(side) { return G.units.filter((u) => u.side === side).reduce((a, u) => a + (ub(side, u.type).sup || 0), 0); }
   function supplyCap(side) { return supplyCap0(side) + (facOf(side) === "undead" ? 3 : 0); }
   function supplyCap0(side) {
-    if (G.mission && side === "p" && mdef().supCap) return Math.min(mdef().supCap, baseSup() + 4 * G.units.filter((u) => u.side === side && u.type === "larder").length);
-    if ((side === "p" || isOnline()) && !isBot(side)) return Math.min(supMax(), baseSup() + 4 * G.units.filter((u) => u.side === side && u.type === "larder").length);
+    if (G.mission && side === "p" && mdef().supCap) return Math.min(mdef().supCap, baseSup() + larderSup() * G.units.filter((u) => u.side === side && u.type === "larder").length);
+    if ((side === "p" || isOnline()) && !isBot(side)) return Math.min(supMax(), baseSup() + larderSup() * G.units.filter((u) => u.side === side && u.type === "larder").length);
     const D = dcfg();
-    const x = rv2() ? 3 : 0;
-    return sk() ? Math.min(D.supMax + x, 9 + x + 2 * Math.floor(G.turn / 2)) : Math.min(D.supMax + x, 6 + x + 2 * Math.floor(G.turn / 3));
+    const x = rv2() ? 3 : 0, SM = rv12() ? D.supMax12 || D.supMax : D.supMax;
+    return sk() ? Math.min(SM + x, 9 + x + 2 * Math.floor(G.turn / 2)) : Math.min(SM + x, 6 + x + 2 * Math.floor(G.turn / 3));
   }
   function income(side) {
     let g = rv2() ? 8 : 10, p = rv2() ? 3 : 4;
@@ -946,7 +959,7 @@
   function newGame(diff, o) {
     const skm = !!(o && o.sk);
     idSeq = 1; setDims(skm ? 11 : 13, skm ? 15 : 21);
-    G = { v: 1, rv: 11, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G = { v: 1, rv: 12, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     if (skm) { G.sk = 1; G.cap = SK.cap; }
     G.fac = { p: FAC[o && o.fac] ? o.fac : myFac(), e: FAC[o && o.foeFac] ? o.foeFac : (o && o.online ? "?" : aiFac()) };
     G.hcls = { p: HCL[o && o.cls] ? o.cls : myCls(), e: HCL[o && o.foeCls] ? o.foeCls : (o && o.online ? "?" : aiCls()) };
@@ -996,7 +1009,7 @@
     const skm = !!(o && o.sk);
     idSeq = 1; setDims(skm ? 15 : 17, skm ? 15 : 21);
     const diff = (typeof net4 !== "undefined" && net4 && net4.diff) || "adventurer";
-    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 11, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 12, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     if (skm) { G.sk = 1; G.cap = SK.cap; }
     { const ses0 = typeof netSes === "function" ? netSes() : null, host = (ses0 && ses0.side) || "p"; G.fac = {}; G.hcls = {}; for (const sd of G.order) { G.fac[sd] = isBot(sd) ? randFac() : sd === host ? myFac() : "?"; G.hcls[sd] = isBot(sd) ? randCls() : sd === host ? myCls() : "?"; } }
     undoReset();
@@ -1036,7 +1049,7 @@
   function newMission(id, so) {
     const D = MDEF[id], rows = so && so.flip ? D.map.map((x) => x.split("").reverse().join("")) : D.map;
     idSeq = 1; setDims(rows[0].length, rows.length);
-    G = { v: 1, rv: 11, wx: wxSeed(), wxo: wxOpts(), fac: { p: so ? so.fac : myFac(), e: so ? so.foe : "undead" }, hcls: { p: myCls(), e: randCls() }, cols: COLS, rows: ROWS, diff: so ? so.diff : D.diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [],
+    G = { v: 1, rv: 12, wx: wxSeed(), wxo: wxOpts(), fac: { p: so ? so.fac : myFac(), e: so ? so.foe : "undead" }, hcls: { p: myCls(), e: randCls() }, cols: COLS, rows: ROWS, diff: so ? so.diff : D.diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [],
       quests: [{ id: "mission", name: D.name, desc: D.obj, reward: "Victory", done: false }], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() },
       rumor: Math.floor(Math.random() * RUMORS.length), mission: { id, held: 0, fell: false } };
     if (so) { G.story = { f: so.fac, i: so.i }; G.quests[0].name = so.title; G.quests[0].desc = foeText(D.obj); }
@@ -1334,7 +1347,7 @@
   async function lunge(a, d) {
     if (window.__onyxNoAnim) return;
     const A = center(a.c, a.r), D = center(d.c, d.r);
-    if (effRange(a) > 1 && hexDist(a, d) > 1) {
+    if (effRange(a) > 1 && hexDist(a, d) > 1 && !reachU(a)) {
       const shot = { x0: A.x, y0: A.y, x1: D.x, y1: D.y, t: 0, side: a.side };
       FX.shots.push(shot);
       await tween(260, (t) => (shot.t = t));
@@ -1389,14 +1402,14 @@
     const b = ub(a.side, a.type), f = facOf(a.side), far = hexDist(a, d) > 1;
     if (a.type === "siege") return f === "elves" ? "ballista" : f === "undead" ? "cart" : "siege";
     if (b.magic || (a.type === "hero" && (clsOf(a.side) === "mage" || clsOf(a.side) === "healer") && far)) return "spell";
-    if (far && effRange(a) > 1) return a.type === "bow" && f === "orcs" ? "throw" : a.type === "slinger" ? "sling" : a.type === "bow" && f === "humans" ? "bolt" : "arrow";
+    if (far && effRange(a) > 1 && !reachU(a)) return a.type === "bow" && f === "orcs" ? "throw" : a.type === "slinger" ? "sling" : a.type === "bow" && f === "humans" ? "bolt" : "arrow";
     if (b.fly) return "swoop";
     if (a.type === "rider") return "charge";
     return "melee";
   }
   const GLOW = { humans: "255,190,110", elves: "214,236,255", orcs: "169,226,255", undead: "195,155,255" };
   function sceneArt(u) {
-    if (isBld(u) && UT[u.type].tt && window.OnyxFigs && OnyxFigs.has(u.type, facOf(u.side))) {
+    if (isBld(u) && (UT[u.type].tt && window.OnyxFigs && OnyxFigs.has(u.type, facOf(u.side)) || (u.type === "barracks" && window.OnyxFigs))) {
       const D = { ...figDesc(u.side, u.type), noBase: true };
       return (v) => OnyxFigs.sprite(D, 21, Math.min(8, 3 * Math.min(2, window.devicePixelRatio || 1) * 1.2), v || null);
     }
@@ -1424,39 +1437,84 @@
       glow: GLOW[facOf(a.side)] || "255,214,140", fallText: isBld(d) ? "Destroyed" : d.type === "hero" ? "Falls!" : "Defeated",
       sfx: (n) => Snd.play(n),
       roll: R.roll, need: Math.max(1, (R.ac || 0) - (R.bonus || 0)), bonus: R.bonus, ac: R.ac, auto: R.auto, adv: R.adv, r1: R.r1, r2: R.r2, tint: R.tint,
+      parry: !!R.py, hold: !!(R.ct && !(R.hit && after <= 0)),
     };
     window.__onyxLastScene = { a: info.a.name, d: info.d.name, kind: info.kind, dmg: info.dmg, hp0: info.d.hp0, hp1: info.d.hp1, killed: info.killed, motion: info.motion, terrain: info.terrain, speed };
     try {
       // painted backdrops stream in the background; give the two we need a brief moment, else the drawn scenery stands in
       if (OnyxBattle.prime) { OnyxBattle.prime(); for (let i = 0; i < 8 && !(OnyxBattle.bgReady(info.terrain.a) && OnyxBattle.bgReady(info.terrain.d)); i++) await new Promise((r) => setTimeout(r, 50)); }
       await OnyxBattle.play(info);
-    } catch (e) {}
+      // rules v12: the defender answers in the same scene, mirrored so each piece keeps its side of the screen
+      if (R.ct && !info.killed && OnyxBattle.active === false) {
+        const K = R.ct, aAfter = a.hp - (K.hit ? K.dmg : 0);
+        const info2 = {
+          a: unitInfo(d, after, after), d: unitInfo(a, a.hp, aAfter), kind: K.kind, dmg: K.dmg, crit: K.crit, killed: K.hit && aAfter <= 0,
+          motion: sceneMotion(d, a), terrain: { a: tileAt(d.c, d.r).t, d: tileAt(a.c, a.r).t }, wx: info.wx, speed: speed * 1.15,
+          glow: GLOW[facOf(d.side)] || "255,214,140", fallText: a.type === "hero" ? "Falls!" : "Defeated", sfx: info.sfx,
+          roll: K.roll, need: Math.max(1, (K.ac || 0) - (K.bonus || 0)), bonus: K.bonus, ac: K.ac, auto: K.auto, tint: K.tint,
+          parry: !!K.py, mirror: true, chained: true, title: "Counterattack!",
+        };
+        window.__onyxLastScene.ctr = { a: info2.a.name, d: info2.d.name, kind: info2.kind, dmg: info2.dmg, parry: info2.parry, killed: info2.killed };
+        await OnyxBattle.play(info2);
+      }
+    } catch (e) { if (window.__figErr) window.__figErr.push("scene " + e.message); }
+    if (info.hold && OnyxBattle.close) OnyxBattle.close();
   }
 
   // ---------------- combat ----------------
-  async function attack(a, d, o) {
+  // ---- combat math (pure: also drives the Combat Preview)
+  const NOCTR = { siege: 1, cook: 1, forager: 1, cart: 1 };
+  const PARRYT = { shield: 1, sellsword: 1, axeman: 1, brute: 1, polearm: 1 };
+  const boonOf = (u) => (u && u.side !== "n" && G.P[u.side] && G.P[u.side].boon) || null;
+  function critOf(a, BA) { let c = rv5() && BA.crit ? BA.crit : 20; if (rv12() && !isBld(a) && boonOf(a) === "crit") c -= 1; return c; }
+  function canParryT(u) { return !!(PARRYT[u.type] || (u.type === "hero" && ["warrior", "healer"].includes(clsOf(u.side) || "warrior"))); }
+  function canParry(d, a, C) { return rv12() && !isBld(d) && !isBld(a) && !C.rngd && !C.BA.magic && canParryT(d); }
+  function atkCalc(a, d, o) {
     o = o || {};
     const A = st(a), D = st(d), ta = tileAt(a.c, a.r), td = tileAt(d.c, d.r);
+    const BA = ub(a.side, a.type), BD = ub(d.side, d.type), rngd = A.rng > 1 && !BA.reach;
     let bonus = A.atk; const notes = [];
-    if (A.rng > 1 && ta.t === "h" && !isBld(a)) { bonus += 1; notes.push("high ground"); }
-    if (A.rng > 1 && hexDist(a, d) === 1 && !isBld(a)) { bonus -= 2; notes.push("point-blank"); }
+    if (rngd && ta.t === "h" && !isBld(a)) { bonus += 1; notes.push("high ground"); }
+    if (rngd && hexDist(a, d) === 1 && !isBld(a)) { bonus -= 2; notes.push("point-blank"); }
     if (o.pen) { bonus -= o.pen; notes.push("spread"); }
+    if (o.counter) { bonus -= 2; notes.push("counter"); }
     if (facOf(a.side) === "orcs" && !isBld(a) && a.hp * 2 <= a.mhp) { bonus += 2; notes.push("fury"); }
-    const BA = ub(a.side, a.type), BD = ub(d.side, d.type);
     if (rv5() && BA.siege && !isBld(d)) { bonus -= BA.siege; notes.push("siege vs troops"); }
-    if (rv5() && BD.fly && A.rng > 1 && !isBld(a)) { bonus += 2; notes.push("flyer in the open"); }
+    if (rv5() && BD.fly && rngd && !isBld(a)) { bonus += 2; notes.push("flyer in the open"); }
     if (rv8() && !isBld(a) && hasUp(a.side, "stage")) { const hh = heart(a.side); if (hh && hexDist(a, hh) <= 2) { bonus += 1; notes.push("the stage"); } }
     if (rv7() && !isBld(a) && a.side !== "n") { const W = wxNow(), fa = facOf(a.side);
       if (!W.night && W.w === "clear" && fa === "undead") { bonus -= 1; notes.push("sunlight"); }
-      if (!W.night && W.w === "clear" && A.rng > 1 && facOf(d.side) === "humans" && !isBld(d)) { bonus -= 1; notes.push("shields up"); }
-      if (W.night && fa === "orcs" && A.rng <= 1) { bonus += 1; notes.push("night raid"); }
-      if (W.w === "rain" && A.rng > 1) { bonus += fa === "elves" ? 1 : -1; notes.push("rain"); }
+      if (!W.night && W.w === "clear" && rngd && facOf(d.side) === "humans" && !isBld(d)) { bonus -= 1; notes.push("shields up"); }
+      if (W.night && fa === "orcs" && !rngd) { bonus += 1; notes.push("night raid"); }
+      if (W.w === "rain" && rngd) { bonus += fa === "elves" ? 1 : -1; notes.push("rain"); }
       if (W.w === "fog" && fa === "orcs" && unseenBy(a, d)) { bonus += 2; notes.push("ambush"); } }
     let ac = D.ac;
     if (td.t === "f" && !isBld(d) && !BA.magic && !(rv5() && BD.fly)) { ac += facOf(d.side) === "elves" ? 3 : 2; notes.push("forest cover"); }
-    let r1, r2, roll, dmg, auto;
-    if (o.rec) {
-      r1 = o.rec.r1; r2 = o.rec.r2; roll = o.rec.roll; dmg = o.rec.dmg; auto = o.rec.auto;
+    if (rv12() && boonOf(a) && !isBld(a)) notes.push("troll's boon");
+    return { A, D, BA, BD, rngd, bonus, ac, notes, critAt: critOf(a, BA) };
+  }
+  // flat damage added after the dice (charge, fury, night, drum, polearm vs cavalry)
+  function dmgMods(a, d, o, C, notes) {
+    let x = 0;
+    if (charges(a)) { x += 3; notes.push("charge"); }
+    if (facOf(a.side) === "orcs" && !isBld(a) && a.type !== "hero" && hexDist(a, d) === 1 && a.hp * 2 <= a.mhp) x += 1;
+    if (rv7() && !isBld(a) && facOf(a.side) === "undead" && wxNow().night) x += 1;
+    if (o.plus) x += o.plus;
+    if (rv11() && !isBld(a) && facOf(a.side) === "orcs" && hexDist(a, d) === 1 && G.units.some((u) => u.type === "drum" && team(u.side) === team(a.side) && hexDist(u, a) === 1)) { x += 1; notes.push("war drum"); }
+    if (rv12() && C.BA.vsCav && d.type === "rider") { x += C.BA.vsCav; notes.push("vs cavalry"); }
+    return x;
+  }
+  function finishDmg(v, a, d, o, C, notes) {
+    if (rv5() && C.BA.siege && isBld(d)) { v *= 2; notes.push("siege"); }
+    v = Math.max(1, v);
+    if (o.half) v = Math.max(1, Math.ceil(v / 2));
+    return v;
+  }
+  // one swing: roll (or replay) the d20 and the damage. A parry halves a melee hit on a d20 of 17+ (20%).
+  function strike(a, d, o, C, R) {
+    let r1, r2, roll, dmg, auto, py = false;
+    if (R) {
+      r1 = R.r1; r2 = R.r2 || 0; roll = R.roll; dmg = R.dmg; auto = R.auto; py = !!R.py;
       if (auto) a.buff.nat20 = false;
     } else {
       r1 = d20(); r2 = o.adv ? d20() : 0;
@@ -1464,40 +1522,76 @@
       auto = !!a.buff.nat20;
       if (auto) { roll = 20; a.buff.nat20 = false; }
     }
-    const crit = roll >= (rv5() && BA.crit ? BA.crit : 20), fumble = roll === 1 && !crit;
-    const hit = crit || (!fumble && roll + bonus >= ac);
-    if (!o.rec) {
+    const crit = roll >= C.critAt, fumble = roll === 1 && !crit;
+    const hit = crit || (!fumble && roll + C.bonus >= C.ac);
+    if (!R) {
       dmg = 0;
       if (hit) {
-        const [n, s, b] = A.dmg, nn = crit ? n * 2 : n;
-        for (let i = 0; i < nn; i++) dmg += rand(s);
+        const [n, sz, b] = C.A.dmg, nn = crit ? n * 2 : n;
+        for (let i = 0; i < nn; i++) dmg += rand(sz);
         dmg += b;
         if (o.extra) { dmg += rand(6); if (crit) dmg += rand(6); }
-        if (charges(a)) { dmg += 3; notes.push("charge"); }
-        if (facOf(a.side) === "orcs" && !isBld(a) && a.type !== "hero" && hexDist(a, d) === 1 && a.hp * 2 <= a.mhp) dmg += 1;
-        if (rv7() && !isBld(a) && facOf(a.side) === "undead" && wxNow().night) dmg += 1;
-        if (o.plus) dmg += o.plus;
-        if (rv11() && !isBld(a) && facOf(a.side) === "orcs" && hexDist(a, d) === 1 && G.units.some((x) => x.type === "drum" && team(x.side) === team(a.side) && hexDist(x, a) === 1)) { dmg += 1; notes.push("war drum"); }
-        if (rv5() && BA.siege && isBld(d)) { dmg *= 2; notes.push("siege"); }
-        dmg = Math.max(1, dmg);
-        if (o.half) dmg = Math.max(1, Math.ceil(dmg / 2));
+        dmg += dmgMods(a, d, o, C, C.notes);
+        dmg = finishDmg(dmg, a, d, o, C, C.notes);
+        if (canParry(d, a, C) && rand(20) >= 17) { py = true; dmg = Math.max(1, Math.floor(dmg / 2)); }
       }
     }
-    if (charges(a) && notes.indexOf("charge") < 0) notes.push("charge");
+    if (charges(a) && C.notes.indexOf("charge") < 0) C.notes.push("charge");
+    if (py) C.notes.push("parried");
+    return { r1, r2, roll, dmg: hit ? dmg : 0, auto, crit, fumble, hit, py, kind: crit ? "crit" : fumble ? "fumble" : hit ? "hit" : "miss" };
+  }
+  // rules v12: the defender strikes back once per enemy turn, at -2, if the attacker stands in its own reach
+  function canCounter(d, a, o) {
+    if (!rv12() || (o && (o.counter || o.pen || o.noCtr))) return false;
+    if (!G.units.includes(d) || isBld(a) || isBld(d) || isCamp(d) || d.peace || d.captive || d.tw || a.tw) return false;
+    if (NOCTR[d.type] || d.stun > 0 || d.ctr) return false;
+    if (team(d.side) === team(a.side)) return false;
+    const B = ub(d.side, d.type); if (!B.atk || !B.dmg) return false;
+    if (facOf(a.side) === "elves" && hexDist(d, a) > 2 && tileAt(a.c, a.r).t === "f") return false;
+    return hexDist(d, a) <= effRange(d);
+  }
+  function hitPct(a, C) {
+    if (a.buff && a.buff.nat20) return 100;
+    let n = 0;
+    for (let r = 1; r <= 20; r++) { const crit = r >= C.critAt, fum = r === 1 && !crit; if (crit || (!fum && r + C.bonus >= C.ac)) n++; }
+    return n * 5;
+  }
+  function dmgSpan(a, d, o, C) {
+    if (!C.A.dmg) return [0, 0];
+    const [n, sz, b] = C.A.dmg, x = dmgMods(a, d, o, C, []);
+    return [finishDmg(n + b + x, a, d, o, C, []), finishDmg(n * sz + b + x, a, d, o, C, [])];
+  }
+  // Advance Wars style preview: hit chance and damage both ways, before anything is rolled
+  function combatPreview(a, d) {
+    const C = atkCalc(a, d, {});
+    const p = { hit: hitPct(a, C), dmg: dmgSpan(a, d, {}, C), parry: canParry(d, a, C), notes: C.notes.filter((n) => n !== "troll's boon"), ctr: null };
+    if (canCounter(d, a, {})) { const K = atkCalc(d, a, { counter: true }); p.ctr = { hit: hitPct(d, K), dmg: dmgSpan(d, a, { counter: true }, K), parry: canParry(a, d, K) }; }
+    return p;
+  }
+  async function attack(a, d, o) {
+    o = o || {};
+    const C = atkCalc(a, d, o), S = strike(a, d, o, C, o.rec || null);
+    const notes = C.notes, { bonus, ac } = C, { r1, r2, roll, crit, fumble, hit, auto } = S;
+    const dmg = S.dmg;
+    // the counter is settled up front (and recorded with the swing) so replays and scenes see both blows
+    let K = null, KC = null;
+    const RK = o.rec ? o.rec.ct : null;
+    if (o.rec ? !!RK : (!hit || d.hp - dmg > 0) && !(o.stun && hit) && canCounter(d, a, o)) { KC = atkCalc(d, a, { counter: true }); K = strike(d, a, { counter: true }, KC, RK); }
     const show = unitSeen(a) || unitSeen(d);
     let scened = false;
-    const kind = crit ? "crit" : fumble ? "fumble" : hit ? "hit" : "miss";
+    const kind = S.kind;
     const sgn = bonus >= 0 ? "+" : "−";
     const line = (o.adv ? `${r1} & ${r2}, keep ${roll}` : auto ? "Natural Twenty" : `${roll}`) + ` ${sgn} ${Math.abs(bonus)} = ${roll + bonus} vs AC ${ac}` + (notes.length ? ` <i>(${notes.join(", ")})</i>` : "");
-    const verdict = crit ? `Critical! ${dmg} damage` : fumble ? "Fumble!" : hit ? `Hit · ${dmg} damage` : "Miss";
-    rec({ type: "attack", aid: a.id, did: d.id, r1, r2, roll, dmg, auto, adv: !!o.adv, extra: !!o.extra, stun: !!o.stun, pen: o.pen || 0, pin: !!o.pin });
+    const verdict = crit ? `Critical! ${dmg} damage` : fumble ? "Fumble!" : hit ? (S.py ? `Parried · ${dmg} damage` : `Hit · ${dmg} damage`) : "Miss";
+    rec({ type: "attack", aid: a.id, did: d.id, r1, r2, roll, dmg, auto, adv: !!o.adv, extra: !!o.extra, stun: !!o.stun, pen: o.pen || 0, pin: !!o.pin, py: S.py ? 1 : 0, ct: K ? { r1: K.r1, roll: K.roll, dmg: K.dmg, auto: K.auto, py: K.py ? 1 : 0 } : undefined });
+    const tintOf = (u) => (team(u.side) === "e" ? (u.side === "f" ? [122, 84, 168] : [92, 60, 128]) : u.side === "n" ? [84, 96, 90] : u.side === "q" ? [52, 128, 98] : null);
     if (show) {
       actor = a;
       focus(d.c, d.r);
       const enemyRoll = !isFriend(a) || G.replaying;
-      const tint = team(a.side) === "e" ? (a.side === "f" ? [122, 84, 168] : [92, 60, 128]) : a.side === "n" ? [84, 96, 90] : a.side === "q" ? [52, 128, 98] : null;
+      const tint = tintOf(a);
       // a scene that is about to play carries the roll itself, so the result is not spoiled by the dice card
-      if (sceneWanted(a, d, crit)) { scened = true; await battleScene(a, d, { kind, dmg: hit ? dmg : 0, crit, hit, o, roll, bonus, ac, r1, r2, auto, adv: !!o.adv, tint }); }
+      if (sceneWanted(a, d, crit || (K && K.crit))) { scened = true; await battleScene(a, d, { kind, dmg, crit, hit, o, roll, bonus, ac, r1, r2, auto, adv: !!o.adv, tint, py: S.py, ct: K ? { ...K, bonus: KC.bonus, ac: KC.ac, tint: tintOf(d) } : null }); }
       else {
         await Dice.roll({ value: roll, title: `${uname(a)} <em>vs</em> ${uname(d)}`, line, verdict, kind, quick: pace === "fast" || (!enemyRoll && o.quick), tint });
         await lunge(a, d);
@@ -1508,13 +1602,74 @@
       if (lvOn(a) && !isBld(d) && G.units.includes(a)) gainXP(a, Math.max(1, Math.floor(dmg / 2)));
       if (crit && isFriend(a)) G.stats.crits++;
       if (show) { floatText(d.c, d.r, crit ? `${dmg}!` : `${dmg}`, crit ? "#fff4cf" : "#f0d48e", crit); if (!scened) Snd.play(crit ? "crit" : "hit"); else d.flash = performance.now() + 160; }
+      if (S.py && show) { floatText(d.c, d.r, "Parry!", "#dfe9ee", true); if (!scened) Snd.play("parry"); sparkAt(d.c, d.r); }
       if (o.stun && d.hp > 0 && !isBld(d)) { d.stun = 1; if (show) floatText(d.c, d.r, "Stunned", "#f1e7cf"); }
-      if (o.pin && d.hp > 0 && !isBld(d)) { d.pin = 1; if (show) floatText(d.c, d.r, "Pinned", "#f1e7cf"); }
+      if (o.pin && d.hp > 0 && !isBld(d)) { d.pin = 1; if (show) floatText(d.c, d.r, rv11() && isBld(a) ? "Rooted" : "Pinned", "#f1e7cf"); }
       if (d.hp <= 0) await kill(d, a);
     } else if (show) { floatText(d.c, d.r, fumble ? "Fumble" : "Miss", "#f1e7cf"); if (!scened) Snd.play("miss"); }
     if (show && fumble && isFriend(a)) log(`${uname(a)} fumbles. The dice gods are not amused.`);
-    return { hit, dmg, crit };
+    // the counterattack lands after the first blow
+    if (K && !G.over && G.units.includes(d) && G.units.includes(a)) {
+      d.ctr = 1;
+      if (show && !scened) {
+        const sg = KC.bonus >= 0 ? "+" : "−", kl = (K.auto ? "Natural Twenty" : `${K.roll}`) + ` ${sg} ${Math.abs(KC.bonus)} = ${K.roll + KC.bonus} vs AC ${KC.ac}` + (KC.notes.length ? ` <i>(${KC.notes.join(", ")})</i>` : "");
+        const kv = K.crit ? `Critical! ${K.dmg} damage` : K.fumble ? "Fumble!" : K.hit ? (K.py ? `Parried · ${K.dmg} damage` : `Hit · ${K.dmg} damage`) : "Miss";
+        await Dice.roll({ value: K.roll, title: `${uname(d)} <em>counters</em> ${uname(a)}`, line: kl, verdict: kv, kind: K.kind, quick: pace === "fast" || o.quick, tint: tintOf(d) });
+        await lunge(d, a);
+      }
+      if (show) floatText(d.c, d.r, "Counter", "#e9d9a6");
+      if (K.hit) {
+        a.hp -= K.dmg;
+        if (lvOn(d) && !isBld(a) && G.units.includes(d)) gainXP(d, Math.max(1, Math.floor(K.dmg / 2)));
+        if (K.crit && isFriend(d)) G.stats.crits++;
+        if (show) { floatText(a.c, a.r, K.crit ? `${K.dmg}!` : `${K.dmg}`, K.crit ? "#fff4cf" : "#f0d48e", K.crit); if (!scened) Snd.play(K.crit ? "crit" : "hit"); else a.flash = performance.now() + 160; }
+        if (K.py && show) { floatText(a.c, a.r, "Parry!", "#dfe9ee", true); if (!scened) Snd.play("parry"); sparkAt(a.c, a.r); }
+        if (show && (isFriend(a) || isFriend(d))) log(`${uname(d)} strikes back at ${uname(a)} for ${K.dmg}${K.py ? " (parried)" : ""}.`, isFriend(d) ? "good" : "warn");
+        if (a.hp <= 0) await kill(a, d);
+      } else if (show) { floatText(a.c, a.r, K.fumble ? "Fumble" : "Miss", "#f1e7cf"); if (!scened) Snd.play("miss"); }
+    }
+    return { hit, dmg, crit, ctr: K ? { hit: K.hit, dmg: K.dmg } : null, py: S.py };
   }
+  function sparkAt(c, r) { ring(c, r, "#dfe9ee"); }
+  const BOON = {
+    def: { name: "Defense", tag: "+1 Armor", desc: "+1 Armor for all your troops, now and later." },
+    hp: { name: "Health", tag: "+4 Max HP", desc: "+4 max HP for all your troops (healed 4 now), and every troop you train later." },
+    atk: { name: "Attack", tag: "+1 hit & damage", desc: "+1 to hit and +1 damage for all your troops, now and later." },
+    crit: { name: "Crit Chance", tag: "Crits 1 wider", desc: "Your troops crit one number sooner: 19-20 instead of 20 (Rangers 17-20)." },
+  };
+  const BOONK = ["def", "hp", "atk", "crit"];
+  // the computer picks to cover its people's weak spot
+  function aiBoon(side) { const f = facOf(side); return f === "elves" ? "crit" : f === "orcs" ? "def" : f === "undead" ? "hp" : "atk"; }
+  function applyBoon(side, k) {
+    const P = G.P[side]; if (!P || !BOON[k] || P.boon) return;
+    P.boon = k; delete P.boonPend;
+    if (k === "hp") for (const u of G.units) if (u.side === side && !isBld(u)) { u.mhp += 4; u.hp += 4; }
+    rec({ type: "boon", side, k });
+    const h = heart(side) || P.hero;
+    if (h && G.units.includes(h) && (sideFriend(side) || seen(h.c, h.r))) ring(h.c, h.r, "#f0d48e");
+    log(`${sideFriend(side) && side === me() ? "Your army takes" : heroName(side) + " takes"} the <b>Troll's Boon: ${BOON[k].name}</b> (${BOON[k].tag}).`, sideFriend(side) ? "good" : "warn");
+    if (side === me()) Snd.play("level");
+    if (window.__onyxBoonLog) window.__onyxBoonLog.push({ side, k });
+  }
+  function pickBoonModal() {
+    return new Promise((resolve) => {
+      const m = $("#boon"); if (!m) { resolve("atk"); return; }
+      m.hidden = false; G.boonOpen = true;
+      const done = (k) => { m.hidden = true; G.boonOpen = false; m.removeEventListener("click", onClick); resolve(k); };
+      const onClick = (e) => { const b = e.target.closest("[data-boon]"); if (b) { Snd.play("click"); done(b.dataset.boon); } };
+      m.addEventListener("click", onClick);
+      const f = m.querySelector("[data-boon]"); if (f && f.focus) setTimeout(() => f.focus(), 30);
+    });
+  }
+  async function resolveBoon(side) {
+    const P = G.P[side]; if (!P || !P.boonPend || P.boon) return;
+    const local = side === me() && !isBot(side) && !autoplayP && !window.__onyxBoonAuto;
+    if (local) { if (isOnline() && G.side !== me()) return; const k = await pickBoonModal(); applyBoon(side, k); updateUI(); return; }
+    if (side === me() && (autoplayP || window.__onyxBoonAuto)) { applyBoon(side, aiBoon(side)); return; }
+    if (!isOnline() || isBot(side)) { applyBoon(side, aiBoon(side)); return; }
+    // a remote player chooses at the start of their own turn
+  }
+
   async function kill(d, a) {
     const i = G.units.indexOf(d); if (i < 0) return;
     G.units.splice(i, 1);
@@ -1554,6 +1709,11 @@
       if (xp) grantXP(a.side, a.type === "hero" ? xp : Math.round(xp * 0.5));
       if (xp && lvOn(a) && G.units.includes(a)) gainXP(a, xp);
       if (b.bounty) { G.P[a.side].gold += b.bounty; if (isFriend(a) && seenIt) { floatText(d.c, d.r, `+${b.bounty} gold`, "#d2ac5c"); Snd.play("coin"); } }
+      if (rv12() && d.type === "troll" && G.P[a.side] && !G.P[a.side].boon && !G.P[a.side].boonPend) {
+        G.P[a.side].boonPend = 1;
+        if (isFriend(a) || seenIt) log(`<b>The Moss Troll falls!</b> ${sideFriend(a.side) ? "You earn" : heroName(a.side) + " earns"} the Troll's Boon.`, isFriend(a) ? "good" : "warn");
+        if (!(G.replaying && !G.recording)) await resolveBoon(a.side);
+      }
       if (isFriend(a)) { G.stats.kills++; if (d.side === "n") G.stats.creeps++; }
     }
     if (isFriend(d) && !isBld(d)) G.stats.lost++;
@@ -1901,16 +2061,17 @@
     if (!unitAt(Rt, mid) && TER[tileAt(Rt, mid).t].cost < 9) addCamp("hamlet", Rt, mid);
   }
   function canAfford(side, cost) { const P = G.P[side]; return P.gold >= cost[0] && P.prov >= cost[1]; }
-  function train(side, type) {
+  function train(side, type, at) {
     const b = ub(side, type), P = G.P[side];
     if (!canAfford(side, b.cost)) return null;
     if (!reqOk(side, b)) return null;
     if (supplyUsed(side) + b.sup > supplyCap(side)) return null;
-    const spot = spawnSpot(side); if (!spot) return null;
+    if (at && (at.type !== "barracks" || at.side !== side || !G.units.includes(at) || type === "forager")) return null;
+    const spot = at ? barracksSpot(at) : spawnSpot(side); if (!spot) return null;
     P.gold -= b.cost[0]; P.prov -= b.cost[1];
     const u = makeUnit(side, type, spot.c, spot.r, { moved: true, acted: true });
-    rec({ type: "train", side, typ: type, c: spot.c, r: spot.r, id: u.id });
-    if (side === me()) { G.stats.trained++; Snd.play("train"); ring(spot.c, spot.r, "#d2ac5c"); log(`A <b>${uname(u)}</b> joins from the tavern. Ready next turn.`); computeVis(); }
+    rec({ type: "train", side, typ: type, c: spot.c, r: spot.r, id: u.id, at: at ? at.id : undefined });
+    if (side === me()) { G.stats.trained++; Snd.play("train"); ring(spot.c, spot.r, "#d2ac5c"); log(`A <b>${uname(u)}</b> joins from the ${at ? "Barracks" : "tavern"}. Ready next turn.`); computeVis(); }
     return u;
   }
   function buildSpots(side) {
@@ -1969,12 +2130,19 @@
     if (t.t === "p") u.cp += amt; else u.cg += amt;
     if (show) floatText(u.c, u.r, `+${amt} ${t.t === "p" ? "prov" : "gold"} carried`, "#f0d48e");
   }
-  function fbSpots(u) {
-    return nbrs(u.c, u.r).map(([c, r]) => tileAt(c, r)).filter((t) => TER[t.t].cost < 9 && !"gGprd".includes(t.t) && !t.raise && !t.obj && !unitAt(t.c, t.r));
+  function fbSpots(u, type) {
+    const L = nbrs(u.c, u.r).map(([c, r]) => tileAt(c, r)).filter((t) => TER[t.t].cost < 9 && !"gGprd".includes(t.t) && !t.raise && !t.obj && !unitAt(t.c, t.r));
+    if (type !== "barracks") return L;
+    if (barracksOf(u.side).length >= 2) return [];
+    const foeH = G.units.filter((x) => x.type === "heart" && team(x.side) !== team(u.side));
+    return L.filter((t) => foeH.every((h) => hexDist(t, h) > 2));
   }
+  const barracksOf = (side) => G.units.filter((x) => x.side === side && x.type === "barracks");
+  const barracksSpot = (b) => { const L = nbrs(b.c, b.r).map(([c, r]) => tileAt(c, r)).filter((t) => t && TER[t.t].cost < 9 && !unitAt(t.c, t.r)); return L[0] || null; };
+  const barracksRoster = (side) => roster(side).filter((t) => t !== "forager");
   function fbuild(u, type, t, ev) {
     const b = UT[type], P = G.P[u.side];
-    if (!ev && (u.acted || !fbList(u).includes(type) || !canAfford(u.side, b.cost) || !fbSpots(u).some((x) => x === t))) return false;
+    if (!ev && (u.acted || !fbList(u).includes(type) || !canAfford(u.side, b.cost) || !fbSpots(u, type).some((x) => x === t))) return false;
     P.gold -= b.cost[0]; P.prov -= b.cost[1]; u.acted = true;
     makeUnit(u.side, type, t.c, t.r);
     rec({ type: "fbuild", id: u.id, typ: type, c: t.c, r: t.r });
@@ -2050,6 +2218,7 @@
     const P = G.P[side];
     const h = heart(side);
     for (const x of G.units) if (x.taunt && x.taunt.by === side) delete x.taunt;
+    if (rv12()) for (const x of G.units) if (x.side !== side && x.ctr) x.ctr = 0;
     for (const u of G.units) {
       if (u.side !== side) continue;
       u.moved = false; u.acted = false; u.movedDist = 0; u.buff = {}; if (u.gat) u.gat = false;
@@ -2193,6 +2362,7 @@
     updateUI();
     const who = team(me()) === "p" ? "Your move, adventurer" : "Your move, Gourmand";
     await banner(`Turn ${G.turn}`, who, 1000);
+    if (rv12() && G.P[me()] && G.P[me()].boonPend) { await resolveBoon(me()); if (isOnline()) netSave(); }
     if (autoplayP) setTimeout(() => autoTurn(), 30);
   }
   async function endTurn() {
@@ -2434,7 +2604,10 @@
   function aiBuy(side, reserve) {
     const P = G.P[side];
     if (reserve) { const g = P.gold; P.gold = Math.max(0, g - reserve); try { aiBuy(side, 0); } finally { P.gold += Math.min(g, reserve); } return; }
-    const want = facOf(side) ? FAC[facOf(side)].want : { shield: 0.38, bow: 0.3, mage: 0.14, rider: 0.18 };
+    const want0 = facOf(side) ? FAC[facOf(side)].want : { shield: 0.38, bow: 0.3, mage: 0.14, rider: 0.18 };
+    const want = rv12() && facOf(side) ? Object.assign({}, want0, { polearm: { humans: 0.14, elves: 0.08, orcs: 0.14, undead: 0.12 }[facOf(side)] }) : want0;
+    const bks = rv12() ? barracksOf(side).filter((b) => barracksSpot(b)) : [];
+    const trainT = (t) => (bks.length && t !== "forager" && t !== "cook" ? train(side, t, bks[0]) || train(side, t) : train(side, t));
     if (rv2()) {
       const cnt = (t) => G.units.filter((u) => u.side === side && u.type === t).length;
       const fit = (t) => canAfford(side, costOf(side, t)) && supplyUsed(side) + ub(side, t).sup <= supplyCap(side);
@@ -2442,7 +2615,7 @@
       for (let n = 0; n < 2 && cnt("forager") < wantF && fit("forager"); n++) train(side, "forager");
       const fighters = G.units.filter((u) => u.side === side && !isBld(u) && !["hero", "forager", "cook"].includes(u.type)).length;
       if (fighters >= 4 && cnt("cook") < (fighters >= 10 ? 2 : 1) && fit("cook")) train(side, "cook");
-      if (rv5() && facOf(side) && fighters >= 7) { for (const t of ["flyer", "brute", "siege"]) if (cnt(t) < 1 && reqOk(side, ub(side, t)) && fit(t)) { train(side, t); break; } }
+      if (rv5() && facOf(side) && fighters >= 7) { for (const t of ["flyer", "brute", "siege"]) if (cnt(t) < 1 && reqOk(side, ub(side, t)) && fit(t)) { trainT(t); break; } }
     }
     for (let n = 0; n < 4; n++) {
       const mine = G.units.filter((u) => u.side === side && UT[u.type].cost && !isBld(u));
@@ -2450,7 +2623,7 @@
       const opts = Object.keys(want).filter((t) => reqOk(side, ub(side, t)) && canAfford(side, costOf(side, t)) && supplyUsed(side) + ub(side, t).sup <= supplyCap(side));
       if (!opts.length) break;
       opts.sort((a, b) => (mine.filter((u) => u.type === a).length / tot - want[a]) - (mine.filter((u) => u.type === b).length / tot - want[b]));
-      if (!train(side, opts[0])) break;
+      if (!trainT(opts[0])) break;
     }
   }
   function autoBuild(side) {
@@ -2532,7 +2705,7 @@
     const towerAt = (c, r) => rv2() && (u.type === "bow" || u.type === "mage") && G.units.some((x) => x.type === "watch" && x.side === side && x.c === c && x.r === r && (!x.g || x.g === u.id));
     const tgtsAt = (c, r) => {
       const fake = { c, r }, tt = tileAt(c, r), inT = towerAt(c, r);
-      const rng = S.rng - (u.tw ? 2 : 0) + (inT ? 2 : 0) + (S.rng > 1 && tt.t === "h" ? 1 : 0);
+      const rng = S.rng - (u.tw ? 2 : 0) + (inT ? 2 : 0) + (S.rng > 1 && !reachU(u) && tt.t === "h" ? 1 : 0);
       return G.units.filter((d) => tgtOk(d) && !d.tw && hexDist(fake, d) <= rng);
     };
     if (!u.moved) {
@@ -2544,7 +2717,7 @@
         let s = -hexDist({ c, r }, goal) * 10;
         if (!u.acted) { const ts = tgtsAt(c, r); if (ts.length) s += 55 + Math.max(...ts.map((d) => targetValue(u, d, attackMode))); }
         if (t.t === "f") s += 4;
-        if (S.rng > 1 && t.t === "h") s += 6;
+        if (S.rng > 1 && !reachU(u) && t.t === "h") s += 6;
         if (towerAt(c, r)) s += attackMode ? 10 : 45;
         if (S.rng > 1) s -= 12 * G.units.filter((d) => team(d.side) === team(foe) && !isBld(d) && st(d).rng === 1 && hexDist({ c, r }, d) === 1 && (!K || K.see(d))).length;
         if (goalTile && c === goalTile.c && r === goalTile.r) s += 40;
@@ -2631,6 +2804,9 @@
     if (tt && spots.length && G.turn >= 6 && dh <= 5 && nOf(tt) < (G.turn >= 22 ? 2 : 1) && P.gold >= UT[tt].cost[0] + 40 && P.prov >= UT[tt].cost[1] + 6) {
       spots.sort((a, b) => (tt === "thorn" ? (tileAt(b.c, b.r).t === "f" ? 1 : 0) - (tileAt(a.c, a.r).t === "f" ? 1 : 0) : 0) || hexDist(a, foeHeart) - hexDist(b, foeHeart));
       return fbuild(u, tt, spots[0]);
+    }
+    if (rv12() && G.turn >= 8 && nOf("barracks") < (G.turn >= 24 ? 2 : 1) && P.gold >= UT.barracks.cost[0] + 55 && P.prov >= UT.barracks.cost[1] + 8 && dh >= 4 && hexDist(u, foeHeart) >= 5 && !threats.some((x) => hexDist(x, u) <= 2)) {
+      const bs = fbSpots(u, "barracks"); if (bs.length) { bs.sort((a, b) => hexDist(a, foeHeart) - hexDist(b, foeHeart)); return fbuild(u, "barracks", bs[0]); }
     }
     if (spots.length && threats.length && dh <= 4 && nOf("wall") < 2 && P.gold >= UT.wall.cost[0] + 25) {
       const th = threats.slice().sort((a, b) => hexDist(a, u) - hexDist(b, u))[0];
@@ -3002,6 +3178,7 @@
   }
   // ---- 2.5D helpers ----
   let shadowSpr = null;
+  const BKD = {};
   let tableSet = false;
   function setTable() {
     // warm dark-oak tavern table under the slab, painted once as the canvas backdrop (no per-frame cost)
@@ -3011,7 +3188,7 @@
   function contactShadow(u, x, y) {
     if (!T3) return;
     if (!shadowSpr) { shadowSpr = Art.mk(64, 64); const s = shadowSpr.getContext("2d"), g = s.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "rgba(0,0,0,0.62)"); g.addColorStop(0.55, "rgba(0,0,0,0.3)"); g.addColorStop(1, "rgba(0,0,0,0)"); s.fillStyle = g; s.fillRect(0, 0, 64, 64); }
-    const big = u.type === "heart" ? 1.9 : isCamp(u) ? 1.5 : UT[u.type] && UT[u.type].tt ? 1.45 : u.type === "wall" ? 1.6 : u.type === "watch" ? 1.2 : figR(u) / 21;
+    const big = u.type === "heart" ? 1.9 : isCamp(u) ? 1.5 : u.type === "barracks" ? 1.75 : UT[u.type] && UT[u.type].tt ? 1.45 : u.type === "wall" ? 1.6 : u.type === "watch" ? 1.2 : figR(u) / 21;
     const w = 46 * big, h = 20 * big;
     // directional: thrown to the lower right, away from the warm top-left light
     ctx.drawImage(shadowSpr, x - w / 2 + 6 * big, y - h / 2 + 3 * big, w, h);
@@ -3127,7 +3304,7 @@
         const L = mdef() && mdef().goal === "hold" ? "Beacon" : "Waystone"; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(6,10,8,0.8)"; ctx.strokeText(L, p.x, p.y + R * KZ * 0.64); ctx.fillText(L, p.x, p.y + R * KZ * 0.64);
       });
     }
-    if (mode && mode.kind === "fbuild" && sel && G.units.includes(sel)) for (const t of fbSpots(sel)) ovAt(t.c, t.r, () => { const p = center(t.c, t.r); hexOutline(p.x, p.y, R - 4, `rgba(210,172,92,${0.16 + 0.14 * pulse})`, "rgba(0,0,0,0.55)", 4.5); hexOutline(p.x, p.y, R - 4, null, "rgba(240,212,142,0.95)", 2.2); });
+    if (mode && mode.kind === "fbuild" && sel && G.units.includes(sel)) for (const t of fbSpots(sel, mode.type)) ovAt(t.c, t.r, () => { const p = center(t.c, t.r); hexOutline(p.x, p.y, R - 4, `rgba(210,172,92,${0.16 + 0.14 * pulse})`, "rgba(0,0,0,0.55)", 4.5); hexOutline(p.x, p.y, R - 4, null, "rgba(240,212,142,0.95)", 2.2); });
     if (mode && mode.kind === "build") for (const t of buildSpots()) ovAt(t.c, t.r, () => { const p = center(t.c, t.r); hexOutline(p.x, p.y, R - 4, `rgba(210,172,92,${0.16 + 0.14 * pulse})`, "rgba(0,0,0,0.55)", 4.5); hexOutline(p.x, p.y, R - 4, null, "rgba(240,212,142,0.95)", 2.2); });
     const myTurn = G.side === me() && !G.busy;
     if (sel && reachInfo && myTurn) for (const [k] of reachInfo.res) { const c = k % COLS, r = (k / COLS) | 0; ovAt(c, r, () => { const p = center(c, r); hexOutline(p.x, p.y, R - 4, "rgba(240,212,142,0.34)", "rgba(0,0,0,0.5)", 4.5); hexOutline(p.x, p.y, R - 4, null, "rgba(255,236,170,0.98)", 2.4); }); }
@@ -3158,6 +3335,12 @@
         if (u.ally) { const g = ctx.createRadialGradient(x, y, 4, x, y, R * 1.1); const col = team(u.ally) === "p" ? "60,170,105" : "130,90,170"; g.addColorStop(0, `rgba(${col},${0.22 + 0.12 * pulse})`); g.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R * 1.1, 0, 7); ctx.fill(); }
         if (pc) { ctx.drawImage(sp, x - sp.ox, y - sp.oy, sp.w, sp.h); if (u.ally) { const col = team(u.ally) === "p" ? "#2f9a5c" : "#8a5ab0"; ctx.fillStyle = col; ctx.strokeStyle = "#e9c66a"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x + R * 0.5, y - R * 1.05); ctx.lineTo(x + R * 0.82, y - R * 1.0); ctx.lineTo(x + R * 0.5, y - R * 0.86); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.strokeStyle = "#3a2a18"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(x + R * 0.5, y - R * 1.1); ctx.lineTo(x + R * 0.5, y - R * 0.6); ctx.stroke(); } }
         else ctx.drawImage(sp, x - sp.ox * k, y - sp.oy * k - 4, sp.w * k, sp.h * k);
+        return;
+      }
+      if (u.type === "barracks") {
+        const bd = BKD[u.side + (facOf(u.side) || "")] || (BKD[u.side + (facOf(u.side) || "")] = { ...figDesc(u.side, "barracks"), noBase: true });
+        OnyxFigs.draw(ctx, bd, x, y + 4, 31, TS, null);
+        hpBar(x, y + R * (T3 ? 0.62 : 0.78), 50, u.hp / u.mhp);
         return;
       }
       if (UT[u.type].tt) {
@@ -3324,6 +3507,7 @@
   }, { passive: false });
 
   function selectUnit(u) {
+    if (cpv) hidePreview();
     sel = u; mode = null; tileInfo = null;
     reachInfo = u && isMine(u) && !u.moved && !isBld(u) && G.side === me() && !G.busy ? reach(u) : null;
     if (u) Snd.play("select");
@@ -3334,7 +3518,38 @@
     const p = center(u.c, u.r), s = toScreen(p.x, p.y), v = viewCenter();
     if (s.y > v.y * 2 - 56 - 40 || s.y < 90 || s.x < 30 || s.x > v.x * 2 - 30) camTween(p.x, p.y);
   }
+  let cpv = null;
+  function hidePreview() { cpv = null; const el = $("#cpv"); if (el && !el.hidden) el.hidden = true; }
+  const pct = (n) => `${Math.max(0, Math.min(100, n))}%`;
+  const span = (d) => (d[0] === d[1] ? `${d[0]}` : `${d[0]}–${d[1]}`);
+  function showPreview(a, d) {
+    const el = $("#cpv"); if (!el) return;
+    cpv = { a, d };
+    const p = combatPreview(a, d);
+    cpv.p = p;
+    const ctr = !rv12() ? "" : p.ctr ? `<div class="cp-side cp-them"><span class="cp-lbl">Counter</span><b class="cp-hit">${pct(p.ctr.hit)}</b><span class="cp-dmg">${span(p.ctr.dmg)} dmg</span>${p.ctr.parry ? `<span class="cp-tag">you may parry</span>` : ""}</div>` : `<div class="cp-side cp-them cp-none"><span class="cp-lbl">Counter</span><b class="cp-hit">None</b><span class="cp-dmg">${G.units.includes(d) && !isBld(d) ? "out of its reach" : "can't strike back"}</span></div>`;
+    el.innerHTML = `<div class="cp-head"><span class="cp-a">${uname(a)}</span><em>vs</em><span class="cp-d">${uname(d)}</span><span class="cp-hp">${Math.max(0, d.hp)}/${d.mhp} HP</span></div>
+      <div class="cp-row"><div class="cp-side cp-you"><span class="cp-lbl">Hit</span><b class="cp-hit">${pct(p.hit)}</b><span class="cp-dmg">${span(p.dmg)} dmg</span>${p.parry ? `<span class="cp-tag">may be parried</span>` : ""}</div>${ctr}</div>
+      <div class="cp-btns"><button type="button" class="btn" data-cp="cancel">Cancel</button><button type="button" class="btn gold" data-cp="go">Attack</button></div>`;
+    const pt = center(d.c, d.r), sc = toScreen(pt.x, pt.y);
+    el.classList.toggle("cp-low", sc.y < (window.innerHeight || 800) * 0.5);
+    el.hidden = false;
+    window.__onyxPreview = { hit: p.hit, dmg: p.dmg.slice(), ctr: p.ctr ? { hit: p.ctr.hit, dmg: p.ctr.dmg.slice() } : null, parry: p.parry, a: uname(a), d: uname(d) };
+  }
+  async function confirmAttack(u, o) {
+    hidePreview();
+    lockUndo("An attack was rolled since then, so the moves before it are locked in.");
+    await run(() => playerAttack(u, o)); afterAct(u);
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-cp]"); if (!b || !cpv) return;
+    e.preventDefault(); e.stopPropagation();
+    const { a, d } = cpv;
+    if (b.dataset.cp === "cancel") { hidePreview(); Snd.play("click"); return; }
+    if (G && !G.busy && G.side === me() && G.units.includes(a) && G.units.includes(d) && !a.acted && targetsFrom(a).includes(d)) confirmAttack(a, d); else hidePreview();
+  }, true);
   async function tap(sx, sy) {
+    const pv = cpv; if (cpv) hidePreview();
     if (!G || G.over || G.side !== me()) {
       if (G && !G.over && !G.busy) {
         const w = toWorld(sx, sy), h = pick(w.x, w.y);
@@ -3353,7 +3568,7 @@
     if (o && o.tw && !isFriend(o)) o = byId(o.tw) || o;
     const oSeen = o && unitSeen(o);
     if (sel && isMine(sel) && mode && mode.kind === "fbuild") {
-      if (fbSpots(sel).some((s) => s.c === h.c && s.r === h.r)) { const u = sel; lockUndo("You built since then, so earlier moves are locked in."); fbuild(u, mode.type, t); afterAct(u); return; }
+      if (fbSpots(sel, mode.type).some((s) => s.c === h.c && s.r === h.r)) { const u = sel; lockUndo("You built since then, so earlier moves are locked in."); fbuild(u, mode.type, t); afterAct(u); return; }
       mode = null; updateUI(); return;
     }
     if (mode && mode.kind === "build") {
@@ -3371,7 +3586,10 @@
       mode = null; updateUI(); return;
     }
     if (sel && isMine(sel) && !isBld(sel) && G.units.includes(sel)) {
-      if (o && oSeen && !isFriend(o) && !sel.acted && targetsFrom(sel).includes(o)) { const u = sel; lockUndo("An attack was rolled since then, so the moves before it are locked in."); await run(() => playerAttack(u, o)); afterAct(u); return; }
+      if (o && oSeen && !isFriend(o) && !sel.acted && targetsFrom(sel).includes(o)) {
+        if (!(pv && pv.a === sel && pv.d === o)) { Snd.play("select"); showPreview(sel, o); return; }
+        await confirmAttack(sel, o); return;
+      }
       if ((!o || (o.type === "watch" && !o.g)) && reachInfo && reachInfo.res.has(key(h.c, h.r))) { const u = sel; const info = reachInfo; reachInfo = null; const pre = undoPre(u); await run(() => moveUnit(u, h.c, h.r, info)); undoPost(pre); afterAct(u); return; }
     }
     if (o && oSeen) { if (o === sel) { selectUnit(null); return; } selectUnit(o); return; }
@@ -3425,6 +3643,7 @@
     const k = side + type + (facOf(side) || "") + (type === "hero" ? clsOf(side) || "" : "") + (window.OnyxFigs ? "~" + OnyxFigs.rev : "");
     if (!tokenURL[k]) {
       if (type === "heart" && team(side) === "e") { const c = Art.spire(54, 2); tokenURL[k] = c.toDataURL(); }
+      else if (type === "barracks" && window.OnyxFigs) { const c = OnyxFigs.sprite({ ...figDesc(side, type), noBase: true }, 21, 2); tokenURL[k] = c.toDataURL(); tokenURL["f" + k] = 1; }
       else if ((!UT[type].bld || (UT[type].tt && window.OnyxFigs && OnyxFigs.has(type, facOf(side)))) && window.OnyxFigs) { const c = OnyxFigs.sprite(figDesc(side, type, side === "m"), 21, 2); tokenURL[k] = c.toDataURL(); tokenURL["f" + k] = 1; }
       else { const gn = UT[type].glyph ? glyphOf({ side, type }) : "hall"; const c = UT[type].bld ? Art.plaque(side, gn, 27, 2) : Art.token(side, gn, 21, 2, { fac: UT[type].camp ? null : facOf(side) }); tokenURL[k] = c.toDataURL(); }
     }
@@ -3438,6 +3657,9 @@
     $("#r-sup").textContent = `${supplyUsed(me())}/${supplyCap(me())}`;
     $("#r-turn").textContent = G.turn;
     wxHud();
+    const bh = $("#boonhud");
+    if (bh) { const bk = rv12() && P.boon; bh.hidden = !bk; if (bk) { bh.innerHTML = `<i class="bh-ic" aria-hidden="true"></i><span>Troll's Boon · ${BOON[bk].name}</span>`; bh.title = BOON[bk].desc; } }
+    if (cpv && (!G.units.includes(cpv.a) || !G.units.includes(cpv.d) || sel !== cpv.a || G.busy)) hidePreview();
     const my = G.side === me() && !G.busy && !G.over;
     $("#btn-end").disabled = !my; $("#btn-next").disabled = !my;
     document.body.classList.toggle("their-turn", !my);
@@ -3492,6 +3714,16 @@
     const an = k === "sack" ? "Work" : "Action";
     return `<p class="ma" aria-label="Move ${mv ? "available" : "used"}, ${an} ${ac ? "available" : "used"}"><span class="${mv ? "on" : "off"}">${icon("boot")}Move ${mv ? "✓" : "used"}</span><span class="${ac ? "on" : "off"}">${icon("act-" + k)}${an} ${ac ? "✓" : "used"}</span></p>`;
   }
+  function traitLine(u) {
+    const t = [];
+    if (isBld(u) || isCamp(u)) return "";
+    if (reachU(u)) t.push("<b>Reach 2:</b> a melee strike from 2 hexes; foot soldiers can't hit back from there. +3 damage against cavalry.");
+    if (canParryT(u)) t.push("<b>Parry:</b> 1 in 5 melee hits on it are halved.");
+    const B = ub(u.side, u.type);
+    if (B.atk && B.dmg && !NOCTR[u.type] && !u.peace) t.push(`<b>Counter:</b> strikes back once per enemy turn at -2 if the attacker is within ${effRange(u)}.`);
+    const bk = boonOf(u); if (bk) t.push(`<b>Troll's Boon · ${BOON[bk].name}:</b> ${BOON[bk].desc}`);
+    return t.length ? `<p class="sub traits">${t.join(" ")}</p>` : "";
+  }
   function statChips(u) {
     const s = st(u), chips = [`<span>${icon("heart")}${Math.max(0, u.hp)}/${u.mhp}</span>`, `<span title="Armor Class">AC ${s.ac}</span>`];
     if (s.dmg) chips.push(`<span title="Attack bonus">ATK +${s.atk}</span>`, `<span title="Damage">DMG ${fmtDmg(s.dmg)}</span>`, `<span title="Range">RNG ${effRange(u)}</span>`);
@@ -3537,6 +3769,8 @@
       }
     } else if (u.type === "heart" && isMine(u)) {
       h = tavernPanel(u);
+    } else if (u.type === "barracks" && isMine(u) && rv12()) {
+      h = barracksPanel(u);
     } else if (isCamp(u)) {
       h = campPanel(u);
     } else {
@@ -3551,6 +3785,7 @@
       h = `<div class="p-head">${img}<div><h3>${uname(u)}</h3><p class="sub role-line">${roleTxt(u)}</p><p class="sub">${who}${status}${lvl}</p></div></div>${mine && !isBld(u) ? maLine(u) : ""}${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
       if (u.items.length) h += `<p class="items">${u.items.map((i) => `<span>${ITEMS[i].name} <i>${ITEMS[i].desc}</i></span>`).join("")}</p>`;
       if (ub(u.side, u.type).desc && (!mine || isBld(u))) h += `<p class="sub">${ub(u.side, u.type).desc}</p>`;
+      if (rv12()) h += traitLine(u);
       if (u.tw) { const T = byId(u.tw); if (T) h += `<p class="sub">Inside a <b>Watchtower</b> (${T.hp}/${T.mhp} HP): +2 range, +1 to hit, +2 Armor. Foes must knock the tower down first.</p>`; }
       if (u.type === "forager" && isFriend(u)) h += `<p class="sub">Carrying ${u.cg || 0} gold and ${u.cp || 0} provisions (holds ${carryCap(u)}). Picks up from a mine or farm it stands on or next to, once a turn; unloads next to your Tavern or a Larder.</p>`;
       if (u.type === "cook" && mine) h += `<p class="sub">Heals the most hurt adjacent ally 3 HP at the start of each of your turns.</p>`;
@@ -3575,11 +3810,11 @@
           }
         }
         if (rv2() && u.type === "forager") {
-          const nsp = fbSpots(u).length;
+          const nsp0 = fbSpots(u).length;
           acts.push(`<button data-act="raise" ${canRaise(u) ? "" : "disabled"} title="Stand on open meadow you or nobody holds. Takes ${sk() ? 1 : 2} turn${sk() ? "" : "s"}; if a foe steps on it first, it is lost.">Raise Farmstead<small>${costTxt(RAISE)} · 2 turns</small></button>`);
           for (const ty of fbList(u)) {
-            const b = UT[ty], ok = !u.acted && nsp && canAfford(u.side, b.cost);
-            acts.push(`<button class="${mode && mode.kind === "fbuild" && mode.type === ty ? "on" : ""}" data-act="fb-${ty}" ${ok ? "" : "disabled"} title="${b.desc}">Build ${nameFor(b, u.side)}<small>${costTxt(b.cost)}</small></button>`);
+            const b = UT[ty], nsp = ty === "barracks" ? fbSpots(u, ty).length : nsp0, ok = !u.acted && nsp && canAfford(u.side, b.cost);
+            acts.push(`<button class="${mode && mode.kind === "fbuild" && mode.type === ty ? "on" : ""}" data-act="fb-${ty}" ${ok ? "" : "disabled"} title="${b.desc}">Build ${nameFor(b, u.side)}<small>${costTxt(b.cost)}${ty === "barracks" && barracksOf(u.side).length >= 2 ? " · 2 built" : ty === "barracks" && nsp0 && !nsp ? " · too near a foe" : ""}</small></button>`);
           }
         }
         if (rv2() && u.type === "cook") {
@@ -3622,6 +3857,23 @@
     }
     return h;
   }
+  function trainCards(list, pre, at) {
+    const P = G.P[me()], spot = at ? barracksSpot(at) : true;
+    let h = `<div class="cards${rv5() && facOf(me()) ? " tr5" : ""}">`, grp = "";
+    for (const t of list) {
+      const b = ub(me(), t), locked = !reqOk(me(), b);
+      if (rv5() && facOf(me())) { const g = b.req === "hall" ? "Great Hall" : b.req === "smithy" ? "Smithy" : "Basics"; if (g !== grp) { grp = g; h += `<p class="c-group">${g}${g === "Basics" ? "" : (b.req === "hall" ? P.hall : P.forge) ? " · open" : " · locked"}</p>`; } }
+      const full = supplyUsed(me()) + b.sup > supplyCap(me());
+      const ok = !locked && !full && !!spot && canAfford(me(), b.cost) && !G.busy && G.side === me();
+      h += `<button class="card${locked ? " locked" : ""}" data-act="${pre}${t}" ${ok ? "" : "disabled"} title="${nameFor(b, me())}: ${b.desc || ""}">${tokenImg(me(), t)}<span class="c-name">${nameFor(b, me())}</span><span class="c-cost">${costTxt(b.cost)} · ${icon("sup")}${b.sup}</span><span class="c-desc">${locked ? (b.req === "smithy" ? "Needs a Smithy. " : "Needs the Great Hall. ") + (rv5() ? b.desc.replace(/ Needs (the Great Hall|a Smithy)\.$/, "") : "") : full ? "Not enough supply. Build a Larder." : !spot ? "No open hex next to the Barracks." : b.desc}</span></button>`;
+    }
+    return h + `</div>`;
+  }
+  function barracksPanel(u) {
+    let h = `<div class="p-head">${tokenImg(u.side, "barracks")}<div><h3>${uname(u)}</h3><p class="sub role-line">${roleTxt(u)}</p><p class="sub">Supply ${supplyUsed(me())}/${supplyCap(me())} · troops step out next to it, ready next turn.</p></div></div>${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
+    if (G.side !== me() || G.busy) return h + `<p class="sub">${UT.barracks.desc}</p>`;
+    return h + `<p class="c-group">Train at the Barracks</p>` + trainCards(barracksRoster(me()), "btrain-", u);
+  }
   function tavernPanel(u) {
     const P = G.P[me()];
     const myHeart = team(me()) === "p";
@@ -3631,16 +3883,7 @@
     let h = `<div class="p-head">${head}</div>${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
     h += `<div class="tabs"><button data-tab="train" class="${panelTab === "train" ? "on" : ""}">Train</button><button data-tab="build" class="${panelTab === "build" ? "on" : ""}">Build</button>${isTeams() ? "" : `<button data-tab="quests" class="${panelTab === "quests" ? "on" : ""}">${G.mission ? "Mission" : "Quests"} <span class="qn">${G.quests.filter((q) => q.done).length}/${G.quests.length}</span></button>`}</div>`;
     if (panelTab === "train") {
-      h += `<div class="cards${rv5() && facOf(me()) ? " tr5" : ""}">`;
-      let grp = "";
-      for (const t of roster(me())) {
-        const b = ub(me(), t), locked = !reqOk(me(), b);
-        if (rv5() && facOf(me())) { const g = b.req === "hall" ? "Great Hall" : b.req === "smithy" ? "Smithy" : "Basics"; if (g !== grp) { grp = g; h += `<p class="c-group">${g}${g === "Basics" ? "" : (b.req === "hall" ? P.hall : P.forge) ? " · open" : " · locked"}</p>`; } }
-        const full = supplyUsed(me()) + b.sup > supplyCap(me());
-        const ok = !locked && !full && canAfford(me(), b.cost) && !G.busy;
-        h += `<button class="card${locked ? " locked" : ""}" data-act="train-${t}" ${ok ? "" : "disabled"} title="${nameFor(b, me())}: ${b.desc || ""}">${tokenImg(me(), t)}<span class="c-name">${nameFor(b, me())}</span><span class="c-cost">${costTxt(b.cost)} · ${icon("sup")}${b.sup}</span><span class="c-desc">${locked ? (b.req === "smithy" ? "Needs a Smithy. " : "Needs the Great Hall. ") + (rv5() ? b.desc.replace(/ Needs (the Great Hall|a Smithy)\.$/, "") : "") : full ? "Not enough supply. Build a Larder." : b.desc}</span></button>`;
-      }
-      h += `</div>`;
+      h += trainCards(roster(me()), "train-", null);
     } else if (panelTab === "build") {
       h += `<div class="cards">`;
       const spots = buildSpots().length;
@@ -3674,6 +3917,7 @@
     const a = b.dataset.act;
     Snd.play("click");
     if (a === "cancel") { mode = null; sel = heart(me()); updateUI(); return; }
+    if (a.startsWith("btrain-") && sel && sel.type === "barracks") { lockUndo("You trained a troop since then, so earlier moves are locked in."); train(me(), a.slice(7), sel); updateUI(); if (isOnline()) netSave(); return; }
     if (a.startsWith("train-")) { lockUndo("You trained a troop since then, so earlier moves are locked in."); train(me(), a.slice(6)); updateUI(); if (isOnline()) netSave(); return; }
     if (a.startsWith("build-")) { mode = { kind: "build", type: a.slice(6) }; reachInfo = null; sel = null; updateUI(); return; }
     if (a === "hall") { lockUndo("You opened the Great Hall since then."); upgradeHall(me()); updateUI(); if (isOnline()) netSave(); return; }
@@ -3934,7 +4178,7 @@
   }
   function objP(side) {
     const P = G.P[side], h = P.hero;
-    return { gold: P.gold, prov: P.prov, forge: P.forge, hall: P.hall, heroDown: P.heroDown, hero: h, up: P.up || undefined };
+    return { gold: P.gold, prov: P.prov, forge: P.forge, hall: P.hall, heroDown: P.heroDown, hero: h, up: P.up || undefined, boon: P.boon || undefined, boonPend: P.boonPend || undefined };
   }
   function unpackState(s) {
     const wantCols = s.cols || 11, wantRows = s.rows || 17;
@@ -4360,7 +4604,8 @@
       if (!a || !d) return;
       a.acted = true;
       await attack(a, d, { adv: ev.adv, extra: ev.extra, stun: ev.stun, pen: ev.pen, pin: ev.pin, rec: ev });
-    } else if (ev.type === "train") { train(ev.side, ev.typ); await paceWait(); }
+    } else if (ev.type === "train") { train(ev.side, ev.typ, ev.at ? byId(ev.at) : null); await paceWait(); }
+    else if (ev.type === "boon") { applyBoon(ev.side, ev.k); await paceWait(); }
     else if (ev.type === "build") { build(ev.typ, tileAt(ev.c, ev.r), ev.side); await paceWait(); }
     else if (ev.type === "hall") { upgradeHall(ev.side); await paceWait(); }
     else if (ev.type === "tup") { tavernUp(ev.side, ev.k); await paceWait(); }
@@ -4429,7 +4674,7 @@
       get recEvents() { return recEvents; }, rkGet, rkSet, rkSecret, rkProfile, rkEnter, rkSettle, rkRooms, renderLadder, renderRanked, get rkMe() { return rkMe; }, STORY, sprog, sprogSet, startStory, renderStory, playScene, storyAfter, MISSIONS, MDEF, CAMP, HIRES, newMission, startMission, renderMissions, mprog, mprogSet, missionEnd, missionTurn, missionStatus, hire, hireWhy, hireCost, tribute, tributeWhy, campStart, befriend, aiPlay, aiCamps, isCamp, freeNear, income, unlockAll() { for (const m of MISSIONS) mprogSet(m.id, 1); }, UABIL, UAB_ID, ULV, useUAbility, uabReady, uabTargets, adjFoes, gainXP, lvOn, ulv, carryCap, startTurn,
       get padCur() { return padCur; }, get sel() { return sel; }, rv10, rv9, FAC9, foeText, rv8, FAC8, CLS8, TUP, TUPK, tupName, hasUp, tavernUp, tavernName, rv7, wxAt, wxNow, wxLabel, wxMods, wxNext, wxOpts, wxSetOpts, spotOk, unseenBy, FAC, FACS, facOf, ub, glyphOf, aiK, rv6, hexDist, FAC6, V6, RTXT6, ftxt, applyFaction, aiBuy, HCL, HCLS, clsOf, applyClass, setCls, myCls, aiClsPref, heroMoves, habReady, habTargets, useAbility, targetsFrom, grantXP, reqOk, roster, heroTitle, ROSTER, reach, attack, train, undoMove, canUndo, get undoStack() { return undoStack; }, get undoWhy() { return undoWhy; }, lockUndo, setFac, myFac, aiFacPref, renderFacPicks, abName, nameFor, heroName, folk, maLine,
       sk, skScore, skWinner, uState, readyUnits, idleUnits, askEndTurn, endWarnClose, setWarn, warnOn, onlineStyle, setOnlineStyle, SK, newGame, dcfg,
-      structuresFire, makeUnit, moveUnit, fbuild, raiseFarm, ladle, forage, fbSpots, tileAt, st, effRange, canTarget, attack, selectUnit, updateUI, computeVis, save, load, hasSave, income, playerAttack, gatherSpot, supplyCap, train,
+      structuresFire, combatPreview, canCounter, atkCalc, applyBoon, resolveBoon, aiBoon, BOON, barracksOf, barracksSpot, fbList, showPreview, hidePreview, get cpv() { return cpv; }, rv12, supMax, larderSup, uname, makeUnit, moveUnit, fbuild, raiseFarm, ladle, forage, fbSpots, tileAt, st, effRange, canTarget, attack, selectUnit, updateUI, computeVis, save, load, hasSave, income, playerAttack, gatherSpot, supplyCap, train,
       get dims() { return { COLS, ROWS, WW, WH }; }, get sel() { return sel; }, get mode() { return mode; }, tapScreen: (x, y) => tap(x, y), boot,
       setAuto(v) { autoplayP = !!v; if (v && G && G.side === me() && !G.busy) autoTurn(); },
       tapHex(c, r) { const p = center(c, r), s = toScreen(p.x, p.y); return tap(s.x, s.y); },

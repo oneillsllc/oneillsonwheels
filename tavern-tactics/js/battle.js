@@ -73,7 +73,7 @@
   B.base = "img/scenes/";
   function bgImg(t) {
     const n = BG[t] || "meadow";
-    if (!BGI[n] && !window.__onyxNoArt) { const im = new Image(); im.decoding = "async"; BGI[n] = { im, ok: false }; im.onload = () => { BGI[n].ok = true; }; im.onerror = () => { BGI[n].fail = true; }; im.src = B.base + n + ".webp?v=u23"; }
+    if (!BGI[n] && !window.__onyxNoArt) { const im = new Image(); im.decoding = "async"; BGI[n] = { im, ok: false }; im.onload = () => { BGI[n].ok = true; }; im.onerror = () => { BGI[n].fail = true; }; im.src = B.base + n + ".webp?v=u24"; }
     return BGI[n] && BGI[n].ok ? BGI[n].im : null;
   }
   B.prime = (ts) => { (ts || Object.keys(BG)).forEach(bgImg); };
@@ -261,9 +261,11 @@
       const fired = {};
       const once = (k, fn) => { if (!fired[k]) { fired[k] = 1; fn(); } };
       let t0 = performance.now(), done = false, raf = 0;
-      clearTimeout(hideT); el.hidden = false; B.active = true; document.body.classList.add("bt-on");
+      clearTimeout(hideT); el.classList.remove("bt-out"); el.hidden = false; B.active = true; document.body.classList.add("bt-on");
+      const MIR = !!info.mirror;
       const finish = () => {
         if (done) return; done = true; cancelAnimationFrame(raf); B.active = false; skipFn = null;
+        if (info.hold) { resolve(); return; } // a counterattack follows in the same scene
         el.classList.add("bt-out"); hideT = setTimeout(() => { el.hidden = true; el.classList.remove("bt-out"); document.body.classList.remove("bt-on"); }, 140);
         resolve();
       };
@@ -287,6 +289,7 @@
       const dustA = mkBurst(31, 7, AX - 10, GY + 2, T.wind, { v: 1.6, r: 8, life: 600, a0: -Math.PI, spread: Math.PI, jx: 40, grow: 1, al: 0.3 });
       const embers = M === "spell" ? mkBurst(37, 22, DX - 20, GY - 90, T.imp, { v: 4, r: 2.2, life: 800, a0: -Math.PI, spread: Math.PI * 2, jx: 30, jy: 30, stagger: 120 }) : [];
       const fallDust = info.killed ? mkBurst(43, 12, DX, GY + 4, T.fall + 300, { v: 2.6, r: 10, life: 800, a0: -Math.PI, spread: Math.PI, jx: 80, grow: 1, al: 0.35 }) : [];
+      const psparks = hit && info.parry ? mkBurst(53, 28, hx0 - 30, hy0 - 6, T.imp, { v: 10, r: 1.8, life: 420, streak: true, a0: -Math.PI * 1.25, spread: Math.PI * 1.5 }) : [];
       const sCol = M === "spell" ? (info.glow || "255,214,140") : "255,226,150";
       function frame(now) {
         if (done) return;
@@ -299,7 +302,8 @@
         if (hit && t > T.imp && t < T.imp + 280) { const k = (1 - (t - T.imp) / 280) * (crit ? 10 : 5); shx = Math.sin(t / 15) * k; shy = Math.cos(t / 21) * k * 0.6; }
         if ((M === "siege" || M === "cart") && t > T.imp && t < T.imp + 320) { shy += Math.sin(t / 14) * 7 * (1 - (t - T.imp) / 320); }
         const fx = crit ? (DX * 0.7 + AX * 0.3) : (DX + AX) / 2, fy = GY - 60;
-        const cam = (par) => c.setTransform(kScale * zoom, 0, 0, kScale * zoom, kScale * (fx - fx * zoom + shx * par - drift * 26 * par), kScale * (fy - fy * zoom + shy * par));
+        const cam = (par) => { const ex = kScale * (fx - fx * zoom + shx * par - drift * 26 * par), ey = kScale * (fy - fy * zoom + shy * par); if (MIR) c.setTransform(-kScale * zoom, 0, 0, kScale * zoom, kScale * W - ex, ey); else c.setTransform(kScale * zoom, 0, 0, kScale * zoom, ex, ey); };
+        const unflip = (x0) => { if (MIR) { c.translate(x0, 0); c.scale(-1, 1); c.translate(-x0, 0); } };
         // far layer
         cam(0.35);
         if (scene.back) c.drawImage(scene.back.img, -(scene.back.w - W) / 2, 0, scene.back.w, H); else c.drawImage(scene.img, 0, 0, W, H);
@@ -332,7 +336,7 @@
         if (hasDice && t >= T.dice0) once("dice", () => info.sfx && info.sfx("dice"));
         if (hasDice && t >= T.diceLand) once("dland", () => info.sfx && info.sfx("land"));
         if (t >= T.wind) once("launch", () => info.sfx && info.sfx(M === "spell" ? "spell" : ["arrow", "bolt", "tower", "ballista", "sling", "throw"].includes(M) ? "arrow" : "swing"));
-        if (t >= T.imp) once("impact", () => info.sfx && info.sfx(hit ? (M === "siege" || M === "cart" ? "boom" : crit ? "crit" : "hit") : "miss"));
+        if (t >= T.imp) once("impact", () => { if (!info.sfx) return; if (hit && info.parry) { info.sfx("parry"); return; } info.sfx(hit ? (M === "siege" || M === "cart" ? "boom" : crit ? "crit" : "hit") : "miss"); });
         if (info.killed && t >= T.fall) once("fall", () => info.sfx && info.sfx("land"));
         // dust under the attacker's feet as it pushes off
         if (M === "melee" || M === "charge") burst(c, dustA, t, scene.night ? "90,96,100" : "176,160,128", -0.2);
@@ -355,6 +359,7 @@
           if (k < 1) { c.save(); glowC(c, hx0 - 20, hy0, 30 + 70 * k, sCol, 0.5 * (1 - k)); glowC(c, hx0 - 24, hy0, 12 + 18 * k, "255,236,180", 0.5 * (1 - k)); c.restore(); }
           if (M === "melee" || M === "charge" || M === "swoop") { slash(c, DX - 26, GY - 100, 58, -2.3, 0.6, (t - T.imp) / 320, crit ? 9 : 6); if (crit) slash(c, DX - 18, GY - 94, 46, -0.6, 1.4, (t - T.imp - 50) / 320, 6); }
           burst(c, sparks, t, "255,226,150", 1.4, true);
+          if (psparks.length) { burst(c, psparks, t, "222,236,244", 1.1, true); const k2 = (t - T.imp) / 260; if (k2 < 1) { glowC(c, hx0 - 30, hy0 - 6, 20 + 46 * k2, "214,232,244", 0.6 * (1 - k2)); c.save(); c.strokeStyle = `rgba(236,244,250,${0.9 * (1 - k2)})`; c.lineWidth = 3; c.lineCap = "round"; c.beginPath(); c.moveTo(hx0 - 58, hy0 - 34); c.lineTo(hx0 - 2, hy0 + 22); c.moveTo(hx0 - 2, hy0 - 34); c.lineTo(hx0 - 58, hy0 + 22); c.stroke(); c.restore(); } }
           if (M === "spell") burst(c, embers, t, info.glow || "255,214,140", -0.6, true);
           if (M === "siege" || M === "cart" || M === "charge") burst(c, dust, t, scene.night ? "90,96,100" : "170,154,124", -0.25);
         }
@@ -375,14 +380,14 @@
         if (t >= T.imp) {
           const k = seg(t, T.imp, T.imp + 900), y = GY - 212 - 26 * eOut(k);
           const txt = hit ? String(info.dmg) : info.kind === "fumble" ? "Fumble" : "Miss";
-          c.save(); c.globalAlpha = 1 - seg(t, T.imp + 700, T.imp + 900) * 0.6; c.textAlign = "center"; c.textBaseline = "middle";
+          c.save(); unflip(DX); c.globalAlpha = 1 - seg(t, T.imp + 700, T.imp + 900) * 0.6; c.textAlign = "center"; c.textBaseline = "middle";
           const pop = 1 - seg(t, T.imp, T.imp + 180), fs = hit ? (crit ? 60 : 48) * (1 + 0.35 * pop * pop) : 36;
           c.font = `700 ${fs}px Cinzel, Georgia, serif`; c.lineWidth = 8; c.strokeStyle = "rgba(6,12,8,0.92)"; c.lineJoin = "round"; c.strokeText(txt, DX, y);
           const tg = c.createLinearGradient(0, y - fs / 2, 0, y + fs / 2); if (hit) { tg.addColorStop(0, "#fff6d6"); tg.addColorStop(1, crit ? "#f0c060" : "#e2b866"); } else { tg.addColorStop(0, "#f6efdc"); tg.addColorStop(1, "#cfc4a8"); }
           c.fillStyle = tg; c.fillText(txt, DX, y);
           c.restore();
         }
-        if (info.killed && t >= T.fall + 200) { c.save(); c.globalAlpha = seg(t, T.fall + 200, T.fall + 400); c.textAlign = "center"; c.font = "600 26px Cinzel, Georgia, serif"; c.lineWidth = 5; c.strokeStyle = "rgba(6,10,8,0.85)"; c.strokeText(info.fallText || "Defeated", DX, GY - 250); c.fillStyle = "#f1e7cf"; c.fillText(info.fallText || "Defeated", DX, GY - 250); c.restore(); }
+        if (info.killed && t >= T.fall + 200) { c.save(); unflip(DX); c.globalAlpha = seg(t, T.fall + 200, T.fall + 400); c.textAlign = "center"; c.font = "600 26px Cinzel, Georgia, serif"; c.lineWidth = 5; c.strokeStyle = "rgba(6,10,8,0.85)"; c.strokeText(info.fallText || "Defeated", DX, GY - 250); c.fillStyle = "#f1e7cf"; c.fillText(info.fallText || "Defeated", DX, GY - 250); c.restore(); }
         // plates, the d20 and banners (screen space, no shake)
         c.setTransform(kScale, 0, 0, kScale, 0, 0);
         if (hasDice) {
@@ -404,11 +409,14 @@
           if (cap && t < T.imp + 80) { c.globalAlpha = al * (1 - seg(t, T.wind + 40, T.imp - 40)); dieCaption(c, dx0, dy + size * 1.28, cap, phone ? 20 : 16); }
           c.restore();
         }
-        if (crit && t >= T.imp) { const k = seg(t, T.imp, T.imp + 120); c.save(); c.globalAlpha = Math.min(1, k * 1.5); c.textAlign = "center"; const cx = W < 700 ? W * 0.3 : W / 2, cy = W < 700 ? 62 : 74, fs = (W < 700 ? 30 : 36) * (1 + 0.2 * (1 - k)); c.font = `700 ${fs}px Cinzel, Georgia, serif`; c.lineWidth = 7; c.lineJoin = "round"; c.strokeStyle = "rgba(6,12,8,0.9)"; c.strokeText("Critical!", cx, cy); const g = c.createLinearGradient(0, 50, 0, 80); g.addColorStop(0, "#fff4cf"); g.addColorStop(1, "#e0b45a"); c.fillStyle = g; c.fillText("Critical!", cx, cy); c.restore(); }
-        const pw = W / 2 - 20; plate(c, 12, pw, info.a, hpA, false); plate(c, W - 12 - pw, pw, info.d, hpD, true);
-        if (info.title) { c.save(); c.textAlign = "center"; c.font = "600 18px Cinzel, Georgia, serif"; c.fillStyle = "rgba(8,16,12,0.78)"; const tw = c.measureText(info.title).width + 30; rr(c, W / 2 - tw / 2, 14, tw, 30, 6); c.fill(); c.strokeStyle = "rgba(240,212,142,0.6)"; c.lineWidth = 1; rr(c, W / 2 - tw / 2, 14, tw, 30, 6); c.stroke(); c.fillStyle = "#f0d48e"; c.fillText(info.title, W / 2, 35); c.restore(); }
+        if (crit && t >= T.imp) { const k = seg(t, T.imp, T.imp + 120); c.save(); c.globalAlpha = Math.min(1, k * 1.5); c.textAlign = "center"; const cx = W < 700 ? (MIR ? W * 0.7 : W * 0.3) : W / 2, cy = W < 700 ? 62 : 74, fs = (W < 700 ? 30 : 36) * (1 + 0.2 * (1 - k)); c.font = `700 ${fs}px Cinzel, Georgia, serif`; c.lineWidth = 7; c.lineJoin = "round"; c.strokeStyle = "rgba(6,12,8,0.9)"; c.strokeText("Critical!", cx, cy); const g = c.createLinearGradient(0, 50, 0, 80); g.addColorStop(0, "#fff4cf"); g.addColorStop(1, "#e0b45a"); c.fillStyle = g; c.fillText("Critical!", cx, cy); c.restore(); }
+        if (info.parry && hit && t >= T.imp) { const k = seg(t, T.imp, T.imp + 140); c.save(); c.globalAlpha = Math.min(1, k * 1.6) * (1 - seg(t, T.imp + 900, T.imp + 1200)); c.textAlign = "center"; const cx = MIR ? W * 0.28 : W * 0.72, cy = W < 700 ? 108 : 126, fs = (W < 700 ? 30 : 34) * (1 + 0.25 * (1 - k)); c.font = `700 ${fs}px Cinzel, Georgia, serif`; c.lineWidth = 7; c.lineJoin = "round"; c.strokeStyle = "rgba(6,12,8,0.9)"; c.strokeText("Parry!", cx, cy); const g = c.createLinearGradient(0, cy - 20, 0, cy + 8); g.addColorStop(0, "#f4fbff"); g.addColorStop(1, "#9fb6c4"); c.fillStyle = g; c.fillText("Parry!", cx, cy); c.restore(); }
+        const pw = W / 2 - 20;
+        if (MIR) { plate(c, 12, pw, info.d, hpD, false); plate(c, W - 12 - pw, pw, info.a, hpA, true); }
+        else { plate(c, 12, pw, info.a, hpA, false); plate(c, W - 12 - pw, pw, info.d, hpD, true); }
+        if (info.title) { c.save(); c.textAlign = "center"; c.font = "600 18px Cinzel, Georgia, serif"; c.fillStyle = "rgba(8,16,12,0.78)"; const tw = c.measureText(info.title).width + 30, tx = info.chained ? 12 + tw / 2 : W / 2; rr(c, tx - tw / 2, 14, tw, 30, 6); c.fill(); c.strokeStyle = "rgba(240,212,142,0.6)"; c.lineWidth = 1; rr(c, tx - tw / 2, 14, tw, 30, 6); c.stroke(); c.fillStyle = "#f0d48e"; c.fillText(info.title, tx, 35); c.restore(); }
         // fade in / out
-        const fi = 1 - seg(t, 0, T.in), fo = seg(t, T.end, T.out);
+        const fi = info.chained ? 0 : 1 - seg(t, 0, T.in), fo = info.hold ? 0 : seg(t, T.end, T.out);
         if (fi > 0 || fo > 0) { c.fillStyle = `rgba(4,6,5,${Math.max(fi, fo)})`; c.fillRect(0, 0, W, H); }
         if (t >= T.out) { finish(); return; }
         raf = requestAnimationFrame(frame);
@@ -419,4 +427,6 @@
     });
   };
   B.durationHint = 2800;
+  // close a held scene (a counterattack that never came)
+  B.close = function () { if (B.active || !el || el.hidden) return; el.classList.add("bt-out"); hideT = setTimeout(() => { el.hidden = true; el.classList.remove("bt-out"); document.body.classList.remove("bt-on"); }, 140); };
 })();

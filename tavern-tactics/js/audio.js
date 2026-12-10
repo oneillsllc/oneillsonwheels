@@ -141,6 +141,7 @@
     dice(t) { for (let i = 0; i < 6; i++) noise(B(), t + i * 0.085 + Math.random() * 0.03, 0.05, 0.32 - i * 0.04, "bandpass", 2600 + Math.random() * 1600, 3); },
     land(t) { noise(B(), t, 0.08, 0.35, "bandpass", 1800, 2); tone(B(), 220, t, 0.12, "sine", 0.12); },
     hit(t) { noise(B(), t, 0.14, 0.5, "bandpass", 700, 0.8); tone(B(), 130, t, 0.18, "sine", 0.28, 55); noise(B(), t, 0.05, 0.2, "highpass", 3000); },
+    parry(t) { noise(B(), t, 0.04, 0.42, "highpass", 3600, 1); [[1880, 0.085], [2790, 0.06], [3910, 0.045], [5230, 0.03]].forEach(([f, v], i) => tone(B(), f, t + i * 0.004, 0.55 - i * 0.08, "sine", v, f * 0.992)); noise(B(), t + 0.015, 0.2, 0.12, "bandpass", 5200, 4); tone(B(), 240, t, 0.08, "triangle", 0.08); },
     miss(t) { noise(B(), t, 0.26, 0.2, "bandpass", 2600, 0.5); tone(B(), 500, t, 0.2, "sine", 0.03, 300); },
     crit(t) { noise(B(), t, 0.16, 0.5, "bandpass", 900, 1); tone(B(), 100, t, 0.3, "sine", 0.3, 45); [76, 79, 83, 88].forEach((m, i) => pluck(B(), m, t + 0.06 + i * 0.06, 0.4, 0.11, 5000)); },
     coin(t) { tone(B(), 1568, t, 0.08, "square", 0.04); tone(B(), 2093, t + 0.07, 0.18, "square", 0.04); },

@@ -549,3 +549,43 @@ body.pad #battle .bt-skip::before { content: "Any button · "; }
 .scn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .scn-row .btn { margin: 0; font-size: .82rem; padding-left: 6px; padding-right: 6px; }
 @media (max-width: 380px) { .scn-row { grid-template-columns: 1fr; } }
+
+/* ---------- rules v12: combat preview, Troll's Boon, traits ---------- */
+#cpv { position: fixed; z-index: 20; left: 50%; transform: translateX(-50%); width: min(94vw, 460px); top: calc(var(--vv-top, 0px) + var(--hud-h, 52px) + var(--seat-h, 0px) + 50px); padding: 8px 10px 9px; border-radius: 12px; border: 1px solid var(--gm); background: linear-gradient(180deg, rgba(31,58,41,.97), rgba(12,22,16,.97)); box-shadow: 0 6px 20px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,244,207,.16); color: var(--cream); font-family: var(--body); }
+body.in-game #cpv { display: block; }
+body.in-game #cpv[hidden], #cpv[hidden] { display: none; }
+#cpv.cp-low { top: auto; bottom: calc(var(--dock-h, 190px) + 10px); }
+@media (orientation: landscape) and (max-height: 560px) { #cpv { left: calc((100vw - min(320px, 42vw)) / 2); width: min(calc(100vw - min(320px, 42vw) - 16px), 440px); } #cpv.cp-low { bottom: calc(10px + var(--vv-bottom, 0px)); } }
+@media (min-width: 900px) and (min-height: 561px) { #cpv { left: calc((100vw - 414px) / 2); } #cpv.cp-low { bottom: calc(18px + var(--vv-bottom, 0px)); } }
+.cp-head { display: flex; align-items: baseline; gap: 6px; min-width: 0; font: 600 .8rem/1.25 var(--cin); letter-spacing: .05em; color: var(--gl); }
+.cp-head span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-head em { flex: none; font: italic 500 .95rem var(--body); color: var(--gold); letter-spacing: 0; }
+.cp-head .cp-hp { margin-left: auto; flex: none; font-family: var(--body); font-size: .95rem; color: var(--cream); letter-spacing: 0; }
+.cp-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px 0 7px; }
+.cp-side { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; min-width: 0; padding: 5px 8px; border-radius: 8px; background: rgba(0,0,0,.32); border: 1px solid rgba(154,119,53,.5); }
+.cp-you { border-color: rgba(240,212,142,.75); }
+.cp-them { border-color: rgba(122,150,170,.6); background: rgba(16,24,30,.42); }
+.cp-lbl { width: 100%; font: 600 .66rem/1 var(--cin); letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
+.cp-them .cp-lbl { color: #b7c7d2; }
+.cp-hit { font: 700 1.3rem/1 var(--cin); color: var(--cl); }
+.cp-you .cp-hit { color: #f0d48e; }
+.cp-dmg { font-size: 1.02rem; color: var(--cream); }
+.cp-dmg::before { content: "· "; color: var(--gm); }
+.cp-none .cp-hit { font-size: 1rem; color: #b7c7d2; }
+.cp-none .cp-dmg { font-style: italic; font-size: .92rem; }
+.cp-none .cp-dmg::before { content: ""; }
+.cp-tag { width: 100%; font-style: italic; font-size: .86rem; color: #9fd3b4; }
+.cp-btns { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
+.cp-btns .btn { min-height: 40px; margin: 0; padding: 6px 10px; }
+#boonhud { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 0 10px; border-radius: 16px; border: 1px solid #f0d48e; font: 600 .72rem var(--cin); letter-spacing: .08em; text-transform: uppercase; color: #10170f; background: linear-gradient(180deg, #f0d48e, #d2ac5c 60%, #9a7735); box-shadow: 0 2px 8px rgba(0,0,0,.5); white-space: nowrap; }
+#boonhud[hidden] { display: none; }
+#boonhud::before { content: ""; width: 9px; height: 9px; transform: rotate(45deg); background: #1f5a3a; border: 1px solid #10170f; }
+.boon-card { max-width: 480px; }
+.boon-sub { margin: 4px 0 10px; color: var(--cream); }
+.boon-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.boon-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-height: 74px; padding: 10px 12px; text-align: left; border-radius: 10px; border: 1px solid var(--gm); color: var(--cream); background: linear-gradient(180deg, rgba(47,90,61,.9), rgba(15,28,20,.95)); box-shadow: inset 0 1px 0 rgba(255,244,207,.16); cursor: pointer; font-family: var(--body); }
+.boon-btn b { font: 600 .92rem var(--cin); letter-spacing: .08em; color: var(--gl); text-transform: uppercase; }
+.boon-btn span { font-size: .98rem; line-height: 1.2; }
+.boon-btn:hover, .boon-btn:focus-visible { border-color: #f0d48e; outline: none; box-shadow: 0 0 0 2px rgba(240,212,142,.35), inset 0 1px 0 rgba(255,244,207,.2); }
+@media (max-width: 380px) { .boon-grid { grid-template-columns: 1fr; } .boon-btn { min-height: 56px; } }
+.traits { color: #9fd3b4; font-style: italic; }
