@@ -4041,7 +4041,7 @@
     if (go.startsWith("unbot4-")) bot4(go.slice(7), false);
     if (go.startsWith("diff4-")) setDiff4(go.slice(6));
     if (go === "join") { $("#join-err").textContent = ""; $("#join-code").value = ""; show("join"); setTimeout(() => $("#join-code").focus(), 200); }
-    if (go === "do-join") doJoin(($("#join-code").value || "").trim());
+    if (go === "do-join") doJoin($("#join-code").value);
     if (go === "copy") copyRoomLink();
     if (go === "cancel-room") cancelRoom();
     if (go === "howto") { fromGame = !!(G && !G.over && (document.body.classList.contains("in-game") || $("#menu").classList.contains("open"))); show("howto"); }
@@ -4442,8 +4442,20 @@
     showLobby(r.code);
     watchRoom();
   }
+  // The same screen serves both seats. A guest must never see "Your table / Share this code" (it reads like a hosting screen).
+  let lobbyAt = 0;
+  function lobbyRole(guest, code) {
+    const L = $("#lobby"); if (!L) return;
+    L.classList.toggle("guest", !!guest);
+    $("#lobby-title").textContent = guest ? "You're seated" : "Your table";
+    $("#lobby-lead").textContent = guest ? `You joined table ${code} as the Pale Gourmand. The host's game starts on its own, so keep this screen open.` : "Share this code or link. You're the Emerald Warden.";
+    $("#btn-cancel-room").textContent = guest ? "Leave table" : "Cancel table";
+    if (guest && !lobbyAt) lobbyAt = Date.now();
+    if (!guest) lobbyAt = 0;
+  }
   function showLobby(code) {
     renderStyle();
+    lobbyRole(false, code);
     $("#room-code").textContent = code;
     const link = location.origin + location.pathname.replace(/index\.html$/, "") + "?room=" + code;
     $("#room-link").value = link;
@@ -4459,11 +4471,29 @@
   async function cancelRoom() {
     const ses = netSes();
     if (ses) { try { await OnyxNet.cancel(ses.code, ses.token); } catch (e) {} OnyxNet.session(null); }
+    lobbyAt = 0; window._onyxSide = null;
     stopWatch(); show("title"); refreshTitle();
   }
+  // accepts "kxys3", " KXY S3 ", or a whole pasted invite link
+  function parseCode(raw) {
+    raw = String(raw || "");
+    const m = /[?&#]room=([A-Za-z0-9]{5})/i.exec(raw);
+    return (m ? m[1] : raw).replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+  }
+  let joining = false;
   async function doJoin(code) {
+    if (joining) return;
     $("#join-err").textContent = "";
-    code = (code || "").trim().toUpperCase();
+    code = parseCode(code);
+    const jc = $("#join-code"); if (jc) jc.value = code;
+    if (code.length !== 5) { $("#join-err").textContent = code.length ? "A table code is five letters or numbers. Check it with your host." : "Type the five-character code your host sent you."; return; }
+    joining = true;
+    const jb = document.querySelector("#join [data-go=do-join]"); if (jb) { jb.disabled = true; jb.textContent = "Joining…"; }
+    try { await doJoin0(code); }
+    catch (e) { $("#join-err").textContent = OnyxNet.errText({ error: "http" }); }
+    finally { joining = false; if (jb) { jb.disabled = false; jb.textContent = "Join table"; } }
+  }
+  async function doJoin0(code) {
     let r, four = false;
     if (code[0] === "4") {
       r = await OnyxNet.join4(code); four = !!(r && r.ok);
@@ -4473,6 +4503,7 @@
       if ((!r || !r.ok) && r && r.error === "not_found") { const r4 = await OnyxNet.join4(code); if (r4 && r4.ok) { r = r4; four = true; } }
     }
     if (!r || !r.ok) { $("#join-err").textContent = OnyxNet.errText(r); return; }
+    lobbyAt = 0;
     if (four) {
       OnyxNet.session({ code: r.code, token: r.token, kind: "4", seat: r.seat, side: null, seq: r.seq || 0 });
       window._onyxSide = null; netSeq = r.seq || 0; net4 = null;
@@ -4483,7 +4514,8 @@
     OnyxNet.session({ code: r.code, token: r.token, side: "e", seq: r.seq || 0 });
     window._onyxSide = "e"; rkEnter(r.code, r.token);
     netSeq = r.seq || 0;
-    $("#lobby-status").textContent = "Sat down. Waiting for the table to be set…";
+    lobbyRole(true, r.code);
+    $("#lobby-status").textContent = "You're in. Waiting for the host's game to start…";
     show("lobby");
     $("#room-code").textContent = r.code;
     $("#room-link").value = location.origin + location.pathname.replace(/index\.html$/, "") + "?room=" + r.code;
@@ -4504,7 +4536,7 @@
     const ses = netSes(); if (!ses) return;
     const r = await OnyxNet.get(ses.code, ses.token);
     if (!r || !r.ok) {
-      if (r && r.error === "not_found") { OnyxNet.session(null); stopWatch(); show("title"); refreshTitle(); }
+      if (r && (r.error === "not_found" || r.error === "auth")) { OnyxNet.session(null); stopWatch(); lobbyAt = 0; if (!G || G.mode !== "online") { show("title"); refreshTitle(); } }
       return;
     }
     ses.side = r.side; ses.seq = r.seq; if (r.seat) ses.seat = r.seat; OnyxNet.session(ses); window._onyxSide = r.side;
@@ -4531,6 +4563,12 @@
           if (r.host || ses.seat === 1) await beginOnlineMatch4();
           else { $("#l4-status").textContent = "Setting the table…"; if (!$("#lobby4").classList.contains("open")) showLobby4(r.code, "Setting the table…"); }
         } else if (r.side === "p") await beginOnlineMatch();
+        else if ($("#lobby").classList.contains("open")) {
+          const w = Date.now() - (lobbyAt || Date.now());
+          $("#lobby-status").textContent = w > 20000
+            ? `The host hasn't started table ${r.code} yet. Their game has to be open on their screen. If this is an old table, tap Leave table and join with a fresh code.`
+            : "You're in. Waiting for the host's game to start…";
+        }
         return;
       }
       unpackState(r.state);
@@ -4572,10 +4610,11 @@
     window._onyxSide = ses.side;
     netSeq = ses.seq || 0;
     if (ses.kind === "4") { showLobby4(ses.code, "Rejoining the table…"); watchRoom(); await netRefresh(); return; }
+    lobbyRole(ses.side === "e", ses.code);
     show("lobby");
     $("#room-code").textContent = ses.code;
     $("#room-link").value = location.origin + location.pathname.replace(/index\.html$/, "") + "?room=" + ses.code;
-    $("#lobby-status").textContent = "Rejoining the table…";
+    $("#lobby-status").textContent = "Rejoining your earlier table…";
     watchRoom();
     await netRefresh();
   }
@@ -4660,7 +4699,11 @@
     requestAnimationFrame(frame);
     document.body.classList.add("ready");
     const jc = $("#join-code");
-    if (jc) jc.addEventListener("keydown", (e) => { if (e.key === "Enter") doJoin((jc.value || "").trim()); });
+    if (jc) {
+      jc.addEventListener("keydown", (e) => { if (e.key === "Enter") doJoin(jc.value); });
+      jc.addEventListener("input", () => { const c = parseCode(jc.value); if (c !== jc.value) jc.value = c.slice(0, 8); });
+      jc.addEventListener("paste", (e) => { const t = (e.clipboardData && e.clipboardData.getData("text")) || ""; if (/room=/i.test(t)) { e.preventDefault(); jc.value = parseCode(t); } });
+    }
     if (!(await autoJoinFromUrl()) && netSes()) await rejoinMatch();
   }
   init();

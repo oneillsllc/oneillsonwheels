@@ -100,7 +100,7 @@
       too_many_waiting: "You already have open tables waiting. Rejoin one, or wait for them to expire.",
       bad_code: "That code doesn't look right. It's five letters or numbers.",
       not_found: "No table with that code. It may have expired.",
-      full: "That table is already full.",
+      full: "That table already has a guest. If that was you, open the invite link in the same browser you first joined from. Otherwise ask your host for a fresh code.",
       over: "That match is already over.",
       auth: "This device isn't signed in to that table. Use the same phone, or a new code.",
       stale: "The table moved on. Refreshing…",

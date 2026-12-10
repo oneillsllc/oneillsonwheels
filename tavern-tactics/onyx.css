@@ -589,3 +589,7 @@ body.in-game #cpv[hidden], #cpv[hidden] { display: none; }
 .boon-btn:hover, .boon-btn:focus-visible { border-color: #f0d48e; outline: none; box-shadow: 0 0 0 2px rgba(240,212,142,.35), inset 0 1px 0 rgba(255,244,207,.2); }
 @media (max-width: 380px) { .boon-grid { grid-template-columns: 1fr; } .boon-btn { min-height: 56px; } }
 .traits { color: #9fd3b4; font-style: italic; }
+
+/* guest seat in the 1v1 lobby: no share row, it is not their table */
+#lobby.guest .link-row, #lobby.guest .style-note { display: none; }
+#lobby.guest #room-code { opacity: .85; }
