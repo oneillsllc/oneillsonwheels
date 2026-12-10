@@ -1,0 +1,319 @@
+/* O'Neills Tavern Tactics - Patch Notes + Tutorial content (window.TT_GUIDE).
+ *
+ * HOW TO ADD AN UPDATE (every shipped feature gets both):
+ *   1. PREPEND one object to PATCH_NOTES (newest first):
+ *        { id: "u33", version: "u33", date: "2026-12-10", title: "Short headline",
+ *          tag: "Feature" | "Faction" | "Board" | "Art" | "Online" | "Fix" | "Rules" | "Guide",
+ *          bullets: ["One crisp line per change", "..."],
+ *          lesson: "board", step: 2 }            // optional: "Learn how ->" opens that lesson (step is 0-based, optional)
+ *   2. ADD or UPDATE the matching lesson in TUTORIAL_LESSONS (array order = chapter order):
+ *        { id: "board", icon: "fit", title: "Larger Board, Zoom & Controls", blurb: "One line for the chapter list",
+ *          added: "u29",                          // version that last changed this lesson; recent ones show a NEW badge
+ *          steps: [ { title: "Step title", body: "HTML allowed: <b>, <i>, <br>", tip: "optional gold tip line",
+ *                     added: "u31",               // optional: marks just this step NEW
+ *                     requires: ".css-selector" } ] }  // optional: step only shows when that element exists in the page
+ *      icon = an id from the page's SVG sprite without "i-": gold, prov, sup, heart, hall, boot, act-sword,
+ *      act-bow, act-staff, act-sack, fit, home, plus, undo, menu, snd, plus the guide's own moon and flag (js/guide-ui.js).
+ *   3. Bump every ?v= cache tag in index.html.
+ * NEW badges: a lesson (or step) is NEW when its `added` matches one of the newest NEW_WINDOW patch versions.
+ * Keep the palette emerald and antique gold - no red anywhere.
+ */
+(function () {
+  "use strict";
+
+  const PATCH_NOTES = [
+    {
+      id: "u32", version: "u32", date: "2026-12-09", title: "Patch Notes & a step-by-step Tutorial", tag: "Guide",
+      bullets: [
+        "New <b>Patch Notes</b> book on the title screen and in the pause menu, newest first.",
+        "New <b>Tutorial</b>: eight chapters with step-by-step cards, Previous/Next, progress and NEW badges for fresh features.",
+        "Each patch note can jump straight to its lesson with <b>Learn how</b>.",
+        "<b>Jump into Practice Match</b> starts a gentle Apprentice skirmish right from the Tutorial.",
+      ],
+      lesson: "basics",
+    },
+    {
+      id: "u31", version: "u31", date: "2026-12-09", title: "Four new hero classes for every race", tag: "Heroes",
+      bullets: [
+        "<b>Bard</b>: range 2 songs. Inspire lets an ally act again; Rallying Ballad, Quickstep March, Dissonant Chord and a healing Grand Finale.",
+        "<b>Rogue</b>: move 5, crits on 18+. Backstab, Vanish into stealth, Pilfer gold, Smoke Bomb and Assassinate.",
+        "<b>Summoner</b>: calls Spirit Wolves and a Stone Golem (no supply), Hex of Frailty, Soul Link and Spirit Storm.",
+        "<b>Artificer</b>: Clockwork Turret, Field Repair, hidden Snare Traps, Alchemist's Bomb and Overdrive.",
+        "32 painted hero miniatures, an 8-class picker, and the computer plays every class (rules v15; old saves unchanged).",
+      ],
+      lesson: "heroes", step: 3,
+    },
+    {
+      id: "u30", version: "u30", date: "2026-12-09", title: "Epic tavern, your O'Neills flag & Clan / Army names", tag: "Feature",
+      bullets: [
+        "A framed painting of the two-story O'Neills tavern, banner over the balcony, now greets you on the title screen.",
+        "Your Tavern on the board is a painted tavern miniature flying a waving <b>O'Neills On Wheels</b> flag, in battle scenes too.",
+        "New optional <b>Clan / Army name</b> fields on setup, Skirmish, Missions, 2 Players and Join.",
+        "Your name shows on a plate over your Tavern, in the side panel, turn banners, battle cards and results. Blank uses the faction's name.",
+      ],
+      lesson: "online",
+    },
+    {
+      id: "u29", version: "u29", date: "2026-12-09", title: "Bigger tabletop board, smooth zoom & pan", tag: "Board",
+      bullets: [
+        "The table opens up close around your Tavern: about 2.1x the whole-board view on desktop and 2.8x on phones.",
+        "Zoom all the way from the whole board to close-up miniatures, with a sharper board so pieces stay crisp.",
+        "Mouse wheel and pinch zoom on your cursor or fingers; drag to pan; new <b>whole board / back to the table</b> button.",
+        "Keyboard <b>+</b> <b>−</b> <b>0</b> and arrows/WASD; controller LT/RT zoom, right stick pans, R3 whole board.",
+        "The camera no longer jumps to enemy moves hidden in the fog.",
+      ],
+      lesson: "board",
+    },
+    {
+      id: "u28", version: "u28", date: "2026-12-09", title: "Lizardfolk, Dragonborn & Goblins join the table", tag: "Faction",
+      bullets: [
+        "<b>Lizardfolk (The Mireborn)</b>: wade through water, +2 Armor and healing near water, poison darts. Tower: Venom Totem.",
+        "<b>Dragonborn (The Drakeguard)</b>: +4 HP, +1 Armor, splash breath on hits, but pricier troops. Tower: Storm Obelisk.",
+        "<b>Goblins (The Tinker Guild)</b>: +1 move, cheap swarms (+4 supply), every hit steals gold. Tower: Spark Coil.",
+        "Painted miniatures and three new battle themes; the faction picker is now a 4x2 grid (rules v14).",
+      ],
+      lesson: "factions", step: 2,
+    },
+    {
+      id: "u27", version: "u27", date: "2026-12-09", title: "The Dwarves: Ironhearth Clan", tag: "Faction",
+      bullets: [
+        "Fifth faction. Dwarf Miners carry 40 and dig +3; buildings cost 20% less with 20% more HP.",
+        "Farmsteads rise in a single turn.",
+        "<b>Forge Bastion</b> tower: fires a bolt and repairs your buildings next to it.",
+        "Painted dwarf miniatures and the <i>Anvils of the Deep</i> theme (rules v13).",
+      ],
+      lesson: "factions", step: 1,
+    },
+    {
+      id: "u26", version: "u26", date: "2026-12-09", title: "Sculpted painted hills", tag: "Art",
+      bullets: [
+        "Hills are now painted mounds right on the battle mat, no cliff pedestal.",
+        "Pieces stand on the crest so high ground is easy to read.",
+      ],
+      lesson: "combat", step: 3,
+    },
+    {
+      id: "u25", version: "u25", date: "2026-12-09", title: "1v1 join fixes", tag: "Fix",
+      bullets: [
+        "A guest's lobby no longer looks like a hosting screen; new <b>Leave table</b> button.",
+        "Paste a full invite link or a messy code and it still joins; clearer join errors and a busy state.",
+      ],
+      lesson: "online",
+    },
+    {
+      id: "u24", version: "u24", date: "2026-12-09", title: "Tactics update: Barracks, Combat Preview, counters & Polearms", tag: "Rules",
+      bullets: [
+        "Supply cap 50 on new tables, and each Larder adds +6.",
+        "<b>Barracks</b>: a forward muster hall a Forager can raise (up to 2).",
+        "<b>Combat Preview</b> shows hit chance and damage before you swing.",
+        "<b>Counterattacks</b> at −2 to hit, and a 1-in-5 <b>Parry</b> for shield and heavy troops.",
+        "<b>Polearms</b> strike 2 hexes away and hit Riders for +3.",
+        "Slay the Moss Troll to pick one of four lasting <b>Boons</b> (rules v12).",
+      ],
+      lesson: "combat", step: 1,
+    },
+    {
+      id: "u23", version: "u23", date: "2026-12-09", title: "Painted terrain landmarks", tag: "Art",
+      bullets: [
+        "Painted miniature landmarks, a blended flocked battle mat, resin water and worn footpaths between Tavern, mines and farms.",
+      ],
+    },
+    {
+      id: "u22", version: "u22", date: "2026-12-09", title: "3D tabletop diorama board", tag: "Board",
+      bullets: [
+        "The map is now a tilted tabletop diorama with raised blocks, props and mist.",
+        "Miniatures stand on tilted bases that match the board.",
+      ],
+      lesson: "board",
+    },
+    {
+      id: "u21", version: "u21", date: "2026-12-09", title: "Faction defense towers", tag: "Rules",
+      bullets: [
+        "Foragers can raise their people's own tower that fires on its own at the end of your turn.",
+        "Ballista Keep (Humans), Thornspire (Elves), War Drum Tower (Orcs), Bone Spire (Undead) (rules v11).",
+      ],
+      lesson: "buildings", step: 2,
+    },
+    {
+      id: "rename", version: "Rename", date: "2026-12-05", title: "Welcome to O'Neills Tavern Tactics", tag: "Feature",
+      bullets: [
+        "The game is now <b>O'Neills Tavern Tactics</b> with its own home at /tavern-tactics/ (old links redirect).",
+        "A shareable trailer with the new title.",
+      ],
+    },
+    {
+      id: "u20", version: "u20", date: "2026-12-05", title: "Elf Ranger hero reaches range 4", tag: "Rules",
+      bullets: ["Elf heroes with the Ranger class shoot at range 4 on new games (rules v10)."],
+      lesson: "heroes",
+    },
+    {
+      id: "u17-19", version: "u17–u19", date: "2026-12-05", title: "Painted miniatures & battle scenes", tag: "Art",
+      bullets: [
+        "Painted miniature figures and a unit info card.",
+        "Short painted battle scenes play when two pieces fight, and the d20 tumbles inside the scene before the swing.",
+        "Scene settings: on, key fights only, or off, plus scene speed.",
+      ],
+      lesson: "combat",
+    },
+    {
+      id: "u16", version: "u16", date: "2026-12-05", title: "New orchestral music", tag: "Feature",
+      bullets: ["Original tavern and faction themes with real instrument samples, a choir and hall reverb."],
+    },
+    {
+      id: "ranked", version: "Stage 7", date: "2026-12-05", title: "Ranked 1v1 & the Tavern Ladder", tag: "Online",
+      bullets: [
+        "Opt-in Ranked 1v1 with a rating and a three-month season ladder.",
+        "Badges: Copper Mug, Brass Tankard (1150), Silver Tap (1275), Golden Keg (1400).",
+      ],
+      lesson: "online", step: 2,
+    },
+    {
+      id: "campaign", version: "Stage 6", date: "2026-12-05", title: "Campaign: four faction chapters", tag: "Feature",
+      bullets: ["A story campaign told between battles, four chapters for each faction, saved on your device (rules v8)."],
+    },
+    {
+      id: "upgrades", version: "Stage 5", date: "2026-12-05", title: "Tavern upgrades per faction", tag: "Rules",
+      bullets: ["Each faction can upgrade its Tavern with its own kitchen, brewery, stage and oven bonuses."],
+      lesson: "buildings",
+    },
+    {
+      id: "weather", version: "Stage 4", date: "2026-12-05", title: "Day, night & weather", tag: "Rules",
+      bullets: [
+        "Conditions change every 3 turns: two blocks of day, then one of night; weather can be clear, rain or fog.",
+        "Each faction gets its own bonuses and penalties, with a forecast in the top bar (rules v7).",
+        "Turn day/night and weather on or off for each table.",
+      ],
+      lesson: "daynight",
+    },
+    {
+      id: "pad", version: "Controller", date: "2026-12-05", title: "Game controller support", tag: "Feature",
+      bullets: ["Play with a gamepad: hex cursor, A/B/X/Y, bumpers, Start, and on-screen button hints."],
+      lesson: "board", step: 3,
+    },
+    {
+      id: "fairai", version: "Rules v6", date: "2026-12-05", title: "A fair computer opponent", tag: "Rules",
+      bullets: ["The computer only sees what its pieces see, remembers what it saw and sends scouts; factions rebalanced."],
+    },
+    {
+      id: "u7", version: "u7", date: "2026-12-05", title: "Sound & music", tag: "Feature",
+      bullets: ["Tavern theme and faction battle themes, new sound effects, volume sliders, mute and credits."],
+    },
+    {
+      id: "factions", version: "Rules v5", date: "2026-12-05", title: "Factions, hero classes & bigger rosters", tag: "Rules",
+      bullets: [
+        "Pick Humans, Elves, Orcs or Undead, each with its own perk and names.",
+        "Pick a hero class: Warrior, Ranger, Mage or Healer.",
+        "Nine-piece rosters with Great Hall and Smithy tiers, Undo, and move/action pips.",
+      ],
+      lesson: "factions",
+    },
+    {
+      id: "skirmish", version: "Skirmish", date: "2026-12-05", title: "Skirmish quick mode", tag: "Feature",
+      bullets: ["A small 11x15 table with an 18-turn cap and a score finish, plus the Ready-unit tracker."],
+      lesson: "basics", step: 3,
+    },
+    {
+      id: "missions", version: "Rules v3–v4", date: "2026-12-04", title: "Missions, neutral camps & troop levels", tag: "Feature",
+      bullets: ["Six solo missions with stars, neutral camps on the map, and troops that level up and learn moves."],
+      lesson: "heroes",
+    },
+    {
+      id: "v2", version: "Rules v2", date: "2026-12-04", title: "Foragers, cooks, walls & watchtowers", tag: "Rules",
+      bullets: ["Foragers gather and build, Hearth Cooks heal, Stone Walls and climb-in Watchtowers, bigger tables."],
+      lesson: "buildings",
+    },
+    {
+      id: "2v2", version: "Online", date: "2026-12-03", title: "Online 1v1 & 2v2", tag: "Online",
+      bullets: ["Play on two phones, or two against two on four, with shared team vision and computer seats."],
+      lesson: "online", step: 1,
+    },
+    {
+      id: "launch", version: "Launch", date: "2026-12-03", title: "The doors open", tag: "Feature",
+      bullets: ["The first tabletop skirmish on the black onyx table. Adventurers eat here."],
+      lesson: "basics",
+    },
+  ];
+
+  const TUTORIAL_LESSONS = [
+    {
+      id: "basics", icon: "hall", title: "Basics & Your First Turn", blurb: "Move, gather, feed your army, win.", added: "Launch",
+      steps: [
+        { title: "The goal", body: "Guard <b>your Tavern</b> (your heart) and topple the enemy's. If your heart falls, the kitchen closes and you lose. Every piece can <b>move once</b> and <b>act once</b> each turn, in either order. When you're done, tap <b>End Turn</b>.", tip: "The Ready counter and <b>Next unit</b> button find pieces that still have a move or action." },
+        { title: "Moving", body: "Tap one of your pieces. <b>Gold hexes</b> show where it can go and <b>dashed rings</b> mark foes in reach. Forest and hills cost 2 move; water and crags block the way. Changed your mind? <b>Undo</b> (or <b>U</b> / <b>Ctrl+Z</b>) takes back a move.", tip: "Tap any empty hex to read the ground it stands on." },
+        { title: "Gold & provisions", body: "Park a piece on a <b>gold mine</b> or <b>farmstead</b> to claim it; it pays a little every turn. The real money comes from <b>Foragers</b>: next to a mine they pick up gold each turn, then walk it home to your Tavern or a <b>Larder</b> to unload into your purse." },
+        { title: "Supply & Larders", body: "Gold and provisions buy troops, but <b>supply</b> (the tankard) caps how many you can field. On new tables the cap is <b>50</b>, and every <b>Larder</b> your Forager builds adds <b>+6</b>.", tip: "Skirmish is a quick 18-turn table: highest score wins if no heart falls." },
+        { title: "Winning", body: "Topple the enemy heart to win on the spot. Wild camps, ruins and the <b>Moss Troll</b> pay gold and hero XP along the way. From turn 31 it's <b>last orders</b>: every piece hits a little harder so long games end." },
+      ],
+    },
+    {
+      id: "combat", icon: "act-sword", title: "Combat, d20 Rolls & Terrain", blurb: "Armor, counters, parry, polearms and high ground.", added: "u24",
+      steps: [
+        { title: "Every swing is a d20", body: "Roll + the attacker's bonus. Meet or beat the target's <b>Armor (AC)</b> to hit. A <b>natural 20</b> is a critical hit and doubles the damage dice; a <b>natural 1</b> always fumbles." },
+        { title: "Combat Preview", body: "Tap a foe in reach and a bar shows the odds before anything rolls: your <b>chance to hit</b>, your <b>damage range</b>, and what comes back at you. Tap <b>Attack</b> (or the same foe again) to swing, or anywhere else to think again." },
+        { title: "Counterattacks & Parry", body: "A troop that survives a blow strikes back once at <b>−2 to hit</b> if the attacker is within its reach. Buildings, siege, cooks and Foragers never counter. Shield and heavy troops have about a <b>1 in 5</b> chance to <b>parry</b> a melee hit for half damage. Arrows and spells can't be parried." },
+        { title: "Polearms & high ground", body: "<b>Polearms</b> strike from <b>2 hexes</b> away, so swords can't swing back, and deal <b>+3 to Riders</b>. <b>Hills</b> cost 2 move but give archers and mages <b>+1 range and +1 to hit</b>." },
+        { title: "Forest cover", body: "<b>Forest</b> costs 2 move and gives <b>+2 Armor</b>. Elves move through it for 1 and get +3 there. Remember: you only see what your pieces can see." },
+      ],
+    },
+    {
+      id: "heroes", icon: "heart", title: "Heroes & Leveling Up", blurb: "Eight classes, XP, five moves and cooldowns.", added: "u31",
+      steps: [
+        { title: "Choose a hero class", body: "Before every match you pick one of <b>eight classes</b>; your faction only flavors the title. <b>Warrior</b> (+6 HP, +1 Armor, melee), <b>Ranger</b> (range 3, crits on 18–20), <b>Mage</b> (2d6 magic at range 2, but frail), <b>Healer</b> (aura that mends adjacent allies), plus <b>Bard</b>, <b>Rogue</b>, <b>Summoner</b> and <b>Artificer</b>.", tip: "An Undead Mage is a Necromancer, a Goblin Bard a Kazoo Maestro, a Dwarf Artificer a Runeforger." },
+        { title: "XP & levels", body: "Your hero earns <b>XP</b> from victories and levels up to <b>level 5</b>, learning one new move per level. If the hero falls, the Tavern patches them up in two turns." },
+        { title: "Five moves per class", body: "Warrior: Crushing Strike, Challenge, Battle Cry, Whirlwind, Executioner. Ranger: Pinning Shot, Volley, Fleetfoot, Deadeye, Hunter's Call. Mage: Fireburst, Binding Hex, Arcane Surge, Chain Lightning, Overcharge. Healer: Mending Light, Holy Strike, Sanctuary, Blessing, Renewal." },
+        { title: "Bard & Rogue", body: "<b>Bard</b> (range 2 songs, d6, −3 HP): <b>Inspire</b> an adjacent ally that already moved or acted to go again, <b>Rallying Ballad</b> (+1 to hit and damage nearby), <b>Quickstep March</b>, <b>Dissonant Chord</b> (Weakens a foe) and the <b>Grand Finale</b> heal. <b>Rogue</b> (move 5, crits on 18+, −5 HP): <b>Backstab</b> wounded or lonely foes, <b>Vanish</b> into hiding, <b>Pilfer</b> 10 gold, <b>Smoke Bomb</b> and <b>Assassinate</b>.", added: "u31" },
+        { title: "Summoner & Artificer", body: "<b>Summoner</b> (range 2 magic, −6 HP): calls up to 2 <b>Spirit Wolves</b> and a <b>Stone Golem</b> that fight for a few turns (no supply), <b>Hex of Frailty</b> (−3 Armor), <b>Soul Link</b> and <b>Spirit Storm</b>. <b>Artificer</b> (range 2 crossbow, −3 HP): sets a <b>Clockwork Turret</b>, <b>Field Repair</b>s buildings, hides <b>Snare Traps</b>, lobs <b>Alchemist's Bombs</b> and pulls <b>Overdrive</b> so nearby turrets and towers fire at once.", tip: "For a summon, turret or trap: tap the move, then a glowing hex. Inspire, Soul Link and Field Repair glow green on allies they can reach.", added: "u31" },
+        { title: "Cooldowns & free actions", body: "Each move has a <b>cooldown</b> of 3–6 turns after use. Moves marked <b>Free action</b> don't spend the hero's action. Press and hold a move to read it; locked ones show the level they need." },
+        { title: "Troops level too", body: "Line troops, archers, mages, riders, cooks and Foragers level up to <b>4</b> from kills, damage, healing and hauling, learning a move at level 2 (and some a second at 4)." },
+      ],
+    },
+    {
+      id: "buildings", icon: "act-sack", title: "Buildings & Defense Towers", blurb: "Farmsteads, Barracks, Smithy, walls and towers.", added: "u28",
+      steps: [
+        { title: "Farmsteads & Larders", body: "A Forager standing on open meadow can <b>raise a Farmstead</b>: ready two turns later (Dwarves: one) unless a foe tramples it. A <b>Larder</b> is a field drop-off that adds +6 supply." },
+        { title: "Tavern, Smithy & Barracks", body: "Tap your Tavern to train, build a <b>Smithy</b> (opens brutes and siege) and open the <b>Great Hall</b> (cavalry and flyers). A Forager can raise a <b>Barracks</b> (65 gold, 10 provisions): train any unlocked combat troop at the front. Up to 2." },
+        { title: "Faction defense towers", body: "A Forager can raise its people's own tower, which fires <b>on its own</b> at the end of your turn: Ballista Keep, Thornspire, War Drum Tower, Bone Spire, Forge Bastion, Venom Totem, Storm Obelisk and Spark Coil.", added: "u28" },
+        { title: "Watchtowers & Walls", body: "Move a Longbow or Mage into your <b>Watchtower</b>: +2 range, +1 to hit, +2 Armor, and foes must bring the tower down first. A <b>Stone Wall</b> blocks everyone until it's knocked down." },
+      ],
+    },
+    {
+      id: "factions", icon: "act-staff", title: "Factions & Perks", blurb: "Eight peoples, eight perks.", added: "u28",
+      steps: [
+        { title: "Humans, Elves, Orcs & Undead", body: "<b>Humans</b> · Hold the Line: +1 Armor beside an ally, sturdier buildings. <b>Elves</b> · Woodland Veil: forest costs 1, +3 Armor there. <b>Orcs</b> · Ferocity: wounded troops +1 melee damage and +2 to hit. <b>Undead</b> · Raise the Fallen: no provisions, +3 supply, foes rise as skeletons." },
+        { title: "Dwarves", body: "<b>The Ironhearth Clan</b> · Stone and Gold: Miners carry 40 and dig +3, buildings 20% cheaper with 20% more HP, Farmsteads in 1 turn. Tower: <b>Forge Bastion</b> (bolt + repairs).", added: "u27" },
+        { title: "Lizardfolk, Dragonborn & Goblins", body: "<b>Lizardfolk</b> · Children of the Mire: water costs 1, +2 Armor and healing near water, poison. <b>Dragonborn</b> · Draconic Might: +4 HP, +1 Armor, splash breath, pricier. <b>Goblins</b> · Plunder &amp; Hustle: +1 move, cheap, +4 supply, each hit steals 3 gold.", added: "u28" },
+        { title: "Picking your side", body: "Pick your faction and hero on the setup screen, and the computer's faction too (or Random). Online, each player picks their own." },
+      ],
+    },
+    {
+      id: "daynight", icon: "moon", title: "Day, Night & Weather", blurb: "Sight at night, faction bonuses, the forecast.", added: "Stage 4",
+      steps: [
+        { title: "The cycle", body: "Conditions change every <b>3 turns</b>: two blocks of day, then one of night. Weather is clear, rain or fog. The top bar shows the current conditions and the next change; tap it for the full forecast." },
+        { title: "Night", body: "Most pieces get <b>−1 sight</b> at night; <b>Elves get +1</b>. Orcs get +1 to hit in melee and Undead +1 damage after dark." },
+        { title: "Rain, fog & sun", body: "<b>Rain</b>: archers and casters −1 to hit (Elves +1, Lizardfolk unbothered). <b>Fog</b>: −1 sight for all, Orcs ambush at +2, Undead only spotted within 2 hexes. <b>Clear day</b>: Humans +1 Armor vs arrows and spells, Undead −1 to hit." },
+        { title: "Turn it off", body: "Use the <b>Day &amp; night</b> and <b>Weather</b> checkboxes on any setup screen for a plain table." },
+      ],
+    },
+    {
+      id: "board", icon: "fit", title: "Larger Board, Zoom & Controls", blurb: "Wheel, pinch, drag, keys and controller.", added: "u29",
+      steps: [
+        { title: "A bigger tabletop", body: "The board opens <b>up close around your Tavern</b>. You don't need to see it all at once: zoom out to the whole board, then back in to the miniatures.", added: "u29" },
+        { title: "Desktop", body: "<b>Mouse wheel</b> zooms toward your cursor; <b>click and drag</b> to pan. Keys: <b>+</b> / <b>−</b> zoom, <b>0</b> whole board, <b>arrows</b> or <b>WASD</b> pan, <b>N</b> next piece, <b>Enter</b> end turn.", added: "u29" },
+        { title: "Phone", body: "<b>Pinch</b> to zoom and <b>drag one finger</b> to pan. The buttons on the right: <b>+</b>, <b>−</b>, <b>whole board / back to the table</b>, and <b>find my hero</b>.", added: "u29" },
+        { title: "Controller", body: "Plug in a gamepad: the left stick or D-pad moves the hex cursor, <b>A</b> select, <b>B</b> back / undo, <b>X</b> next unit, <b>Y</b> end turn, bumpers cycle pieces, <b>LT/RT</b> zoom, <b>right stick</b> pans, <b>R3</b> whole board, <b>View</b> the side panel and <b>Menu</b> pauses.", added: "u29" },
+      ],
+    },
+    {
+      id: "online", icon: "flag", title: "Clan Names, Online & Ranked 1v1", blurb: "Your army's name, tables and the ladder.", added: "u30",
+      steps: [
+        { title: "Your clan / army name", body: "On the setup, Skirmish, Missions, 2 Players and Join screens, type your <b>Clan / Army name</b> (optional, up to 24 letters). Versus the computer you can name their army too. Leave it blank to use the faction's own name.", tip: "Your name is remembered on this device for next time.", added: "u30", requires: ".clan-in" },
+        { title: "Where your name shows", body: "Your clan's name rides on a <b>name plate</b> over your Tavern, and shows in the side panel, the <b>turn banner</b>, battle cards and the results screen.", added: "u30", requires: ".clan-in" },
+        { title: "Create or join a table", body: "Open <b>2 Players</b>. Tap <b>Create match</b> and share the five-letter code or link; your friend taps <b>Join with a code</b> or opens the link. <b>Create 2v2</b> seats four, players or computers. Drop off? Reopen the link to rejoin." },
+        { title: "Ranked 1v1", body: "Tick <b>Ranked 1v1</b> and save <b>your tavern name</b>. A match counts when both players turn Ranked on. Seasons run three months." },
+        { title: "The Tavern Ladder", body: "Open <b>Leaderboard</b> from the title screen. Climb from <b>Copper Mug</b> to <b>Brass Tankard</b> (1150), <b>Silver Tap</b> (1275) and the <b>Golden Keg</b> (1400)." },
+      ],
+    },
+  ];
+
+  window.TT_GUIDE = { PATCH_NOTES, TUTORIAL_LESSONS, NEW_WINDOW: 3 };
+})();

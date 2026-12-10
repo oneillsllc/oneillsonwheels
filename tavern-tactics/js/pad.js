@@ -46,7 +46,7 @@
     const root = scope();
     if (root && root.id === "dock") { P.focusPanel = false; setFocus(null); document.body.classList.remove("pad-panel"); return true; }
     if (root) {
-      const b = root.querySelector('[data-go="back"], [data-go="resume"], [data-go="audio-done"], [data-go="credits-back"], [data-go="ew-keep"], [data-go="title"]');
+      const b = root.querySelector('[data-go="back"], [data-go="resume"], [data-go="audio-done"], [data-go="credits-back"], [data-go="guide-close"], [data-go="ew-keep"], [data-go="title"]');
       if (b && visible(b)) { b.click(); setFocus(null); return true; }
     }
     return false;

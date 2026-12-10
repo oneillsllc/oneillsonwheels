@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
 <link rel="preload" href="../assets/fonts/cinzel-decorative-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/cinzel-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="onyx.css?v=u31">
+<link rel="stylesheet" href="onyx.css?v=u32">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -113,7 +113,7 @@
 <section id="title" class="screen open">
   <div class="title-wrap">
     <figure class="t-hero">
-      <img src="img/tavern-hero.webp?v=u31" srcset="img/tavern-hero-640.webp?v=u31 640w, img/tavern-hero.webp?v=u31 1024w" sizes="(min-width: 900px) and (min-height: 561px) min(560px, 44vw), min(340px, 86vw)" alt="The O'Neills tavern at dusk, flying the O'Neills on Wheels Tavern Tactics flag" width="1024" height="1024" decoding="async" fetchpriority="high">
+      <img src="img/tavern-hero.webp?v=u32" srcset="img/tavern-hero-640.webp?v=u32 640w, img/tavern-hero.webp?v=u32 1024w" sizes="(min-width: 900px) and (min-height: 561px) min(560px, 44vw), min(340px, 86vw)" alt="The O'Neills tavern at dusk, flying the O'Neills on Wheels Tavern Tactics flag" width="1024" height="1024" decoding="async" fetchpriority="high">
     </figure>
     <h1><span>O'Neills</span> Tavern Tactics</h1>
     <p class="t-sub">A tabletop skirmish of dice, heroes and hot suppers</p>
@@ -128,8 +128,14 @@
         <button class="btn gold" data-go="story">Campaign</button>
       </div>
       <button class="btn" id="btn-continue" data-go="continue" hidden>Continue your game</button>
-      <button class="btn" data-go="howto">How to Play</button>
-      <button class="btn" data-go="ladder">Leaderboard</button>
+      <div class="t-row" role="group" aria-label="Learn">
+        <button class="btn" data-go="howto">How to Play</button>
+        <button class="btn" data-go="tutorial">Tutorial</button>
+      </div>
+      <div class="t-row" role="group" aria-label="News and ladder">
+        <button class="btn t-pn" data-go="patchnotes">Patch Notes</button>
+        <button class="btn" data-go="ladder">Leaderboard</button>
+      </div>
       <button class="btn ghost" data-go="audio"><span class="snd-label">Sound &amp; Music</span></button>
     </div>
     <p class="t-foot"><a href="../">oneillsonwheels.net</a></p>
@@ -326,6 +332,7 @@
     <div class="knot-rule"></div>
     <button class="btn gold" data-go="resume">Back to the table</button>
     <button class="btn" data-go="howto">How to Play</button>
+    <div class="m-row" role="group" aria-label="Guide"><button class="btn" data-go="tutorial">Tutorial</button><button class="btn" data-go="patchnotes">Patch Notes</button></div>
     <button class="btn" data-go="audio"><span class="snd-label">Sound &amp; Music</span></button>
     <button class="btn" data-go="pace"><span class="pace-label">Speed: Normal</span></button>
     <button class="btn" data-go="scenes"><span class="scenes-label">Battle scenes: On</span></button>
@@ -493,14 +500,16 @@
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.86.2/dist/umd/supabase.js"></script>
-<script src="js/audio.js?v=u31"></script>
-<script src="js/dice.js?v=u31"></script>
-<script src="js/art.js?v=u31"></script>
-<script src="js/terrain3d.js?v=u31"></script>
-<script src="js/figs.js?v=u31"></script>
-<script src="js/battle.js?v=u31"></script>
-<script src="js/net.js?v=u31"></script>
-<script src="js/pad.js?v=u31"></script>
-<script src="js/game.js?v=u31"></script>
+<script src="js/audio.js?v=u32"></script>
+<script src="js/dice.js?v=u32"></script>
+<script src="js/art.js?v=u32"></script>
+<script src="js/terrain3d.js?v=u32"></script>
+<script src="js/figs.js?v=u32"></script>
+<script src="js/battle.js?v=u32"></script>
+<script src="js/net.js?v=u32"></script>
+<script src="js/pad.js?v=u32"></script>
+<script src="js/game.js?v=u32"></script>
+<script src="js/guide.js?v=u32"></script>
+<script src="js/guide-ui.js?v=u32"></script>
 </body>
 </html>
