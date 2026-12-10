@@ -51,6 +51,10 @@ body.in-game .game-ui { display: flex; }
 #btn-snd .mute { display: none; } #btn-snd.off .mute { display: inline; } #btn-snd.off .wave { display: none; } #btn-snd.off { color: var(--gm); }
 #camtools { position: fixed; right: 10px; top: calc(var(--vv-top, 0px) + var(--hud-h, 56px) + 8px); z-index: 9; flex-direction: column; gap: 8px; }
 #camtools .ib { width: 34px; height: 34px; opacity: .9; }
+#camtools .ib { transition: opacity .15s, border-color .15s, transform .1s; touch-action: manipulation; }
+#camtools .ib:hover { opacity: 1; border-color: var(--gl); }
+#camtools .ib:active { transform: scale(.94); }
+#camtools .ib svg { width: 18px; height: 18px; }
 
 #dock {
   position: fixed; left: 0; right: 0; bottom: var(--vv-bottom, 0px); z-index: 10;

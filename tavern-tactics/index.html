@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
 <link rel="preload" href="../assets/fonts/cinzel-decorative-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/cinzel-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="onyx.css?v=u28">
+<link rel="stylesheet" href="onyx.css?v=u29">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -36,6 +36,7 @@
   <symbol id="i-act-staff" viewBox="0 0 24 24"><path d="M4 21L15 9" stroke="url(#gg)" stroke-width="2.6" stroke-linecap="round"/><path d="M17 2.5l1.3 3.4 3.4 1.3-3.4 1.3L17 11.9l-1.3-3.4-3.4-1.3 3.4-1.3z" fill="url(#gg)" stroke="#6f5522" stroke-width=".8"/></symbol>
   <symbol id="i-act-sack" viewBox="0 0 24 24"><path d="M9 5c-5 3-6 7-5.6 10.5C3.8 19 6.6 21 12 21s8.2-2 8.6-5.5C21 12 20 8 15 5z" fill="url(#gg)" stroke="#6f5522" stroke-width="1.1"/><path d="M8.5 5h7l-1.2-2.6-2.3 1-2.3-1z" fill="url(#gg)" stroke="#6f5522" stroke-width=".9"/></symbol>
   <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 5L3.5 10 9 15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 10h9.5a6 6 0 0 1 0 12H9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><rect x="9" y="9" width="6" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
 </svg>
 
@@ -86,8 +87,9 @@
   </div>
 </div>
 <div id="camtools" class="game-ui">
-  <button id="btn-zin" class="ib" aria-label="Zoom in"><svg viewBox="0 0 24 24"><use href="#i-plus"/></svg></button>
-  <button id="btn-zout" class="ib" aria-label="Zoom out"><svg viewBox="0 0 24 24"><use href="#i-minus"/></svg></button>
+  <button id="btn-zin" class="ib" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24"><use href="#i-plus"/></svg></button>
+  <button id="btn-zout" class="ib" aria-label="Zoom out" title="Zoom out (−)"><svg viewBox="0 0 24 24"><use href="#i-minus"/></svg></button>
+  <button id="btn-fit" class="ib" aria-label="Whole board / back to the table" title="Whole board / back to the table (0)"><svg viewBox="0 0 24 24"><use href="#i-fit"/></svg></button>
   <button id="btn-home" class="ib" aria-label="Find my hero"><svg viewBox="0 0 24 24"><use href="#i-home"/></svg></button>
 </div>
 <div id="log" class="game-ui" aria-live="polite"></div>
@@ -299,7 +301,7 @@
     <h4>The tiles</h4>
     <p>Tap a piece or an empty hex to read the ground it stands on — forest cover, high ground, a claimed mine or farm, a wall, a watchtower or a farm going up.</p>
     <h4>Controls</h4>
-    <p>Drag to look around the table, pinch or scroll to zoom. On a keyboard: <b>N</b> for the next piece, <b>U</b> or <b>Ctrl+Z</b> to take back a move, <b>Enter</b> to end the turn. A speed toggle (Normal or Fast) paces the other side's moves; Normal is the default so you can watch the dice. When two pieces fight, a short battle scene plays; tap, click or press any key or button to skip it. Turn scenes off, or keep them for heroes and critical hits only, under Sound &amp; Music.</p>
+    <p>The table starts up close around your Tavern. Drag to look around, pinch or scroll to zoom, and use the <b>+</b>, <b>−</b> and <b>whole board</b> buttons on the right (the whole-board button flips back to the close view). On a keyboard: <b>+</b> / <b>−</b> zoom, <b>0</b> whole board, arrows or <b>WASD</b> pan, <b>N</b> for the next piece, <b>U</b> or <b>Ctrl+Z</b> to take back a move, <b>Enter</b> to end the turn. A speed toggle (Normal or Fast) paces the other side's moves; Normal is the default so you can watch the dice. When two pieces fight, a short battle scene plays; tap, click or press any key or button to skip it. Turn scenes off, or keep them for heroes and critical hits only, under Sound &amp; Music.</p>
     <button class="btn gold" data-go="back">Got it</button>
   </div>
 </section>
@@ -476,14 +478,14 @@
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.86.2/dist/umd/supabase.js"></script>
-<script src="js/audio.js?v=u28"></script>
-<script src="js/dice.js?v=u28"></script>
-<script src="js/art.js?v=u28"></script>
-<script src="js/terrain3d.js?v=u28"></script>
-<script src="js/figs.js?v=u28"></script>
-<script src="js/battle.js?v=u28"></script>
-<script src="js/net.js?v=u28"></script>
-<script src="js/pad.js?v=u28"></script>
-<script src="js/game.js?v=u28"></script>
+<script src="js/audio.js?v=u29"></script>
+<script src="js/dice.js?v=u29"></script>
+<script src="js/art.js?v=u29"></script>
+<script src="js/terrain3d.js?v=u29"></script>
+<script src="js/figs.js?v=u29"></script>
+<script src="js/battle.js?v=u29"></script>
+<script src="js/net.js?v=u29"></script>
+<script src="js/pad.js?v=u29"></script>
+<script src="js/game.js?v=u29"></script>
 </body>
 </html>

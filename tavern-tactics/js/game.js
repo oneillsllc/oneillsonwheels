@@ -1924,7 +1924,8 @@
     const path = pathTo(info, k);
     rec({ type: "move", id: u.id, path, c, r, dist: info.res.get(k) });
     actor = u;
-    if (!isMine(u) || G.replaying) { focus(u.c, u.r); await paceWait(); }
+    // follow other pieces' moves only where you can see them (a march deep in the fog no longer drags the bigger, closer table view away)
+    if (!isMine(u) || G.replaying) { if (unitSeen(u)) focus(u.c, u.r); else if (seen(c, r)) focus(c, r); await paceWait(); }
     if (u.tw) { const T0 = byId(u.tw); if (T0) T0.g = null; u.tw = null; }
     await animMove(u, path, pace === "fast");
     u.movedDist = info.res.get(k);
@@ -3143,17 +3144,27 @@
     clampCam();
   }
   function fitZ() { return Math.min(view.w / WW, view.h / WH); }
-  function clampCam() {
-    cam.z = clamp(cam.z, Math.min(0.9, fitZ() * 0.9), 1.9);
-    const hw = view.w / 2 / cam.z, hh = view.h / 2 / cam.z;
+  // ---- big tabletop camera: the board is drawn large by default (about 2x the whole-board fit, 2.8x on a phone),
+  // and zooms from the whole-board overview (zMin) to a close look at the miniatures (zMax). Pure view, no rules.
+  function dockSpace() {
     const dk = document.getElementById("dock"), land = dk && dk.offsetWidth < view.w * 0.8;
-    const bot = dk && !land ? dk.offsetHeight : 0, right = dk && land ? dk.offsetWidth : 0;
+    return { bot: dk && !land ? dk.offsetHeight : 0, right: dk && land ? dk.offsetWidth : 0 };
+  }
+  // the zoom that shows the whole board in the clear area between the HUD and the side panel
+  function zFit() { const d = dockSpace(); return Math.max(0.12, Math.min((view.w - d.right - 16) / WW, (view.h - 56 - d.bot - 16) / WH, fitZ())); }
+  const isPortrait = () => view.w < 700;
+  function zDef() { return clamp(zFit() * (isPortrait() ? 2.8 : 2.1), 0.5, 1.75); }
+  function zMin() { return Math.min(zFit() * 0.92, fitZ() * 0.98); }
+  function zMax() { return clamp(zDef() * 2.1, 1.9, 3); }
+  function clampCam() {
+    cam.z = clamp(cam.z, zMin(), zMax());
+    const hw = view.w / 2 / cam.z, hh = view.h / 2 / cam.z;
+    const { bot, right } = dockSpace();
     cam.x = WW < hw * 2 - right / cam.z ? WW / 2 + right / 2 / cam.z : clamp(cam.x, hw - 40, WW - hw + 40 + right / cam.z);
     cam.y = WH < hh * 2 - (bot + 56) / cam.z ? WH / 2 + (bot - 56) / 2 / cam.z : clamp(cam.y, hh - 70 - 56 / cam.z, WH - hh + 30 + bot / cam.z);
   }
   function viewCenter() {
-    const dk = document.getElementById("dock"), land = dk && dk.offsetWidth < view.w * 0.8;
-    const bot = dk && !land ? dk.offsetHeight : 0, right = dk && land ? dk.offsetWidth : 0;
+    const { bot, right } = dockSpace();
     return { x: (view.w - right) / 2, y: (56 + view.h - bot) / 2 };
   }
   function lookAt(x, y) { const v = viewCenter(); return { x: x + (view.w / 2 - v.x) / cam.z, y: y + (view.h / 2 - v.y) / cam.z }; }
@@ -3163,14 +3174,44 @@
   function camTween(x0, y0) {
     const L = lookAt(x0, y0), x = L.x, y = L.y;
     const sx = cam.x, sy = cam.y, t0 = performance.now(), ms = window.__onyxNoAnim ? 0 : 380;
+    camZT = null;
     camAnim = (now) => { const t = ms ? Math.min(1, Math.max(0, (now - t0) / ms)) : 1, e = 1 - Math.pow(1 - t, 3); cam.x = sx + (x - sx) * e; cam.y = sy + (y - sy) * e; clampCam(); if (t >= 1) camAnim = null; };
     if (!ms) camAnim(t0);
   }
+  // smooth zoom that keeps the board point under screen point (sx, sy) still (wheel, pinch, buttons, keys, pad)
+  function zoomAt(z1, sx, sy, ms) {
+    z1 = clamp(z1, zMin(), zMax());
+    const w = toWorld(sx, sy), z0 = cam.z, t0 = performance.now();
+    ms = window.__onyxNoAnim ? 0 : ms == null ? 220 : ms;
+    const at = (z) => { cam.z = z; cam.x = w.x - (sx - view.w / 2) / z; cam.y = w.y - (sy - view.h / 2) / z; clampCam(); };
+    camAnim = null; camZT = z1;
+    if (!ms || Math.abs(z1 - z0) < 1e-4) { at(z1); camZT = null; return; }
+    camAnim = (now) => { const t = Math.min(1, Math.max(0, (now - t0) / ms)), e = 1 - Math.pow(1 - t, 3); at(z0 * Math.pow(z1 / z0, e)); if (t >= 1) { camAnim = null; camZT = null; } };
+  }
+  let camZT = null; // where a running zoom is heading (so quick wheel notches stack up)
+  function zoomBy(f) { const v = viewCenter(); zoomAt((camZT || cam.z) * f, v.x, v.y); }
+  // fly to a board point at a zoom level (Fit, back to the table view, game start)
+  function camTo(x0, y0, z1, ms) {
+    z1 = clamp(z1, zMin(), zMax());
+    const v = viewCenter(), tx = x0 + (view.w / 2 - v.x) / z1, ty = y0 + (view.h / 2 - v.y) / z1;
+    const sx = cam.x, sy = cam.y, z0 = cam.z, t0 = performance.now();
+    ms = window.__onyxNoAnim ? 0 : ms == null ? 420 : ms;
+    camZT = null;
+    camAnim = (now) => { const t = ms ? Math.min(1, Math.max(0, (now - t0) / ms)) : 1, e = 1 - Math.pow(1 - t, 3); cam.z = z0 * Math.pow(z1 / z0, e); cam.x = sx + (tx - sx) * e; cam.y = sy + (ty - sy) * e; clampCam(); if (t >= 1) camAnim = null; };
+    if (!ms) camAnim(t0);
+  }
+  const atFit = () => cam.z <= zFit() * 1.06;
+  function camFit() { camTo(WW / 2, WH / 2, zFit()); }
+  function myFocus() { const mid = me(); const h = G.P[mid] && G.P[mid].hero && G.units.includes(G.P[mid].hero) ? G.P[mid].hero : homeHeart(); return center(h.c, h.r); }
+  function camTable() { const p = myFocus(); camTo(p.x, p.y, Math.max(cam.z, zDef())); }
+  function fitToggle() { if (!G) return; if (atFit()) camTable(); else camFit(); }
+  function panBy(dx, dy) { camAnim = null; camZT = null; cam.x += dx / cam.z; cam.y += dy / cam.z; clampCam(); }
   function initialCam() {
     resize();
-    const portrait = view.w < 700;
-    cam.z = portrait ? clamp(view.w / 560, 0.6, 1.05) : clamp((view.h - 40) / (12 * 60), 0.62, 1.0);
-    const h = homeHeart(), p = center(h.c, team(me()) === "e" ? Math.min(ROWS - 1, h.r + (portrait ? 2.5 : 4)) : Math.max(0, h.r - (portrait ? 2.5 : 4)));
+    const portrait = isPortrait();
+    camAnim = null; camZT = null;
+    cam.z = zDef();
+    const h = homeHeart(), p = center(h.c, team(me()) === "e" ? Math.min(ROWS - 1, h.r + (portrait ? 2.5 : 2)) : Math.max(0, h.r - (portrait ? 2.5 : 2)));
     const L = lookAt(p.x, p.y); cam.x = L.x; cam.y = L.y; clampCam();
   }
   // worn footpaths from each Tavern to its nearby mines, farms, camps and the middle of the map (pure decoration, no rules)
@@ -3207,7 +3248,8 @@
     return out;
   }
   function buildBoard() {
-    TS = Math.min(2, view.dpr || 1) * (view.w < 700 ? 0.9 : 1) * (COLS * ROWS > 200 ? 0.85 : 1);
+    // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
+    TS = clamp((view.dpr || 1) * Math.min(zMax(), zDef() * 1.45), 1, isPortrait() ? 1.9 : 2.6);
     boardKey = `${COLS}x${ROWS}:${G.fb || 0}`;
     if (T3) {
       const hexes = G.map.map((t) => Object.assign({ t: t.t, c: t.c, r: t.r }, flatC(t.c, t.r)));
@@ -3359,7 +3401,7 @@
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) { const b = B.bodies[c + "," + r]; if (b) { const f = flatC(c, r); s.drawImage(b, f.x - b.ox, f.y - elevOf(c, r) - b.oy, b.w, b.h); } }
       for (let c = 0; c < COLS; c++) { propAt(c, r, "back", s); propAt(c, r, "front", s); }
-      for (let c = 0; c < COLS; c++) { const k = key(c, r); if (vis[k]) continue; const m = T3.mist(G.explored[k] ? 0 : 1, (c * 5 + r * 3) % 3, R, Math.min(TS, 1.4)), p = center(c, r); s.drawImage(m, p.x - m.ox, p.y - m.oy, m.w, m.h); }
+      for (let c = 0; c < COLS; c++) { const k = key(c, r); if (vis[k]) continue; const m = T3.mist(G.explored[k] ? 0 : 1, (c * 5 + r * 3) % 3, R, Math.min(TS, 1.8)), p = center(c, r); s.drawImage(m, p.x - m.ox, p.y - m.oy, m.w, m.h); }
     }
     fogDirty = false;
   }
@@ -3405,6 +3447,7 @@
     frames++;
     if (boardKey !== `${COLS}x${ROWS}:${G.fb || 0}`) buildBoard();
     if (camAnim) camAnim(now);
+    keyPan(now);
     const d = view.dpr;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, cvs.width, cvs.height);
@@ -3612,37 +3655,55 @@
   cvs.addEventListener("pointerdown", (e) => {
     try { cvs.setPointerCapture(e.pointerId); } catch (er) {}
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (ptrs.size === 1) drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false };
-    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), z: cam.z, mid: toWorld((a.x + b.x) / 2, (a.y + b.y) / 2) }; if (drag) drag.moved = true; }
+    // small drag threshold so a click or tap still selects, moves and attacks (a finger wobbles more than a mouse)
+    if (ptrs.size === 1) drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false, th: e.pointerType === "mouse" ? 7 : 10 };
+    if (ptrs.size === 2) { camAnim = null; camZT = null; const [a, b] = [...ptrs.values()]; pinch = { d: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), z: cam.z, mid: toWorld((a.x + b.x) / 2, (a.y + b.y) / 2) }; if (drag) drag.moved = true; }
   });
   cvs.addEventListener("pointermove", (e) => {
     if (!ptrs.has(e.pointerId)) return;
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pinch && ptrs.size >= 2) {
       const [a, b] = [...ptrs.values()];
-      cam.z = clamp((pinch.z * Math.hypot(a.x - b.x, a.y - b.y)) / pinch.d, 0.3, 1.9);
+      cam.z = clamp((pinch.z * Math.hypot(a.x - b.x, a.y - b.y)) / pinch.d, zMin(), zMax());
       const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
       cam.x = pinch.mid.x - (mx - view.w / 2) / cam.z; cam.y = pinch.mid.y - (my - view.h / 2) / cam.z; clampCam();
     } else if (drag) {
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-      if (Math.hypot(dx, dy) > 9) drag.moved = true;
-      if (drag.moved) { cam.x = drag.cx - dx / cam.z; cam.y = drag.cy - dy / cam.z; camAnim = null; clampCam(); }
+      if (!drag.moved && Math.hypot(dx, dy) > drag.th) drag.moved = true;
+      if (drag.moved) { cam.x = drag.cx - dx / cam.z; cam.y = drag.cy - dy / cam.z; camAnim = null; camZT = null; clampCam(); }
     }
   });
   const up = (e) => {
     if (!ptrs.has(e.pointerId)) return;
     ptrs.delete(e.pointerId);
-    if (ptrs.size < 2) pinch = null;
+    if (ptrs.size < 2 && pinch) {
+      pinch = null;
+      // lifting one finger of a pinch: carry on panning from where the other finger is, without a jump
+      const rest = [...ptrs.values()][0];
+      if (rest && drag) Object.assign(drag, { x: rest.x, y: rest.y, cx: cam.x, cy: cam.y, moved: true });
+    }
     if (ptrs.size === 0) { if (drag && !drag.moved) tap(e.clientX, e.clientY); drag = null; }
   };
   cvs.addEventListener("pointerup", up);
   cvs.addEventListener("pointercancel", (e) => { ptrs.delete(e.pointerId); drag = null; pinch = null; });
   cvs.addEventListener("wheel", (e) => {
     e.preventDefault();
-    const w = toWorld(e.clientX, e.clientY);
-    cam.z = clamp(cam.z * Math.exp(-e.deltaY * 0.0015), 0.3, 1.9);
-    cam.x = w.x - (e.clientX - view.w / 2) / cam.z; cam.y = w.y - (e.clientY - view.h / 2) / cam.z; clampCam();
+    // zoom toward the cursor; a mouse notch eases in, a trackpad (many tiny deltas, or ctrl+pinch) follows the fingers
+    const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1) * (e.ctrlKey ? 4 : 1);
+    const notch = Math.abs(dy) >= 50 && !e.ctrlKey;
+    zoomAt((notch ? camZT || cam.z : cam.z) * Math.exp(-clamp(dy, -300, 300) * 0.0015), e.clientX, e.clientY, notch ? 140 : 0);
   }, { passive: false });
+  // arrow keys / WASD pan the table while held
+  const panKeys = new Set(); let panT = 0;
+  const PANK = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1] };
+  function keyPan(now) {
+    if (!panKeys.size) { panT = 0; return; }
+    const dt = panT ? Math.min(50, now - panT) : 16; panT = now;
+    let dx = 0, dy = 0; for (const k of panKeys) { const v = PANK[k]; if (v) { dx += v[0]; dy += v[1]; } }
+    if (dx || dy) panBy(dx * dt * 0.9, dy * dt * 0.9);
+  }
+  window.addEventListener("keyup", (e) => { panKeys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key); });
+  window.addEventListener("blur", () => panKeys.clear());
 
   function selectUnit(u) {
     if (cpv) hidePreview();
@@ -3754,6 +3815,9 @@
     cycle(d) { if (!G || G.busy) return; const L = padMyUnits(); if (!L.length) return; const i = sel ? L.indexOf(sel) : -1, u = L[((i + d) % L.length + L.length) % L.length]; selectUnit(u); padCur = { c: u.c, r: u.r }; const p = center(u.c, u.r); camTween(p.x, p.y); },
     menu() { const b = document.querySelector('#hud [data-go="menu"]'); if (b) b.click(); },
     padChanged(on) { if (on && G && !padCur) padCur = padHome(); },
+    zoom(d) { if (G) zoomBy(d > 0 ? 1.25 : 0.8); },
+    fit() { fitToggle(); },
+    pan(dx, dy) { if (G) panBy(dx, dy); },
     get cursor() { return padCur; },
   };
   function afterAct(u) {
@@ -4219,9 +4283,11 @@
   $("#btn-ready").addEventListener("click", () => { Snd.play("click"); if (G && !G.busy) nextUnit(); });
   $("#btn-next").addEventListener("click", () => { Snd.play("click"); if (G && !G.busy) nextUnit(); });
   $("#btn-undo").addEventListener("click", () => { Snd.play("click"); if (!undoMove()) undoTip(); });
-  $("#btn-home").addEventListener("click", () => { if (!G) return; const mid = me(); const h = G.P[mid].hero && G.units.includes(G.P[mid].hero) ? G.P[mid].hero : homeHeart(); const p = center(h.c, h.r); camTween(p.x, p.y); });
-  $("#btn-zin").addEventListener("click", () => { cam.z = clamp(cam.z * 1.2, 0.3, 1.9); clampCam(); });
-  $("#btn-zout").addEventListener("click", () => { cam.z = clamp(cam.z / 1.2, 0.3, 1.9); clampCam(); });
+  // find my hero: fly back to it, and back to the big table view if zoomed far out
+  $("#btn-home").addEventListener("click", () => { if (!G) return; const p = myFocus(); if (cam.z < zDef() * 0.9) camTo(p.x, p.y, zDef()); else camTween(p.x, p.y); });
+  $("#btn-zin").addEventListener("click", () => { if (G) zoomBy(1.25); });
+  $("#btn-zout").addEventListener("click", () => { if (G) zoomBy(0.8); });
+  $("#btn-fit").addEventListener("click", () => fitToggle());
   window.addEventListener("resize", () => resize());
   if (window.visualViewport) {
     visualViewport.addEventListener("resize", () => resize());
@@ -4240,6 +4306,11 @@
     if (e.key === "Enter") { e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); askEndTurn(); }
     if (e.key === "Tab" || e.key === "n" || e.key === "N") { e.preventDefault(); if (!G.busy) nextUnit(); }
     if (e.key === "Escape") { mode = null; selectUnit(null); }
+    if (window.OnyxBattle && OnyxBattle.active) return;
+    if (e.key === "+" || e.key === "=") { e.preventDefault(); zoomBy(1.25); }
+    else if (e.key === "-" || e.key === "_") { e.preventDefault(); zoomBy(0.8); }
+    else if (e.key === "0") { e.preventDefault(); fitToggle(); }
+    else { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (PANK[k]) { e.preventDefault(); panKeys.add(k); } }
   });
 
   function renderMissions() {
@@ -4863,6 +4934,8 @@
       pick: (x, y) => pick(x, y), toWorld, flatC, elevOf,
       screenOf(c, r) { const p = center(c, r); return toScreen(p.x, p.y); },
       focusHex(c, r) { const p = center(c, r); camTween(p.x, p.y); },
+      camInfo() { return { z: cam.z, x: cam.x, y: cam.y, fit: zFit(), def: zDef(), min: zMin(), max: zMax(), TS, dpr: view.dpr, hexPx: R * SQ3 * cam.z }; },
+      zoomAt, zoomBy, camFit, camTable, fitToggle, panBy, initialCam,
     };
   }
 })();
