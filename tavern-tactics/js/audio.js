@@ -462,6 +462,34 @@
         { role: "riser", on: "A3", vol: 0.4 }, { role: "riser", on: "C", vol: 0.45 },
       ],
     },
+    // rules v13: the Ironhearth Clan. Low brass over a marching anvil, a deep hall choir on the bridge.
+    dwarves: {
+      title: "Anvils of the Deep", bpm: 92, steps: 8, root: 43, scale: "dorian", loopFrom: 1, seed: 67, wet: 0.5,
+      form: ["I", "A", "A2", "B", "A3", "C", "B", "O"],
+      sec: {
+        I: { bars: 2, prog: pg("0 0") }, O: { bars: 4, prog: pg("0 4 0 0") },
+        A: { bars: 8, prog: pg("0 0 3 0 0 6 4 0"), seed: 5501, lo: 5, hi: 11, start: 7 },
+        A2: { bars: 8, prog: pg("0 0 3 0 0 6 4 0"), seed: 5501, orn: 1, lo: 5, hi: 12 },
+        B: { bars: 8, prog: pg("5 3 0 4 5 3 6 4"), seed: 5612, scale: "minor", lo: 5, hi: 12, long: 1, start: 7 },
+        A3: { bars: 8, prog: pg("0 0 3 0 0 6 4 0"), seed: 5503, orn: 1, lo: 6, hi: 13 },
+        C: { bars: 8, prog: pg("0 3 4 0 5 3 4 0"), seed: 5704, scale: "mixo", lo: 6, hi: 13, start: 8 },
+      },
+      layers: [
+        { role: "perc", kind: "anvil", pat: "x...x...", vol: 0.3, on: "I A A2 A3 C" },
+        { role: "perc", kind: "anvil", pat: "..x...x.", vol: 0.18, on: "A2 A3 C" },
+        { role: "perc", kind: "timp", pat: "x.......", vol: 0.34, on: "A A2 B A3 C O" },
+        { role: "perc", kind: "taiko", pat: "x...x.x.", vol: 0.32, on: "A2 A3 C" },
+        { role: "osti", inst: "cellospic", vol: 0.34, pat: "x.x.x.xx", alt: 0, on: "A A2 A3 C", accent: 0.1, low: 1 },
+        { role: "bass", inst: "horn", vol: 0.36, hold: 2, oct: 0, on: "I A A2 B A3 C O", a: 0.2, tri: 1 },
+        { role: "lead", inst: "horn", vol: 0.5, oct: 0, on: "A A2 A3 C", legato: 0.9, a: 0.05 },
+        { role: "harm", inst: "horn", vol: 0.3, oct: 0, shift: -2, on: "A3 C" },
+        { role: "lead", inst: "cellos", vol: 0.3, oct: 0, on: "B", long: 1, a: 0.3, legato: 1 },
+        { role: "pad", kind: "choir", vowel: "oo", voice: "m", vol: 0.34, hold: 2, oct: 0, on: "B C O", a: 0.8, lp: 2000 },
+        { role: "drone", inst: "cellos", vol: 0.14, hold: 2, on: "I A A2 B A3 C" },
+        { role: "toll", inst: "bell", vol: 0.08, every: 4, up: 0, low: 1, on: "B C" },
+        { role: "riser", on: "A3", vol: 0.45 }, { role: "riser", on: "C", vol: 0.45 },
+      ],
+    },
   };
   A.tracks = Object.keys(TRACKS).map((k) => ({ id: k, title: TRACKS[k].title }));
   A.trackInfo = (id) => { const T = TRACKS[id]; if (!T) return null; let bars = 0; for (const s of T.form) bars += T.sec[s].bars; return { bars, seconds: Math.round(bars * T.steps * 30 / T.bpm) }; };
@@ -575,7 +603,7 @@
     if (play && ctx) { const g = play.tg, t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(g.gain.value, 0.0001), t); g.gain.exponentialRampToValueAtTime(0.0001, t + (fast ? 0.6 : 1.4)); setTimeout(() => { try { g.disconnect(); } catch (e) {} }, 2000); }
     play = null;
   }
-  // Pick a track ("tavern", "humans", "elves", "orcs", "undead") or null for silence.
+  // Pick a track ("tavern", "humans", "elves", "orcs", "undead", "dwarves") or null for silence.
   A.music = function (id) {
     if (id && !TRACKS[id]) id = "tavern";
     if (A.track === id && (play || !A.unlocked)) return;

@@ -71,6 +71,7 @@
     thorn: { hp: 20, ac: 13, atk: 4, dmg: [1, 6, 1], mv: 0, rng: 4, sight: 3, bld: 1, tt: 1, cost: [50, 5], glyph: "tower", names: { p: "Thornspire" }, desc: "The Elves' defense tower. Can be built anywhere a building can, and shoots the farthest of any tower: at the end of your turn it fires a thorn at a foe within 4 hexes (+4 to hit, d6+1 damage) and, on a hit, roots it so it can't move on its next turn. It only mends itself (3 HP a turn) while it stands in forest." },
     drum: { hp: 26, ac: 14, atk: 4, dmg: [1, 8, 1], mv: 0, rng: 2, sight: 3, bld: 1, tt: 1, cost: [50, 5], glyph: "tower", names: { p: "War Drum Tower" }, desc: "The Orcs' defense tower. At the end of your turn it hurls a spear at a foe within 2 hexes (+4 to hit, d8+1 damage). Your orcs standing next to it hit +1 harder in melee." },
     spire: { hp: 14, ac: 11, mv: 0, rng: 2, sight: 3, bld: 1, tt: 1, cost: [40, 0], glyph: "tower", names: { p: "Bone Spire" }, desc: "The Undead's defense tower. Cheap but brittle (14 HP, Armor 11). At the end of your turn it drains 1 HP from every foe within 2 hexes, no roll needed, and heals itself by the total drained." },
+    bastion: { hp: 28, ac: 15, atk: 4, dmg: [1, 8, 2], mv: 0, rng: 2, sight: 3, bld: 1, tt: 1, cost: [56, 5], glyph: "tower", names: { p: "Forge Bastion" }, desc: "The Dwarves' defense tower. Stone and bronze (34 HP with the dwarf bonus, Armor 15). At the end of your turn it fires a bolt at a foe within 2 hexes (+4 to hit, d8+2 damage). At the start of your turn it repairs your buildings and Tavern next to it by 3 HP." },
     smithy: { hp: 20, ac: 12, mv: 0, sight: 2, bld: 1, cost: [60, 10], glyph: "anvil", names: { p: "Smithy" }, desc: "All your troops get +1 to hit and +1 damage." },
     wight: { hp: 10, ac: 11, atk: 3, dmg: [1, 6, 0], rng: 1, sight: 1, xp: 30, bounty: 10, glyph: "wisp", names: { n: "Bog Wight" } },
     wolf: { hp: 14, ac: 12, atk: 4, dmg: [1, 6, 1], rng: 1, sight: 1, xp: 40, bounty: 15, glyph: "claw", names: { n: "Barrow Wolf" } },
@@ -96,7 +97,7 @@
   const HALL = { cost: [90, 20], desc: "Upgrade the Tavern: +30 HP, +6 gold each turn, and Ironhoof Riders." };
   // ---- factions (rules v5). Each maps onto the same roles (shield line, bow, mage, hall-tier signature, cook, forager, hero),
   // so levels, moves, camps and the AI keep working. Mods replace the listed base stats for that faction only.
-  const FACS = ["humans", "elves", "orcs", "undead"];
+  const FACS = ["humans", "elves", "orcs", "undead", "dwarves"];
   const FAC = {
     humans: {
       name: "Humans", folk: "The Hearthguard", tag: "Shields, stone and a hot meal", perk: "Hold the Line",
@@ -179,12 +180,34 @@
       },
       want: { shield: 0.32, bow: 0.26, mage: 0.1, rider: 0.1, brute: 0.12, siege: 0.07, flyer: 0.08 },
     },
+    dwarves: {
+      name: "Dwarves", folk: "The Ironhearth Clan", tag: "Stone walls, deep mines, heavy hammers", perk: "Stone and Gold",
+      perkDesc: "Miners carry 40 and dig 3 more gold or provisions each time. Buildings cost 20% less gold and have 20% more HP, and Farmsteads rise in 1 turn.",
+      strong: "The best builders and miners, heavy armor", weak: "Slow feet: Ironbreakers, Halberdiers and Hammerers move 2",
+      hero: { p: "Thane Brokkr Ironhearth", e: "Queen Hilda Goldvein", q: "Durin Stonebrow", f: "Old Magda Anvilborn" },
+      names: { shield: "Ironbreaker", bow: "Quarreller", mage: "Runesmith", rider: "Ram Rider", cook: "Brewmaster", forager: "Dwarf Miner", brute: "Hammerer", siege: "Dwarf Cannon", flyer: "Gyrocopter", heart: "The Ironhearth Hold", polearm: "Longbeard Halberdier" },
+      mods: {
+        hero: { hp: 30, ac: 16, dmg: [1, 8, 3], glyph: "anvil" },
+        shield: { hp: 19, ac: 15, mv: 2, cost: [34, 6], desc: "A wall of bronze and steel. 19 HP and Armor 15, but move 2. Parries melee." },
+        polearm: { hp: 17, ac: 14, mv: 2, cost: [48, 7], desc: "Reach 2 melee. An old longbeard with a halberd: 17 HP, Armor 14, move 2, d8+1 from 2 hexes and +3 damage against cavalry. Parries melee." },
+        bow: { hp: 12, ac: 13, atk: 4, dmg: [1, 8, 1], cost: [38, 6], desc: "Range 3. A heavy crossbow: +4 to hit, d8+1, 12 HP and Armor 13." },
+        mage: { hp: 12, ac: 12, atk: 5, dmg: [1, 8, 2], cost: [48, 8], desc: "Range 2. Rune-magic: d8+2 that ignores forest cover, and 12 HP." },
+        rider: { hp: 24, ac: 16, atk: 4, dmg: [1, 8, 3], mv: 4, cost: [72, 12], desc: "Cavalry. A dwarf on a war ram: 24 HP, Armor 16, move 4 and +3 damage on a charge of 3+ hexes. Needs the Great Hall." },
+        cook: { hp: 15, ac: 13, cost: [38, 8], desc: "Healer. Heals the most hurt adjacent ally 3 HP at the start of your turn. Stout Ale: heal every adjacent ally 1d6+2 (every 3 turns). Tough for a cook: 15 HP." },
+        forager: { hp: 13, ac: 12, desc: "Worker. A dwarf miner: carries 40 and digs 3 more each time. Builds walls, watchtowers, larders, farmsteads (1 turn), the Forge Bastion and a forward Barracks, all 20% cheaper." },
+        brute: { hp: 34, ac: 14, atk: 4, dmg: [1, 10, 3], mv: 2, cost: [85, 14], desc: "Heavy melee. A Hammerer in gilded plate: 34 HP, Armor 14, a d10+3 great hammer, but move 2. Parries melee. Needs a Smithy." },
+        siege: { hp: 20, ac: 12, atk: 5, dmg: [2, 8, 3], cost: [75, 12], desc: "Siege. A bronze cannon: range 3, 2d8+3, double damage to buildings and hearts, -3 to hit troops. Move 2. Needs a Smithy." },
+        flyer: { hp: 18, ac: 14, atk: 5, dmg: [1, 8, 2], cost: [65, 10], desc: "Flyer. A rotor-driven gyrocopter: 18 HP, Armor 14, move 5 over anything. Archers get +2 to hit it. Needs the Great Hall." },
+      },
+      want: { shield: 0.28, bow: 0.26, mage: 0.1, rider: 0.12, brute: 0.14, siege: 0.08, flyer: 0.06 },
+    },
   };
   // the train menu, in order (rules v5): basics, then Great Hall, then Smithy
   const ROSTER = ["forager", "shield", "bow", "cook", "mage", "rider", "flyer", "brute", "siege"];
   // faction names for the hero's and troops' moves (humans use the old Emerald names, undead the old Court ones)
   const FABN = {
     elves: { smite: "Thorn Strike", stew: "Moonwell Draught", toast: "Song of the Glade", wall: "Pack Circle", bash: "Hamstring", pin: "Rooting Arrow", volley: "Arrowstorm", fire: "Starfall", trample: "Root Sweep", spur: "Quickening Sap", feast: "Grove Blessing", haul: "Light Feet", ladle: "Glade Tea", smash: "Root Slam", crush: "Oaken Crush", bombard: "Thornbolt", dive: "Talon Dive", soar: "Skyward" },
+    dwarves: { smite: "Rune Strike", stew: "Hearth Stout", toast: "Oath of the Hold", wall: "Shield Wall", bash: "Shield Bash", pin: "Pinning Bolt", volley: "Bolt Storm", fire: "Rune Blast", trample: "Ram Charge", spur: "Horned Rush", feast: "Feast of the Hold", haul: "Deep Haul", ladle: "Stout Ale", smash: "Hammer Blow", crush: "Anvil Crush", bombard: "Cannon Blast", dive: "Rotor Dive", soar: "Full Throttle" },
     orcs: { smite: "Skull Splitter", stew: "Grub Feast", toast: "War Drums", wall: "Iron Hide", bash: "Headbutt", pin: "Pinning Axe", volley: "Axe Storm", fire: "Chain Lightning", trample: "Warg Rampage", spur: "Howling Charge", feast: "Big Grub", haul: "Heave Ho", ladle: "Gristle Stew", smash: "Ogre Swing", crush: "Skull Smash", bombard: "Burning Boulder", dive: "Wyvern Dive", soar: "Storm Wings" },
   };
   const FKEY = "onyx-faction", FKEY_AI = "onyx-faction-ai";
@@ -198,7 +221,7 @@
     warrior: {
       name: "Warrior", glyph: "sword", tag: "Tough front-liner who guards allies and taunts foes",
       stats: "+6 HP, +1 Armor, melee",
-      title: { humans: "Knight-Captain", elves: "Bladedancer", orcs: "Blademaster", undead: "Death Knight" },
+      title: { humans: "Knight-Captain", elves: "Bladedancer", orcs: "Blademaster", undead: "Death Knight", dwarves: "Thane" },
       mods: (b) => ({ hp: b.hp + 6, ac: b.ac + 1, rng: 1, magic: undefined }),
       moves: [
         { id: "smite", lv: 1, cd: 3, mode: "adj", name: "Crushing Strike", desc: "Strike an adjacent foe with advantage (roll two d20, keep the best). On a hit: +1d6 damage and the foe is stunned for a turn." },
@@ -211,7 +234,7 @@
     ranger: {
       name: "Ranger", glyph: "bow", tag: "Shoots from range 3 and crits on 18-20",
       stats: "Range 3, +1 to hit, crits on 18+, -4 HP",
-      title: { humans: "Marksman", elves: "Ranger", orcs: "Beastmaster", undead: "Dark Ranger" },
+      title: { humans: "Marksman", elves: "Ranger", orcs: "Beastmaster", undead: "Dark Ranger", dwarves: "Crossbow Master" },
       mods: (b) => ({ hp: b.hp - 4, atk: b.atk + 1, rng: 3, sight: b.sight + 1, crit: 18, magic: undefined }),
       moves: [
         { id: "hpin", fx: "pin", lv: 1, cd: 3, mode: "tgt", name: "Pinning Shot", desc: "Shoot a foe in range. On a hit it can't move on its next turn." },
@@ -224,7 +247,7 @@
     mage: {
       name: "Mage", glyph: "mage", tag: "Huge spell damage, but frail",
       stats: "2d6 magic at range 2, -6 HP, -1 Armor",
-      title: { humans: "Archmage", elves: "Moon Sage", orcs: "Far Seer", undead: "Necromancer" },
+      title: { humans: "Archmage", elves: "Moon Sage", orcs: "Far Seer", undead: "Necromancer", dwarves: "Runelord" },
       mods: (b) => ({ hp: b.hp - 6, ac: b.ac - 1, rng: 2, magic: true, dmg: [2, 6, b.dmg[2]] }),
       moves: [
         { id: "hfire", fx: "fire", lv: 1, cd: 3, mode: "tgt", name: "Fireburst", desc: "Blast a foe in range. Foes next to it are splashed for half damage with their own rolls." },
@@ -237,7 +260,7 @@
     healer: {
       name: "Healer", glyph: "sun", tag: "A healing aura and blessings for the whole table",
       stats: "+6 HP, +1 Armor, aura: heals adjacent allies each turn",
-      title: { humans: "Paladin", elves: "Druid", orcs: "Witch Doctor", undead: "Plague Priest" },
+      title: { humans: "Paladin", elves: "Druid", orcs: "Witch Doctor", undead: "Plague Priest", dwarves: "Forge Cleric" },
       mods: (b) => ({ hp: b.hp + 6, ac: b.ac + 1, rng: 1, aura: 3, magic: undefined }),
       moves: [
         { id: "stew", lv: 1, cd: 4, mode: "self", name: "Mending Light", desc: "Heal the hero and every ally within 2 hexes for 2d6 + level. Uses the action." },
@@ -608,6 +631,7 @@
   const rv10 = () => !!(G && G.rv >= 10);
   const rv11 = () => !!(G && G.rv >= 11);
   const rv12 = () => !!(G && G.rv >= 12);
+  const rv13 = () => !!(G && G.rv >= 13); // rules v13: the Dwarves (Ironhearth Clan) and the Forge Bastion
   // ---------------- tavern upgrades (rules v8) ----------------
   const TUP = {
     kitchen: { cost: [45, 0], desc: "+2 provisions a turn, and troops beside your heart heal 2 more (6 a turn)." },
@@ -621,6 +645,7 @@
     elves: { kitchen: "Glade Kitchen", brewery: "Dewmead Still", stage: "Singing Circle", oven: "Ember Hearth" },
     orcs: { kitchen: "Grub Pit", brewery: "Grog Vats", stage: "War Drum Stage", oven: "Bone Oven" },
     undead: { kitchen: "Crypt Kitchen", brewery: "Grave Cellar", stage: "Dirge Stage", oven: "Pyre Oven" },
+    dwarves: { kitchen: "Hall Kitchen", brewery: "Stout Brewery", stage: "Hall of Song", oven: "Forge Oven" },
   };
   const tupName = (side, k) => (TUPN[facOf(side)] || TUPN.humans)[k];
   const hasUp = (side, k) => !!(rv8() && G.P[side] && G.P[side].up && G.P[side].up[k]);
@@ -664,10 +689,10 @@
   function wxLabel(W) { return (W.night ? "Night" : "Day") + " · " + WXN[W.w]; }
   // what each faction gets in a condition (the same text drives the tooltip)
   function wxMods(W) {
-    const m = { humans: [], elves: [], orcs: [], undead: [] };
-    if (W.night) { m.elves.push("+1 sight"); m.humans.push("−1 sight"); m.orcs.push("−1 sight", "+1 to hit in melee"); m.undead.push("−1 sight", "+1 damage"); }
+    const m = { humans: [], elves: [], orcs: [], undead: [], dwarves: [] };
+    if (W.night) { m.elves.push("+1 sight"); m.humans.push("−1 sight"); m.orcs.push("−1 sight", "+1 to hit in melee"); m.undead.push("−1 sight", "+1 damage"); m.dwarves.push("−1 sight"); }
     else if (W.w === "clear") { m.humans.push("+1 Armor against arrows and spells"); m.undead.push("−1 to hit"); }
-    if (W.w === "rain") { m.elves.push("archers and casters +1 to hit"); for (const f of ["humans", "orcs", "undead"]) m[f].push("archers and casters −1 to hit"); m.orcs.push("−1 move starting on open ground"); }
+    if (W.w === "rain") { m.elves.push("archers and casters +1 to hit"); for (const f of ["humans", "orcs", "undead", "dwarves"]) m[f].push("archers and casters −1 to hit"); m.orcs.push("−1 move starting on open ground"); }
     if (W.w === "fog") { for (const f in m) m[f].push("−1 sight"); m.orcs.push("+2 to hit from out of sight (ambush)"); m.undead.push("only spotted within 2 hexes"); }
     return m;
   }
@@ -839,11 +864,17 @@
   const mdef = () => (G && G.mission ? MDEF[G.mission.id] : null);
   const lvOn = (u) => rv3() && u.side !== "n" && LVTYPES.includes(u.type);
   const ulv = (u) => u.lv || 1;
-  const carryCap = (u) => (sk() ? 60 : 30) + (lvOn(u) ? 5 * (ulv(u) - 1) : 0);
+  const carryCap = (u) => (sk() ? 60 : 30) + (isDw(u.side) ? 10 : 0) + (lvOn(u) ? 5 * (ulv(u) - 1) : 0);
   const uabName = (A, side) => (rv5() ? abName(A, side, A.id) : A.names[team(side)] || A.names.p);
   const CARRY = 30, GATHER = { g: 15, G: 25, p: 10 }, PASSIVE = { g: 2, G: 5 }, RAISE = [30, 0], FB = ["wall", "watch", "larder"];
-  const FACT = { humans: "keep", elves: "thorn", orcs: "drum", undead: "spire" }; // the defense tower each faction can raise (rules v11)
+  const FACT = { humans: "keep", elves: "thorn", orcs: "drum", undead: "spire", dwarves: "bastion" }; // the defense tower each faction can raise (rules v11)
   const fbList = (u) => { const L = rv11() && FACT[facOf(u.side)] ? FB.concat(FACT[facOf(u.side)]) : FB; return rv12() ? L.concat("barracks") : L; };
+  // rules v13 dwarf perk "Stone and Gold": miners +10 carry and +3 a dig, buildings 20% less gold and +20% HP, farmsteads in 1 turn
+  function isDw(side) { return facOf(side) === "dwarves"; }
+  const DWB = { wall: 1, watch: 1, larder: 1, barracks: 1, smithy: 1, bastion: 1, tower: 1 };
+  const bCost = (side, type) => { const c = UT[type].cost; return c && DWB[type] && isDw(side) ? [Math.round(c[0] * 0.8), c[1]] : c; };
+  const raiseCost = (side) => (isDw(side) ? [Math.round(RAISE[0] * 0.8), RAISE[1]] : RAISE);
+  const raiseTurns = (side) => (sk() || isDw(side) ? 1 : 2);
   const supMax = () => (rv12() ? 50 : rv2() ? 22 : 18);
   const larderSup = () => (rv12() ? 6 : 4);
   // "Last orders": from turn 31 every piece hits a little harder each 10 turns, so long games come to a close
@@ -852,7 +883,7 @@
   function uname(u) { return u.nm || (u.type === "hero" && rv5() ? heroName(u.side) : nameFor(UT[u.type], u.side)); }
   function glyphOf(u) { const f = u.side !== "n" ? facOf(u.side) : null, fm = f && FAC[f].mods[u.type]; if (fm && fm.glyph) return fm.glyph; if (u.type === "hero" && facOf(u.side) === "humans") return "hero"; const g = UT[u.type].glyph; return typeof g === "object" ? (g[u.side] || g[team(u.side)]) : g; }
   // ---- painted miniatures (js/figs.js): what a piece looks like. Purely visual.
-  const FIGK = { polearm: 1, barracks: 1, keep: 1, thorn: 1, drum: 1, spire: 1, hero: 1, shield: 1, bow: 1, mage: 1, rider: 1, flyer: 1, cook: 1, forager: 1, brute: 1, siege: 1, skel: 1, wight: 1, wolf: 1, troll: 1, trollking: 1, sellsword: 1, axeman: 1, ranger: 1, slinger: 1, cart: 1 };
+  const FIGK = { polearm: 1, barracks: 1, bastion: 1, keep: 1, thorn: 1, drum: 1, spire: 1, hero: 1, shield: 1, bow: 1, mage: 1, rider: 1, flyer: 1, cook: 1, forager: 1, brute: 1, siege: 1, skel: 1, wight: 1, wolf: 1, troll: 1, trollking: 1, sellsword: 1, axeman: 1, ranger: 1, slinger: 1, cart: 1 };
   const FIGN = { sellsword: 1, axeman: 1, ranger: 1, slinger: 1, cart: 1, wight: 1, wolf: 1, troll: 1, trollking: 1 };
   const FIGD = {};
   function figDesc(side, type, peace) {
@@ -862,7 +893,7 @@
     return FIGD[k] || (FIGD[k] = { kind: FIGK[type] ? type : "sellsword", fac: f, cls, side: sd, hero: type === "hero" || type === "trollking" });
   }
   const figR = (u) => (u.type === "trollking" ? 28 : u.type === "hero" || u.type === "troll" ? 25 : u.tw ? 15 : 21);
-  const ROLE = { polearm: "Reach infantry", barracks: "Forward muster hall", hero: "Hero", shield: "Line infantry", bow: "Ranged", mage: "Caster", rider: "Cavalry", flyer: "Flyer", cook: "Healer", forager: "Worker", brute: "Heavy melee", siege: "Siege engine", skel: "Risen", sellsword: "Mercenary", axeman: "Mercenary", ranger: "Mercenary · ranged", slinger: "Ranged", wight: "Wild beast", wolf: "Wild beast", troll: "Wild beast", trollking: "Boss", cart: "Escort", tower: "Defence", keep: "Defence tower", thorn: "Defence tower", drum: "Defence tower", spire: "Defence tower", watch: "Defence", wall: "Defence", larder: "Building", smithy: "Building", heart: "Base" };
+  const ROLE = { polearm: "Reach infantry", barracks: "Forward muster hall", hero: "Hero", shield: "Line infantry", bow: "Ranged", mage: "Caster", rider: "Cavalry", flyer: "Flyer", cook: "Healer", forager: "Worker", brute: "Heavy melee", siege: "Siege engine", skel: "Risen", sellsword: "Mercenary", axeman: "Mercenary", ranger: "Mercenary · ranged", slinger: "Ranged", wight: "Wild beast", wolf: "Wild beast", troll: "Wild beast", trollking: "Boss", cart: "Escort", tower: "Defence", keep: "Defence tower", thorn: "Defence tower", drum: "Defence tower", spire: "Defence tower", bastion: "Defence tower", watch: "Defence", wall: "Defence", larder: "Building", smithy: "Building", heart: "Base" };
   function roleTxt(u) {
     const f = facOf(u.side), who = u.side === "n" ? (u.peace ? "Neutral" : "Wild") : FIGN[u.type] && u.type !== "cart" ? "Sellsword" : f ? FAC[f].name : team(u.side) === "e" ? "The Hollow Court" : "O'Neills";
     const r = u.type === "hero" ? (clsOf(u.side) ? `Hero · ${HCL[clsOf(u.side)].name}` : "Hero") : ROLE[u.type] || "";
@@ -873,6 +904,7 @@
     const b = ub(side, type);
     let hp0 = b.hp;
     if (b.bld && !b.camp && facOf(side) === "humans") hp0 = type === "heart" ? hp0 + (rv6() ? V6.humHeart : 10) : Math.round(hp0 * (G.rv >= 7 ? 1 : rv6() ? V6.humBld : 1.25));
+    if (b.bld && !b.camp && type !== "heart" && isDw(side)) hp0 = Math.round(hp0 * 1.2);
     if (rv12() && !b.bld && side !== "n" && G.P[side] && G.P[side].boon === "hp") hp0 += 4;
     const u = Object.assign({ id: idSeq++, side, type, c, r, hp: hp0, mhp: hp0, moved: false, acted: false, movedDist: 0, stun: 0, cd: {}, buff: {}, items: [], xp: 0, lv: 1 }, extra || {});
     G.units.push(u);
@@ -959,7 +991,7 @@
   function newGame(diff, o) {
     const skm = !!(o && o.sk);
     idSeq = 1; setDims(skm ? 11 : 13, skm ? 15 : 21);
-    G = { v: 1, rv: 12, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G = { v: 1, rv: 13, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     if (skm) { G.sk = 1; G.cap = SK.cap; }
     G.fac = { p: FAC[o && o.fac] ? o.fac : myFac(), e: FAC[o && o.foeFac] ? o.foeFac : (o && o.online ? "?" : aiFac()) };
     G.hcls = { p: HCL[o && o.cls] ? o.cls : myCls(), e: HCL[o && o.foeCls] ? o.foeCls : (o && o.online ? "?" : aiCls()) };
@@ -1009,7 +1041,7 @@
     const skm = !!(o && o.sk);
     idSeq = 1; setDims(skm ? 15 : 17, skm ? 15 : 21);
     const diff = (typeof net4 !== "undefined" && net4 && net4.diff) || "adventurer";
-    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 12, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 13, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     if (skm) { G.sk = 1; G.cap = SK.cap; }
     { const ses0 = typeof netSes === "function" ? netSes() : null, host = (ses0 && ses0.side) || "p"; G.fac = {}; G.hcls = {}; for (const sd of G.order) { G.fac[sd] = isBot(sd) ? randFac() : sd === host ? myFac() : "?"; G.hcls[sd] = isBot(sd) ? randCls() : sd === host ? myCls() : "?"; } }
     undoReset();
@@ -1049,7 +1081,7 @@
   function newMission(id, so) {
     const D = MDEF[id], rows = so && so.flip ? D.map.map((x) => x.split("").reverse().join("")) : D.map;
     idSeq = 1; setDims(rows[0].length, rows.length);
-    G = { v: 1, rv: 12, wx: wxSeed(), wxo: wxOpts(), fac: { p: so ? so.fac : myFac(), e: so ? so.foe : "undead" }, hcls: { p: myCls(), e: randCls() }, cols: COLS, rows: ROWS, diff: so ? so.diff : D.diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [],
+    G = { v: 1, rv: 13, wx: wxSeed(), wxo: wxOpts(), fac: { p: so ? so.fac : myFac(), e: so ? so.foe : "undead" }, hcls: { p: myCls(), e: randCls() }, cols: COLS, rows: ROWS, diff: so ? so.diff : D.diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [],
       quests: [{ id: "mission", name: D.name, desc: D.obj, reward: "Victory", done: false }], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() },
       rumor: Math.floor(Math.random() * RUMORS.length), mission: { id, held: 0, fell: false } };
     if (so) { G.story = { f: so.fac, i: so.i }; G.quests[0].name = so.title; G.quests[0].desc = foeText(D.obj); }
@@ -1164,7 +1196,7 @@
   let storyFac = null;
   function renderStory() {
     const el = $("#scards"), tabs = $("#stabs"); if (!el || !tabs) return;
-    const p = sprog(); if (!STORY[storyFac]) storyFac = FAC[myFac()] ? myFac() : "humans";
+    const p = sprog(); if (!STORY[storyFac]) storyFac = STORY[myFac()] ? myFac() : "humans";
     tabs.innerHTML = Object.keys(STORY).map((f) => `<button class="stab${f === storyFac ? " on" : ""}" data-go="sf-${f}"><b>${FAC[f].name}</b><small>${p[f] || 0}/${STORY[f].ch.length}</small></button>`).join("");
     const S = STORY[storyFac], done = p[storyFac] || 0;
     $("#s-name").textContent = S.name; $("#s-blurb").textContent = S.blurb;
@@ -1398,16 +1430,16 @@
     return true;
   }
   function sceneMotion(a, d) {
-    if (isBld(a)) return a.type === "keep" ? "ballista" : a.type === "drum" ? "throw" : a.type === "thorn" ? "arrow" : "tower";
+    if (isBld(a)) return a.type === "keep" || a.type === "bastion" ? "ballista" : a.type === "drum" ? "throw" : a.type === "thorn" ? "arrow" : "tower";
     const b = ub(a.side, a.type), f = facOf(a.side), far = hexDist(a, d) > 1;
     if (a.type === "siege") return f === "elves" ? "ballista" : f === "undead" ? "cart" : "siege";
     if (b.magic || (a.type === "hero" && (clsOf(a.side) === "mage" || clsOf(a.side) === "healer") && far)) return "spell";
-    if (far && effRange(a) > 1 && !reachU(a)) return a.type === "bow" && f === "orcs" ? "throw" : a.type === "slinger" ? "sling" : a.type === "bow" && f === "humans" ? "bolt" : "arrow";
+    if (far && effRange(a) > 1 && !reachU(a)) return a.type === "bow" && f === "orcs" ? "throw" : a.type === "slinger" ? "sling" : a.type === "bow" && (f === "humans" || f === "dwarves") ? "bolt" : "arrow";
     if (b.fly) return "swoop";
     if (a.type === "rider") return "charge";
     return "melee";
   }
-  const GLOW = { humans: "255,190,110", elves: "214,236,255", orcs: "169,226,255", undead: "195,155,255" };
+  const GLOW = { humans: "255,190,110", elves: "214,236,255", orcs: "169,226,255", undead: "195,155,255", dwarves: "246,206,120" };
   function sceneArt(u) {
     if (isBld(u) && (UT[u.type].tt && window.OnyxFigs && OnyxFigs.has(u.type, facOf(u.side)) || (u.type === "barracks" && window.OnyxFigs))) {
       const D = { ...figDesc(u.side, u.type), noBase: true };
@@ -1639,7 +1671,7 @@
   };
   const BOONK = ["def", "hp", "atk", "crit"];
   // the computer picks to cover its people's weak spot
-  function aiBoon(side) { const f = facOf(side); return f === "elves" ? "crit" : f === "orcs" ? "def" : f === "undead" ? "hp" : "atk"; }
+  function aiBoon(side) { const f = facOf(side); return f === "elves" ? "crit" : f === "orcs" ? "def" : f === "undead" ? "hp" : f === "dwarves" ? "def" : "atk"; }
   function applyBoon(side, k) {
     const P = G.P[side]; if (!P || !BOON[k] || P.boon) return;
     P.boon = k; delete P.boonPend;
@@ -2081,9 +2113,9 @@
   }
   function build(type, t, side) {
     side = side || me();
-    const b = UT[type];
-    if (!canAfford(side, b.cost)) return;
-    G.P[side].gold -= b.cost[0]; G.P[side].prov -= b.cost[1];
+    const bc = bCost(side, type);
+    if (!canAfford(side, bc)) return;
+    G.P[side].gold -= bc[0]; G.P[side].prov -= bc[1];
     makeUnit(side, type, t.c, t.r);
     if (type === "smithy") G.P[side].forge = true;
     rec({ type: "build", typ: type, c: t.c, r: t.r, side });
@@ -2126,7 +2158,7 @@
     if (u.gat) return;
     const room = carryCap(u) - u.cg - u.cp; if (room <= 0) return;
     const t = gatherSpot(u); if (!t) return;
-    const amt = Math.min(room, GATHER[t.t] * (sk() ? SKX[t.t] : 1)); u.gat = true;
+    const amt = Math.min(room, GATHER[t.t] * (sk() ? SKX[t.t] : 1) + (isDw(u.side) ? 3 : 0)); u.gat = true;
     if (t.t === "p") u.cp += amt; else u.cg += amt;
     if (show) floatText(u.c, u.r, `+${amt} ${t.t === "p" ? "prov" : "gold"} carried`, "#f0d48e");
   }
@@ -2141,9 +2173,9 @@
   const barracksSpot = (b) => { const L = nbrs(b.c, b.r).map(([c, r]) => tileAt(c, r)).filter((t) => t && TER[t.t].cost < 9 && !unitAt(t.c, t.r)); return L[0] || null; };
   const barracksRoster = (side) => roster(side).filter((t) => t !== "forager");
   function fbuild(u, type, t, ev) {
-    const b = UT[type], P = G.P[u.side];
-    if (!ev && (u.acted || !fbList(u).includes(type) || !canAfford(u.side, b.cost) || !fbSpots(u, type).some((x) => x === t))) return false;
-    P.gold -= b.cost[0]; P.prov -= b.cost[1]; u.acted = true;
+    const b = UT[type], P = G.P[u.side], bc = bCost(u.side, type);
+    if (!ev && (u.acted || !fbList(u).includes(type) || !canAfford(u.side, bc) || !fbSpots(u, type).some((x) => x === t))) return false;
+    P.gold -= bc[0]; P.prov -= bc[1]; u.acted = true;
     makeUnit(u.side, type, t.c, t.r);
     rec({ type: "fbuild", id: u.id, typ: type, c: t.c, r: t.r });
     if (unitSeen(u)) { Snd.play("build"); ring(t.c, t.r, "#d2ac5c"); }
@@ -2153,15 +2185,15 @@
   }
   function canRaise(u) {
     const t = tileAt(u.c, u.r);
-    return rv2() && u.type === "forager" && !u.acted && t.t === "." && !t.raise && !t.owner && canAfford(u.side, RAISE) && !G.units.some((x) => x !== u && x.c === u.c && x.r === u.r);
+    return rv2() && u.type === "forager" && !u.acted && t.t === "." && !t.raise && !t.owner && canAfford(u.side, raiseCost(u.side)) && !G.units.some((x) => x !== u && x.c === u.c && x.r === u.r);
   }
   function raiseFarm(u, ev) {
     const t = tileAt(u.c, u.r);
     if (!ev && !canRaise(u)) return false;
-    G.P[u.side].gold -= RAISE[0]; u.acted = true; t.raise = { side: u.side, left: sk() ? 1 : 2 };
+    G.P[u.side].gold -= raiseCost(u.side)[0]; u.acted = true; t.raise = { side: u.side, left: raiseTurns(u.side) };
     rec({ type: "raise", id: u.id, c: t.c, r: t.r });
     if (unitSeen(u)) { Snd.play("build"); ring(t.c, t.r, "#9fd59a"); }
-    if (isFriend(u)) log(`${uname(u)} breaks ground for a <b>Farmstead</b>. Ready in ${sk() ? "1 turn" : "2 turns"}.`, "good");
+    if (isFriend(u)) log(`${uname(u)} breaks ground for a <b>Farmstead</b>. Ready in ${raiseTurns(u.side) === 1 ? "1 turn" : "2 turns"}.`, "good");
     return true;
   }
   const ladleName = (u) => { const f = facOf(u.side); if (f && FABN[f]) return FABN[f].ladle; if (f) return f === "undead" ? "Bone Broth" : "Hearty Ladle"; return team(u.side) === "e" ? "Bone Broth" : "Hearty Ladle"; };
@@ -2189,6 +2221,7 @@
       if (hurt) heal(hurt, facOf(side) === "humans" ? 5 : 3, unitSeen(hurt), u);
     }
     for (const u of G.units.slice()) if (u.side === side && u.type === "forager") forage(u, unitSeen(u));
+    for (const s of G.units) if (s.side === side && s.type === "bastion") for (const o of G.units) if (o !== s && o.side === side && isBld(o) && !isCamp(o) && hexDist(o, s) === 1 && o.hp < o.mhp) heal(o, 3, unitSeen(o));
   }
 
   // ---------------- quests ----------------
@@ -2605,7 +2638,7 @@
     const P = G.P[side];
     if (reserve) { const g = P.gold; P.gold = Math.max(0, g - reserve); try { aiBuy(side, 0); } finally { P.gold += Math.min(g, reserve); } return; }
     const want0 = facOf(side) ? FAC[facOf(side)].want : { shield: 0.38, bow: 0.3, mage: 0.14, rider: 0.18 };
-    const want = rv12() && facOf(side) ? Object.assign({}, want0, { polearm: { humans: 0.14, elves: 0.08, orcs: 0.14, undead: 0.12 }[facOf(side)] }) : want0;
+    const want = rv12() && facOf(side) ? Object.assign({}, want0, { polearm: { humans: 0.14, elves: 0.08, orcs: 0.14, undead: 0.12, dwarves: 0.14 }[facOf(side)] }) : want0;
     const bks = rv12() ? barracksOf(side).filter((b) => barracksSpot(b)) : [];
     const trainT = (t) => (bks.length && t !== "forager" && t !== "cook" ? train(side, t, bks[0]) || train(side, t) : train(side, t));
     if (rv2()) {
@@ -2796,19 +2829,19 @@
     const spots = fbSpots(u).filter((t) => hexDist(t, myHeart) >= 2);
     const nOf = (ty) => G.units.filter((x) => x.side === side && x.type === ty).length;
     const dh = hexDist(u, myHeart);
-    if (spots.length && G.turn >= 4 && dh <= 4 && nOf("watch") < (G.turn >= 20 ? 2 : 1) && P.gold >= UT.watch.cost[0] + 35 && P.prov >= UT.watch.cost[1] + 6) {
+    if (spots.length && G.turn >= 4 && dh <= 4 && nOf("watch") < (G.turn >= 20 ? 2 : 1) && P.gold >= bCost(side, "watch")[0] + 35 && P.prov >= UT.watch.cost[1] + 6) {
       spots.sort((a, b) => hexDist(a, foeHeart) - hexDist(b, foeHeart));
       return fbuild(u, "watch", spots[0]);
     }
     const tt = rv11() ? FACT[facOf(side)] : null;
-    if (tt && spots.length && G.turn >= 6 && dh <= 5 && nOf(tt) < (G.turn >= 22 ? 2 : 1) && P.gold >= UT[tt].cost[0] + 40 && P.prov >= UT[tt].cost[1] + 6) {
+    if (tt && spots.length && G.turn >= 6 && dh <= 5 && nOf(tt) < (G.turn >= 22 ? 2 : 1) && P.gold >= bCost(side, tt)[0] + 40 && P.prov >= UT[tt].cost[1] + 6) {
       spots.sort((a, b) => (tt === "thorn" ? (tileAt(b.c, b.r).t === "f" ? 1 : 0) - (tileAt(a.c, a.r).t === "f" ? 1 : 0) : 0) || hexDist(a, foeHeart) - hexDist(b, foeHeart));
       return fbuild(u, tt, spots[0]);
     }
-    if (rv12() && G.turn >= 8 && nOf("barracks") < (G.turn >= 24 ? 2 : 1) && P.gold >= UT.barracks.cost[0] + 55 && P.prov >= UT.barracks.cost[1] + 8 && dh >= 4 && hexDist(u, foeHeart) >= 5 && !threats.some((x) => hexDist(x, u) <= 2)) {
+    if (rv12() && G.turn >= 8 && nOf("barracks") < (G.turn >= 24 ? 2 : 1) && P.gold >= bCost(side, "barracks")[0] + 55 && P.prov >= UT.barracks.cost[1] + 8 && dh >= 4 && hexDist(u, foeHeart) >= 5 && !threats.some((x) => hexDist(x, u) <= 2)) {
       const bs = fbSpots(u, "barracks"); if (bs.length) { bs.sort((a, b) => hexDist(a, foeHeart) - hexDist(b, foeHeart)); return fbuild(u, "barracks", bs[0]); }
     }
-    if (spots.length && threats.length && dh <= 4 && nOf("wall") < 2 && P.gold >= UT.wall.cost[0] + 25) {
+    if (spots.length && threats.length && dh <= 4 && nOf("wall") < 2 && P.gold >= bCost(side, "wall")[0] + 25) {
       const th = threats.slice().sort((a, b) => hexDist(a, u) - hexDist(b, u))[0];
       spots.sort((a, b) => hexDist(a, th) - hexDist(b, th));
       if (hexDist(spots[0], th) <= 3) return fbuild(u, "wall", spots[0]);
@@ -3811,10 +3844,10 @@
         }
         if (rv2() && u.type === "forager") {
           const nsp0 = fbSpots(u).length;
-          acts.push(`<button data-act="raise" ${canRaise(u) ? "" : "disabled"} title="Stand on open meadow you or nobody holds. Takes ${sk() ? 1 : 2} turn${sk() ? "" : "s"}; if a foe steps on it first, it is lost.">Raise Farmstead<small>${costTxt(RAISE)} · 2 turns</small></button>`);
+          acts.push(`<button data-act="raise" ${canRaise(u) ? "" : "disabled"} title="Stand on open meadow you or nobody holds. Takes ${raiseTurns(u.side)} turn${raiseTurns(u.side) === 1 ? "" : "s"}; if a foe steps on it first, it is lost.">Raise Farmstead<small>${costTxt(raiseCost(u.side))} · ${raiseTurns(u.side) === 1 ? "1 turn" : "2 turns"}</small></button>`);
           for (const ty of fbList(u)) {
-            const b = UT[ty], nsp = ty === "barracks" ? fbSpots(u, ty).length : nsp0, ok = !u.acted && nsp && canAfford(u.side, b.cost);
-            acts.push(`<button class="${mode && mode.kind === "fbuild" && mode.type === ty ? "on" : ""}" data-act="fb-${ty}" ${ok ? "" : "disabled"} title="${b.desc}">Build ${nameFor(b, u.side)}<small>${costTxt(b.cost)}${ty === "barracks" && barracksOf(u.side).length >= 2 ? " · 2 built" : ty === "barracks" && nsp0 && !nsp ? " · too near a foe" : ""}</small></button>`);
+            const b = UT[ty], bc = bCost(u.side, ty), nsp = ty === "barracks" ? fbSpots(u, ty).length : nsp0, ok = !u.acted && nsp && canAfford(u.side, bc);
+            acts.push(`<button class="${mode && mode.kind === "fbuild" && mode.type === ty ? "on" : ""}" data-act="fb-${ty}" ${ok ? "" : "disabled"} title="${b.desc}">Build ${nameFor(b, u.side)}<small>${costTxt(bc)}${ty === "barracks" && barracksOf(u.side).length >= 2 ? " · 2 built" : ty === "barracks" && nsp0 && !nsp ? " · too near a foe" : ""}</small></button>`);
           }
         }
         if (rv2() && u.type === "cook") {
@@ -3890,8 +3923,8 @@
       for (const t of rv2() ? ["larder", "smithy"] : ["larder", "tower", "smithy"]) {
         const b = UT[t];
         const lim = t === "smithy" && P.forge ? "Already built." : t === "larder" && supplyCap(me()) >= supMax() ? "Supply is maxed." : !spots ? "No room near your heart." : "";
-        const ok = !lim && canAfford(me(), b.cost) && !G.busy;
-        h += `<button class="card" data-act="build-${t}" ${ok ? "" : "disabled"}>${tokenImg(me(), t)}<span class="c-name">${nameFor(b, me())}</span><span class="c-cost">${costTxt(b.cost)}</span><span class="c-desc">${lim || b.desc}</span></button>`;
+        const ok = !lim && canAfford(me(), bCost(me(), t)) && !G.busy;
+        h += `<button class="card" data-act="build-${t}" ${ok ? "" : "disabled"}>${tokenImg(me(), t)}<span class="c-name">${nameFor(b, me())}</span><span class="c-cost">${costTxt(bCost(me(), t))}</span><span class="c-desc">${lim || b.desc}</span></button>`;
       }
       const ok = !P.hall && canAfford(me(), hallCost()) && !G.busy;
       h += `<button class="card" data-act="hall" ${ok ? "" : "disabled"}><span class="tok hall-ic">${icon("hall")}</span><span class="c-name">Great Hall</span><span class="c-cost">${P.hall ? "Built" : costTxt(hallCost())}</span><span class="c-desc">${rv5() ? HALL.desc.replace("Ironhoof Riders", nameFor(UT.rider, me()) + "s" + (facOf(me()) ? ` and ${nameFor(UT.flyer, me())}s` : "")) : HALL.desc}</span></button>`;
@@ -4717,7 +4750,7 @@
       get recEvents() { return recEvents; }, rkGet, rkSet, rkSecret, rkProfile, rkEnter, rkSettle, rkRooms, renderLadder, renderRanked, get rkMe() { return rkMe; }, STORY, sprog, sprogSet, startStory, renderStory, playScene, storyAfter, MISSIONS, MDEF, CAMP, HIRES, newMission, startMission, renderMissions, mprog, mprogSet, missionEnd, missionTurn, missionStatus, hire, hireWhy, hireCost, tribute, tributeWhy, campStart, befriend, aiPlay, aiCamps, isCamp, freeNear, income, unlockAll() { for (const m of MISSIONS) mprogSet(m.id, 1); }, UABIL, UAB_ID, ULV, useUAbility, uabReady, uabTargets, adjFoes, gainXP, lvOn, ulv, carryCap, startTurn,
       get padCur() { return padCur; }, get sel() { return sel; }, rv10, rv9, FAC9, foeText, rv8, FAC8, CLS8, TUP, TUPK, tupName, hasUp, tavernUp, tavernName, rv7, wxAt, wxNow, wxLabel, wxMods, wxNext, wxOpts, wxSetOpts, spotOk, unseenBy, FAC, FACS, facOf, ub, glyphOf, aiK, rv6, hexDist, FAC6, V6, RTXT6, ftxt, applyFaction, aiBuy, HCL, HCLS, clsOf, applyClass, setCls, myCls, aiClsPref, heroMoves, habReady, habTargets, useAbility, targetsFrom, grantXP, reqOk, roster, heroTitle, ROSTER, reach, attack, train, undoMove, canUndo, get undoStack() { return undoStack; }, get undoWhy() { return undoWhy; }, lockUndo, setFac, myFac, aiFacPref, renderFacPicks, abName, nameFor, heroName, folk, maLine,
       sk, skScore, skWinner, uState, readyUnits, idleUnits, askEndTurn, endWarnClose, setWarn, warnOn, onlineStyle, setOnlineStyle, SK, newGame, dcfg,
-      structuresFire, combatPreview, canCounter, atkCalc, applyBoon, resolveBoon, aiBoon, BOON, barracksOf, barracksSpot, fbList, showPreview, hidePreview, get cpv() { return cpv; }, rv12, supMax, larderSup, uname, makeUnit, moveUnit, fbuild, raiseFarm, ladle, forage, fbSpots, tileAt, st, effRange, canTarget, attack, selectUnit, updateUI, computeVis, save, load, hasSave, income, playerAttack, gatherSpot, supplyCap, train,
+      structuresFire, combatPreview, canCounter, atkCalc, applyBoon, resolveBoon, aiBoon, BOON, barracksOf, barracksSpot, fbList, showPreview, hidePreview, get cpv() { return cpv; }, rv12, rv13, bCost, raiseCost, raiseTurns, canRaise, rv2Start, build, supMax, larderSup, uname, makeUnit, moveUnit, fbuild, raiseFarm, ladle, forage, fbSpots, tileAt, st, effRange, canTarget, attack, selectUnit, updateUI, computeVis, save, load, hasSave, income, playerAttack, gatherSpot, supplyCap, train,
       get dims() { return { COLS, ROWS, WW, WH }; }, get sel() { return sel; }, get mode() { return mode; }, tapScreen: (x, y) => tap(x, y), boot,
       setAuto(v) { autoplayP = !!v; if (v && G && G.side === me() && !G.busy) autoTurn(); },
       tapHex(c, r) { const p = center(c, r), s = toScreen(p.x, p.y); return tap(s.x, s.y); },

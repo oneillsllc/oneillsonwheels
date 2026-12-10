@@ -554,6 +554,7 @@
     Felves: ["#f4fbf5", "#b4d3bf", "#3e5a4a", "#77977f", "#dcefe1"],
     Forcs: ["#f6e2c0", "#b48a52", "#4a3218", "#7d5a30", "#ddbd8a"],
     Fundead: ["#fbf6e8", "#d8cfb6", "#5b5444", "#958c74", "#eee6cf"],
+    Fdwarves: ["#fff2c4", "#e0b25a", "#5a3e16", "#a47a36", "#f4d68e"], // rules v13: burnished dwarf gold
   };
   const ENAMEL = {
     p: ["#4f9a68", "#1f5a39", "#0b2416"],
@@ -706,6 +707,7 @@
     elves: { field: ["#5fae84", "#24503a", "#0d2419"], trim: "Felves", emblem: "leaf" },
     orcs: { field: ["#7a5530", "#3c2814", "#1a1009"], trim: "Forcs", emblem: "tusk" },
     undead: { field: ["#5b3d78", "#2a1c3b", "#120b1a"], trim: "Fundead", emblem: "skull" },
+    dwarves: { field: ["#5e6a72", "#2e363c", "#14191c"], trim: "Fdwarves", emblem: "anvil" },
   };
   Art.FBAN = FBAN;
   Art.facBanner = function (fac, scale) {

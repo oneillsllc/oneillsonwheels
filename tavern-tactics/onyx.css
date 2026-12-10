@@ -403,6 +403,10 @@ body:has(.screen.open) #seatbar { visibility: hidden !important; pointer-events:
 .facpick, .clspick { margin: 6px 0 10px; }
 .fac-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
 .facpick.mini .fac-row, .clspick.mini .fac-row { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+/* rules v13: five factions (six with Random) sit on one row */
+.facpick .fac-row { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.facpick.mini .fac-row { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+.facpick .fac b { font-size: .76rem; letter-spacing: .04em; overflow-wrap: anywhere; text-align: center; }
 .fac { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px 8px; min-width: 0; border-radius: 9px; border: 1px solid var(--gm); color: var(--cream);
   background: linear-gradient(180deg, rgba(47,90,61,.55), rgba(15,28,20,.85)); box-shadow: inset 0 1px 0 rgba(255,244,207,.12); cursor: pointer; }
 .fac b { font: 600 .82rem/1.1 var(--cin); color: var(--gl); letter-spacing: .06em; text-transform: uppercase; }
@@ -440,6 +444,10 @@ body:has(.screen.open) #seatbar { visibility: hidden !important; pointer-events:
   .fac .fac-ban { width: 34px; height: 49px; }
   .facpick.mini .fac b, .clspick.mini .fac b { font-size: .6rem; letter-spacing: 0; }
   .facpick.mini .fac .fac-ban { width: 22px; height: 32px; }
+  .facpick .fac-row { gap: 4px; }
+  .facpick .fac b { font-size: .6rem; letter-spacing: 0; }
+  .facpick .fac .fac-ban { width: 30px; height: 43px; }
+  .facpick.mini .fac b { font-size: .52rem; }
   #btn-undo { flex: 0.6 !important; }
   #btn-undo .u-txt { font-size: .82rem; letter-spacing: .04em; }
 }

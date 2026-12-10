@@ -15,6 +15,7 @@ plus a synthesized choir and a generated reverb. Every sample file is listed in 
 | Moonwell Glade | Battles as the Elves |
 | Ironjaw Drums | Battles as the Orcs |
 | The Barrow Spire | Battles as the Undead |
+| Anvils of the Deep | Battles as the Dwarves |
 
 ## Figures and battle scenes
 The miniature figures (`img/figs/*.webp`) and the painted battle backdrops (`img/scenes/*.webp`) were

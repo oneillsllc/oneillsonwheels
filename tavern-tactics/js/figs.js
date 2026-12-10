@@ -12,6 +12,7 @@
     elves: { cloth: "#4a8a5c", cloth2: "#b9d3a8", cloak: "#2b5139", metal: "#ddd6ae", leather: "#7b6040", skin: "#eed8bf", hair: "#e6d193", glow: "#d6ecff", wood: "#8c6a3e" },
     orcs: { cloth: "#6e4c2b", cloth2: "#9a7a44", cloak: "#4a3420", metal: "#7d756a", leather: "#5a3c22", skin: "#6f8c4b", hair: "#262620", glow: "#a9e2ff", wood: "#6a4a2a" },
     undead: { cloth: "#4c3e60", cloth2: "#7a6b84", cloak: "#2d2340", metal: "#8e8874", leather: "#4a3f3a", skin: "#ddd4bd", hair: "#d8d0bb", glow: "#c39bff", wood: "#5a4a40", bone: 1 },
+    dwarves: { cloth: "#2f6a4e", cloth2: "#d8b45a", cloak: "#24503c", metal: "#b08a4e", leather: "#5e4128", skin: "#d6a27c", hair: "#a8743a", glow: "#f6ce78", wood: "#6e5030" },
     neutral: { cloth: "#6b5b3e", cloth2: "#b8a27a", cloak: "#4a3e2a", metal: "#a8a49a", leather: "#5e4630", skin: "#d4a07a", hair: "#4a3424", glow: "#ffe2a0", wood: "#6e5232" },
   };
   F.PAL = PAL;
@@ -306,7 +307,7 @@
     if (ty < 1) X.restore();
   }
   // ---- v2 art atlases: per faction, lazy. index: key -> [x, y, w, h] (feet at bottom centre)
-  const ATLAS = {"humans":{"bow":[0,0,149,300],"brute":[151,0,113,300],"cook":[266,0,147,300],"forager":[415,0,160,300],"hero_healer":[577,0,185,300],"hero_mage":[764,0,170,300],"hero_ranger":[0,302,181,300],"hero_warrior":[183,302,166,300],"keep":[351,302,202,300],"mage":[555,302,168,300],"shield":[725,302,166,300],"polearm":[0,604,137,300],"barracks":[139,604,270,290],"flyer":[411,604,234,255],"rider":[647,604,192,255],"siege":[0,906,320,255]},"elves":{"bow":[0,0,152,300],"brute":[154,0,178,300],"cook":[334,0,153,300],"forager":[489,0,174,300],"hero_healer":[665,0,177,300],"hero_mage":[0,302,199,300],"hero_ranger":[201,302,223,300],"hero_warrior":[426,302,200,300],"mage":[628,302,195,300],"shield":[825,302,149,300],"thorn":[0,604,105,300],"polearm":[107,604,176,300],"barracks":[285,604,270,290],"flyer":[557,604,238,255],"rider":[0,906,238,255],"siege":[240,906,375,254]},"orcs":{"bow":[0,0,208,300],"brute":[210,0,243,300],"cook":[455,0,267,300],"drum":[724,0,204,300],"forager":[0,302,253,300],"hero_healer":[255,302,180,300],"hero_mage":[437,302,206,300],"hero_ranger":[645,302,243,300],"hero_warrior":[0,604,256,300],"mage":[258,604,252,300],"shield":[512,604,226,300],"polearm":[740,604,167,300],"barracks":[0,906,270,290],"flyer":[272,906,288,255],"rider":[562,906,254,255],"siege":[0,1198,358,255]},"undead":{"bow":[0,0,157,300],"brute":[159,0,209,300],"cook":[370,0,169,300],"forager":[541,0,184,300],"hero_healer":[727,0,218,300],"hero_mage":[0,302,190,300],"hero_ranger":[192,302,181,300],"hero_warrior":[375,302,180,300],"mage":[557,302,172,300],"shield":[731,302,173,300],"spire":[0,604,119,300],"polearm":[121,604,153,300],"barracks":[276,604,270,290],"flyer":[548,604,260,255],"rider":[0,906,352,255],"siege":[354,906,215,255]},"neutral":{"axeman":[0,0,241,300],"ranger":[243,0,214,300],"sellsword":[459,0,162,300],"skel":[623,0,147,300],"slinger":[772,0,169,300],"troll":[0,302,204,300],"trollking":[206,302,199,300],"wight":[407,302,181,300],"wolf":[590,302,338,255],"cart":[0,604,375,242]}};
+  const ATLAS = {"humans":{"bow":[0,0,149,300],"brute":[151,0,113,300],"cook":[266,0,147,300],"forager":[415,0,160,300],"hero_healer":[577,0,185,300],"hero_mage":[764,0,170,300],"hero_ranger":[0,302,181,300],"hero_warrior":[183,302,166,300],"keep":[351,302,202,300],"mage":[555,302,168,300],"shield":[725,302,166,300],"polearm":[0,604,137,300],"barracks":[139,604,270,290],"flyer":[411,604,234,255],"rider":[647,604,192,255],"siege":[0,906,320,255]},"elves":{"bow":[0,0,152,300],"brute":[154,0,178,300],"cook":[334,0,153,300],"forager":[489,0,174,300],"hero_healer":[665,0,177,300],"hero_mage":[0,302,199,300],"hero_ranger":[201,302,223,300],"hero_warrior":[426,302,200,300],"mage":[628,302,195,300],"shield":[825,302,149,300],"thorn":[0,604,105,300],"polearm":[107,604,176,300],"barracks":[285,604,270,290],"flyer":[557,604,238,255],"rider":[0,906,238,255],"siege":[240,906,375,254]},"orcs":{"bow":[0,0,208,300],"brute":[210,0,243,300],"cook":[455,0,267,300],"drum":[724,0,204,300],"forager":[0,302,253,300],"hero_healer":[255,302,180,300],"hero_mage":[437,302,206,300],"hero_ranger":[645,302,243,300],"hero_warrior":[0,604,256,300],"mage":[258,604,252,300],"shield":[512,604,226,300],"polearm":[740,604,167,300],"barracks":[0,906,270,290],"flyer":[272,906,288,255],"rider":[562,906,254,255],"siege":[0,1198,358,255]},"undead":{"bow":[0,0,157,300],"brute":[159,0,209,300],"cook":[370,0,169,300],"forager":[541,0,184,300],"hero_healer":[727,0,218,300],"hero_mage":[0,302,190,300],"hero_ranger":[192,302,181,300],"hero_warrior":[375,302,180,300],"mage":[557,302,172,300],"shield":[731,302,173,300],"spire":[0,604,119,300],"polearm":[121,604,153,300],"barracks":[276,604,270,290],"flyer":[548,604,260,255],"rider":[0,906,352,255],"siege":[354,906,215,255]},"neutral":{"axeman":[0,0,241,300],"ranger":[243,0,214,300],"sellsword":[459,0,162,300],"skel":[623,0,147,300],"slinger":[772,0,169,300],"troll":[0,302,204,300],"trollking":[206,302,199,300],"wight":[407,302,181,300],"wolf":[590,302,338,255],"cart":[0,604,375,242]},"dwarves":{"bastion":[0,0,194,300],"bow":[196,0,213,300],"brute":[411,0,202,300],"cook":[615,0,190,300],"forager":[807,0,200,300],"hero_healer":[0,302,210,300],"hero_mage":[212,302,190,300],"hero_ranger":[404,302,201,300],"hero_warrior":[607,302,179,300],"mage":[788,302,191,300],"polearm":[0,604,171,300],"shield":[173,604,199,300],"barracks":[374,604,270,290],"rider":[646,604,272,255],"flyer":[0,906,375,221],"siege":[377,906,375,192]}};
   const AT = {}; // fac -> { img, ok, fail }
   F.rev = 0; F.base = "img/figs/";
   F.load = function (fac) {
@@ -315,14 +316,14 @@
     a.img.decoding = "async";
     a.img.onload = () => { a.ok = true; for (const k in cache) delete cache[k]; F.rev++; try { window.dispatchEvent(new Event("onyx-figs")); } catch (e) { /* old browsers */ } };
     a.img.onerror = () => { a.fail = true; };
-    a.img.src = F.base + fac + ".webp?v=u26";
+    a.img.src = F.base + fac + ".webp?v=u27";
     return a;
   };
   F.ready = (fac) => !!(AT[fac] && AT[fac].ok);
   // true once this faction's sheet is in and holds a frame for the kind (starts the load if needed)
   F.has = (kind, fac) => { if (!ATLAS[fac] || !ATLAS[fac][kind]) return false; F.load(fac); return !!(AT[fac] && AT[fac].ok); };
   F.failed = (fac) => !!(AT[fac] && AT[fac].fail);
-  const TOWK = { keep: 1, thorn: 1, drum: 1, spire: 1 }; // rules v11 defense towers: art only; the game draws its own tower sprite until the sheet is in
+  const TOWK = { keep: 1, thorn: 1, drum: 1, spire: 1, bastion: 1 }; // rules v11 defense towers: art only; the game draws its own tower sprite until the sheet is in
   const WIDEK = { rider: 1, flyer: 1, siege: 1, cart: 1, wolf: 1 }, BIGK = { brute: 1, troll: 1, trollking: 1 };
   // find the art frame for a piece: its faction sheet first, then the neutral sheet (skeletons, mercs, wildlife)
   function artFor(kind, fac, cls) {
@@ -352,6 +353,8 @@
     const c = mk(BOX.w * sc, BOX.h * sc); X = c.getContext("2d"); X.scale(sc, sc); X.translate(-BOX.l, -BOX.t);
     const P = PAL[fac] || PAL.neutral, A = artFor(kind, fac, cls);
     if (A) { try { drawArt(A); } catch (e) { if (window.__figErr) window.__figErr.push("art " + kind + ":" + fac + ": " + e.message); } X.setTransform(1, 0, 0, 1, 0, 0); c.art = 1; return (cache["L" + k] = c); }
+    // dwarves without their sheet: the sculpts drawn shorter and broader (rules v13)
+    if (fac === "dwarves" && !TOWK[kind] && kind !== "barracks") { X.translate(0, 4); X.scale(1.1, 0.86); }
     try { (DRAW[kind] || DRAW.sellsword)(P, fac || "neutral", cls); } catch (e) { /* never let art break the board */ if (window.__figErr) window.__figErr.push(kind + ":" + fac + ": " + e.message); }
     // unify the lighting: warm key light from the upper left, shade to the lower right
     X.setTransform(1, 0, 0, 1, 0, 0); X.globalCompositeOperation = "source-atop";
