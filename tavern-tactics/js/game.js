@@ -1508,6 +1508,7 @@
 
   // ---------------- animation & effects ----------------
   const FX = { float: [], shots: [], rings: [] };
+  const J = window.OnyxJuice || null; // js/juice.js: idle, hop, hit-stop, shake, floating numbers, particles (presentation only)
   function tween(ms, fn) {
     return new Promise((res) => {
       if (window.__onyxNoAnim || ms <= 0) { fn(1); res(); return; }
@@ -1515,23 +1516,41 @@
       (function step(now) { const t = Math.min(1, Math.max(0, (now - t0) / ms)); fn(t); if (t < 1) requestAnimationFrame(step); else res(); })(t0);
     });
   }
-  function floatText(c, r, text, col, big) { const p = center(c, r); FX.float.push({ x: p.x, y: p.y - 18, text, col: col || "#f0d48e", t0: performance.now(), dur: big ? 1500 : 1100, big }); }
-  function ring(c, r, col) { const p = center(c, r); FX.rings.push({ x: p.x, y: p.y, col, t0: performance.now(), dur: 700 }); }
+  function floatText(c, r, text, col, big, kind) {
+    const p = center(c, r);
+    if (/^\+\d+ gold/.test(text)) { text = text.replace(" gold", "g"); kind = kind || "gold"; }
+    if (J) { J.float(p.x, p.y - 18, text, col, big, kind); return; }
+    FX.float.push({ x: p.x, y: p.y - 18, text, col: col || "#f0d48e", t0: performance.now(), dur: big ? 1500 : 1100, big });
+  }
+  function ring(c, r, col) { const p = center(c, r); FX.rings.push({ x: p.x, y: p.y, col, t0: J ? J.clock() : performance.now(), dur: 700 }); }
+  // presentation for a landed blow: sparks + slash, white flash, hit-stop on crits and kills, then a damped shake (a battle scene already did its own)
+  async function juiceHit(a, d, crit, dead, scened) {
+    if (!J || !J.on() || scened) return;
+    const A = center(a.c, a.r), D = center(d.c, d.r), big = isBld(a) && (a.type === "keep" || a.type === "bastion") || a.type === "siege";
+    J.hit(D.x, D.y - 12, A.x, A.y - 12, { crit, kill: dead, siege: big });
+    d.flash = performance.now() + (crit || dead ? 200 : 130);
+    if (crit || dead) await J.hitStop(crit && dead ? 90 : crit ? 80 : 68);
+    J.shake(big ? 6 : crit ? 5 : dead ? 4 : 1.6);
+  }
   function paceWait(extra) {
     const ms = window.__onyxNoAnim ? 0 : (pace === "fast" ? 180 : 750) + (extra || 0);
     return sleep(ms);
   }
   async function animMove(u, path, fast) {
     const show = path.some((p) => seen(p.c, p.r)) || isFriend(u) || G.replaying;
-    if (!show || window.__onyxNoAnim) return;
-    const step = fast || pace === "fast" ? 90 : (isMine(u) && !G.replaying ? 115 : 200);
+    if (!show || window.__onyxNoAnim || (J && !J.on())) return;
+    // one glide along the whole path (about 180-260 ms): a hop per hex (fliers glide low) and a little dust at every footfall
+    const fl = !!ub(u.side, u.type).fly, plan = J ? J.walkPlan(path.length, fast || pace === "fast", fl) : { step: fast || pace === "fast" ? 90 : (isMine(u) && !G.replaying ? 115 : 200), hop: 6 };
     let prev = center(u.c, u.r);
+    if (J) J.stats.walks++;
     for (const p of path) {
       const nx = center(p.c, p.r), from = prev;
       Snd.play("step");
-      await tween(step, (t) => { const e = t * t * (3 - 2 * t); u.ax = from.x + (nx.x - from.x) * e; u.ay = from.y + (nx.y - from.y) * e - Math.sin(t * Math.PI) * 6; });
+      if (J) J.dust(from.x, from.y);
+      await tween(plan.step, (t) => { const e = t * t * (3 - 2 * t); u.ax = from.x + (nx.x - from.x) * e; u.ay = from.y + (nx.y - from.y) * e - Math.sin(t * Math.PI) * plan.hop; });
       prev = nx;
     }
+    if (J) J.dust(prev.x, prev.y);
     u.ax = u.ay = undefined;
   }
   function rec(ev) { if (G && G.recording && ev) recEvents.push(ev); }
@@ -1798,14 +1817,14 @@
       d.hp -= dmg;
       if (lvOn(a) && !isBld(d) && G.units.includes(a)) gainXP(a, Math.max(1, Math.floor(dmg / 2)));
       if (crit && isFriend(a)) G.stats.crits++;
-      if (show) { floatText(d.c, d.r, crit ? `${dmg}!` : `${dmg}`, crit ? "#fff4cf" : "#f0d48e", crit); if (!scened) Snd.play(crit ? "crit" : "hit"); else d.flash = performance.now() + 160; }
-      if (S.py && show) { floatText(d.c, d.r, "Parry!", "#dfe9ee", true); if (!scened) Snd.play("parry"); sparkAt(d.c, d.r); }
+      if (show) { floatText(d.c, d.r, crit ? `CRIT -${dmg}!` : `-${dmg}`, crit ? "#f4cf5a" : isFriend(d) ? "#ffd27a" : "#fff4cf", crit, crit ? "crit" : "dmg"); if (!scened) Snd.play(crit ? "crit" : "hit"); else d.flash = performance.now() + 160; await juiceHit(a, d, crit, d.hp <= 0, scened); }
+      if (S.py && show) { floatText(d.c, d.r, "BLOCKED", "#dfe9ee", true, "block"); if (!scened) Snd.play("parry"); sparkAt(d.c, d.r); if (J) { const Q = center(d.c, d.r); J.parry(Q.x, Q.y - 12); } }
       if (o.stun && d.hp > 0 && !isBld(d)) { d.stun = 1; if (show) floatText(d.c, d.r, "Stunned", "#f1e7cf"); }
       if (o.pin && d.hp > 0 && !isBld(d)) { d.pin = 1; if (show) floatText(d.c, d.r, rv11() && isBld(a) ? "Rooted" : "Pinned", "#f1e7cf"); }
       if (rv15()) hit15(a, d, o, S, show);
       if (d.hp <= 0) await kill(d, a);
       if (rv14() && !G.over && G.units.includes(a)) await raceHit(a, d, show);
-    } else if (show) { floatText(d.c, d.r, fumble ? "Fumble" : "Miss", "#f1e7cf"); if (!scened) Snd.play("miss"); }
+    } else if (show) { floatText(d.c, d.r, fumble ? "FUMBLE" : "MISS", "#d6c4ff", false, "miss"); if (!scened) Snd.play("miss"); }
     if (show && fumble && isFriend(a)) log(`${uname(a)} fumbles. The dice gods are not amused.`);
     // the counterattack lands after the first blow
     if (K && !G.over && G.units.includes(d) && G.units.includes(a)) {
@@ -1821,11 +1840,11 @@
         a.hp -= K.dmg;
         if (lvOn(d) && !isBld(a) && G.units.includes(d)) gainXP(d, Math.max(1, Math.floor(K.dmg / 2)));
         if (K.crit && isFriend(d)) G.stats.crits++;
-        if (show) { floatText(a.c, a.r, K.crit ? `${K.dmg}!` : `${K.dmg}`, K.crit ? "#fff4cf" : "#f0d48e", K.crit); if (!scened) Snd.play(K.crit ? "crit" : "hit"); else a.flash = performance.now() + 160; }
-        if (K.py && show) { floatText(a.c, a.r, "Parry!", "#dfe9ee", true); if (!scened) Snd.play("parry"); sparkAt(a.c, a.r); }
+        if (show) { floatText(a.c, a.r, K.crit ? `CRIT -${K.dmg}!` : `-${K.dmg}`, K.crit ? "#f4cf5a" : isFriend(a) ? "#ffd27a" : "#fff4cf", K.crit, K.crit ? "crit" : "dmg"); if (!scened) Snd.play(K.crit ? "crit" : "hit"); else a.flash = performance.now() + 160; await juiceHit(d, a, K.crit, a.hp <= 0, scened); }
+        if (K.py && show) { floatText(a.c, a.r, "BLOCKED", "#dfe9ee", true, "block"); if (!scened) Snd.play("parry"); sparkAt(a.c, a.r); if (J) { const Q = center(a.c, a.r); J.parry(Q.x, Q.y - 12); } }
         if (show && (isFriend(a) || isFriend(d))) log(`${uname(d)} strikes back at ${uname(a)} for ${K.dmg}${K.py ? " (parried)" : ""}.`, isFriend(d) ? "good" : "warn");
         if (a.hp <= 0) await kill(a, d);
-      } else if (show) { floatText(a.c, a.r, K.fumble ? "Fumble" : "Miss", "#f1e7cf"); if (!scened) Snd.play("miss"); }
+      } else if (show) { floatText(a.c, a.r, K.fumble ? "FUMBLE" : "MISS", "#d6c4ff", false, "miss"); if (!scened) Snd.play("miss"); }
     }
     return { hit, dmg, crit, ctr: K ? { hit: K.hit, dmg: K.dmg } : null, py: S.py };
   }
@@ -1856,12 +1875,12 @@
     if (f === "dragonborn" && SPLASHT[a.type]) {
       const near = G.units.filter((x) => foeNear(x, 1));
       if (near.length && show) { ring(d.c, d.r, a.type === "obelisk" ? "#cfe6ff" : "#ffd27a"); if (isFriend(a) || near.some(isFriend)) log(`${a.type === "obelisk" ? "Lightning arcs" : `${uname(a)}'s breath scorches`} ${near.length} more for 2.`, isFriend(a) ? "good" : "warn"); }
-      for (const x of near) { if (!G.units.includes(x)) continue; x.hp -= 2; if (show) { floatText(x.c, x.r, "2", "#ffd27a"); x.flash = performance.now() + 160; } if (x.hp <= 0) await kill(x, a); if (G.over) return; }
+      for (const x of near) { if (!G.units.includes(x)) continue; x.hp -= 2; if (show) { floatText(x.c, x.r, "-2", "#ffd27a", false, "dmg"); x.flash = performance.now() + 160; } if (x.hp <= 0) await kill(x, a); if (G.over) return; }
     }
     if (f === "goblins" && a.type === "coil") {
       const near = G.units.filter((x) => foeNear(x, 2)).sort((p, q) => p.hp - q.hp || hexDist(p, d) - hexDist(q, d) || (p.id > q.id ? 1 : -1)).slice(0, 2);
       if (near.length && show && (isFriend(a) || near.some(isFriend))) log(`The Spark Coil's spark chains to ${near.length} more for 3.`, isFriend(a) ? "good" : "warn");
-      for (const x of near) { if (!G.units.includes(x)) continue; x.hp -= 3; if (show) { floatText(x.c, x.r, "3", "#a0f0e6"); ring(x.c, x.r, "#a0f0e6"); } if (x.hp <= 0) await kill(x, a); if (G.over) return; }
+      for (const x of near) { if (!G.units.includes(x)) continue; x.hp -= 3; if (show) { floatText(x.c, x.r, "-3", "#a0f0e6", false, "dmg"); ring(x.c, x.r, "#a0f0e6"); } if (x.hp <= 0) await kill(x, a); if (G.over) return; }
     }
     if (f === "goblins" && !isBld(a) && d.side !== "n" && G.P[d.side] && G.P[a.side]) {
       const take = Math.min(3, G.P[d.side].gold), bonus = !alive && !isBld(d) ? 8 : 0;
@@ -1914,7 +1933,7 @@
     if (d.tw) { const T = byId(d.tw); if (T) T.g = null; }
     if (d.g) { const g = byId(d.g); if (g) { g.tw = null; if (isFriend(g) || seen(g.c, g.r)) log(`The Watchtower falls; ${uname(g)} drops to the ground.`, isFriend(g) ? "warn" : "good"); } }
     const seenIt = isFriend(d) || seen(d.c, d.r);
-    if (seenIt) ring(d.c, d.r, "#f1e7cf");
+    if (seenIt) { ring(d.c, d.r, "#f1e7cf"); if (J) { const Q = center(d.c, d.r); J.defeat(Q.x, Q.y - 8, !isFriend(d)); } }
     if (sel === d) sel = null;
     if (G.mission) {
       const D = mdef();
@@ -2006,7 +2025,7 @@
   }
   function heal(u, amt, show, by) {
     const before = u.hp; u.hp = Math.min(u.mhp, u.hp + amt);
-    if (show && u.hp > before) { floatText(u.c, u.r, `+${u.hp - before}`, "#9fd59a"); ring(u.c, u.r, "#6aa66f"); }
+    if (show && u.hp > before) { floatText(u.c, u.r, `+${u.hp - before}`, "#7fe3a2", false, "heal"); ring(u.c, u.r, "#6aa66f"); }
     if (by && u !== by && u.hp > before) gainXP(by, u.hp - before);
     return u.hp - before;
   }
@@ -3821,7 +3840,8 @@
     const d = view.dpr;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, cvs.width, cvs.height);
-    ctx.setTransform(d * cam.z, 0, 0, d * cam.z, d * (view.w / 2 - cam.x * cam.z), d * (view.h / 2 - cam.y * cam.z));
+    const jn = J ? J.clock(now) : now, jsk = J ? J.shakeXY(now) : null;
+    ctx.setTransform(d * cam.z, 0, 0, d * cam.z, d * (view.w / 2 - cam.x * cam.z + (jsk ? jsk.x : 0)), d * (view.h / 2 - cam.y * cam.z + (jsk ? jsk.y : 0)));
     if (T3) { if (fogDirty || !scene3d) buildScene(); ctx.drawImage(scene3d, -boardImg.pad, -boardImg.pad, WW + boardImg.pad * 2, WH + boardImg.pad * 2); } else ctx.drawImage(boardImg, 0, 0, WW, WH);
     const pulse = 0.5 + 0.5 * Math.sin(now / 320);
     PLQL.length = 0;
@@ -3936,7 +3956,12 @@
       }
       if (!spr && us && !G.busy && (us === "ready" || us === "part")) groundRing(x, y, r, us, pulse, 0, 7);
       if (spr) ctx.drawImage(spr, x - half, y - half - 2, half * 2, half * 2);
-      else if (window.OnyxFigs) OnyxFigs.draw(ctx, figDesc(u.side, u.type, u.peace), x, y - 2, figR(u), TS, us === "spent" ? "dim" : u.flash && now < u.flash ? "white" : null);
+      else if (window.OnyxFigs) {
+        const ij = J ? J.idle(u, jn, us === "spent", !!ub(u.side, u.type).fly) : null; // a gentle breath; held still once the piece has acted
+        if (ij) { const fy = y - 2 + figR(u) * 0.55; ctx.save(); ctx.translate(x, fy + ij.dy); ctx.scale(1, ij.sy); ctx.translate(-x, -fy); }
+        OnyxFigs.draw(ctx, figDesc(u.side, u.type, u.peace), x, y - 2, figR(u), TS, us === "spent" ? "dim" : u.flash && now < u.flash ? "white" : null);
+        if (ij) ctx.restore();
+      }
       if (us === "spent" && spr) { ctx.fillStyle = "rgba(5,8,6,0.42)"; ctx.beginPath(); ctx.arc(x, y - 2, r, 0, 7); ctx.fill(); }
       else if (spr && us === "ready" && !G.busy) {
         ctx.lineWidth = 5.5; ctx.strokeStyle = "rgba(8,16,10,0.55)"; ctx.beginPath(); ctx.arc(x, y - 2, r + 4, 0, 7); ctx.stroke();
@@ -4023,8 +4048,9 @@
       g.addColorStop(0, `rgba(${c},1)`); g.addColorStop(1, `rgba(${c},0)`);
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fill();
     }
-    FX.rings = FX.rings.filter((o) => now - o.t0 < o.dur);
-    for (const o of FX.rings) { const t = Math.max(0, (now - o.t0) / o.dur); ctx.strokeStyle = o.col; ctx.globalAlpha = 1 - t; ctx.lineWidth = 3 * (1 - t) + 0.5; ctx.beginPath(); ctx.arc(o.x, o.y, 10 + t * 34, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
+    FX.rings = FX.rings.filter((o) => jn - o.t0 < o.dur);
+    for (const o of FX.rings) { const t = Math.max(0, (jn - o.t0) / o.dur); ctx.strokeStyle = o.col; ctx.globalAlpha = 1 - t; ctx.lineWidth = 3 * (1 - t) + 0.5; ctx.beginPath(); ctx.arc(o.x, o.y, 10 + t * 34, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
+    if (J) J.draw(ctx, jn);
     FX.float = FX.float.filter((o) => now - o.t0 < o.dur);
     for (const o of FX.float) {
       const t = Math.max(0, (now - o.t0) / o.dur);
@@ -4656,6 +4682,7 @@
     if (go === "audio-test") Snd.play("crit");
     if (go === "pace") setPace(pace === "normal" ? "fast" : "normal");
     if (go === "scenes") setScenes(scenes === "on" ? "key" : scenes === "key" ? "off" : "on");
+    if (go === "anim") { if (J) J.toggle(); return; }
     if (go === "scene-speed") setScenes(scenes, sceneSpd === 2 ? 1 : 2);
     if (go === "quick") { Dice.quick = !Dice.quick; document.querySelectorAll(".quick-label").forEach((x) => (x.textContent = Dice.quick ? "Dice: Quick" : "Dice: Full roll")); }
     if (go === "menu") { if (G && !G.busy) { const rs = $("#btn-restart"); if (rs) rs.hidden = isOnline(); const sn = $("#save-note"); if (sn) sn.textContent = isOnline() ? "This match is saved in the cloud. Reopen the link if you drop off." : "Your game saves at the start of every turn."; show("menu"); } }
@@ -4753,7 +4780,7 @@
     document.querySelectorAll(".style-note").forEach((n) => { n.textContent = v === "sk" && host ? "Skirmish table: small map, fat purses, 18 turns, then the highest score wins." : ""; n.hidden = !(v === "sk" && host); });
   }
   async function boot(resumed) {
-    sel = null; mode = null; reachInfo = null; tileInfo = null; panelTab = "train"; FX.float = []; FX.rings = []; FX.shots = [];
+    sel = null; mode = null; reachInfo = null; tileInfo = null; panelTab = "train"; FX.float = []; FX.rings = []; FX.shots = []; if (J) J.clear();
     $("#log").innerHTML = "";
     resize(); computeVis(); updateUI(); initialCam(); buildBoard();
     if (resumed) { log(`Welcome back. Turn ${G.turn}.`); await banner(`Turn ${G.turn}`, "Your move, adventurer", 900); return; }
@@ -5312,7 +5339,7 @@
         el.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") el.blur(); });
       });
     }
-    await Art.load({ logo: "../assets/img/logo-sm.webp", knot: "../assets/img/knot.png", tavern: "img/tavern-mini.webp?v=u33", flag: "img/oneills-flag-logo.webp?v=u33" });
+    await Art.load({ logo: "../assets/img/logo-sm.webp", knot: "../assets/img/knot.png", tavern: "img/tavern-mini.webp?v=u34", flag: "img/oneills-flag-logo.webp?v=u34" });
     if (document.fonts && document.fonts.load) { try { await Promise.all([document.fonts.load("600 20px Cinzel"), document.fonts.load('700 20px "Cinzel Decorative"'), document.fonts.load('500 20px "Cormorant Garamond"')]); } catch (e) {} }
     resize();
     Dice.idle($("#title-die"));
@@ -5344,7 +5371,7 @@
       setAuto(v) { autoplayP = !!v; if (v && G && G.side === me() && !G.busy) autoTurn(); },
       tapHex(c, r) { const p = center(c, r), s = toScreen(p.x, p.y); return tap(s.x, s.y); },
       revealAll() { for (let i = 0; i < vis.length; i++) { vis[i] = 1; G.explored[i] = 1; } fogDirty = true; },
-      pick: (x, y) => pick(x, y), toWorld, flatC, elevOf,
+      pick: (x, y) => pick(x, y), toWorld, flatC, elevOf, heal, floatText,
       screenOf(c, r) { const p = center(c, r); return toScreen(p.x, p.y); },
       focusHex(c, r) { const p = center(c, r); camTween(p.x, p.y); },
       camInfo() { return { z: cam.z, x: cam.x, y: cam.y, fit: zFit(), def: zDef(), min: zMin(), max: zMax(), TS, dpr: view.dpr, hexPx: R * SQ3 * cam.z }; },

@@ -73,7 +73,7 @@
   B.base = "img/scenes/";
   function bgImg(t) {
     const n = BG[t] || "meadow";
-    if (!BGI[n] && !window.__onyxNoArt) { const im = new Image(); im.decoding = "async"; BGI[n] = { im, ok: false }; im.onload = () => { BGI[n].ok = true; }; im.onerror = () => { BGI[n].fail = true; }; im.src = B.base + n + ".webp?v=u33"; }
+    if (!BGI[n] && !window.__onyxNoArt) { const im = new Image(); im.decoding = "async"; BGI[n] = { im, ok: false }; im.onload = () => { BGI[n].ok = true; }; im.onerror = () => { BGI[n].fail = true; }; im.src = B.base + n + ".webp?v=u34"; }
     return BGI[n] && BGI[n].ok ? BGI[n].im : null;
   }
   B.prime = (ts) => { (ts || Object.keys(BG)).forEach(bgImg); };
@@ -291,15 +291,21 @@
       const fallDust = info.killed ? mkBurst(43, 12, DX, GY + 4, T.fall + 300, { v: 2.6, r: 10, life: 800, a0: -Math.PI, spread: Math.PI, jx: 80, grow: 1, al: 0.35 }) : [];
       const psparks = hit && info.parry ? mkBurst(53, 28, hx0 - 30, hy0 - 6, T.imp, { v: 10, r: 1.8, life: 420, streak: true, a0: -Math.PI * 1.25, spread: Math.PI * 1.5 }) : [];
       const sCol = M === "spell" ? (info.glow || "255,214,140") : "255,226,150";
+      // hit-stop (js/juice.js): a crit or a kill holds the frame for a beat at the moment of impact
+      const JU = window.OnyxJuice;
+      let stopUntil = 0, stopped = false, lastNow = 0;
       function frame(now) {
         if (done) return;
-        const t = warp((now - t0) * spd);
+        if (stopUntil) { if (now < stopUntil) t0 += now - lastNow; else stopUntil = 0; }
+        lastNow = now;
+        let t = warp((now - t0) * spd);
+        if (!stopped && t >= T.imp && hit && (crit || info.killed) && JU && JU.on()) { stopped = true; stopUntil = now + (crit && info.killed ? 90 : crit ? 80 : 68); JU.stats.stops++; t = warp((now - t0) * spd); }
         const c = cx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
         // camera: a slow drift (parallax), crit zoom toward the defender, impact shake
         let zoom = 1, shx = 0, shy = 0;
         const drift = ease(seg(t, 0, T.out)) - 0.5; // -0.5 .. 0.5
         if (crit) { const z = seg(t, T.imp - 300, T.imp - 40) - seg(t, T.imp + 260, T.imp + 700); zoom = 1 + 0.16 * eOut(clamp(z, 0, 1)); }
-        if (hit && t > T.imp && t < T.imp + 280) { const k = (1 - (t - T.imp) / 280) * (crit ? 10 : 5); shx = Math.sin(t / 15) * k; shy = Math.cos(t / 21) * k * 0.6; }
+        if (hit && t > T.imp && t < T.imp + 280) { const k = (1 - (t - T.imp) / 280) * (JU && !JU.on() ? 0 : crit ? 10 : info.killed ? 7 : 5); shx = Math.sin(t / 15) * k; shy = Math.cos(t / 21) * k * 0.6; }
         if ((M === "siege" || M === "cart") && t > T.imp && t < T.imp + 320) { shy += Math.sin(t / 14) * 7 * (1 - (t - T.imp) / 320); }
         const fx = crit ? (DX * 0.7 + AX * 0.3) : (DX + AX) / 2, fy = GY - 60;
         const cam = (par) => { const ex = kScale * (fx - fx * zoom + shx * par - drift * 26 * par), ey = kScale * (fy - fy * zoom + shy * par); if (MIR) c.setTransform(-kScale * zoom, 0, 0, kScale * zoom, kScale * W - ex, ey); else c.setTransform(kScale * zoom, 0, 0, kScale * zoom, ex, ey); };

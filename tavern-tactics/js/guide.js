@@ -3,7 +3,7 @@
  * HOW TO ADD AN UPDATE (every shipped feature gets both):
  *   1. PREPEND one object to PATCH_NOTES (newest first):
  *        { id: "u33", version: "u33", date: "2026-12-10", title: "Short headline",
- *          tag: "Feature" | "Faction" | "Board" | "Art" | "Online" | "Fix" | "Rules" | "Guide",
+ *          tag: "Feature" | "Faction" | "Board" | "Art" | "Online" | "Fix" | "Rules" | "Guide" | "Polish",
  *          bullets: ["One crisp line per change", "..."],
  *          lesson: "board", step: 2 }            // optional: "Learn how ->" opens that lesson (step is 0-based, optional)
  *   2. ADD or UPDATE the matching lesson in TUTORIAL_LESSONS (array order = chapter order):
@@ -22,6 +22,18 @@
   "use strict";
 
   const PATCH_NOTES = [
+    {
+      id: "u34", version: "u34", date: "2026-12-10", title: "Board juice & combat feel", tag: "Polish",
+      bullets: [
+        "<b>The board is alive:</b> every piece breathes with a tiny, out-of-step bob (flyers and Heroes a little livelier). A piece that has <b>acted</b> holds perfectly still, so you can see at a glance who can still move.",
+        "<b>Smooth walking:</b> units hop hex to hex with little gold dust puffs, for your moves, the computer's and online players'.",
+        "<b>Weighty hits:</b> a brief hit-stop on crits and kills, a small damped screen shake that grows with the blow, sparks and a slash arc, and a shimmer when a piece falls. Battle scenes freeze for a beat on big hits too.",
+        "<b>Floating numbers:</b> <b>-8</b>, <b>CRIT -14!</b>, <b>+6</b> heals, <b>+25g</b> plunder, <b>MISS</b> and <b>BLOCKED</b> rise over the hex in gold, ivory, emerald and lilac, with coins on plunder and a shimmer on heals and buffs.",
+        "<b>New setting:</b> <b>Board animations: Full / Reduced</b> in the pause menu and Sound &amp; Music. Reduced turns off bobbing, hopping, hit-stop, shake and sparks (numbers stay, held still). It starts on Reduced if your device asks for reduced motion.",
+        "Looks only: no rules, saves or online tables change.",
+      ],
+      lesson: "board", step: 4,
+    },
     {
       id: "u33", version: "u33", date: "2026-12-09", title: "1v1 and 2v2 get their own doors; everyone picks race & hero", tag: "Fix",
       bullets: [
@@ -305,12 +317,15 @@
       ],
     },
     {
-      id: "board", icon: "fit", title: "Larger Board, Zoom & Controls", blurb: "Wheel, pinch, drag, keys and controller.", added: "u29",
+      id: "board", icon: "fit", title: "Larger Board, Zoom & Controls", blurb: "Wheel, pinch, drag, keys, controller and animations.", added: "u34",
       steps: [
         { title: "A bigger tabletop", body: "The board opens <b>up close around your Tavern</b>. You don't need to see it all at once: zoom out to the whole board, then back in to the miniatures.", added: "u29" },
         { title: "Desktop", body: "<b>Mouse wheel</b> zooms toward your cursor; <b>click and drag</b> to pan. Keys: <b>+</b> / <b>−</b> zoom, <b>0</b> whole board, <b>arrows</b> or <b>WASD</b> pan, <b>N</b> next piece, <b>Enter</b> end turn.", added: "u29" },
         { title: "Phone", body: "<b>Pinch</b> to zoom and <b>drag one finger</b> to pan. The buttons on the right: <b>+</b>, <b>−</b>, <b>whole board / back to the table</b>, and <b>find my hero</b>.", added: "u29" },
         { title: "Controller", body: "Plug in a gamepad: the left stick or D-pad moves the hex cursor, <b>A</b> select, <b>B</b> back / undo, <b>X</b> next unit, <b>Y</b> end turn, bumpers cycle pieces, <b>LT/RT</b> zoom, <b>right stick</b> pans, <b>R3</b> whole board, <b>View</b> the side panel and <b>Menu</b> pauses.", added: "u29" },
+        { title: "A living board", body: "Pieces <b>breathe</b> with a tiny bob, each out of step. A piece that has <b>already acted holds still</b>, so a gentle bob means it can still move or strike. Walks <b>hop</b> from hex to hex with a puff of dust.", tip: "Gold ring + bob = ready. Still and dimmed = done for the turn.", added: "u34" },
+        { title: "Hits you can feel", body: "<b>Crits and kills</b> freeze the frame for a beat and give the table a small shake. Numbers float over the hex: <b>-8</b> damage, <b>CRIT -14!</b>, <b>+6</b> heal, <b>+25g</b> plunder, <b>MISS</b>, <b>BLOCKED</b>. Gold coins fly on plunder, a green shimmer marks heals and buffs.", added: "u34" },
+        { title: "Board animations: Full / Reduced", body: "Open the <b>pause menu</b> (or <b>Sound &amp; Music</b>) and tap <b>Board animations</b> to switch <b>Full</b> or <b>Reduced</b>. Reduced stops the bobbing, hopping, hit-stop, shake and sparks; floating numbers still appear, held still. It is saved on this device and starts Reduced if your device asks for reduced motion.", tip: "Prone to motion sickness or on an older phone? Choose Reduced.", added: "u34" },
       ],
     },
     {
