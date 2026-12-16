@@ -57,12 +57,12 @@
     mage: { hp: 9, ac: 11, atk: 5, dmg: [1, 8, 2], mv: 3, rng: 2, sight: 4, sup: 2, cost: [45, 8], magic: true, xp: 40, bounty: 12, glyph: "mage", names: { p: "Hearth Mage", e: "Hex Weaver" }, desc: "Range 2. Hearth-fire ignores forest cover." },
     rider: { hp: 20, ac: 15, atk: 4, dmg: [1, 8, 3], mv: 5, rng: 1, sight: 4, sup: 2, cost: [60, 12], req: "hall", xp: 45, bounty: 15, glyph: "rider", names: { p: "Ironhoof Rider", e: "Grave Hound" }, desc: "Move 5. +3 damage on a charge of 3+ hexes. Needs the Great Hall." },
     heart: { hp: 70, ac: 12, atk: 3, dmg: [1, 6, 1], mv: 0, rng: 2, sight: 4, bld: 1, names: { p: "O'Neills Tavern", e: "The Barrow Spire" } },
-    larder: { hp: 18, ac: 12, mv: 0, sight: 2, bld: 1, cost: [35, 0], glyph: "barrel", names: { p: "Larder" }, desc: "+6 supply and +3 provisions each turn." },
+    larder: { hp: 18, ac: 12, mv: 0, sight: 2, bld: 1, cost: [35, 0], glyph: "barrel", names: { p: "Provision Cellar" }, desc: "+6 supply and +3 provisions each turn." },
     // rules v12: a forward Barracks raised by a Forager (train troops out on the table) and a reach-2 polearm troop
     barracks: { hp: 32, ac: 14, mv: 0, sight: 3, bld: 1, fig: 1, cost: [65, 10], glyph: "hall", names: { p: "Barracks" }, desc: "A forward muster hall raised by a Forager. Tap it to train any troop you have unlocked (not Foragers); they step out next to it. Up to 2 per side, never within 2 hexes of a foe's tavern." },
     polearm: { hp: 15, ac: 13, atk: 4, dmg: [1, 8, 1], mv: 3, rng: 2, reach: 1, vsCav: 3, sight: 3, sup: 1, cost: [45, 7], xp: 30, bounty: 9, glyph: "spear", names: { p: "Halberdier" }, desc: "Reach 2 melee. Strikes over the front rank from 2 hexes, so foot soldiers can't hit back, and +3 damage against cavalry. Parries melee." },
     tower: { hp: 24, ac: 14, atk: 4, dmg: [1, 6, 1], mv: 0, rng: 2, sight: 4, bld: 1, cost: [45, 0], glyph: "tower", names: { p: "Watchtower" }, desc: "Looses an arrow at a foe within 2 hexes at the end of your turn." },
-    forager: { hp: 9, ac: 11, atk: 1, dmg: [1, 4, 0], mv: 4, rng: 1, sight: 3, sup: 1, cost: [25, 0], xp: 15, bounty: 6, glyph: "sack", names: { p: "Forager", e: "Gravedigger" }, desc: "Worker. Gathers gold and provisions next to mines and farms (carries 30) and hauls them home to the Tavern or a Larder. Builds walls, watchtowers, larders, new farmsteads, its people's own defense tower and a forward Barracks." },
+    forager: { hp: 9, ac: 11, atk: 1, dmg: [1, 4, 0], mv: 4, rng: 1, sight: 3, sup: 1, cost: [25, 0], xp: 15, bounty: 6, glyph: "sack", names: { p: "Forager", e: "Gravedigger" }, desc: "Worker. Gathers gold and provisions next to mines and farms (carries 30) and hauls them home to the Tavern or a Larder. Builds walls, watchtowers, provision cellars, new farmsteads, its people's own defense tower and a forward Barracks." },
     cook: { hp: 12, ac: 12, atk: 1, dmg: [1, 4, 0], mv: 3, rng: 1, sight: 3, sup: 1, cost: [35, 8], xp: 20, bounty: 8, glyph: "ladle", names: { p: "Hearth Cook", e: "Ghoul Cook" }, desc: "Healer. At the start of your turn heals the most hurt adjacent ally 3 HP. Hearty Ladle: heal every adjacent ally 1d6+2 (every 3 turns). Weak in a fight." },
     wall: { hp: 22, ac: 15, mv: 0, sight: 1, bld: 1, cost: [15, 0], glyph: "wall", names: { p: "Stone Wall" }, desc: "Blocks movement for everyone. Foes have to break it to pass." },
     watch: { hp: 26, ac: 14, mv: 0, sight: 4, bld: 1, cost: [45, 5], glyph: "tower", names: { p: "Watchtower" }, desc: "Move a Longbow or Mage onto it to climb in: +2 range, +1 to hit and +2 Armor. Foes must knock the tower down to reach it." },
@@ -89,6 +89,7 @@
     lodge: { hp: 99, ac: 30, mv: 0, sight: 2, bld: 1, camp: 1, glyph: "lodge", names: { n: "Ranger Lodge" }, desc: "Rangers who hate wolves. Clear the beasts within 3 hexes and stand a piece next to it, or pay a tribute. Friends get its Ranger, sight 5 around the lodge and 20% off hires." },
     cart: { hp: 24, ac: 12, mv: 2, rng: 0, sight: 2, sup: 0, glyph: "cart", names: { p: "Supply Cart" }, desc: "Slow and precious. Escort it to the Waystone." },
     trollking: { hp: 60, ac: 14, atk: 6, dmg: [2, 8, 3], rng: 1, sight: 1, xp: 150, bounty: 80, glyph: "troll", names: { n: "The Moss Troll King" } },
+    momba: { hp: 40, ac: 16, atk: 6, dmg: [2, 8, 3], mv: 4, rng: 1, sight: 3, sup: 0, xp: 120, bounty: 60, glyph: "fist", names: { n: "Warrior Black Momba", p: "Warrior Black Momba" }, desc: "A champion of the serpent road, always a little stronger than the strongest piece on the table. Slay him and he joins your army; if he falls, respawn him at your Tavern for 100 gold." },
     // rules v5: raised by the Undead "Raise the Fallen" perk
     // rules v5: the bigger rosters. Each faction trains its own version of these (see FAC mods).
     brute: { hp: 30, ac: 13, atk: 4, dmg: [1, 10, 3], mv: 3, rng: 1, sight: 3, sup: 3, cost: [80, 14], req: "smithy", xp: 55, bounty: 18, glyph: "fist", names: { p: "Champion" }, desc: "Heavy melee. 30 HP and a d10 swing, but slow. Needs a Smithy." },
@@ -201,7 +202,7 @@
         mage: { hp: 12, ac: 12, atk: 5, dmg: [1, 8, 2], cost: [48, 8], desc: "Range 2. Rune-magic: d8+2 that ignores forest cover, and 12 HP." },
         rider: { hp: 24, ac: 16, atk: 4, dmg: [1, 8, 3], mv: 4, cost: [72, 12], desc: "Cavalry. A dwarf on a war ram: 24 HP, Armor 16, move 4 and +3 damage on a charge of 3+ hexes. Needs the Great Hall." },
         cook: { hp: 15, ac: 13, cost: [38, 8], desc: "Healer. Heals the most hurt adjacent ally 3 HP at the start of your turn. Stout Ale: heal every adjacent ally 1d6+2 (every 3 turns). Tough for a cook: 15 HP." },
-        forager: { hp: 13, ac: 12, desc: "Worker. A dwarf miner: carries 40 and digs 3 more each time. Builds walls, watchtowers, larders, farmsteads (1 turn), the Forge Bastion and a forward Barracks, all 20% cheaper." },
+        forager: { hp: 13, ac: 12, desc: "Worker. A dwarf miner: carries 40 and digs 3 more each time. Builds walls, watchtowers, provision cellars, farmsteads (1 turn), the Forge Bastion and a forward Barracks, all 20% cheaper." },
         brute: { hp: 34, ac: 14, atk: 4, dmg: [1, 10, 3], mv: 2, cost: [85, 14], desc: "Heavy melee. A Hammerer in gilded plate: 34 HP, Armor 14, a d10+3 great hammer, but move 2. Parries melee. Needs a Smithy." },
         siege: { hp: 20, ac: 12, atk: 5, dmg: [2, 8, 3], cost: [75, 12], desc: "Siege. A bronze cannon: range 3, 2d8+3, double damage to buildings and hearts, -3 to hit troops. Move 2. Needs a Smithy." },
         flyer: { hp: 18, ac: 14, atk: 5, dmg: [1, 8, 2], cost: [65, 10], desc: "Flyer. A rotor-driven gyrocopter: 18 HP, Armor 14, move 5 over anything. Archers get +2 to hit it. Needs the Great Hall." },
@@ -223,7 +224,7 @@
         mage: { hp: 10, ac: 11, atk: 5, dmg: [1, 8, 2], cost: [46, 8], desc: "Range 2. Bog-magic: d8+2 that ignores forest cover, and poisons the target (2 HP at the start of its next 2 turns)." },
         rider: { hp: 24, ac: 15, atk: 4, dmg: [1, 10, 2], mv: 4, cost: [66, 12], glyph: "claw", desc: "Cavalry. A rider on a giant gator: 24 HP, Armor 15, move 4 (swims like a road), a d10+2 bite and +3 damage on a charge. Needs the Great Hall." },
         cook: { hp: 12, desc: "Healer. A swamp herbalist: heals the most hurt adjacent ally 3 HP at the start of your turn. Lily Tonic: heal every adjacent ally 1d6+2 (every 3 turns)." },
-        forager: { hp: 9, desc: "Worker. Gathers gold and provisions and hauls them home, wading through swamps and rivers. Builds walls, watchtowers, larders, farmsteads, the Venom Totem and a forward Barracks." },
+        forager: { hp: 9, desc: "Worker. Gathers gold and provisions and hauls them home, wading through swamps and rivers. Builds walls, watchtowers, provision cellars, farmsteads, the Venom Totem and a forward Barracks." },
         brute: { hp: 32, ac: 13, atk: 4, dmg: [2, 6, 2], cost: [80, 14], desc: "Heavy melee. A huge snapjaw: 32 HP, Armor 13 and a 2d6+2 bite. Parries melee. Needs a Smithy." },
         siege: { hp: 18, ac: 11, atk: 4, dmg: [2, 6, 2], cost: [66, 10], desc: "Siege. A spitting swamp beast: range 3, 2d6+2, double damage to buildings and hearts, -3 to hit troops. Move 2. Needs a Smithy." },
         flyer: { hp: 16, ac: 13, atk: 4, dmg: [1, 8, 1], cost: [58, 10], desc: "Flyer. A rider on a swamp drake: 16 HP, Armor 13, move 5 over anything. Archers get +2 to hit it. Needs the Great Hall." },
@@ -244,7 +245,7 @@
         mage: { hp: 13, ac: 12, atk: 5, dmg: [1, 8, 2], sup: 3, cost: [60, 10], desc: "Range 2. Dragon breath: d8+2 that ignores forest cover and scorches every foe next to the target for 2. 13 HP. Takes 3 supply." },
         rider: { hp: 24, ac: 16, atk: 4, dmg: [1, 8, 4], sup: 3, cost: [80, 14], desc: "Cavalry. A dragonborn on a war-drake: 24 HP, Armor 16, move 5, d8+4, +3 on a charge, and breath that scorches foes next to the target for 2. Takes 3 supply. Needs the Great Hall." },
         cook: { hp: 16, ac: 13, cost: [45, 9], desc: "Healer. Tends the hearth-fire: heals the most hurt adjacent ally 3 HP at the start of your turn. Hearth Draught: heal every adjacent ally 1d6+2 (every 3 turns). 16 HP." },
-        forager: { hp: 13, ac: 12, cost: [32, 0], desc: "Worker. A hoard-bearer: gathers gold and provisions and hauls them home. Builds walls, watchtowers, larders, farmsteads, the Storm Obelisk and a forward Barracks. 13 HP." },
+        forager: { hp: 13, ac: 12, cost: [32, 0], desc: "Worker. A hoard-bearer: gathers gold and provisions and hauls them home. Builds walls, watchtowers, provision cellars, farmsteads, the Storm Obelisk and a forward Barracks. 13 HP." },
         brute: { hp: 34, ac: 14, atk: 4, dmg: [1, 10, 4], sup: 4, cost: [106, 16], desc: "Heavy melee. A wyrm-champion: 34 HP, Armor 14, a d10+4 greatsword, and breath that scorches foes next to the target for 2. Takes 4 supply. Parries melee. Needs a Smithy." },
         siege: { hp: 22, ac: 12, atk: 4, dmg: [2, 8, 3], cost: [93, 12], desc: "Siege. A tempest ballista: range 3, 2d8+3, double damage to buildings and hearts, -3 to hit troops. Move 2. Needs a Smithy." },
         flyer: { hp: 20, ac: 14, atk: 4, dmg: [1, 8, 3], sup: 3, cost: [80, 12], desc: "Flyer. A sky-wyvern and rider: 20 HP, Armor 14, move 5 over anything. Archers get +2 to hit it. Takes 3 supply. Needs the Great Hall." },
@@ -265,7 +266,7 @@
         mage: { hp: 8, ac: 10, mv: 4, cost: [36, 6], desc: "Range 2. Zap-magic: d8+2 that ignores forest cover. Move 4, 8 HP." },
         rider: { hp: 18, ac: 13, mv: 6, dmg: [1, 8, 2], cost: [48, 9], glyph: "claw", desc: "Cavalry. A goblin on a wolf-drawn trike: move 6, d8+2 and +3 damage on a charge. 18 HP. Needs the Great Hall." },
         cook: { hp: 10, ac: 11, mv: 4, cost: [28, 6], desc: "Healer. Mixes bubbling grub: heals the most hurt adjacent ally 3 HP at the start of your turn. Fizzy Tonic: heal every adjacent ally 1d6+2 (every 3 turns). Move 4." },
-        forager: { hp: 8, ac: 10, mv: 5, cost: [20, 0], desc: "Worker. A scrounger: move 5, gathers gold and provisions and hauls them home. Builds walls, watchtowers, larders, farmsteads, the Spark Coil and a forward Barracks." },
+        forager: { hp: 8, ac: 10, mv: 5, cost: [20, 0], desc: "Worker. A scrounger: move 5, gathers gold and provisions and hauls them home. Builds walls, watchtowers, provision cellars, farmsteads, the Spark Coil and a forward Barracks." },
         brute: { hp: 28, ac: 13, dmg: [1, 10, 2], cost: [64, 10], glyph: "gear", desc: "Heavy melee. A goblin in a steam-driven clank suit: 28 HP, Armor 13, a d10+2 punch, move 3. Parries melee. Needs a Smithy." },
         siege: { hp: 15, ac: 10, dmg: [2, 8, 2], cost: [56, 8], desc: "Siege. A boom-lobber: range 3, 2d8+2 bombs, double damage to buildings and hearts, -3 to hit troops. Move 2. Needs a Smithy." },
         flyer: { hp: 14, ac: 12, mv: 6, dmg: [1, 6, 2], cost: [48, 8], desc: "Flyer. A patchwork zeppelin dropping bombs: 14 HP, Armor 12, move 6 over anything. Archers get +2 to hit it. Needs the Great Hall." },
@@ -693,7 +694,7 @@
   let pace = "normal", actor = null, netStop = null, netSeq = 0, recEvents = [];
   try { if (localStorage.getItem("onyx-pace") === "fast") pace = "fast"; } catch (e) {}
   const me = () => (G && G.localSide) || "p";
-  const team = (s) => (s === "p" || s === "q" ? "p" : s === "e" || s === "f" ? "e" : s);
+  const team = (s) => (G && G.m31 && G.solo && (s === "p" || s === "q" || s === "e" || s === "f") ? (s === G.solo ? "e" : "p") : s === "p" || s === "q" ? "p" : s === "e" || s === "f" ? "e" : s);
   const sideFriend = (s) => team(s) === team(me());
   const isFriend = (u) => !!(u && u.side !== "n" && sideFriend(u.side));
   const isTeams = () => !!(G && G.order && G.order.length === 4);
@@ -785,7 +786,7 @@
   function tavernUp(side, k) {
     if (!tupOk(side, k)) return false;
     const P = G.P[side], T = TUP[k];
-    P.gold -= T.cost[0]; P.prov -= T.cost[1]; P.up = Object.assign({}, P.up || {}, { [k]: 1 });
+    P.gold -= T.cost[0]; P.prov -= T.cost[1]; gOut(side, T.cost[0]); P.up = Object.assign({}, P.up || {}, { [k]: 1 });
     const h = heart(side);
     if (k === "oven" && h) { h.mhp += 15; h.hp += 15; }
     rec({ type: "tup", side, k });
@@ -1032,7 +1033,7 @@
   function glyphOf(u) { const f = u.side !== "n" ? facOf(u.side) : null, fm = f && FAC[f].mods[u.type]; if (fm && fm.glyph) return fm.glyph; if (u.type === "hero" && facOf(u.side) === "humans") return "hero"; const g = UT[u.type].glyph; return typeof g === "object" ? (g[u.side] || g[team(u.side)]) : g; }
   // ---- painted miniatures (js/figs.js): what a piece looks like. Purely visual.
   const FIGK = { swolf: 1, sgolem: 1, cturret: 1, polearm: 1, barracks: 1, bastion: 1, venom: 1, obelisk: 1, coil: 1, keep: 1, thorn: 1, drum: 1, spire: 1, hero: 1, shield: 1, bow: 1, mage: 1, rider: 1, flyer: 1, cook: 1, forager: 1, brute: 1, siege: 1, skel: 1, wight: 1, wolf: 1, troll: 1, trollking: 1, sellsword: 1, axeman: 1, ranger: 1, slinger: 1, cart: 1 };
-  const FIGN = { swolf: 1, sgolem: 1, cturret: 1, sellsword: 1, axeman: 1, ranger: 1, slinger: 1, cart: 1, wight: 1, wolf: 1, troll: 1, trollking: 1 };
+  const FIGN = { swolf: 1, sgolem: 1, cturret: 1, sellsword: 1, axeman: 1, ranger: 1, slinger: 1, cart: 1, wight: 1, wolf: 1, troll: 1, trollking: 1, momba: 1 };
   const FIGD = {};
   function figDesc(side, type, peace) {
     const f = side === "n" || side === "m" || peace || FIGN[type] ? null : facOf(side) || (team(side) === "e" ? "undead" : "humans");
@@ -1040,8 +1041,8 @@
     const k = sd + type + f + cls;
     return FIGD[k] || (FIGD[k] = { kind: FIGK[type] ? type : "sellsword", fac: f, cls, side: sd, hero: type === "hero" || type === "trollking" });
   }
-  const figR = (u) => (u.type === "trollking" ? 28 : u.type === "hero" || u.type === "troll" || u.type === "sgolem" ? 25 : u.tw ? 15 : 21);
-  const ROLE = { swolf: "Summoned spirit", sgolem: "Summoned golem", cturret: "Turret", polearm: "Reach infantry", barracks: "Forward muster hall", hero: "Hero", shield: "Line infantry", bow: "Ranged", mage: "Caster", rider: "Cavalry", flyer: "Flyer", cook: "Healer", forager: "Worker", brute: "Heavy melee", siege: "Siege engine", skel: "Risen", sellsword: "Mercenary", axeman: "Mercenary", ranger: "Mercenary · ranged", slinger: "Ranged", wight: "Wild beast", wolf: "Wild beast", troll: "Wild beast", trollking: "Boss", cart: "Escort", tower: "Defence", keep: "Defence tower", thorn: "Defence tower", drum: "Defence tower", spire: "Defence tower", bastion: "Defence tower", venom: "Defence tower", obelisk: "Defence tower", coil: "Defence tower", watch: "Defence", wall: "Defence", larder: "Building", smithy: "Building", heart: "Base" };
+  const figR = (u) => (u.type === "trollking" ? 28 : u.type === "hero" || u.type === "troll" || u.type === "momba" || u.type === "sgolem" ? 25 : u.tw ? 15 : 21);
+  const ROLE = { momba: "Wandering champion", swolf: "Summoned spirit", sgolem: "Summoned golem", cturret: "Turret", polearm: "Reach infantry", barracks: "Forward muster hall", hero: "Hero", shield: "Line infantry", bow: "Ranged", mage: "Caster", rider: "Cavalry", flyer: "Flyer", cook: "Healer", forager: "Worker", brute: "Heavy melee", siege: "Siege engine", skel: "Risen", sellsword: "Mercenary", axeman: "Mercenary", ranger: "Mercenary · ranged", slinger: "Ranged", wight: "Wild beast", wolf: "Wild beast", troll: "Wild beast", trollking: "Boss", cart: "Escort", tower: "Defence", keep: "Defence tower", thorn: "Defence tower", drum: "Defence tower", spire: "Defence tower", bastion: "Defence tower", venom: "Defence tower", obelisk: "Defence tower", coil: "Defence tower", watch: "Defence", wall: "Defence", larder: "Building", smithy: "Building", heart: "Base" };
   function roleTxt(u) {
     const f = facOf(u.side), who = u.side === "n" ? (u.peace ? "Neutral" : "Wild") : FIGN[u.type] && u.type !== "cart" && !SUMT[u.type] ? "Sellsword" : clanOf(u.side) && !u.peace ? clanOf(u.side) : f ? FAC[f].name : team(u.side) === "e" ? "The Hollow Court" : "O'Neills";
     const r = u.type === "hero" ? (clsOf(u.side) ? `Hero · ${HCL[clsOf(u.side)].name}` : "Hero") : ROLE[u.type] || "";
@@ -1053,7 +1054,7 @@
     let hp0 = b.hp;
     if (b.bld && !b.camp && facOf(side) === "humans") hp0 = type === "heart" ? hp0 + (rv6() ? V6.humHeart : 10) : Math.round(hp0 * (G.rv >= 7 ? 1 : rv6() ? V6.humBld : 1.25));
     if (b.bld && !b.camp && type !== "heart" && isDw(side)) hp0 = Math.round(hp0 * 1.2);
-    if (rv12() && !b.bld && side !== "n" && G.P[side] && G.P[side].boon === "hp") hp0 += 4;
+    if (rv12() && !b.bld && side !== "n" && G.P[side] && hasBoon(side, "hp")) hp0 += 4;
     const u = Object.assign({ id: idSeq++, side, type, c, r, hp: hp0, mhp: hp0, moved: false, acted: false, movedDist: 0, stun: 0, cd: {}, buff: {}, items: [], xp: 0, lv: 1 }, extra || {});
     G.units.push(u);
     return u;
@@ -1061,6 +1062,7 @@
   function st(u) {
     const b = ub(u.side, u.type), P = G.P[u.side];
     let atk = b.atk || 0, dmg = b.dmg ? b.dmg.slice() : null, ac = b.ac, mv = b.mv || 0, rng = b.rng || 0, sight = b.sight || 2;
+    if (u.ov) { atk = u.ov.atk; ac = u.ov.ac; if (u.ov.dmg) dmg = u.ov.dmg.slice(); }
     if (u.type === "hero") { atk += u.lv - 1; dmg[2] += u.lv - 1; }
     if (lvOn(u)) { const L = ulv(u); atk += (L >= 2 ? 1 : 0) + (L >= 4 ? 1 : 0); if (dmg) dmg[2] += (L >= 3 ? 1 : 0) + (L >= 4 ? 1 : 0); }
     if (u.buff.wall) ac += 3;
@@ -1070,6 +1072,7 @@
     if (u.buff.guard) ac += 1;
     if (!b.bld && facOf(u.side) === "humans" && G.units.some((o) => o !== u && o.side === u.side && !UT[o.type].bld && Math.abs(o.r - u.r) <= 1 && hexDist(o, u) === 1)) ac += 1;
     if (P && P.forge && !b.bld && dmg) { atk++; dmg[2]++; }
+    { const U = upOf(u); if (U && U.a && !b.bld) { atk += U.a; if (dmg) dmg[2] += U.a >= 3 ? 2 : 1; } }
     for (const it of u.items) { const I = ITEMS[it]; ac += I.ac || 0; atk += I.atk || 0; if (dmg) dmg[2] += I.dmg || 0; mv += I.mv || 0; }
     if (u.buff.toast) atk += 2;
     // rules v15: summon scaling, Weakened, Frail, the Bard's songs, Overdrive
@@ -1082,7 +1085,7 @@
     if (u.buff.mv) mv += u.buff.mv;
     if (u.tw) { rng += 2; ac += 2; atk += 1; sight += 1; }
     const lo = lastOrders(); if (lo && dmg && !b.bld) { atk += lo; dmg[2] += lo; }
-    if (rv12() && !b.bld && P && P.boon && u.side !== "n") { if (P.boon === "def") ac += 1; else if (P.boon === "atk" && dmg) { atk += 1; dmg[2] += 1; } }
+    if (rv12() && !b.bld && P && u.side !== "n") { if (hasBoon(u.side, "def")) ac += 1; if (hasBoon(u.side, "atk") && dmg) { atk += 1; dmg[2] += 1; } }
     if (rv7() && !b.bld && u.side !== "n") {
       const W = wxNow(), f = facOf(u.side);
       sight = wxSight(u, sight);
@@ -1148,7 +1151,7 @@
   function newGame(diff, o) {
     const skm = !!(o && o.sk);
     idSeq = 1; setDims(skm ? 11 : 13, skm ? 15 : 21);
-    G = { v: 1, rv: 15, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G = { v: 1, rv: 16, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     if (skm) { G.sk = 1; G.cap = SK.cap; }
     G.fac = { p: FAC[o && o.fac] ? o.fac : myFac(), e: FAC[o && o.foeFac] ? o.foeFac : (o && o.online ? "?" : aiFac()) };
     if (!(o && o.online)) { const cp = clanPref(false), ce = clanPref(true); if (cp || ce) { G.clan = {}; if (cp) G.clan.p = cp; if (ce) G.clan.e = ce; } }
@@ -1178,6 +1181,8 @@
     for (const sd of ["p", "e"]) { const sp = spawnSpot(sd); if (sp) makeUnit(sd, "forager", sp.c, sp.r); }
     if (skm) for (const sd of ["p", "e"]) skExtras(sd);
     placeCamps();
+    if (G.m31) setup31();
+    placeV4();
     G.quests = [
       { id: "mines", name: "The Hungry Mine", desc: "Hold 3 gold mines at once.", reward: "+50 gold", done: false },
       { id: "creeps", name: "Wolves at the Larder", desc: "Defeat 3 wild beasts (wights, wolves or the troll).", reward: "+40 provisions, +50 hero XP", done: false },
@@ -1199,7 +1204,8 @@
     const skm = !!(o && o.sk);
     idSeq = 1; setDims(skm ? 15 : 17, skm ? 15 : 21);
     const diff = (typeof net4 !== "undefined" && net4 && net4.diff) || "adventurer";
-    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 15, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 16, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    { const s31 = typeof netSes === "function" ? netSes() : null; if (s31 && s31.m31) { G.m31 = 1; const bl = typeof net4 !== "undefined" && net4 && net4.sides ? net4.sides.filter((sd, k) => net4.bots && net4.bots[k]) : []; const pb = ["e", "f"].filter((x) => bl.includes(x)); G.solo = pb.length === 1 ? pb[0] : "e"; } }
     if (skm) { G.sk = 1; G.cap = SK.cap; }
     { const ses0 = typeof netSes === "function" ? netSes() : null, host = (ses0 && ses0.side) || "p"; G.fac = {}; G.hcls = {}; for (const sd of G.order) { G.fac[sd] = isBot(sd) ? randFac() : sd === host ? myFac() : "?"; G.hcls[sd] = isBot(sd) ? randCls() : sd === host ? myCls() : "?"; } }
     undoReset();
@@ -1229,6 +1235,8 @@
     for (const sd of G.order) { const sp = spawnSpot(sd); if (sp) makeUnit(sd, "forager", sp.c, sp.r); }
     if (skm) for (const sd of G.order) skExtras(sd);
     placeCamps();
+    if (G.m31) setup31();
+    placeV4();
   }
 
   // ---------------- missions ----------------
@@ -1619,6 +1627,7 @@
   }
   const GLOW = { humans: "255,190,110", elves: "214,236,255", orcs: "169,226,255", undead: "195,155,255", dwarves: "246,206,120", lizardfolk: "182,240,160", dragonborn: "207,230,255", goblins: "160,240,230" };
   function sceneArt(u) {
+    if (MINI_IMG[u.type] && Art.images[MINI_K[u.type]]) { const im = Art.images[MINI_K[u.type]], dh = u.type === "momba" ? 62 : 56, dw = (dh * im.width) / im.height, S = { img: im, ox: dw / 2, oy: dh * 0.97, dw, dh }; return () => S; }
     if (isBld(u) && (UT[u.type].tt && window.OnyxFigs && OnyxFigs.has(u.type, facOf(u.side)) || ((u.type === "barracks" || u.type === "cturret") && window.OnyxFigs))) {
       const D = { ...figDesc(u.side, u.type), noBase: true };
       return (v) => OnyxFigs.sprite(D, 21, Math.min(8, 3 * Math.min(2, window.devicePixelRatio || 1) * 1.2), v || null);
@@ -1639,7 +1648,7 @@
   }
   async function battleScene(a, d, R) {
     const speed = (pace === "fast" ? 2 : 1) * sceneSpd * (R.o.pen || R.o.half || R.o.plus || R.o.quick ? 1.7 : 1) * (isBot(a.side) && !isFriend(a) ? 1.3 : 1);
-    const unitInfo = (u, hp0, hp1) => ({ name: uname(u), sub: roleTxt(u), team: u.side === "n" || u.peace ? "n" : team(u.side), mhp: u.mhp, hp0: Math.max(0, hp0), hp1: Math.max(0, hp1), art: sceneArt(u), big: u.type === "troll" || u.type === "trollking" || u.type === "brute" });
+    const unitInfo = (u, hp0, hp1) => ({ name: uname(u), sub: roleTxt(u), team: u.side === "n" || u.peace ? "n" : team(u.side), mhp: u.mhp, hp0: Math.max(0, hp0), hp1: Math.max(0, hp1), art: sceneArt(u), face: natFace(u), big: u.type === "momba" || u.type === "troll" || u.type === "trollking" || u.type === "brute" });
     const after = d.hp - (R.hit ? R.dmg : 0);
     const info = {
       a: unitInfo(a, a.hp, a.hp), d: unitInfo(d, d.hp, after), kind: R.kind, dmg: R.dmg, crit: R.crit, killed: R.hit && after <= 0,
@@ -1676,7 +1685,7 @@
   const NOCTR = { siege: 1, cook: 1, forager: 1, cart: 1 };
   const PARRYT = { shield: 1, sellsword: 1, axeman: 1, brute: 1, polearm: 1, sgolem: 1 };
   const boonOf = (u) => (u && u.side !== "n" && G.P[u.side] && G.P[u.side].boon) || null;
-  function critOf(a, BA) { let c = rv5() && BA.crit ? BA.crit : 20; if (rv12() && !isBld(a) && boonOf(a) === "crit") c -= 1; return c; }
+  function critOf(a, BA) { let c = rv5() && BA.crit ? BA.crit : 20; if (rv12() && !isBld(a) && hasBoon(a.side, "crit")) c -= 1; return c; }
   function canParryT(u) { if (u.type === "shield" && rv14() && facOf(u.side) === "goblins") return false; return !!(PARRYT[u.type] || (u.type === "hero" && ["warrior", "healer"].includes(clsOf(u.side) || "warrior"))); }
   function canParry(d, a, C) { return rv12() && !isBld(d) && !isBld(a) && !C.rngd && !C.BA.magic && canParryT(d); }
   function atkCalc(a, d, o) {
@@ -1720,6 +1729,7 @@
   }
   function finishDmg(v, a, d, o, C, notes) {
     if (rv5() && C.BA.siege && isBld(d)) { v *= 2; notes.push("siege"); }
+    if (rv16()) { const X = dmgMult(a, d, o); if (X.m !== 1) { v = Math.round(v * X.m); notes.push((X.tag === "weak" ? "weak to " : "resists ") + DTN[X.dt].toLowerCase()); } const U = upOf(d); if (U && U.d && !isBld(d)) { v -= U.d; notes.push("smithy armor"); } }
     v = Math.max(1, v);
     if (o.half) v = Math.max(1, Math.ceil(v / 2));
     return v;
@@ -1780,12 +1790,14 @@
   function combatPreview(a, d) {
     const C = atkCalc(a, d, {});
     const p = { hit: hitPct(a, C), dmg: dmgSpan(a, d, {}, C), parry: canParry(d, a, C), notes: C.notes.filter((n) => n !== "troll's boon"), ctr: null };
+    if (rv16() && C.A.dmg) { const X = dmgMult(a, d, {}); p.notes.push(DTN[X.dt] + (X.tag === "weak" ? " · weak!" : X.tag === "resist" ? " · resisted" : "")); }
     if (canCounter(d, a, {})) { const K = atkCalc(d, a, { counter: true }); p.ctr = { hit: hitPct(d, K), dmg: dmgSpan(d, a, { counter: true }, K), parry: canParry(a, d, K) }; }
     return p;
   }
   async function attack(a, d, o) {
     o = o || {};
     const C = atkCalc(a, d, o), S = strike(a, d, o, C, o.rec || null);
+    { const A0 = center(a.c, a.r), D0 = center(d.c, d.r); faceTo(a, A0.x, D0.x); faceTo(d, D0.x, A0.x); }
     if (a.hid) a.hid = 0; // striking gives a hidden rogue away
     const notes = C.notes, { bonus, ac } = C, { r1, r2, roll, crit, fumble, hit, auto } = S;
     const dmg = S.dmg;
@@ -1815,6 +1827,8 @@
     }
     if (hit) {
       d.hp -= dmg;
+      { const s16 = stOf(a.side); if (s16) s16.dmg += dmg; }
+      if (rv16() && show) { const X = dmgMult(a, d, o); if (X.tag) setTimeout(() => floatText(d.c, d.r, X.tag === "weak" ? "Weak!" : "Resisted", X.tag === "weak" ? "#f4cf5a" : "#d6c4ff", false, "tag"), 260); }
       if (lvOn(a) && !isBld(d) && G.units.includes(a)) gainXP(a, Math.max(1, Math.floor(dmg / 2)));
       if (crit && isFriend(a)) G.stats.crits++;
       if (show) { floatText(d.c, d.r, crit ? `CRIT -${dmg}!` : `-${dmg}`, crit ? "#f4cf5a" : isFriend(d) ? "#ffd27a" : "#fff4cf", crit, crit ? "crit" : "dmg"); if (!scened) Snd.play(crit ? "crit" : "hit"); else d.flash = performance.now() + 160; await juiceHit(a, d, crit, d.hp <= 0, scened); }
@@ -1838,6 +1852,8 @@
       if (show) floatText(d.c, d.r, "Counter", "#e9d9a6");
       if (K.hit) {
         a.hp -= K.dmg;
+        { const s16 = stOf(d.side); if (s16) s16.dmg += K.dmg; }
+        if (rv16() && show) { const X = dmgMult(d, a, { counter: true }); if (X.tag) setTimeout(() => floatText(a.c, a.r, X.tag === "weak" ? "Weak!" : "Resisted", X.tag === "weak" ? "#f4cf5a" : "#d6c4ff", false, "tag"), 260); }
         if (lvOn(d) && !isBld(a) && G.units.includes(d)) gainXP(d, Math.max(1, Math.floor(K.dmg / 2)));
         if (K.crit && isFriend(d)) G.stats.crits++;
         if (show) { floatText(a.c, a.r, K.crit ? `CRIT -${K.dmg}!` : `-${K.dmg}`, K.crit ? "#f4cf5a" : isFriend(a) ? "#ffd27a" : "#fff4cf", K.crit, K.crit ? "crit" : "dmg"); if (!scened) Snd.play(K.crit ? "crit" : "hit"); else a.flash = performance.now() + 160; await juiceHit(d, a, K.crit, a.hp <= 0, scened); }
@@ -1860,7 +1876,7 @@
       const want = S.crit ? o.steal * 2 : o.steal, P2 = d.side !== "n" && G.P[d.side] ? G.P[d.side] : null;
       const got = P2 ? Math.min(want, Math.max(0, P2.gold)) : 6;
       if (P2) P2.gold -= got;
-      G.P[a.side].gold += got;
+      G.P[a.side].gold += got; gIn(a.side, got);
       if (got && show) { floatText(a.c, a.r, `+${got} gold`, "#d2ac5c"); Snd.play("coin"); }
       if (got && (isFriend(a) || (P2 && sideFriend(d.side)))) log(isFriend(a) ? `${uname(a)} lifts ${got} gold from ${uname(d)}.` : `${uname(a)} picks your pocket: -${got} gold.`, isFriend(a) ? "good" : "warn");
     }
@@ -1884,7 +1900,7 @@
     }
     if (f === "goblins" && !isBld(a) && d.side !== "n" && G.P[d.side] && G.P[a.side]) {
       const take = Math.min(3, G.P[d.side].gold), bonus = !alive && !isBld(d) ? 8 : 0;
-      G.P[d.side].gold -= take; G.P[a.side].gold += 3 + bonus;
+      G.P[d.side].gold -= take; G.P[a.side].gold += 3 + bonus; gIn(a.side, 3 + bonus);
       if (show) floatText(a.c, a.r, `+${3 + bonus} gold`, "#f0d48e");
     }
   }
@@ -1930,6 +1946,7 @@
   async function kill(d, a) {
     const i = G.units.indexOf(d); if (i < 0) return;
     G.units.splice(i, 1);
+    if (rv16() && d.type === "momba" && (await mombaFell(d, a))) return;
     if (d.tw) { const T = byId(d.tw); if (T) T.g = null; }
     if (d.g) { const g = byId(d.g); if (g) { g.tw = null; if (isFriend(g) || seen(g.c, g.r)) log(`The Watchtower falls; ${uname(g)} drops to the ground.`, isFriend(g) ? "warn" : "good"); } }
     const seenIt = isFriend(d) || seen(d.c, d.r);
@@ -1961,11 +1978,12 @@
       await endGame(team(d.side) === "e" ? "p" : "e"); return;
     }
     if (a && a.side !== "n") {
+      { const s16 = stOf(a.side); if (s16) { if (isBld(d)) s16.razed++; else if (!SUMT[d.type]) s16.kills++; } }
       const b = UT[d.type];
       const xp = b.xp || 0;
       if (xp) grantXP(a.side, a.type === "hero" ? xp : Math.round(xp * 0.5));
       if (xp && lvOn(a) && G.units.includes(a)) gainXP(a, xp);
-      if (b.bounty) { G.P[a.side].gold += b.bounty; if (isFriend(a) && seenIt) { floatText(d.c, d.r, `+${b.bounty} gold`, "#d2ac5c"); Snd.play("coin"); } }
+      if (b.bounty) { G.P[a.side].gold += b.bounty; gIn(a.side, b.bounty); if (isFriend(a) && seenIt) { floatText(d.c, d.r, `+${b.bounty} gold`, "#d2ac5c"); Snd.play("coin"); } }
       if (rv12() && d.type === "troll" && G.P[a.side] && !G.P[a.side].boon && !G.P[a.side].boonPend) {
         G.P[a.side].boonPend = 1;
         if (isFriend(a) || seenIt) log(`<b>The Moss Troll falls!</b> ${sideFriend(a.side) ? "You earn" : heroName(a.side) + " earns"} the Troll's Boon.`, isFriend(a) ? "good" : "warn");
@@ -1974,6 +1992,7 @@
       if (isFriend(a)) { G.stats.kills++; if (d.side === "n") G.stats.creeps++; }
     }
     if (isFriend(d) && !isBld(d) && !SUMT[d.type]) G.stats.lost++;
+    if (d.side !== "n" && !isBld(d) && !SUMT[d.type]) { const s16 = stOf(d.side); if (s16) s16.lost++; }
     if (rv5() && !isBld(d) && !isCamp(d) && !["hero", "skel", "cart", "trollking", "swolf", "sgolem"].includes(d.type) && !d.peace && !d.captive && !unitAt(d.c, d.r)) {
       const raisers = order().filter((s) => facOf(s) === "undead" && a && a.side === s && team(s) !== team(d.side) && !isOut(s) && G.units.filter((x) => x.side === s && x.type === "skel").length < 2 && G.units.some((x) => x.side === s && !isBld(x) && hexDist(x, d) === 1));
       const s = a && raisers.includes(a.side) ? a.side : raisers[0];
@@ -2055,6 +2074,7 @@
     // follow other pieces' moves only where you can see them (a march deep in the fog no longer drags the bigger, closer table view away)
     if (!isMine(u) || G.replaying) { if (unitSeen(u)) focus(u.c, u.r); else if (seen(c, r)) focus(c, r); await paceWait(); }
     if (u.tw) { const T0 = byId(u.tw); if (T0) T0.g = null; u.tw = null; }
+    { const P0 = center(u.c, u.r), P1 = center(c, r); faceTo(u, P0.x, P1.x); }
     await animMove(u, path, pace === "fast");
     u.movedDist = dist;
     u.c = c; u.r = r; u.moved = true;
@@ -2069,6 +2089,7 @@
     computeVis();
     if (sprung && sprung.trap) { await springTrap(u, sprung); if (!G.units.includes(u)) return true; }
     if (G.mission) await missionAfterMove(u);
+    await benCheck(u); if (!G.units.includes(u)) return true;
     if (!isMine(u) || G.replaying) await paceWait(pace === "fast" ? 0 : 80);
     return true;
   }
@@ -2080,13 +2101,13 @@
     const bonus = u.type === "hero" ? 2 : 0;
     const roll = d20(), tot = roll + bonus;
     let verdict, kind = "check";
-    if (roll === 20) { G.P[u.side].gold += 80; G.P[u.side].prov += 20; verdict = "A dragon's pantry! +80 gold, +20 provisions"; kind = "crit"; }
+    if (roll === 20) { G.P[u.side].gold += 80; gIn(u.side, 80); G.P[u.side].prov += 20; verdict = "A dragon's pantry! +80 gold, +20 provisions"; kind = "crit"; }
     else if (tot >= 15) {
       const free = Object.keys(ITEMS).filter((k) => k !== "ladle" && !u.items.includes(k));
       if (u.type === "hero" && free.length) { const it = free[Math.floor(Math.random() * free.length)]; u.items.push(it); verdict = `Found: ${ITEMS[it].name} (${ITEMS[it].desc})`; }
-      else { G.P[u.side].gold += 50; verdict = "A buried strongbox: +50 gold"; }
+      else { G.P[u.side].gold += 50; gIn(u.side, 50); verdict = "A buried strongbox: +50 gold"; }
       kind = "hit";
-    } else if (tot >= 10) { G.P[u.side].gold += 35; verdict = "Old coins in the rubble: +35 gold"; kind = "hit"; }
+    } else if (tot >= 10) { G.P[u.side].gold += 35; gIn(u.side, 35); verdict = "Old coins in the rubble: +35 gold"; kind = "hit"; }
     else if (tot >= 5) { G.P[u.side].prov += 15; verdict = "A sealed root cellar: +15 provisions"; kind = "hit"; }
     else { const dm = rand(6) + 2; u.hp -= dm; verdict = `A rusted trap snaps shut: ${dm} damage`; kind = "miss"; }
     rec({ type: "search", id: u.id, roll, tot, verdict, kind });
@@ -2098,6 +2119,11 @@
     checkQuests();
   }
   async function useAbility(u, id, target) {
+    const p0 = curDT, p1 = curDTu;
+    curDT = rv16() ? (id === "smite" ? (clsOf(u.side) === "healer" ? "holy" : "blunt") : ABDT[id] || null) : null; curDTu = u;
+    try { return await useAbility0(u, id, target); } finally { curDT = p0; curDTu = p1; }
+  }
+  async function useAbility0(u, id, target) {
     const A = abilDef(u, id), fx = A.fx || id;
     u.cd[id] = A.cd + 1;
     const nm = abName(A, u.side, id), show = unitSeen(u) || (target && target.id !== undefined && unitSeen(target));
@@ -2416,7 +2442,7 @@
     const cost = hireCost(side, type), P = G.P[side];
     const spot = ev ? tileAt(ev.c, ev.r) : freeNear(inn, 2, (a, b) => Math.min(...G.units.filter((u) => u.side === side).map((u) => hexDist(u, a))) - Math.min(...G.units.filter((u) => u.side === side).map((u) => hexDist(u, b))));
     if (!spot || unitAt(spot.c, spot.r)) return null;
-    P.gold -= cost[0]; P.prov -= cost[1];
+    P.gold -= cost[0]; P.prov -= cost[1]; gOut(side, cost[0]); { const s16 = stOf(side); if (s16) s16.raised++; }
     inn.last = Object.assign({}, inn.last || {}, { [side]: G.turn });
     const u = makeUnit(side, type, spot.c, spot.r, { moved: true, acted: true });
     rec({ type: "hire", side, cid: inn.id, typ: type, c: spot.c, r: spot.r });
@@ -2445,7 +2471,7 @@
   }
   function tribute(side, c, ev) {
     if (!ev && tributeWhy(side, c)) return false;
-    const t = CAMP[c.type].tribute; G.P[side].gold -= t[0]; G.P[side].prov -= t[1];
+    const t = CAMP[c.type].tribute; G.P[side].gold -= t[0]; G.P[side].prov -= t[1]; gOut(side, t[0]);
     rec({ type: "tribute", side, cid: c.id });
     befriend(c, side, "tribute paid");
     return true;
@@ -2484,8 +2510,9 @@
     if (supplyUsed(side) + b.sup > supplyCap(side)) return null;
     if (at && (at.type !== "barracks" || at.side !== side || !G.units.includes(at) || type === "forager")) return null;
     const spot = at ? barracksSpot(at) : spawnSpot(side); if (!spot) return null;
-    P.gold -= b.cost[0]; P.prov -= b.cost[1];
+    P.gold -= b.cost[0]; P.prov -= b.cost[1]; gOut(side, b.cost[0]);
     const u = makeUnit(side, type, spot.c, spot.r, { moved: true, acted: true });
+    { const s16 = stOf(side); if (s16) s16.raised++; }
     rec({ type: "train", side, typ: type, c: spot.c, r: spot.r, id: u.id, at: at ? at.id : undefined });
     if (side === me()) { G.stats.trained++; Snd.play("train"); ring(spot.c, spot.r, "#d2ac5c"); log(`A <b>${uname(u)}</b> joins from the ${at ? "Barracks" : "tavern"}. Ready next turn.`); computeVis(); }
     return u;
@@ -2499,8 +2526,9 @@
     side = side || me();
     const bc = bCost(side, type);
     if (!canAfford(side, bc)) return;
-    G.P[side].gold -= bc[0]; G.P[side].prov -= bc[1];
+    G.P[side].gold -= bc[0]; G.P[side].prov -= bc[1]; gOut(side, bc[0]);
     makeUnit(side, type, t.c, t.r);
+    { const s16 = stOf(side); if (s16) s16.bld++; }
     if (type === "smithy") G.P[side].forge = true;
     rec({ type: "build", typ: type, c: t.c, r: t.r, side });
     Snd.play("build"); ring(t.c, t.r, "#d2ac5c");
@@ -2510,7 +2538,7 @@
   function upgradeHall(side) {
     const P = G.P[side];
     if (P.hall || !canAfford(side, hallCost())) return;
-    P.gold -= hallCost()[0]; P.prov -= hallCost()[1]; P.hall = true;
+    P.gold -= hallCost()[0]; P.prov -= hallCost()[1]; P.hall = true; gOut(side, hallCost()[0]);
     const h = heart(side); if (h) { h.mhp += 30; h.hp += 30; }
     rec({ type: "hall", side });
     if (side === me()) { Snd.play("build"); if (h) ring(h.c, h.r, "#f0d48e"); log(`<b>The Great Hall</b> opens: more gold and ${rv5() ? nameFor(UT.rider, side) + "s" : "Ironhoof Riders"}.`, "good"); }
@@ -2532,7 +2560,7 @@
     if (!rv2() || u.type !== "forager" || !G.units.includes(u)) return;
     const P = G.P[u.side]; u.cg = u.cg || 0; u.cp = u.cp || 0;
     if ((u.cg || u.cp) && G.units.some((d) => isDepot(d, u.side) && hexDist(d, u) <= 1)) {
-      P.gold += u.cg; P.prov += u.cp;
+      P.gold += u.cg; P.prov += u.cp; gIn(u.side, u.cg);
       if (lvOn(u)) gainXP(u, Math.floor((u.cg + u.cp) / 3));
       if (show) { floatText(u.c, u.r, `+${u.cg} gold${u.cp ? ` +${u.cp} prov` : ""}`, "#d2ac5c"); Snd.play("coin"); }
       if (isFriend(u)) log(`${uname(u)} hauls home ${u.cg ? `${u.cg} gold` : ""}${u.cg && u.cp ? " and " : ""}${u.cp ? `${u.cp} provisions` : ""}.`, "good");
@@ -2559,7 +2587,7 @@
   function fbuild(u, type, t, ev) {
     const b = UT[type], P = G.P[u.side], bc = bCost(u.side, type);
     if (!ev && (u.acted || !fbList(u).includes(type) || !canAfford(u.side, bc) || !fbSpots(u, type).some((x) => x === t))) return false;
-    P.gold -= bc[0]; P.prov -= bc[1]; u.acted = true;
+    P.gold -= bc[0]; P.prov -= bc[1]; u.acted = true; gOut(u.side, bc[0]); { const s16 = stOf(u.side); if (s16) s16.bld++; }
     makeUnit(u.side, type, t.c, t.r);
     rec({ type: "fbuild", id: u.id, typ: type, c: t.c, r: t.r });
     if (unitSeen(u)) { Snd.play("build"); ring(t.c, t.r, "#d2ac5c"); }
@@ -2574,7 +2602,7 @@
   function raiseFarm(u, ev) {
     const t = tileAt(u.c, u.r);
     if (!ev && !canRaise(u)) return false;
-    G.P[u.side].gold -= raiseCost(u.side)[0]; u.acted = true; t.raise = { side: u.side, left: raiseTurns(u.side) };
+    G.P[u.side].gold -= raiseCost(u.side)[0]; gOut(u.side, raiseCost(u.side)[0]); u.acted = true; t.raise = { side: u.side, left: raiseTurns(u.side) };
     rec({ type: "raise", id: u.id, c: t.c, r: t.r });
     if (unitSeen(u)) { Snd.play("build"); ring(t.c, t.r, "#9fd59a"); }
     if (isFriend(u)) log(`${uname(u)} breaks ground for a <b>Farmstead</b>. Ready in ${raiseTurns(u.side) === 1 ? "1 turn" : "2 turns"}.`, "good");
@@ -2672,7 +2700,10 @@
       }
     }
     const inc = income(side);
-    P.gold += inc.g; P.prov += inc.p;
+    if (m31() && side === G.solo) { inc.g *= 2; inc.p *= 2; }
+    P.gold += inc.g; P.prov += inc.p; gIn(side, inc.g);
+    if (rv16() && side === order()[0] && G.turn > 1) benWander();
+    if (rv16()) for (const x of G.units) if (x.type === "momba" && x.side === side) mombaScale(x);
     if (rv2()) rv2Start(side);
     if (rv4()) campStart(side);
     if (rv2() && side === order()[0] && lastOrders() > (G.lo || 0)) { G.lo = lastOrders(); log(`<b>Last orders!</b> The tavern is closing: every piece gets +${G.lo} to hit and damage.`, "warn"); }
@@ -2728,6 +2759,7 @@
       foes.sort((a, b) => a.hp - b.hp);
       await attack(c, foes[0], { quick: true });
     }
+    if (rv16() && !G.over) await mombaRoam();
   }
   async function enemyPhase() {
     startTurn("e");
@@ -2845,7 +2877,8 @@
     await sleep(700);
     const mins = Math.max(1, Math.round((Date.now() - G.stats.t0) / 60000));
     const s = G.stats;
-    const names = isTeams() ? { p: "Team Emerald", e: "Team Pale" } : { p: armyName("p"), e: armyName("e") };
+    const names = m31() ? { p: "The Three Clans", e: "The Lone Champion" } : isTeams() ? { p: "Team Emerald", e: "Team Pale" } : { p: armyName("p"), e: armyName("e") };
+    try { v4Results(winner); } catch (e) { console.error(e); }
     const mbtn = $("#btn-missions"); if (mbtn) mbtn.hidden = !G.mission;
     { const sb = $("#btn-story"); if (sb) sb.hidden = true; }
     if (G.mission) {
@@ -2951,6 +2984,7 @@
 
   // ---------------- the rival AI ----------------
   async function aiPlay(side) {
+    if (rv16()) aiV4(side);
     if (rv6()) return aiPlayK(side);
     const myHeart = heart(side);
     const foeHearts = G.units.filter((u) => u.type === "heart" && team(u.side) !== team(side));
@@ -3108,7 +3142,7 @@
     if (!goal && threats.length && hexDist(u, myHeart) <= 8 && (threats.length >= 2 || ctx.idx % 2 === 0)) goal = threats.slice().sort((a, b) => hexDist(a, u) - hexDist(b, u))[0];
     if (!goal && K && ctx.scout && !threats.length) { const f = K.frontier(u, foeHeart); if (f && hexDist(f, u) <= 14) goal = f; }
     if (!goal && u.type === "hero" && !attackMode && hpFrac > 0.55) {
-      const cr = G.units.filter((c) => c.side === "n" && !c.peace && !isCamp(c) && !c.captive && c.type !== "trollking" && (c.type !== "troll" || u.lv >= 3) && (!K || K.see(c) || K.mem[c.id])).sort((a, b) => hexDist(a, u) - hexDist(b, u));
+      const cr = G.units.filter((c) => c.side === "n" && !c.peace && !isCamp(c) && !c.captive && c.type !== "trollking" && (c.type !== "troll" || u.lv >= 3) && (c.type !== "momba" || u.lv >= 4) && (!K || K.see(c) || K.mem[c.id])).sort((a, b) => hexDist(a, u) - hexDist(b, u));
       if (cr.length && hexDist(cr[0], u) <= 9) { goal = cr[0]; creepOk = true; }
     }
     if (!goal && attackMode) {
@@ -3943,6 +3977,8 @@
         if (u.hp < u.mhp || u === sel) hpBar(x, y + R * 0.6, 34, u.hp / u.mhp);
         return;
       }
+      if (u.type === "momba" && Art.images.momba) { mombaPiece(u, x, y, isMine(u) && G.side === me() && !G.over ? uState(u) : null); return; }
+      if ((u.type === "smithy" && Art.images.smithy) || (u.type === "larder" && Art.images.cellar)) { miniBld(u, x, y); return; }
       const big = u.type === "hero" || u.type === "troll";
       const r = big ? 26 : u.tw ? 15 : 21;
       const big2 = big || u.type === "trollking";
@@ -3959,7 +3995,7 @@
       else if (window.OnyxFigs) {
         const ij = J ? J.idle(u, jn, us === "spent", !!ub(u.side, u.type).fly) : null; // a gentle breath; held still once the piece has acted
         if (ij) { const fy = y - 2 + figR(u) * 0.55; ctx.save(); ctx.translate(x, fy + ij.dy); ctx.scale(1, ij.sy); ctx.translate(-x, -fy); }
-        OnyxFigs.draw(ctx, figDesc(u.side, u.type, u.peace), x, y - 2, figR(u), TS, us === "spent" ? "dim" : u.flash && now < u.flash ? "white" : null);
+        OnyxFigs.draw(ctx, figDesc(u.side, u.type, u.peace), x, y - 2, figR(u), TS, us === "spent" ? "dim" : u.flash && now < u.flash ? "white" : null, faceFlip(u, figDesc(u.side, u.type, u.peace)));
         if (ij) ctx.restore();
       }
       if (us === "spent" && spr) { ctx.fillStyle = "rgba(5,8,6,0.42)"; ctx.beginPath(); ctx.arc(x, y - 2, r, 0, 7); ctx.fill(); }
@@ -4263,7 +4299,8 @@
   function tokenImg(side, type) {
     const k = side + type + (facOf(side) || "") + (type === "hero" ? clsOf(side) || "" : "") + (window.OnyxFigs ? "~" + OnyxFigs.rev : "");
     if (!tokenURL[k]) {
-      if (type === "heart" && team(side) === "e") { const c = Art.spire(54, 2); tokenURL[k] = c.toDataURL(); }
+      if (MINI_IMG[type]) { tokenURL[k] = MINI_IMG[type]; tokenURL["f" + k] = 1; }
+      else if (type === "heart" && team(side) === "e") { const c = Art.spire(54, 2); tokenURL[k] = c.toDataURL(); }
       else if ((type === "barracks" || type === "cturret") && window.OnyxFigs) { const c = OnyxFigs.sprite({ ...figDesc(side, type), noBase: true }, 21, 2); tokenURL[k] = c.toDataURL(); tokenURL["f" + k] = 1; }
       else if ((!UT[type].bld || (UT[type].tt && window.OnyxFigs && OnyxFigs.has(type, facOf(side)))) && window.OnyxFigs) { const c = OnyxFigs.sprite(figDesc(side, type, side === "m"), 21, 2); tokenURL[k] = c.toDataURL(); tokenURL["f" + k] = 1; }
       else { const gn = UT[type].glyph ? glyphOf({ side, type }) : "hall"; const c = UT[type].bld ? Art.plaque(side, gn, 27, 2) : Art.token(side, gn, 21, 2, { fac: UT[type].camp ? null : facOf(side) }); tokenURL[k] = c.toDataURL(); }
@@ -4343,6 +4380,8 @@
     const B = ub(u.side, u.type);
     if (B.atk && B.dmg && !NOCTR[u.type] && !u.peace) t.push(`<b>Counter:</b> strikes back once per enemy turn at -2 if the attacker is within ${effRange(u)}.`);
     const bk = boonOf(u); if (bk) t.push(`<b>Troll's Boon · ${BOON[bk].name}:</b> ${BOON[bk].desc}`);
+    { const P16 = u.side !== "n" && G.P[u.side]; if (P16 && P16.bb && P16.bb.length) t.push('<b>Ben\'s Blessing:</b> ' + P16.bb.map((k) => BOON[k].name).join(", ") + '.'); }
+    { const dl = dtLine(u); if (dl) t.push(dl); }
     return t.length ? `<p class="sub traits">${t.join(" ")}</p>` : "";
   }
   function statChips(u) {
@@ -4508,6 +4547,7 @@
     h += `<div class="tabs"><button data-tab="train" class="${panelTab === "train" ? "on" : ""}">Train</button><button data-tab="build" class="${panelTab === "build" ? "on" : ""}">Build</button>${isTeams() ? "" : `<button data-tab="quests" class="${panelTab === "quests" ? "on" : ""}">${G.mission ? "Mission" : "Quests"} <span class="qn">${G.quests.filter((q) => q.done).length}/${G.quests.length}</span></button>`}</div>`;
     if (panelTab === "train") {
       h += trainCards(roster(me()), "train-", null);
+      if (rv16() && P.mb) { const ok = P.gold >= 100 && !G.busy && !!spawnSpot(me()); h += '<p class="c-group">Champion</p><div class="cards"><button class="card" data-act="momba-respawn" ' + (ok ? "" : "disabled") + ">" + tokenImg(me(), "momba") + '<span class="c-name">Warrior Black Momba</span><span class="c-cost">' + costTxt([100, 0]) + '</span><span class="c-desc">Respawn your champion at the Tavern. Ready next turn.</span></button></div>'; }
     } else if (panelTab === "build") {
       h += `<div class="cards">`;
       const spots = buildSpots().length;
@@ -4520,13 +4560,14 @@
       const ok = !P.hall && canAfford(me(), hallCost()) && !G.busy;
       h += `<button class="card" data-act="hall" ${ok ? "" : "disabled"}><span class="tok hall-ic">${icon("hall")}</span><span class="c-name">Great Hall</span><span class="c-cost">${P.hall ? "Built" : costTxt(hallCost())}</span><span class="c-desc">${rv5() ? HALL.desc.replace("Ironhoof Riders", nameFor(UT.rider, me()) + "s" + (facOf(me()) ? ` and ${nameFor(UT.flyer, me())}s` : "")) : HALL.desc}</span></button>`;
       h += `</div>`;
+      h += smithyHTML(me());
       if (rv8()) {
         h += `<p class="c-group">Tavern upgrades</p><div class="cards tup">`;
         for (const k of TUPK) { const T = TUP[k], have = hasUp(me(), k), ok = tupOk(me(), k) && !G.busy, lockd = T.req && !hasUp(me(), T.req);
           h += `<button class="card${lockd ? " locked" : ""}" data-act="tup-${k}" ${ok ? "" : "disabled"}><span class="tok hall-ic">${icon("hall")}</span><span class="c-name">${tupName(me(), k)}</span><span class="c-cost">${have ? "Built" : costTxt(T.cost)}</span><span class="c-desc">${T.desc.replace("the Kitchen", "the " + tupName(me(), "kitchen"))}</span></button>`; }
         h += `</div>`;
       }
-      if (rv2()) h += `<p class="hint">Foragers build walls, watchtowers, larders and farmsteads out on the table: select one.</p>`;
+      if (rv2()) h += `<p class="hint">Foragers build walls, watchtowers, provision cellars and farmsteads out on the table: select one.</p>`;
     } else {
       h += `<ul class="quests">${G.quests.map((q) => `<li class="${q.done ? "done" : ""}"><b>${q.name}</b> ${q.desc} <i>Reward: ${q.reward}</i></li>`).join("")}</ul>`;
     }
@@ -4545,6 +4586,10 @@
     if (a.startsWith("train-")) { lockUndo("You trained a troop since then, so earlier moves are locked in."); train(me(), a.slice(6)); updateUI(); if (isOnline()) netSave(); return; }
     if (a.startsWith("build-")) { mode = { kind: "build", type: a.slice(6) }; reachInfo = null; sel = null; updateUI(); return; }
     if (a === "hall") { lockUndo("You opened the Great Hall since then."); upgradeHall(me()); updateUI(); if (isOnline()) netSave(); return; }
+    if (a.startsWith("supsel-")) { supSel = a.slice(7); renderPanel(); return; }
+    if (a.startsWith("supdt-")) { supDT = a.slice(6); renderPanel(); return; }
+    if (a.startsWith("sup-")) { lockUndo("You bought a Smithy upgrade since then."); buySup(me(), supSel, a.slice(4), supDT); updateUI(); if (isOnline()) netSave(); return; }
+    if (a === "momba-respawn") { lockUndo("You called Black Momba back since then."); mombaRespawn(me()); updateUI(); if (isOnline()) netSave(); return; }
     if (a.startsWith("tup-")) { lockUndo("You upgraded the tavern since then."); tavernUp(me(), a.slice(4)); updateUI(); if (isOnline()) netSave(); return; }
     if (a.startsWith("hire-") && sel && isCamp(sel)) { lockUndo("You hired a sellsword since then, so earlier moves are locked in."); hire(me(), sel, a.slice(5)); updateUI(); if (isOnline()) netSave(); return; }
     if (a === "tribute" && sel && isCamp(sel)) { lockUndo("You befriended a camp since then, so earlier moves are locked in."); tribute(me(), sel); updateUI(); if (isOnline()) netSave(); return; }
@@ -4657,7 +4702,9 @@
     else if (go.startsWith("cls-")) setCls(go.slice(4), false);
     if (go === "online") { renderStyle(); show("online"); renderRanked(); { const o = rkGet(); if (o.on && o.name && !rkMe) rkProfile(null).then(() => renderRanked()); } }
     if (go === "host") hostMatch();
-    if (go === "online4") { renderStyle(); show("online4"); }
+    if (go === "online4" || go === "online31") { mode31 = go === "online31"; renderStyle(); set31Text(); show("online4"); }
+    if (go === "stats") { openStats(); return; }
+    if (go === "stats-close") { const m = $("#stats"); if (m) m.hidden = true; return; }
     if (go === "host4") hostMatch4();
     if (go === "copy4") copyRoomLink4();
     if (go === "start4") start4();
@@ -4806,14 +4853,340 @@
     });
   }
 
+
+  // ================= OT² 4.0 (rules v16): match stats, damage types, Smithy upgrades, 3v1, Ben Hameen, Warrior Black Momba =================
+  const rv16 = () => !!(G && G.rv >= 16);
+  // ---- match stats: per seat, on the game state (old saves just start counting) ----
+  function stOf(side) {
+    if (!G || !side || side === "n" || !G.P || !G.P[side]) return null;
+    G.st = G.st || {};
+    return G.st[side] || (G.st[side] = { raised: 0, gin: 0, gout: 0, kills: 0, lost: 0, bld: 0, razed: 0, dmg: 0, enc: 0 });
+  }
+  const gIn = (side, n) => { const s = stOf(side); if (s && n > 0) s.gin += n; };
+  const gOut = (side, n) => { const s = stOf(side); if (s && n > 0) s.gout += n; };
+  function hasBoon(side, k) { const P = side && side !== "n" && G && G.P[side]; return !!P && (P.boon === k || (!!P.bb && P.bb.includes(k))); }
+  // ---- damage types and resistances ----
+  const DTN = { slash: "Slashing", pierce: "Piercing", blunt: "Blunt", fire: "Fire", frost: "Frost", light: "Lightning", holy: "Holy", shadow: "Shadow" };
+  const DTK = ["slash", "pierce", "blunt", "fire", "frost", "light", "holy", "shadow"];
+  const DTMAG = { fire: 1, frost: 1, light: 1, holy: 1, shadow: 1 };
+  const dtName = (k) => (DTMAG[k] ? "Magic · " : "") + DTN[k];
+  const DT_U = { shield: "slash", bow: "pierce", rider: "pierce", polearm: "pierce", forager: "blunt", cook: "blunt", brute: "blunt", siege: "blunt", flyer: "slash", sellsword: "slash", axeman: "slash", ranger: "pierce", slinger: "blunt", skel: "slash", wolf: "pierce", troll: "blunt", trollking: "blunt", wight: "frost", swolf: "pierce", sgolem: "blunt", cturret: "pierce", tower: "pierce", watch: "pierce", keep: "pierce", thorn: "pierce", bastion: "pierce", drum: "blunt", venom: "shadow", obelisk: "light", coil: "light", spire: "shadow", heart: "pierce", momba: "slash" };
+  const DT_MAGE = { humans: "fire", elves: "frost", orcs: "light", undead: "shadow", dwarves: "fire", lizardfolk: "frost", dragonborn: "fire", goblins: "light" };
+  const DT_HERO = { warrior: "slash", ranger: "pierce", healer: "holy", bard: "light", rogue: "pierce", summoner: "shadow", artificer: "fire" };
+  const ABDT = { backstab: "pierce", assassinate: "pierce", pilfer: "pierce", chord: "light", spiritstorm: "shadow", bomb: "fire", frailty: "shadow" };
+  let curDT = null, curDTu = null; // a hero ability that is resolving sets its own type
+  function dtOf(a, o) {
+    if (o && o.dt) return o.dt;
+    if (curDT && a === curDTu) return curDT;
+    const c = a.type === "hero" ? clsOf(a.side) : null;
+    if (a.type === "mage" || c === "mage") return DT_MAGE[facOf(a.side)] || "fire";
+    if (c) return DT_HERO[c] || "slash";
+    if (a.type === "bow" && facOf(a.side) === "orcs") return "slash"; // thrown axes
+    return DT_U[a.type] || (UT[a.type] && UT[a.type].magic ? "fire" : "slash");
+  }
+  // -1 resists (about -25%), +1 weak (about +25%)
+  const RES_U = {
+    shield: { slash: -1, blunt: 1 }, polearm: { pierce: -1, slash: 1 }, bow: { slash: 1 }, mage: { slash: 1, light: -1 }, rider: { slash: -1, pierce: 1 }, flyer: { pierce: 1, light: 1 },
+    brute: { blunt: -1, pierce: 1 }, siege: { pierce: -1, slash: -1, blunt: 1, fire: 1 }, cook: { fire: -1 }, axeman: { blunt: 1 }, ranger: { slash: 1 }, slinger: { slash: 1 },
+    troll: { blunt: -1, fire: 1 }, trollking: { blunt: -1, fire: 1 }, wolf: { fire: 1 }, swolf: { fire: 1, holy: 1 }, wight: { pierce: -1, slash: -1, holy: 1, fire: 1 },
+    skel: { pierce: -1, blunt: 1, holy: 1 }, sgolem: { slash: -1, pierce: -1, light: 1 }, cturret: { pierce: -1, light: 1, blunt: 1 }, momba: { slash: -1, pierce: -1, frost: 1 },
+  };
+  const RES_BLD = { pierce: -1, slash: -1, blunt: 1, fire: 1 };
+  const RES_F = { humans: { holy: -1, shadow: 1 }, elves: { frost: -1, shadow: 1 }, orcs: { blunt: -1, frost: 1 }, undead: { shadow: -1, holy: 1 }, dwarves: { fire: -1, light: 1 }, lizardfolk: { shadow: -1, frost: 1 }, dragonborn: { fire: -1, frost: 1 }, goblins: { light: -1, blunt: 1 } };
+  const RES_C = { warrior: { slash: -1, blunt: 1 }, mage: { fire: -1, pierce: 1 }, healer: { holy: -1, shadow: 1 }, rogue: { pierce: -1, blunt: 1 }, summoner: { shadow: -1, holy: 1 }, artificer: { light: -1, blunt: 1 } };
+  function resOf(u) {
+    const o = {};
+    const add = (m) => { if (m) for (const k in m) o[k] = (o[k] || 0) + m[k]; };
+    if (isBld(u)) add(RES_BLD);
+    else {
+      add(RES_U[u.type]);
+      if (u.type === "hero") add(RES_C[clsOf(u.side)]);
+      if (u.side !== "n" && !SUMT[u.type] && u.type !== "momba") add(RES_F[facOf(u.side)]);
+    }
+    for (const k in o) o[k] = Math.max(-1, Math.min(1, o[k]));
+    return o;
+  }
+  // Smithy upgrades: P.sup[type] = { a: attack tier, d: armor tier, r: damage type, rt: resistance tier }
+  const SUPC = [[40, 0], [70, 10], [110, 20]], SUPR = ["I", "II", "III"];
+  const upOf = (u) => (rv16() && u && u.side !== "n" && G.P[u.side] && G.P[u.side].sup && G.P[u.side].sup[u.type]) || null;
+  function dmgMult(a, d, o) {
+    const dt = dtOf(a, o), L = resOf(d)[dt] || 0;
+    let m = L < 0 ? 0.75 : L > 0 ? 1.25 : 1;
+    const U = upOf(d); if (U && U.rt && U.r === dt) m -= 0.1 * U.rt;
+    m = Math.max(0.45, m);
+    return { m, dt, tag: m < 1 ? "resist" : m > 1 ? "weak" : null };
+  }
+  function supLine(u) {
+    const U = upOf(u); if (!U) return "";
+    const t = [];
+    if (U.a) t.push("Attack " + SUPR[U.a - 1]); if (U.d) t.push("Armor " + SUPR[U.d - 1]); if (U.rt) t.push(DTN[U.r] + " ward " + SUPR[U.rt - 1]);
+    return t.join(", ");
+  }
+  function dtLine(u) {
+    if (!rv16()) return "";
+    const R0 = resOf(u), res = DTK.filter((k) => R0[k] < 0).map((k) => DTN[k]), wk = DTK.filter((k) => R0[k] > 0).map((k) => DTN[k]);
+    const B = ub(u.side, u.type), s = supLine(u);
+    return (B.atk && B.dmg ? "<b>Deals:</b> " + dtName(dtOf(u)) + ". " : "") + (res.length ? "<b>Resists:</b> " + res.join(", ") + " (-25%). " : "") + (wk.length ? "<b>Weak to:</b> " + wk.join(", ") + " (+25%). " : "") + (s ? "<b>Smithy:</b> " + s + "." : "");
+  }
+  function supTypes(side) { const L = roster(side).filter((t) => t !== "forager"); return ["hero"].concat(L.filter((t) => t !== "hero")); }
+  function supCost(side, type, k) { const U = (G.P[side].sup || {})[type] || {}, n = (k === "a" ? U.a : k === "d" ? U.d : U.rt) || 0; return n >= 3 ? null : SUPC[n]; }
+  function buySup(side, type, k, dt) {
+    const P = G.P[side]; if (!rv16() || !P.forge) return false;
+    const c = supCost(side, type, k); if (!c || !canAfford(side, c)) return false;
+    P.sup = P.sup || {}; const U = P.sup[type] || (P.sup[type] = {});
+    if (k === "r") { if (U.r && dt && U.r !== dt) return false; U.r = U.r || dt || "slash"; U.rt = (U.rt || 0) + 1; } else U[k] = (U[k] || 0) + 1;
+    P.gold -= c[0]; P.prov -= c[1]; gOut(side, c[0]);
+    rec({ type: "sup", side, typ: type, k, dt: U.r });
+    if (sideFriend(side)) { Snd.play("build"); const s = heart(side); if (s) ring(s.c, s.r, "#f0d48e"); log("The Smithy upgrades your <b>" + nameFor(UT[type], side) + "s</b>: " + (k === "a" ? "Attack " + SUPR[U.a - 1] : k === "d" ? "Armor " + SUPR[U.d - 1] : DTN[U.r] + " ward " + SUPR[U.rt - 1]) + ".", "good"); }
+    return true;
+  }
+  let supSel = null, supDT = "slash";
+  function smithyHTML(side) {
+    if (!rv16()) return "";
+    const P = G.P[side];
+    let h = '<p class="c-group">Smithy upgrades</p>';
+    if (!P.forge) return h + '<p class="hint">Build a <b>Smithy</b> to buy Attack, Armor and Resistance upgrades for each troop type.</p>';
+    const T = supTypes(side); if (!supSel || !T.includes(supSel)) supSel = T[0];
+    h += '<div class="sup-types">' + T.map((t) => '<button class="sup-t' + (t === supSel ? " on" : "") + '" data-act="supsel-' + t + '">' + tokenImg(side, t) + "<span>" + (t === "hero" ? "Hero" : nameFor(UT[t], side)) + "</span></button>").join("") + "</div>";
+    const U = (P.sup || {})[supSel] || {};
+    if (U.r) supDT = U.r;
+    const row = (k, name, desc) => { const c = supCost(side, supSel, k), n = (k === "a" ? U.a : k === "d" ? U.d : U.rt) || 0, ok = !!c && canAfford(side, c) && !G.busy && G.side === side;
+      return '<button class="card sup-card" data-act="sup-' + k + '" ' + (ok ? "" : "disabled") + '><span class="tok hall-ic">' + icon("hall") + '</span><span class="c-name">' + name + " " + (n ? SUPR[n - 1] : "") + '</span><span class="c-cost">' + (c ? costTxt(c) : "Max") + '</span><span class="c-desc">' + desc + "</span></button>"; };
+    h += '<div class="cards">' + row("a", "Attack", "+1 to hit per tier, +1 damage at tiers I and III.") + row("d", "Armor", "Each hit on them deals 1 less per tier (never below 1).") + row("r", "Ward", "Takes 10% less " + DTN[supDT] + " damage per tier.") + "</div>";
+    if (!U.r) h += '<div class="sup-dts">' + DTK.map((k) => '<button class="sup-dt' + (k === supDT ? " on" : "") + '" data-act="supdt-' + k + '">' + DTN[k] + "</button>").join("") + "</div>";
+    return h;
+  }
+  function aiV4(side) {
+    if (!rv16()) return;
+    const P = G.P[side];
+    if (P.mb && P.gold >= 140) mombaRespawn(side);
+    if (!P.forge || P.gold < 90) return;
+    const cnt = {}; for (const u of G.units) if (u.side === side && !isBld(u) && u.type !== "forager") cnt[u.type] = (cnt[u.type] || 0) + 1;
+    const best = Object.keys(cnt).filter((t) => t === "hero" || roster(side).includes(t)).sort((a, b) => cnt[b] - cnt[a])[0];
+    if (!best) return;
+    const U = (P.sup || {})[best] || {}, k = (U.a || 0) <= (U.d || 0) ? "a" : "d";
+    const c = supCost(side, best, k); if (c && P.gold - c[0] >= 50) buySup(side, best, k);
+    else if ((U.a || 0) >= 2 && (U.d || 0) >= 2 && P.gold >= 160) { const fe = order().find((s) => team(s) !== team(side) && !isOut(s)); buySup(side, best, "r", DT_MAGE[facOf(fe)] || "slash"); }
+  }
+  // ---- neutrals: placement around the middle of the table ----
+  function freeAround(c0, r0, maxd, avoid) {
+    for (let d = 0; d <= (maxd || 4); d++) {
+      const opts = G.map.filter((t) => hexDist(t, { c: c0, r: r0 }) === d && TER[t.t].cost < 9 && !unitAt(t.c, t.r) && !(avoid && avoid(t)));
+      if (opts.length) return opts[Math.floor(Math.random() * opts.length)];
+    }
+    return null;
+  }
+  function placeV4() {
+    if (!rv16()) return;
+    const mc = Math.floor(COLS / 2), mr = Math.floor(ROWS / 2);
+    const tr = G.units.find((u) => u.type === "troll" && u.side === "n");
+    if (tr) { tr.c = -9; tr.r = -9; const t = freeAround(mc - 2, mr, 3); if (t) { tr.c = t.c; tr.r = t.r; } else G.units.splice(G.units.indexOf(tr), 1); }
+    const t2 = freeAround(mc + 2, mr, 3);
+    if (t2) { const m = makeUnit("n", "momba", t2.c, t2.r); mombaScale(m); m.hp = m.mhp; }
+    G.ben = { c: mc, r: mr };
+  }
+  // ---- Warrior Black Momba ----
+  function stScore(x) { const s = st(x); return x.mhp / 3 + s.atk * 2 + (s.dmg ? (s.dmg[0] * (s.dmg[1] + 1)) / 2 + s.dmg[2] : 0) * 1.5 + s.ac; }
+  function mombaScale(m) {
+    const pool = G.units.filter((x) => x !== m && x.side !== "n" && !isBld(x) && !SUMT[x.type] && st(x).dmg && (m.side === "n" || x.side === m.side));
+    const B = UT.momba;
+    let ov = { atk: B.atk, ac: B.ac, dmg: B.dmg.slice() }, mhp = B.hp;
+    if (pool.length) {
+      const top = pool.slice().sort((a, b) => stScore(b) - stScore(a))[0], s = st(top);
+      ov = { atk: Math.max(B.atk, s.atk + 1), ac: Math.max(B.ac, s.ac + 1), dmg: [Math.max(B.dmg[0], s.dmg[0]), Math.max(B.dmg[1], s.dmg[1]), Math.max(B.dmg[2], s.dmg[2] + 2)] };
+      mhp = Math.max(B.hp, top.mhp + 8);
+    }
+    const f = m.mhp ? m.hp / m.mhp : 1;
+    m.ov = ov; m.mhp = mhp; m.hp = Math.max(1, Math.round(mhp * f));
+  }
+  async function mombaFell(d, a) {
+    if (d.side === "n") {
+      if (!a || a.side === "n") return false;
+      const u = makeUnit(a.side, "momba", d.c, d.r, { moved: true, acted: true, ov: d.ov });
+      u.mhp = d.mhp; u.hp = d.mhp;
+      const s = stOf(a.side); if (s) s.kills++;
+      G.P[a.side].gold += UT.momba.bounty; gIn(a.side, UT.momba.bounty);
+      if (isFriend(a)) { G.stats.kills++; G.stats.creeps++; }
+      if (G.P[a.side].mb) G.P[a.side].mb = 0;
+      const seenIt = isFriend(a) || seen(d.c, d.r);
+      log("<b>Warrior Black Momba</b> kneels to " + armyName(a.side) + ". He fights for " + (sideFriend(a.side) ? "you" : "them") + " now!", sideFriend(a.side) ? "good" : "warn");
+      if (seenIt && !(G.replaying && !G.recording)) {
+        ring(d.c, d.r, "#f0d48e"); floatText(d.c, d.r, "Joins " + (sideFriend(a.side) ? "you!" : "them"), "#f6dc98", true);
+        Snd.play("level");
+        await mombaCard(a.side);
+      }
+      computeVis();
+      return true;
+    }
+    if (G.P[d.side]) { G.P[d.side].mb = 1; if (sideFriend(d.side)) log("<b>Warrior Black Momba</b> falls. Respawn him at your Tavern for 100 gold.", "warn"); }
+    return false;
+  }
+  function mombaCard(side) {
+    const m = document.getElementById("mombacard"); if (!m) return banner("Warrior Black Momba joins!", armyName(side), 1500);
+    m.querySelector(".mc-army").textContent = "joins " + armyName(side);
+    m.hidden = false; m.classList.remove("go"); void m.offsetWidth; m.classList.add("go");
+    return new Promise((res) => { const done = () => { m.hidden = true; m.removeEventListener("click", done); res(); }; m.addEventListener("click", done); setTimeout(done, window.__onyxNoAnim ? 0 : pace === "fast" ? 1500 : 2600); });
+  }
+  function mombaRespawn(side) {
+    const P = G.P[side]; if (!rv16() || !P.mb || P.gold < 100) return null;
+    const sp = spawnSpot(side); if (!sp) return null;
+    P.gold -= 100; P.mb = 0; gOut(side, 100);
+    const u = makeUnit(side, "momba", sp.c, sp.r, { moved: true, acted: true });
+    mombaScale(u); u.hp = u.mhp;
+    rec({ type: "momba", side, c: sp.c, r: sp.r, id: u.id });
+    if (sideFriend(side)) { ring(sp.c, sp.r, "#f0d48e"); Snd.play("level"); log("<b>Warrior Black Momba</b> strides out of the Tavern, ready next turn.", "good"); computeVis(); }
+    return u;
+  }
+  async function mombaRoam() {
+    const m = G.units.find((u) => u.type === "momba" && u.side === "n"); if (!m || m.stun > 0) return;
+    mombaScale(m);
+    if (G.units.some((d) => d.side !== "n" && !isBld(d) && hexDist(m, d) === 1)) return;
+    m.moved = false;
+    const mc = Math.floor(COLS / 2), mr = Math.floor(ROWS / 2), info = reach(m);
+    const opts = [...info.res.keys()].map((k) => G.map[k]).filter((t) => t && hexDist(t, { c: mc, r: mr }) <= 3 && (t.c !== m.c || t.r !== m.r) && !unitAt(t.c, t.r));
+    if (!opts.length) return;
+    const t = opts[Math.floor(Math.random() * opts.length)];
+    m.moved = false;
+    await moveUnit(m, t.c, t.r, info);
+    m.moved = false;
+  }
+  function mombaPiece(u, x, y, us) {
+    const im = Art.images.momba, h = R * 2.05, w = (h * im.width) / im.height, tm = u.side === "n" ? "n" : team(u.side);
+    const col = tm === "p" ? "47,154,92" : tm === "e" ? "138,90,176" : "176,150,96";
+    ctx.save(); ctx.fillStyle = "rgba(" + col + ",0.85)"; ctx.strokeStyle = "#e2c06e"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y + 1, R * 0.62, R * 0.62 * 0.5, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore();
+    if (us && !G.busy && (us === "ready" || us === "part")) groundRing(x, y, 24, us, 0.5 + 0.5 * Math.sin(performance.now() / 300), 0, 7);
+    const want = FACEM[u.id], flip = want === 1; // the painted figure stands turned to the viewer's left
+    ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.7)"; ctx.shadowBlur = 8; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 4;
+    if (us === "spent") ctx.filter = "brightness(0.62)";
+    if (flip) { ctx.translate(x, 0); ctx.scale(-1, 1); ctx.translate(-x, 0); }
+    ctx.drawImage(im, x - w / 2, y + 4 - h, w, h); ctx.restore();
+    hpBar(x, y + R * (T3 ? 0.62 : 0.78), 46, u.hp / u.mhp);
+  }
+  function miniBld(u, x, y) {
+    const im = u.type === "smithy" ? Art.images.smithy : Art.images.cellar, h = R * 2.0, w = (h * im.width) / im.height;
+    ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.72)"; ctx.shadowBlur = 9; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 5; ctx.drawImage(im, x - w / 2, y + R * 0.3 - h, w, h); ctx.restore();
+    if (u.hp < u.mhp || u === sel) hpBar(x, y + R * 0.6, 40, u.hp / u.mhp);
+  }
+  // ---- Ben Hameen: invisible, wanders, a d20 at your elbow ----
+  function benWander() {
+    const B = G.ben; if (!B) return;
+    const mc = Math.floor(COLS / 2), mr = Math.floor(ROWS / 2);
+    const near = (t) => G.units.some((u) => u.side !== "n" && !isBld(u) && hexDist(u, t) <= 1);
+    let cur = { c: B.c, r: B.r };
+    for (let i = 0, n = 1 + Math.floor(Math.random() * 2); i < n; i++) {
+      const opts = nbrs(cur.c, cur.r).map(([c, r]) => tileAt(c, r)).filter((t) => t && TER[t.t].cost < 9 && hexDist(t, { c: mc, r: mr }) <= Math.max(4, Math.floor(ROWS / 4)) && !near(t));
+      if (!opts.length) break;
+      cur = opts[Math.floor(Math.random() * opts.length)];
+    }
+    B.c = cur.c; B.r = cur.r;
+  }
+  function benAway() {
+    const B = G.ben; if (!B) return;
+    const mc = Math.floor(COLS / 2), mr = Math.floor(ROWS / 2);
+    const ok = (t) => TER[t.t].cost < 9 && !G.units.some((u) => u.side !== "n" && !isBld(u) && hexDist(u, t) <= 3);
+    let L = G.map.filter((t) => ok(t) && hexDist(t, { c: mc, r: mr }) <= Math.max(5, Math.floor(ROWS / 3)));
+    if (!L.length) L = G.map.filter(ok);
+    if (L.length) { const t = L[Math.floor(Math.random() * L.length)]; B.c = t.c; B.r = t.r; }
+  }
+  async function benCheck(u) {
+    if (!rv16() || !G.ben || G.over || !u || u.side === "n" || isBld(u) || !G.units.includes(u)) return;
+    if (G.replaying && !G.recording) return; // a replay plays the recorded encounter instead
+    if (hexDist(u, G.ben) > 1) return;
+    await benEncounter(u);
+  }
+  async function benEncounter(u, R0) {
+    const roll = R0 ? R0.roll : d20(), side = u.side, die = roll <= 10;
+    if (!R0) rec({ type: "ben", id: u.id, roll });
+    const s = stOf(side); if (s) s.enc++;
+    const show = isFriend(u) || unitSeen(u) || G.replaying;
+    if (show) {
+      focus(u.c, u.r);
+      await banner("An Encounter!", "Ben Hameen steps out of thin air beside " + uname(u), pace === "fast" ? 700 : 1300);
+      await Dice.roll({ value: roll, title: "Ben Hameen · Encounter", line: uname(u) + " rolls " + roll + " (1-10 falls, 11-20 a blessing)", verdict: die ? uname(u) + " vanishes into the shimmer!" : "Ben's blessing: choose a buff!", kind: die ? "miss" : roll === 20 ? "crit" : "hit", tint: [52, 128, 98] });
+    }
+    log("<b>Ben Hameen</b> appears beside " + uname(u) + ": d20 = <b>" + roll + "</b>. " + (die ? uname(u) + " is lost to the shimmer." : "A blessing!"), die ? (isFriend(u) ? "warn" : "good") : (isFriend(u) ? "good" : "warn"));
+    if (!R0) benAway();
+    if (die) { if (show) { ring(u.c, u.r, "#d6c4ff"); floatText(u.c, u.r, "Vanished", "#d6c4ff", true); } await kill(u, null); return; }
+    if (show) { ring(u.c, u.r, "#f0d48e"); floatText(u.c, u.r, "Blessed!", "#f6dc98", true); }
+    if (!R0) await benBoon(side);
+  }
+  async function benBoon(side) {
+    const P = G.P[side]; if (!P) return;
+    const free = BOONK.filter((k) => !hasBoon(side, k));
+    if (!free.length) { P.gold += 60; gIn(side, 60); log("Every blessing is already yours: Ben leaves a purse of 60 gold.", "good"); return; }
+    let k = null;
+    const local = side === me() && !isBot(side) && !autoplayP && !window.__onyxBoonAuto;
+    if (local) {
+      const m = $("#boon"), t = $("#boon-title"), sb = m ? m.querySelector(".boon-sub") : null, t0 = t ? t.textContent : "", s0 = sb ? sb.textContent : "";
+      if (t) t.textContent = "Ben Hameen's Blessing"; if (sb) sb.textContent = "You rolled high. Ben grants one lasting blessing for your whole army, now and later. Pick one you don't have yet.";
+      if (m) m.querySelectorAll("[data-boon]").forEach((b) => (b.hidden = !free.includes(b.dataset.boon)));
+      k = await pickBoonModal();
+      if (t) t.textContent = t0; if (sb) sb.textContent = s0; if (m) m.querySelectorAll("[data-boon]").forEach((b) => (b.hidden = false));
+    } else { const a = aiBoon(side); k = free.includes(a) ? a : free[0]; }
+    if (!free.includes(k)) k = free[0];
+    P.bb = (P.bb || []).concat(k);
+    if (k === "hp") for (const x of G.units) if (x.side === side && !isBld(x)) { x.mhp += 4; x.hp += 4; }
+    rec({ type: "benk", side, k });
+    log((sideFriend(side) && side === me() ? "Your army takes" : heroName(side) + " takes") + " <b>Ben's Blessing: " + BOON[k].name + "</b> (" + BOON[k].tag + ").", sideFriend(side) ? "good" : "warn");
+    if (side === me()) Snd.play("level");
+    updateUI();
+  }
+  // ---- piece facing (board): which way each piece last moved or struck; not saved ----
+  const FACEM = {};
+  function faceTo(u, x0, x1) { if (u && Math.abs(x1 - x0) > 2) FACEM[u.id] = x1 > x0 ? 1 : -1; }
+  function faceFlip(u, D) { const w = FACEM[u.id]; if (!w || !window.OnyxFigs || !OnyxFigs.face) return false; const n = OnyxFigs.face(D.kind, D.fac, D.cls); return n !== 0 && n !== w; }
+  function natFace(u) { if (u.type === "momba") return -1; if (!window.OnyxFigs || !OnyxFigs.face || isBld(u)) return 0; const D = figDesc(u.side, u.type, u.peace); return OnyxFigs.face(D.kind, D.fac, D.cls); }
+  // ---- 3v1 ----
+  const m31 = () => !!(G && G.m31);
+  function setup31() {
+    const s = G.solo; if (!s || !G.P[s]) return;
+    G.P[s].gold += 120;
+    const T = heart(s); if (T) { T.mhp += 40; T.hp += 40; for (const t of ["shield", "shield", "bow", "polearm"]) { const sp = spawnSpot(s); if (sp) makeUnit(s, UT[t] ? t : "shield", sp.c, sp.r); } }
+  }
+  // ---- stats screen + end screen ----
+  function seatName(sd) { return (sd === me() ? "You · " : "") + armyName(sd); }
+  function statRows() {
+    return [["raised", "Units raised"], ["gin", "Gold earned"], ["gout", "Gold spent"], ["kills", "Foes slain"], ["lost", "Units lost"], ["bld", "Buildings raised"], ["razed", "Buildings razed"], ["dmg", "Damage dealt"], ["enc", "Ben encounters"]];
+  }
+  function statsHTML() {
+    const S = order().map((sd) => [sd, stOf(sd) || {}]);
+    let h = '<table class="st-tab"><thead><tr><th></th>' + S.map(([sd]) => '<th class="tm-' + team(sd) + (sd === me() ? " me" : "") + '">' + seatName(sd) + "</th>").join("") + "</tr></thead><tbody>";
+    for (const [k, n] of statRows()) h += "<tr><td>" + n + "</td>" + S.map(([, s]) => "<td>" + (s[k] || 0) + "</td>").join("") + "</tr>";
+    h += "<tr><td>Army on the table</td>" + S.map(([sd]) => "<td>" + G.units.filter((u) => u.side === sd && !isBld(u)).length + "</td>").join("") + "</tr>";
+    h += "<tr><td>Buildings standing</td>" + S.map(([sd]) => "<td>" + G.units.filter((u) => u.side === sd && isBld(u)).length + "</td>").join("") + "</tr>";
+    h += "<tr><td>Hero level</td>" + S.map(([sd]) => { const hh = G.P[sd] && G.P[sd].hero; return "<td>" + (hh ? hh.lv : 1) + "</td>"; }).join("") + "</tr>";
+    return h + "</tbody></table>";
+  }
+  function openStats() {
+    if (!G) return;
+    const m = $("#stats"); if (!m) return;
+    $("#stats-body").innerHTML = statsHTML();
+    $("#stats-turn").textContent = "Turn " + G.turn + (isTeams() ? (m31() ? " · 3v1 Last Stand" : " · 2v2") : "");
+    m.hidden = false;
+  }
+  function v4Results(winner) {
+    const el = $("#result-v4"); if (!el) return;
+    const S = order().map((sd) => [sd, stOf(sd) || {}]);
+    const tmName = (t) => (m31() ? (t === "p" ? "The Three Clans" : "The Lone Champion") : isTeams() ? (t === "p" ? "Team Emerald" : "Team Pale") : armyName(t));
+    const aw = [];
+    const best = (k, lo) => { let b = null; for (const [sd, s] of S) { const v = s[k] || 0; if (b === null || (lo ? v < b[1] : v > b[1])) b = [sd, v]; } return b; };
+    const push = (k, title, unit, lo) => { const b = best(k, lo); if (b && (lo || b[1] > 0)) aw.push('<div class="aw"><b>' + title + "</b><span>" + armyName(b[0]) + "</span><small>" + b[1] + " " + unit + "</small></div>"); };
+    push("kills", "Most Kills", "slain"); push("gin", "Richest Purse", "gold earned"); push("raised", "Drill Sergeant", "raised"); push("bld", "Master Mason", "built"); push("dmg", "Heaviest Hitter", "damage"); push("lost", "Ironhide", "lost", true);
+    let h = '<div class="r-banner tm-' + (winner || "p") + '"><small>Winner</small><b>' + tmName(winner === "e" ? "e" : "p") + "</b></div>";
+    h += '<div class="r-cards">' + S.map(([sd, s]) => '<div class="r-card tm-' + team(sd) + (team(sd) === winner ? " won" : "") + (sd === me() ? " me" : "") + '"><h4>' + seatName(sd) + "</h4><ul>" + statRows().filter(([k]) => k !== "enc" || s.enc).map(([k, n]) => "<li><span>" + n + "</span><b>" + (s[k] || 0) + "</b></li>").join("") + "</ul></div>").join("") + "</div>";
+    if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
+    el.innerHTML = h; el.hidden = false;
+  }
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u35", smithy: "img/smithy-mini.webp?v=u35", larder: "img/cellar-mini.webp?v=u35" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+
   // ---------------- online play ----------------
   function packState() {
-    const snap = { v: G.v, fac: G.fac || undefined, hcls: G.hcls || undefined, clan: G.clan || undefined, diff: G.diff, turn: G.turn, side: G.side, over: G.over, winner: G.winner || null, map: G.map, units: G.units, P: Object.fromEntries(order().map((sd) => [sd, objP(sd)])), cols: G.cols || undefined, rows: G.rows || undefined, rv: G.rv || undefined, sk: G.sk || undefined, cap: G.cap || undefined, skEnd: G.skEnd || undefined, fb: G.fb || undefined, lo: G.lo || undefined, order: G.order || undefined, out: G.out || undefined, bots: G.bots || undefined, started: G.started || undefined, aim: G.aim || undefined, wx: G.wx || undefined, wxo: G.wxo || undefined, log: G.log.slice(-20), quests: G.quests, stats: G.stats, rumor: G.rumor, idSeq };
+    const snap = { v: G.v, st: G.st || undefined, ben: G.ben || undefined, m31: G.m31 || undefined, solo: G.solo || undefined, fac: G.fac || undefined, hcls: G.hcls || undefined, clan: G.clan || undefined, diff: G.diff, turn: G.turn, side: G.side, over: G.over, winner: G.winner || null, map: G.map, units: G.units, P: Object.fromEntries(order().map((sd) => [sd, objP(sd)])), cols: G.cols || undefined, rows: G.rows || undefined, rv: G.rv || undefined, sk: G.sk || undefined, cap: G.cap || undefined, skEnd: G.skEnd || undefined, fb: G.fb || undefined, lo: G.lo || undefined, order: G.order || undefined, out: G.out || undefined, bots: G.bots || undefined, started: G.started || undefined, aim: G.aim || undefined, wx: G.wx || undefined, wxo: G.wxo || undefined, log: G.log.slice(-20), quests: G.quests, stats: G.stats, rumor: G.rumor, idSeq };
     return JSON.parse(JSON.stringify(snap));
   }
   function objP(side) {
     const P = G.P[side], h = P.hero;
-    return { gold: P.gold, prov: P.prov, forge: P.forge, hall: P.hall, heroDown: P.heroDown, hero: h, up: P.up || undefined, boon: P.boon || undefined, boonPend: P.boonPend || undefined };
+    return { gold: P.gold, prov: P.prov, forge: P.forge, hall: P.hall, heroDown: P.heroDown, hero: h, up: P.up || undefined, boon: P.boon || undefined, boonPend: P.boonPend || undefined, bb: P.bb || undefined, sup: P.sup || undefined, mb: P.mb || undefined };
   }
   function unpackState(s) {
     const wantCols = s.cols || 11, wantRows = s.rows || 17;
@@ -4852,11 +5225,18 @@
   async function netMaybeFinish() { if (isOnline() && G.winner) await netFinish(G.winner); else if (isOnline() && G.over) await netFinish(G.units.some((x) => x.type === "heart" && team(x.side) === "p") ? "p" : "e"); }
   let net4 = null;
   const TEAM4 = { E: { name: "Team Emerald", sides: ["p", "q"] }, P: { name: "Team Pale", sides: ["e", "f"] } };
+  let mode31 = false;
+  function set31Text() {
+    const h = $("#online4 h2"), l = $("#online4 .lead"), b = $('#online4 [data-go="host4"]');
+    if (h) h.textContent = mode31 ? "3v1 · Last Stand" : "2v2 · Team Battle";
+    if (l) l.innerHTML = mode31 ? "Three against one: <b>Team Emerald</b> plus one Team Pale seat gang up on the <b>Lone Champion</b>. The champion gets double income, +120 gold, extra guards and a sturdier keep. Fill seats with computers if you are short." : "Four players, two teams of two: <b>Team Emerald</b> against <b>Team Pale</b>. Fill empty seats with computers if you are short. Every seat picks its own race and hero.";
+    if (b) b.textContent = mode31 ? "Create 3v1 table" : "Create 2v2 table";
+  }
   async function hostMatch4() {
     $("#online4-err").textContent = "";
     const r = await OnyxNet.create4();
     if (!r || !r.ok) { $("#online4-err").textContent = OnyxNet.errText(r); return; }
-    OnyxNet.session({ code: r.code, token: r.token, kind: "4", seat: 1, side: null, seq: 0 });
+    OnyxNet.session({ code: r.code, token: r.token, kind: "4", seat: 1, side: null, seq: 0, m31: mode31 ? 1 : 0 });
     window._onyxSide = null; netSeq = 0; net4 = null;
     showLobby4(r.code, "Waiting for three more players…");
     watchRoom();
@@ -4897,6 +5277,7 @@
       $("#team4-" + k).innerHTML = `<h3>${T.name}</h3>` + html;
     }
     const balanced = cnt.E === 2 && cnt.P === 2;
+    { const ses = netSes(), n31 = $("#l4-31"); if (n31) { const on = !!(ses && ses.m31); n31.hidden = !on; if (on) { const pIdx = teams.map((t, i) => (t === "P" ? i : -1)).filter((i) => i >= 0), pb = pIdx.filter((i) => bots[i]); const champ = pb.length === 1 ? pb[0] : pIdx[0]; n31.innerHTML = '<b>3v1 Last Stand.</b> ' + (champ === undefined ? 'The first Team Pale seat' : bots[champ] ? 'The Team Pale computer' : champ + 1 === r.seat ? 'You' : 'Player ' + (champ + 1)) + ' will be the <b>Lone Champion</b> (double income, +120 gold, extra guards, +40 keep HP); the other Team Pale seat fights for Emerald.'; } } }
     const st = $("#btn-start4");
     st.hidden = !r.host; st.disabled = !(r.host && r.count === 4 && balanced);
     const d = r.diff || "adventurer";
@@ -4964,6 +5345,10 @@
     if (!isBot(G.side) || isOut(G.side)) return;
     if (!amController()) return;
     await run(async () => { await runBotTurn(!!G.started); });
+    // 4.0 fix: when the bots hand the table back to this seat (the host runs the bots), start our own turn here.
+    // The room ping for the bot's commit carries our own seq, so netRefresh never called beginPlayerTurn and the
+    // host's next turn was skipped (no income, pieces still spent from last round).
+    if (G && !G.over && G.side === me() && !G.started && !isBot(me()) && !isOut(me())) { await beginPlayerTurn(); return; }
     if (G && !G.over) await maybeRunBots();
   }
   async function runBotTurn(resumed) {
@@ -5282,6 +5667,10 @@
       await attack(a, d, { adv: ev.adv, extra: ev.extra, stun: ev.stun, pen: ev.pen, pin: ev.pin, ...(ev.x15 || {}), rec: ev });
     } else if (ev.type === "train") { train(ev.side, ev.typ, ev.at ? byId(ev.at) : null); await paceWait(); }
     else if (ev.type === "boon") { applyBoon(ev.side, ev.k); await paceWait(); }
+    else if (ev.type === "sup") { buySup(ev.side, ev.typ, ev.k, ev.dt); await paceWait(); }
+    else if (ev.type === "momba") { if (!unitAt(ev.c, ev.r)) { const u = makeUnit(ev.side, "momba", ev.c, ev.r, { moved: true, acted: true }); mombaScale(u); u.hp = u.mhp; if (G.P[ev.side]) G.P[ev.side].mb = 0; focus(ev.c, ev.r); ring(ev.c, ev.r, "#f0d48e"); } await paceWait(); }
+    else if (ev.type === "ben") { const u = byId(ev.id); if (u) await benEncounter(u, ev); }
+    else if (ev.type === "benk") { log(heroName(ev.side) + " takes <b>Ben's Blessing: " + (BOON[ev.k] ? BOON[ev.k].name : "") + "</b>.", sideFriend(ev.side) ? "good" : "warn"); await paceWait(); }
     else if (ev.type === "build") { build(ev.typ, tileAt(ev.c, ev.r), ev.side); await paceWait(); }
     else if (ev.type === "hall") { upgradeHall(ev.side); await paceWait(); }
     else if (ev.type === "tup") { tavernUp(ev.side, ev.k); await paceWait(); }
@@ -5339,7 +5728,7 @@
         el.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") el.blur(); });
       });
     }
-    await Art.load({ logo: "../assets/img/logo-sm.webp", knot: "../assets/img/knot.png", tavern: "img/tavern-mini.webp?v=u34", flag: "img/oneills-flag-logo.webp?v=u34" });
+    await Art.load({ logo: "../assets/img/logo-sm.webp", knot: "../assets/img/knot.png", tavern: "img/tavern-mini.webp?v=u35", flag: "img/oneills-flag-logo.webp?v=u35", smithy: "img/smithy-mini.webp?v=u35", cellar: "img/cellar-mini.webp?v=u35", momba: "img/momba-mini.webp?v=u35" });
     if (document.fonts && document.fonts.load) { try { await Promise.all([document.fonts.load("600 20px Cinzel"), document.fonts.load('700 20px "Cinzel Decorative"'), document.fonts.load('500 20px "Cormorant Garamond"')]); } catch (e) {} }
     resize();
     Dice.idle($("#title-die"));
@@ -5361,6 +5750,7 @@
   if (/[?&]test=1(?:&|$)/.test(location.search) || (function () { try { return sessionStorage.getItem("onyx-test") === "1"; } catch (e) { return false; } })()) {
     window.__onyx = {
       get G() { return G; }, endTurn, start, nextUnit, heart, kill, endGame, center, toScreen, reach, unitAt, cam,
+      v4: { benEncounter, benCheck, mombaFell, mombaScale, mombaRespawn, openStats, v4Results, dmgMult, resOf, dtOf, buySup, stOf, hasBoon, attack, moveUnit, natFace, faceFlip, FACEM, makeUnit, smithyHTML, renderPanel: () => renderPanel(), sceneArt, battleScene: (a, d, R) => battleScene(a, d, R) },
       get frames() { return frames; }, get vis() { return vis; }, get net4() { return net4; }, isTeams, team, isFriend, isBot, amController, newGame4, maybeRunBots, get pace() { return pace; }, setPace, get scenes() { return scenes; }, get sceneSpd() { return sceneSpd; }, setScenes, sceneWanted, sceneMotion, figDesc, roleTxt,
       packState, unpackState, me, isOnline, syncViewport,
       get recEvents() { return recEvents; }, rkGet, rkSet, rkSecret, rkProfile, rkEnter, rkSettle, rkRooms, renderLadder, renderRanked, get rkMe() { return rkMe; }, STORY, sprog, sprogSet, startStory, renderStory, playScene, storyAfter, MISSIONS, MDEF, CAMP, HIRES, newMission, startMission, renderMissions, mprog, mprogSet, missionEnd, missionTurn, missionStatus, hire, hireWhy, hireCost, tribute, tributeWhy, campStart, befriend, aiPlay, aiCamps, isCamp, freeNear, income, unlockAll() { for (const m of MISSIONS) mprogSet(m.id, 1); }, UABIL, UAB_ID, ULV, useUAbility, uabReady, uabTargets, adjFoes, gainXP, lvOn, ulv, carryCap, startTurn,

@@ -73,7 +73,7 @@
   B.base = "img/scenes/";
   function bgImg(t) {
     const n = BG[t] || "meadow";
-    if (!BGI[n] && !window.__onyxNoArt) { const im = new Image(); im.decoding = "async"; BGI[n] = { im, ok: false }; im.onload = () => { BGI[n].ok = true; }; im.onerror = () => { BGI[n].fail = true; }; im.src = B.base + n + ".webp?v=u34"; }
+    if (!BGI[n] && !window.__onyxNoArt) { const im = new Image(); im.decoding = "async"; BGI[n] = { im, ok: false }; im.onload = () => { BGI[n].ok = true; }; im.onerror = () => { BGI[n].fail = true; }; im.src = B.base + n + ".webp?v=u35"; }
     return BGI[n] && BGI[n].ok ? BGI[n].im : null;
   }
   B.prime = (ts) => { (ts || Object.keys(BG)).forEach(bgImg); };
@@ -346,8 +346,8 @@
         if (info.killed && t >= T.fall) once("fall", () => info.sfx && info.sfx("land"));
         // dust under the attacker's feet as it pushes off
         if (M === "melee" || M === "charge") burst(c, dustA, t, scene.night ? "90,96,100" : "176,160,128", -0.2);
-        drawUnit(c, info.d, dx, dy + bobD * dal, { white, rot: drot, alpha: dal, sx: dsx, sy: dsy });
-        drawUnit(c, info.a, ax, ay + bobA, { flip: true, rot: arot, sx: asx, sy: asy });
+        drawUnit(c, info.d, dx, dy + bobD * dal, { white, flip: info.d.face === 1, rot: drot, alpha: dal, sx: dsx, sy: dsy }); // 4.0: both pieces turn to face each other
+        drawUnit(c, info.a, ax, ay + bobA, { flip: info.a.face !== 1, rot: arot, sx: asx, sy: asy });
         // projectiles with a fading trail, spell orbs with embers
         if (ranged && t >= T.wind && t < T.imp) {
           const k = seg(t, T.wind, T.imp), sx = AX + 44, sy = GY - 110, ex = DX - 24, ey = GY - 94;

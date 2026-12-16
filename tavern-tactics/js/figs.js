@@ -337,12 +337,18 @@
     a.img.decoding = "async";
     a.img.onload = () => { a.ok = true; for (const k in cache) delete cache[k]; F.rev++; try { window.dispatchEvent(new Event("onyx-figs")); } catch (e) { /* old browsers */ } };
     a.img.onerror = () => { a.fail = true; };
-    a.img.src = F.base + (fac === "summons" ? "hero-summons" : fac.startsWith("h_") ? "heroes-" + fac.slice(2) : fac) + ".webp?v=u34";
+    a.img.src = F.base + (fac === "summons" ? "hero-summons" : fac.startsWith("h_") ? "heroes-" + fac.slice(2) : fac) + ".webp?v=u35";
     return a;
   };
   F.ready = (fac) => !!(AT[fac] && AT[fac].ok);
   // true once this faction's sheet is in and holds a frame for the kind (starts the load if needed)
   F.has = (kind, fac) => { if (!ATLAS[fac] || !ATLAS[fac][kind]) return false; F.load(fac); return !!(AT[fac] && AT[fac].ok); };
+  // 4.0: which way each painted figure faces on its sheet (-1 viewer-left, 1 viewer-right, 0 facing out); sculpt beasts and mounts face left
+  const FACE = { 'humans:flyer': -1, 'humans:rider': -1, 'elves:flyer': -1, 'elves:rider': 1, 'elves:siege': -1, 'orcs:flyer': -1, 'orcs:rider': -1, 'undead:rider': -1, 'neutral:cart': -1, 'neutral:wolf': -1, 'dwarves:rider': -1, 'dwarves:flyer': -1, 'dwarves:siege': -1, 'lizardfolk:flyer': -1, 'lizardfolk:rider': -1, 'dragonborn:flyer': -1, 'dragonborn:rider': 1, 'dragonborn:siege': -1, 'goblins:flyer': 1, 'goblins:rider': -1, 'summons:swolf': -1 };
+  F.face = function (kind, fac, cls) {
+    for (const f of [fac, fac && 'h_' + fac, 'summons', 'neutral']) { if (f && ATLAS[f] && ATLAS[f][kind === 'hero' ? 'hero_' + (cls || 'warrior') : kind]) return FACE[f + ':' + kind] || 0; }
+    return kind === 'wolf' || kind === 'rider' || kind === 'swolf' ? -1 : 0;
+  };
   F.failed = (fac) => !!(AT[fac] && AT[fac].fail);
   const TOWK = { keep: 1, thorn: 1, drum: 1, spire: 1, bastion: 1, venom: 1, obelisk: 1, coil: 1 }; // rules v11 defense towers: art only; the game draws its own tower sprite until the sheet is in
   const WIDEK = { rider: 1, flyer: 1, siege: 1, cart: 1, wolf: 1 }, BIGK = { brute: 1, troll: 1, trollking: 1 };
@@ -415,8 +421,9 @@
     return (cache[k] = c);
   };
   // draw a piece with its base centre at (x, y), in board pixels
-  F.draw = function (ctx, D, x, y, r, scale, variant) {
+  F.draw = function (ctx, D, x, y, r, scale, variant, flip) {
     const s = F.sprite(D, r, scale, variant);
+    if (flip) { ctx.save(); ctx.translate(x, 0); ctx.scale(-1, 1); ctx.drawImage(s, -s.ox, y - s.oy, s.dw, s.dh); ctx.restore(); return; }
     ctx.drawImage(s, x - s.ox, y - s.oy, s.dw, s.dh);
     return s;
   };

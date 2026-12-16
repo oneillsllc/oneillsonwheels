@@ -23,6 +23,23 @@
 
   const PATCH_NOTES = [
     {
+      id: "u35", version: "4.0", date: "2026-12-16", title: "OT² 4.0: wanderers, damage types, Smithy upgrades, 3v1 & match stats", tag: "Rules",
+      bullets: [
+        "<b>2v2 fix:</b> the host's turn could be skipped when a computer seat played just before them (no income, pieces still spent). The host now starts their turn properly every round.",
+        "<b>Pieces face each other:</b> in battle scenes and on the board, attacker and defender turn to face each other, and pieces turn toward where they walk.",
+        "<b>New art:</b> the Smithy and the Larder are now painted tavern miniatures, and the Larder has a new name: the <b>Provision Cellar</b> (same +6 supply and +3 provisions).",
+        "<b>Match Stats:</b> tap the new bars button in the top bar (or <b>Match Stats</b> in the pause menu) for units raised, gold earned and spent, foes slain, units lost, buildings raised and razed, damage dealt and more, for every seat.",
+        "<b>A proper end screen:</b> a winner banner, a stat card for every army, and Tavern honours: Most Kills, Richest Purse, Drill Sergeant, Master Mason, Heaviest Hitter and Ironhide.",
+        "<b>3v1 Siege:</b> a new title button. Three seats gang up on one <b>Lone Champion</b>, who gets <b>double income, +120 gold, extra guards and +40 keep HP</b> to make it a fair fight. Works with computers in empty seats.",
+        "<b>Ben Hameen:</b> an invisible wanderer near the middle of the table. Step next to him and roll a d20: <b>1-10</b> your piece vanishes, <b>11-20</b> you pick a blessing for your whole army (Defense, Health, Attack or Crit). Then he slips away.",
+        "<b>Warrior Black Momba:</b> a champion who roams the middle, always a little stronger than the strongest piece on the table. Slay him and he <b>joins your army</b>; if he falls, respawn him at your Tavern for <b>100 gold</b>. The Moss Troll and Momba now start on either side of the center.",
+        "<b>Damage types:</b> every attack is Slashing, Piercing, Blunt or Magic (Fire, Frost, Lightning, Holy, Shadow). Units resist some (<b>-25%</b>, shown as <b>Resisted</b>) and are weak to others (<b>+25%</b>, <b>Weak!</b>). Plate resists slashing but dents to blunt, the undead fear holy light, trolls hate fire.",
+        "<b>Smithy upgrades:</b> with a Smithy built, the Tavern's Build tab sells per-troop upgrades in three tiers: <b>Attack</b>, <b>Armor</b> (each hit deals less) and a <b>Ward</b> against the damage type you choose. The computer buys them too.",
+        "Rules v16: new tables and new online rooms only. Old saves and rooms play exactly as before.",
+      ],
+      lesson: "wanderers",
+    },
+    {
       id: "u34", version: "u34", date: "2026-12-10", title: "Board juice & combat feel", tag: "Polish",
       bullets: [
         "<b>The board is alive:</b> every piece breathes with a tiny, out-of-step bob (flyers and Heroes a little livelier). A piece that has <b>acted</b> holds perfectly still, so you can see at a glance who can still move.",
@@ -125,7 +142,7 @@
     {
       id: "u24", version: "u24", date: "2026-12-09", title: "Tactics update: Barracks, Combat Preview, counters & Polearms", tag: "Rules",
       bullets: [
-        "Supply cap 50 on new tables, and each Larder adds +6.",
+        "Supply cap 50 on new tables, and each Larder (now the Provision Cellar) adds +6.",
         "<b>Barracks</b>: a forward muster hall a Forager can raise (up to 2).",
         "<b>Combat Preview</b> shows hit chance and damage before you swing.",
         "<b>Counterattacks</b> at −2 to hit, and a 1-in-5 <b>Parry</b> for shield and heavy troops.",
@@ -263,13 +280,14 @@
         { title: "The goal", body: "Guard <b>your Tavern</b> (your heart) and topple the enemy's. If your heart falls, the kitchen closes and you lose. Every piece can <b>move once</b> and <b>act once</b> each turn, in either order. When you're done, tap <b>End Turn</b>.", tip: "The Ready counter and <b>Next unit</b> button find pieces that still have a move or action." },
         { title: "Moving", body: "Tap one of your pieces. <b>Gold hexes</b> show where it can go and <b>dashed rings</b> mark foes in reach. Forest and hills cost 2 move; water and crags block the way. Changed your mind? <b>Undo</b> (or <b>U</b> / <b>Ctrl+Z</b>) takes back a move.", tip: "Tap any empty hex to read the ground it stands on." },
         { title: "Gold & provisions", body: "Park a piece on a <b>gold mine</b> or <b>farmstead</b> to claim it; it pays a little every turn. The real money comes from <b>Foragers</b>: next to a mine they pick up gold each turn, then walk it home to your Tavern or a <b>Larder</b> to unload into your purse." },
-        { title: "Supply & Larders", body: "Gold and provisions buy troops, but <b>supply</b> (the tankard) caps how many you can field. On new tables the cap is <b>50</b>, and every <b>Larder</b> your Forager builds adds <b>+6</b>.", tip: "Skirmish is a quick 18-turn table: highest score wins if no heart falls." },
+        { title: "Supply & Provision Cellars", body: "Gold and provisions buy troops, but <b>supply</b> (the tankard) caps how many you can field. On new tables the cap is <b>50</b>, and every <b>Provision Cellar</b> your Forager builds adds <b>+6</b>.", tip: "Skirmish is a quick 18-turn table: highest score wins if no heart falls." },
         { title: "Winning", body: "Topple the enemy heart to win on the spot. Wild camps, ruins and the <b>Moss Troll</b> pay gold and hero XP along the way. From turn 31 it's <b>last orders</b>: every piece hits a little harder so long games end." },
       ],
     },
     {
       id: "combat", icon: "act-sword", title: "Combat, d20 Rolls & Terrain", blurb: "Armor, counters, parry, polearms and high ground.", added: "u24",
       steps: [
+        { title: "Face to face", body: "When a piece strikes, the <b>attacker and defender turn to face each other</b>, on the board and in the battle scene. Pieces also turn toward the way they walk, so you can read the fight at a glance.", added: "4.0" },
         { title: "Every swing is a d20", body: "Roll + the attacker's bonus. Meet or beat the target's <b>Armor (AC)</b> to hit. A <b>natural 20</b> is a critical hit and doubles the damage dice; a <b>natural 1</b> always fumbles." },
         { title: "Combat Preview", body: "Tap a foe in reach and a bar shows the odds before anything rolls: your <b>chance to hit</b>, your <b>damage range</b>, and what comes back at you. Tap <b>Attack</b> (or the same foe again) to swing, or anywhere else to think again." },
         { title: "Counterattacks & Parry", body: "A troop that survives a blow strikes back once at <b>−2 to hit</b> if the attacker is within its reach. Buildings, siege, cooks and Foragers never counter. Shield and heavy troops have about a <b>1 in 5</b> chance to <b>parry</b> a melee hit for half damage. Arrows and spells can't be parried." },
@@ -292,7 +310,7 @@
     {
       id: "buildings", icon: "act-sack", title: "Buildings & Defense Towers", blurb: "Farmsteads, Barracks, Smithy, walls and towers.", added: "u28",
       steps: [
-        { title: "Farmsteads & Larders", body: "A Forager standing on open meadow can <b>raise a Farmstead</b>: ready two turns later (Dwarves: one) unless a foe tramples it. A <b>Larder</b> is a field drop-off that adds +6 supply." },
+        { title: "Farmsteads & Provision Cellars", body: "A Forager standing on open meadow can <b>raise a Farmstead</b>: ready two turns later (Dwarves: one) unless a foe tramples it. A <b>Larder</b> is a field drop-off that adds +6 supply." },
         { title: "Tavern, Smithy & Barracks", body: "Tap your Tavern to train, build a <b>Smithy</b> (opens brutes and siege) and open the <b>Great Hall</b> (cavalry and flyers). A Forager can raise a <b>Barracks</b> (65 gold, 10 provisions): train any unlocked combat troop at the front. Up to 2." },
         { title: "Faction defense towers", body: "A Forager can raise its people's own tower, which fires <b>on its own</b> at the end of your turn: Ballista Keep, Thornspire, War Drum Tower, Bone Spire, Forge Bastion, Venom Totem, Storm Obelisk and Spark Coil.", added: "u28" },
         { title: "Watchtowers & Walls", body: "Move a Longbow or Mage into your <b>Watchtower</b>: +2 range, +1 to hit, +2 Armor, and foes must bring the tower down first. A <b>Stone Wall</b> blocks everyone until it's knocked down." },
@@ -348,6 +366,42 @@
       ],
     },
 
+    {
+      id: "teams31", icon: "flag", title: "3v1 Siege", blurb: "Three against one Lone Champion.", added: "4.0",
+      steps: [
+        { title: "Open a 3v1 table", body: "On the title screen tap <b>3v1 Siege</b>, then <b>Create 3v1 table</b>. Share the code like a 2v2 table and fill empty seats with <b>computers</b>.", tip: "Want to face the computer with your family? Put three players on and add one computer to Team Pale: it becomes the champion.", added: "4.0" },
+        { title: "Who is the Lone Champion?", body: "If exactly one <b>computer</b> sits on Team Pale, it is the champion; otherwise it is the <b>first Team Pale seat</b>. The other Team Pale seat fights for Emerald. The lobby tells you who it will be.", added: "4.0" },
+        { title: "A fair fight", body: "The champion gets <b>double income</b> every turn, <b>+120 gold</b>, extra guards (two Shieldhands, a Longbow and a Polearm) and <b>+40 keep HP</b>. Turn order stays the same as 2v2.", added: "4.0" },
+        { title: "2v2 fix", body: "In 2v2 and 3v1 the <b>host's turn</b> used to be skipped when a computer played just before them. Fixed: every seat gets every turn.", added: "4.0" },
+      ],
+    },
+    {
+      id: "wanderers", icon: "boot", title: "Wanderers: Ben Hameen & Black Momba", blurb: "An invisible d20 and a champion to win over.", added: "4.0",
+      steps: [
+        { title: "Ben Hameen", body: "Ben is <b>invisible</b>. He starts in the middle of the table and wanders a hex or two every round. You never see him; you only find him.", added: "4.0" },
+        { title: "The Encounter", body: "Move a piece <b>next to Ben</b> (or onto his hex) and an Encounter starts: roll a <b>d20</b>. On <b>1-10</b> that piece vanishes. On <b>11-20</b> you choose a blessing for your whole army: <b>Defense, Health, Attack or Crit</b>, the same kinds as the Troll's Boon, and they stack with it.", tip: "After an Encounter Ben slips away to somewhere quiet, so the same piece can't meet him twice in a row.", added: "4.0" },
+        { title: "Warrior Black Momba", body: "Momba roams near the center in obsidian and emerald, and he is always <b>a little stronger than the strongest piece on the table</b>. He strikes anything that stands next to him.", added: "4.0" },
+        { title: "Win him over", body: "Land the killing blow and Momba <b>kneels and joins your army</b> at full health, still a step above your best piece. If he falls later, open your <b>Tavern</b>: the Train tab offers <b>Respawn Warrior Black Momba</b> for <b>100 gold</b>.", added: "4.0" },
+        { title: "The middle of the table", body: "The <b>Moss Troll</b> and <b>Black Momba</b> now start on either side of the center, with Ben between them. The computer only hunts Momba with a strong hero.", added: "4.0" },
+      ],
+    },
+    {
+      id: "damage", icon: "act-staff", title: "Damage Types & Smithy Upgrades", blurb: "Slash, pierce, blunt, magic; resist, weak and upgrades.", added: "4.0",
+      steps: [
+        { title: "Four kinds of hurt", body: "Every attack is <b>Slashing</b>, <b>Piercing</b>, <b>Blunt</b> or <b>Magic</b>. Magic comes as <b>Fire, Frost, Lightning, Holy</b> or <b>Shadow</b>. Swords slash, bows and lances pierce, maces and catapults bash; mages use their people's magic and healers strike with holy light.", added: "4.0" },
+        { title: "Resisted and Weak!", body: "Each unit <b>resists</b> some types (<b>-25%</b>) and is <b>weak</b> to others (<b>+25%</b>). Plate shieldhands resist slashing but dent to blunt; cavalry and flyers fear arrows; the undead resist shadow but burn in holy light; trolls hate fire; buildings shrug off arrows but crumble to blunt and fire. Look for <b>Resisted</b> or <b>Weak!</b> over the hex.", tip: "Tap a unit: its info lists what it deals, resists and is weak to. The combat preview shows the type too.", added: "4.0" },
+        { title: "The Smithy is the upgrade shop", body: "Build a <b>Smithy</b>, then open your Tavern's <b>Build</b> tab. Under <b>Smithy upgrades</b> pick a troop type and buy tiers I-III of <b>Attack</b> (+1 to hit per tier, extra damage), <b>Armor</b> (every hit on them deals 1 less per tier) or a <b>Ward</b> (10% less of one damage type per tier, you choose which).", added: "4.0" },
+        { title: "Upgrades last all match", body: "Upgrades apply to every piece of that type, now and later, show in unit info, and sync to online players. The computer buys them too.", added: "4.0" },
+      ],
+    },
+    {
+      id: "stats", icon: "gold", title: "Match Stats & the End Screen", blurb: "Who raised, earned, spent and slew the most.", added: "4.0",
+      steps: [
+        { title: "Match Stats", body: "Tap the <b>bars button</b> in the top bar, or <b>Match Stats</b> in the pause menu, any time during a match: units raised, gold earned and spent, foes slain, units lost, buildings raised and razed, damage dealt, Ben encounters, army size and hero level for every seat.", added: "4.0" },
+        { title: "The end screen", body: "When the table is won you get a <b>winner banner</b>, a stat card for every army, and <b>Tavern honours</b>: Most Kills, Richest Purse, Drill Sergeant, Master Mason, Heaviest Hitter and Ironhide.", added: "4.0" },
+        { title: "Smithy & Provision Cellar", body: "The <b>Smithy</b> and the <b>Provision Cellar</b> (the old Larder: +6 supply, +3 provisions a turn) are now painted miniatures on the board.", added: "4.0" },
+      ],
+    },
   ];
 
   window.TT_GUIDE = { PATCH_NOTES, TUTORIAL_LESSONS, NEW_WINDOW: 3 };
