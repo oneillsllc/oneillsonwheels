@@ -809,5 +809,8 @@ body.lc #wx.night { box-shadow: 0 0 0 1px rgba(160,230,150,.35), 0 0 14px rgba(1
   body.lc #hud .res .r { padding-left: 3px; padding-right: 3px; gap: 2px; }
   body.lc #hud .res .r .ic { width: 15px; height: 15px; }
   body.lc #hud .res .r b { font-size: 12px; }
+  body.lc #hud .res { display: grid; grid-template-columns: repeat(3, auto); column-gap: 4px; row-gap: 0; line-height: 1.15; }
+  body.lc #hud .turn .t-lbl, body.lc #hud #wx-n, body.lc #hud #wx-s { display: none; }
+  body.lc #hud .turn { gap: 4px; }
 }
 

@@ -3784,9 +3784,38 @@
   function wxPicks() { const o = wxOpts(); document.querySelectorAll("input[data-wx]").forEach((i) => (i.checked = !!o[i.dataset.wx])); }
   document.addEventListener("change", (e) => { const i = e.target.closest && e.target.closest("input[data-wx]"); if (!i) return; wxSetOpts({ [i.dataset.wx]: i.checked }); wxPicks(); });
   setTimeout(wxPicks, 0);
+  // Last Call nights: a deeper dark with lantern pools cut out around the Safehouse, lit towers and the crew
+  let lcDark = null;
+  function lcNightDraw() {
+    const H = WH + (T3 ? 14 : 0), k = 0.5;
+    if (!lcDark) lcDark = document.createElement("canvas");
+    const sc = Math.min(1, 1400 / Math.max(WW, H));
+    const w = Math.ceil(WW * sc), h = Math.ceil(H * sc);
+    if (lcDark.width !== w || lcDark.height !== h) { lcDark.width = w; lcDark.height = h; }
+    const x = lcDark.getContext("2d");
+    x.globalCompositeOperation = "source-over"; x.clearRect(0, 0, w, h);
+    x.fillStyle = "rgba(6,12,30," + (T3 ? 0.56 : 0.5) + ")"; x.fillRect(0, 0, w, h);
+    x.globalCompositeOperation = "destination-out";
+    const lit = G.lc.lights;
+    for (const u of G.units) {
+      if (!lcSurv(u)) continue;
+      let rad = 0;
+      if (u.type === "heart") rad = lit ? 3.4 : 2.2;
+      else if (u.type === "watch" || u.type === "radio") rad = lit ? 2.6 : 0;
+      else if (!isBld(u)) rad = lit ? 1.5 : 1.0;
+      if (!rad) continue;
+      const p = center(u.c, u.r), cx = p.x * sc, cy = (p.y - (T3 ? 6 : 0)) * sc, rr = rad * R * SQ3 * sc;
+      const g = x.createRadialGradient(cx, cy, rr * 0.15, cx, cy, rr);
+      g.addColorStop(0, "rgba(0,0,0,0.9)"); g.addColorStop(0.55, "rgba(0,0,0,0.5)"); g.addColorStop(1, "rgba(0,0,0,0)");
+      x.fillStyle = g; x.beginPath(); x.arc(cx, cy, rr, 0, 7); x.fill();
+    }
+    x.globalCompositeOperation = "source-over";
+    ctx.drawImage(lcDark, 0, 0, WW, H);
+  }
   function wxDraw(now) {
     const W = wxNow();
-    if (W.night) { ctx.fillStyle = T3 ? "rgba(8,18,40,0.34)" : "rgba(8,18,40,0.24)"; ctx.fillRect(0, 0, WW, WH + (T3 ? 14 : 0)); }
+    if (W.night && G && G.lc) lcNightDraw();
+    else if (W.night) { ctx.fillStyle = T3 ? "rgba(8,18,40,0.34)" : "rgba(8,18,40,0.24)"; ctx.fillRect(0, 0, WW, WH + (T3 ? 14 : 0)); }
     if (W.w === "fog") { const g = ctx.createLinearGradient(0, 0, WW, WH); const k = 0.1 + 0.03 * Math.sin(now / 1800); g.addColorStop(0, `rgba(226,232,222,${k + 0.05})`); g.addColorStop(0.5, `rgba(226,232,222,${k - 0.03})`); g.addColorStop(1, `rgba(226,232,222,${k + 0.05})`); ctx.fillStyle = g; ctx.fillRect(0, 0, WW, WH); }
     if (W.w === "rain") {
       ctx.strokeStyle = "rgba(200,220,235,0.22)"; ctx.lineWidth = 1.2; ctx.beginPath();
