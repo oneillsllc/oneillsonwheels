@@ -23,6 +23,22 @@
 
   const PATCH_NOTES = [
     {
+      id: "u36", version: "4.1", date: "2026-12-16", title: "OT²: Last Call, a zombie survival mode", tag: "Feature",
+      bullets: [
+        "<b>Last Call: Zombie Mode</b> has its own button on the title screen. The power is out across the parish, the dead are walking and O'Neills is the Safehouse. Hold out until dawn.",
+        "<b>8 survivor classes</b> instead of races: Soldier, Medic, Mechanic, Scavenger, Hunter, Firefighter, Preacher and <b>Chef</b>. Each one is a hero with 5 moves, and each gives every troop a perk (ammo discipline, bite triage, cheap barricades, bonus loot, longer bows, fireproof gear, night prayers, comfort food).",
+        "<b>The Chef cooks:</b> Bayou Gumbo heals the crew and holds back bites, Jambalaya gives everyone +2 damage, Café Noir &amp; Beignets give +2 to hit and +1 move, a Crawfish Boil gives +10 food and Well Fed armor, and Chef's Kiss lands a guaranteed critical.",
+        "<b>New resources:</b> Scrap and Food replace gold and provisions, plus <b>Fuel</b> (the generator at night and the Radio Tower) and <b>Ammo</b> (every ranged shot). Cure kits stop a bite. Scavenge sites around town give all of them on a d20, and sometimes something is waiting inside.",
+        "<b>Day and night:</b> 3 day turns, then 2 night turns. The top bar shows the sun or moon and the night number. At night the horde comes in from the edges of the map and grows every night, the board goes dark, and the lanterns come on if you have fuel.",
+        "<b>The horde:</b> Walkers, Runners, Brutes (they smash barricades), green-acid Spitters and Screamers (they call more of the dead). They take extra damage from Blunt, Fire and Holy, and resist Piercing and Slashing. A bitten survivor turns in 3 turns unless a Medic or a cure kit reaches it first.",
+        "<b>Survivor buildings:</b> the Safehouse (lose it and you lose), the Workshop (Armor, Attack and Resistance upgrades), the Pantry, Barricades, the Watchtower and the <b>Radio Tower</b>. Fuel it for 4 turns and the rescue chopper lands 2 turns later.",
+        "<b>Win</b> by surviving 5, 7 or 10 nights, or by getting rescued. <b>Lose</b> if the Safehouse falls or every survivor is gone. The stats and end screens track zombies slain, nights survived, bitten and turned, resources scavenged and meals cooked.",
+        "<b>Solo or co-op:</b> play alone, with an AI ally, or hot-seat with a friend on the same screen. The map is the handmade <b>Bayou Crossroads</b> or a random town.",
+        "Last Call keeps its own save slot, so your regular game's save is never touched. It is a new mode (rules v17); regular tables, saves and online rooms play exactly as before.",
+      ],
+      lesson: "lastcall",
+    },
+    {
       id: "u35", version: "4.0", date: "2026-12-16", title: "OT² 4.0: wanderers, damage types, Smithy upgrades, 3v1 & match stats", tag: "Rules",
       bullets: [
         "<b>2v2 fix:</b> the host's turn could be skipped when a computer seat played just before them (no income, pieces still spent). The host now starts their turn properly every round.",
@@ -400,6 +416,21 @@
         { title: "Match Stats", body: "Tap the <b>bars button</b> in the top bar, or <b>Match Stats</b> in the pause menu, any time during a match: units raised, gold earned and spent, foes slain, units lost, buildings raised and razed, damage dealt, Ben encounters, army size and hero level for every seat.", added: "4.0" },
         { title: "The end screen", body: "When the table is won you get a <b>winner banner</b>, a stat card for every army, and <b>Tavern honours</b>: Most Kills, Richest Purse, Drill Sergeant, Master Mason, Heaviest Hitter and Ironhide.", added: "4.0" },
         { title: "Smithy & Provision Cellar", body: "The <b>Smithy</b> and the <b>Provision Cellar</b> (the old Larder: +6 supply, +3 provisions a turn) are now painted miniatures on the board.", added: "4.0" },
+      ],
+    },
+    {
+      id: "lastcall", icon: "moon", title: "Last Call: Zombie Mode", blurb: "Survive the night at O'Neills: classes, fuel, ammo, bites and the radio", added: "4.1",
+      steps: [
+        { title: "Open the doors", body: "Tap <b>Last Call: Zombie Mode</b> on the title screen. Pick your survivor's class, who's with you (<b>Solo</b>, an <b>AI ally</b> or <b>hot-seat</b> with a friend), how many nights to survive (5, 7 or 10), the map and how bad it is out there.", tip: "Last Call has its own save slot. Your regular game's save is safe." },
+        { title: "Eight classes", body: "<b>Soldier</b> (rifle, saves ammo), <b>Medic</b> (heals, cures bites), <b>Mechanic</b> (turrets, half-price barricades), <b>Scavenger</b> (fast, +50% loot), <b>Hunter</b> (bow, longer shooters), <b>Firefighter</b> (tough, fireproof crew), <b>Preacher</b> (holy light, steady at night) and <b>Chef</b>. Each class is a hero with 5 moves, plus a perk for every troop you raise." },
+        { title: "The Chef's kitchen", body: "<b>Bayou Gumbo</b> heals everyone within 2 and gives bitten friends one more turn. <b>Jambalaya</b> gives the whole crew +2 damage. <b>Café Noir &amp; Beignets</b> give +2 to hit and +1 move. A <b>Crawfish Boil</b> gives +10 food, heals 6 and makes the crew Well Fed (+1 Armor). <b>Chef's Kiss</b> lands a guaranteed critical. The Chef also stretches breakfast: the crew eats half as much.", tip: "Gumbo on a bitten friend buys a turn to get them to the Safehouse for a cure kit." },
+        { title: "Scrap, food, fuel, ammo", body: "<b>Scrap</b> (the gear) pays for troops and buildings. <b>Food</b> (the can) also gets eaten at dawn: one per survivor. <b>Fuel</b> runs the generator (1 per night turn keeps the lights on) and the Radio Tower. <b>Ammo</b> goes on every ranged shot or molotov. With no ammo left, shooters can only hit what's next to them.", tip: "Buy cure kits, ammo crates and fuel cans in the Safehouse's Build tab under Supplies." },
+        { title: "Scavenge the town", body: "Move a Scavenger (or your hero) onto a <b>Scavenge Site</b> and tap <b>Search</b>. Roll a d20: scrap, food, fuel, ammo, sometimes a cure kit. On a 1-3, something was waiting inside. Sites refill after 5 turns. Hold Scrap Yards, Garden Plots and the Gas Station for income." },
+        { title: "Day and night", body: "3 day turns, then 2 night turns. The top bar shows <b>Day N</b> or <b>Night N</b>. The horde comes in from the edges of the map every night, bigger each time. Without fuel the lights go out and your crew sees 1 hex less." },
+        { title: "Know your dead", body: "<b>Walkers</b> are slow and endless. <b>Runners</b> move 5. <b>Brutes</b> have 34 HP and deal double damage to barricades. <b>Spitters</b> spit green acid from 3 hexes. <b>Screamers</b> call another Walker every turn they live, so kill them first. All of them take extra damage from <b>Blunt</b>, <b>Fire</b> and <b>Holy</b>, and resist Piercing and Slashing." },
+        { title: "Bites", body: "A zombie that wounds a survivor may <b>bite</b> it. The green badge counts down the turns. At 0 the survivor turns into a Walker. A <b>Medic</b> (or a Field Medic, with a Medic hero) next to it cleans the bite, and a bitten survivor that starts its turn next to the <b>Safehouse</b> uses a cure kit if you have one." },
+        { title: "Barricades and buildings", body: "Scavengers and the Safehouse build <b>Barricades</b> (hex walls the dead must smash), the <b>Watchtower</b> (a Shooter or Molotov inside gets range, aim and armor), the <b>Pantry</b> (food and supply), the <b>Workshop</b> (Armor, Attack and Resistance upgrades for each troop type, Bruisers, and ammo every turn) and the <b>Radio Tower</b>." },
+        { title: "Two ways to win", body: "Survive the nights you picked, or get rescued: build a <b>Radio Tower</b> and keep 2 fuel a turn in it for 4 turns, and the chopper lands 2 turns later. You lose if the <b>Safehouse</b> falls or every survivor is gone. The end screen shows zombies slain, nights survived, bitten and turned, resources scavenged and meals cooked." },
       ],
     },
   ];

@@ -14,13 +14,16 @@
 <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
 <link rel="preload" href="../assets/fonts/cinzel-decorative-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/cinzel-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="onyx.css?v=u35">
+<link rel="stylesheet" href="onyx.css?v=u36">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff4cf"/><stop offset=".45" stop-color="#d2ac5c"/><stop offset="1" stop-color="#9a7735"/></linearGradient>
   </defs>
+  <symbol id="i-fuel" viewBox="0 0 24 24"><path d="M6 6.5h8.5l3.5 3.5V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1z" fill="url(#gg)" stroke="#6f5522" stroke-width="1.1"/><path d="M8 4h4v2.5H8z" fill="#6f5522"/><path d="M9 11l5 5M14 11l-5 5" stroke="#2f7a4f" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-ammo" viewBox="0 0 24 24"><g fill="url(#gg)" stroke="#6f5522" stroke-width=".9"><path d="M5 20V10c0-2.4 1.1-4.5 2-5.5.9 1 2 3.1 2 5.5v10z"/><path d="M10.5 20V10c0-2.4 1.1-4.5 2-5.5.9 1 2 3.1 2 5.5v10z"/><path d="M16 20V10c0-2.4 1.1-4.5 2-5.5.9 1 2 3.1 2 5.5v10z"/></g><path d="M5 16.5h4M10.5 16.5h4M16 16.5h4" stroke="#6f5522" stroke-width="1"/></symbol>
+  <symbol id="i-cure" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="13" rx="2.2" fill="#f1e7cf" stroke="#6f5522" stroke-width="1.1"/><path d="M12 8.6v7.8M8.1 12.5h7.8" stroke="#2f8a52" stroke-width="2.6" stroke-linecap="round"/><path d="M9 6V4.6h6V6" fill="none" stroke="#6f5522" stroke-width="1.1"/></symbol>
   <symbol id="i-gold" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="url(#gg)" stroke="#6f5522" stroke-width="1.2"/><circle cx="12" cy="12" r="6" fill="none" stroke="#6f5522" stroke-width="1"/><path d="M12 8.5l1.1 2.3 2.4.3-1.8 1.6.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.6 2.4-.3z" fill="#6f5522"/></symbol>
   <symbol id="i-prov" viewBox="0 0 24 24"><g fill="url(#gg)" stroke="#6f5522" stroke-width=".9"><path d="M12 21V8"/><ellipse cx="12" cy="6" rx="2" ry="3.4"/><ellipse cx="8.6" cy="9.6" rx="1.7" ry="3" transform="rotate(-30 8.6 9.6)"/><ellipse cx="15.4" cy="9.6" rx="1.7" ry="3" transform="rotate(30 15.4 9.6)"/><ellipse cx="8.4" cy="14.2" rx="1.6" ry="2.8" transform="rotate(-38 8.4 14.2)"/><ellipse cx="15.6" cy="14.2" rx="1.6" ry="2.8" transform="rotate(38 15.6 14.2)"/></g><path d="M12 9v12" stroke="#6f5522" stroke-width="1.4"/></symbol>
   <symbol id="i-sup" viewBox="0 0 24 24"><path d="M5 6h10v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" fill="url(#gg)" stroke="#6f5522" stroke-width="1.1"/><path d="M15 9h2.5a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H15" fill="none" stroke="#d2ac5c" stroke-width="2"/><path d="M4.5 6.5c.5-2 2.5-3 4-2.3C9.8 3 12.6 3 14 4.6c1.6-.2 2.2 1 1.6 2.2" fill="#f1e7cf" stroke="#9a7735" stroke-width=".8"/><path d="M8 10v8M12 10v8" stroke="#6f5522" stroke-width=".9"/></symbol>
@@ -51,6 +54,7 @@
     <span class="r" title="Gold"><svg class="ic" viewBox="0 0 24 24"><use href="#i-gold"/></svg><b id="r-gold">0</b></span>
     <span class="r" title="Provisions"><svg class="ic" viewBox="0 0 24 24"><use href="#i-prov"/></svg><b id="r-prov">0</b></span>
     <span class="r" title="Supply used / cap"><svg class="ic" viewBox="0 0 24 24"><use href="#i-sup"/></svg><b id="r-sup">0/6</b></span>
+    <span id="lc-res" hidden><span class="r" title="Fuel: the generator burns 1 each night turn; the Radio Tower burns 2 a turn"><svg class="ic" viewBox="0 0 24 24"><use href="#i-fuel"/></svg><b id="r-fuel">0</b></span><span class="r" title="Ammo: 1 per ranged shot"><svg class="ic" viewBox="0 0 24 24"><use href="#i-ammo"/></svg><b id="r-ammo">0</b></span><span class="r" title="Cure kits"><svg class="ic" viewBox="0 0 24 24"><use href="#i-cure"/></svg><b id="r-cure">0</b></span></span>
   </div>
   <div class="turn"><span class="t-lbl">Turn </span><b id="r-turn">1</b><button type="button" id="wx" hidden><i class="wx-ic" aria-hidden="true"></i><span id="wx-t">Day · Clear</span><span id="wx-n"></span><span id="wx-s"></span></button></div>
   <div class="tools">
@@ -88,7 +92,7 @@
     <button type="button" class="btn gold" data-go="stats-close">Back to the table</button>
   </div>
 </div>
-<div id="mombacard" hidden role="dialog" aria-label="Warrior Black Momba joins"><div class="mc-in"><img src="img/momba-mini.webp?v=u35" alt=""><div><small>A champion kneels</small><b>Warrior Black Momba</b><span class="mc-army">joins your army</span><i>Respawn him at your Tavern for 100 gold if he falls.</i></div></div></div>
+<div id="mombacard" hidden role="dialog" aria-label="Warrior Black Momba joins"><div class="mc-in"><img src="img/momba-mini.webp?v=u36" alt=""><div><small>A champion kneels</small><b>Warrior Black Momba</b><span class="mc-army">joins your army</span><i>Respawn him at your Tavern for 100 gold if he falls.</i></div></div></div>
 <div id="endwarn" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="ew-title">
   <div class="modal-card">
     <h3 id="ew-title">Units still ready</h3>
@@ -123,7 +127,7 @@
 <section id="title" class="screen open">
   <div class="title-wrap">
     <figure class="t-hero">
-      <img src="img/tavern-hero.webp?v=u35" srcset="img/tavern-hero-640.webp?v=u35 640w, img/tavern-hero.webp?v=u35 1024w" sizes="(min-width: 900px) and (min-height: 561px) min(560px, 44vw), min(340px, 86vw)" alt="The O'Neills tavern at dusk, flying the O'Neills on Wheels Tavern Tactics flag" width="1024" height="1024" decoding="async" fetchpriority="high">
+      <img src="img/tavern-hero.webp?v=u36" srcset="img/tavern-hero-640.webp?v=u36 640w, img/tavern-hero.webp?v=u36 1024w" sizes="(min-width: 900px) and (min-height: 561px) min(560px, 44vw), min(340px, 86vw)" alt="The O'Neills tavern at dusk, flying the O'Neills on Wheels Tavern Tactics flag" width="1024" height="1024" decoding="async" fetchpriority="high">
     </figure>
     <h1><span>O'Neills</span> Tavern Tactics</h1>
     <p class="t-sub">A tabletop skirmish of dice, heroes and hot suppers</p>
@@ -132,6 +136,7 @@
     <div class="t-btns">
       <button class="btn gold" data-go="new">Versus Computer</button>
       <button class="btn gold" data-go="skirmish">Skirmish <small class="t-quick">10 min</small></button>
+      <button class="btn gold lc-btn" data-go="lastcall">Last Call: Zombie Mode <small class="t-quick">New</small></button>
       <div class="t-row" role="group" aria-label="Play with friends">
         <button class="btn gold" data-go="online">1v1 Online</button>
         <button class="btn gold" data-go="online4">2v2 Teams</button>
@@ -231,6 +236,28 @@
 </div>
 
 <!-- difficulty -->
+<section id="lastcall" class="screen">
+  <div class="sheet lc-sheet">
+    <img class="lc-art" src="img/lc/title.webp?v=u36" alt="O'Neills boarded up at night in a bayou town, survivors on the porch and the dead coming up the road" width="1280" height="720">
+    <h2>OT²: Last Call</h2>
+    <p class="lead">The power is out across the parish and the dead are walking. Board up O'Neills, scavenge the town, and hold out until dawn, or get the radio working and call the chopper.</p>
+    <p class="t-note">Your survivor's class</p>
+    <div class="lc-classes" id="lc-classes"></div>
+    <p class="t-note">Who's with you</p>
+    <div class="lc-opts" role="group" aria-label="Players"><button class="diff" data-go="lc-o-solo"><b>Solo</b><span>You and your crew against the horde.</span></button><button class="diff" data-go="lc-o-ai"><b>Co-op: AI ally</b><span>A computer survivor fights beside you.</span></button><button class="diff" data-go="lc-o-hot"><b>Co-op: hot-seat</b><span>Two players on one screen, taking turns.</span></button></div>
+    <div id="lc-ally" hidden><p class="t-note" id="lc-ally-h">Your AI ally's class</p><div class="lc-classes mini" id="lc-classes2"></div></div>
+    <p class="t-note">Survive how many nights?</p>
+    <div class="lc-opts" role="group" aria-label="Nights"><button class="diff" data-go="lc-n-5"><b>5 nights</b><span>About 25 turns.</span></button><button class="diff" data-go="lc-n-7"><b>7 nights</b><span>About 35 turns.</span></button><button class="diff" data-go="lc-n-10"><b>10 nights</b><span>The long haul.</span></button></div>
+    <p class="t-note">Map</p>
+    <div class="lc-opts" role="group" aria-label="Map"><button class="diff" data-go="lc-m-bayou"><b>Bayou Crossroads</b><span>A handmade ruined town: two bayous, two old bridges, O'Neills in the middle.</span></button><button class="diff" data-go="lc-m-random"><b>Random town</b><span>A new town every time.</span></button></div>
+    <p class="t-note">How bad is it out there?</p>
+    <div class="lc-opts" role="group" aria-label="Difficulty"><button class="diff" data-go="lc-f-apprentice"><b>Easy</b><span>A smaller horde.</span></button><button class="diff" data-go="lc-f-adventurer"><b>Normal</b><span>The house special.</span></button><button class="diff" data-go="lc-f-legend"><b>Hard</b><span>A lot more of them.</span></button></div>
+    <button class="btn gold" data-go="lc-start">Open the doors</button>
+    <button class="btn" id="lc-continue" data-go="lc-continue" hidden>Continue your Last Call game</button>
+    <button class="btn ghost" data-go="title">Back</button>
+  </div>
+</section>
+
 <section id="setup" class="screen">
   <div class="sheet">
     <h2>Choose your table</h2>
@@ -557,17 +584,17 @@
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.86.2/dist/umd/supabase.js"></script>
-<script src="js/juice.js?v=u35"></script>
-<script src="js/audio.js?v=u35"></script>
-<script src="js/dice.js?v=u35"></script>
-<script src="js/art.js?v=u35"></script>
-<script src="js/terrain3d.js?v=u35"></script>
-<script src="js/figs.js?v=u35"></script>
-<script src="js/battle.js?v=u35"></script>
-<script src="js/net.js?v=u35"></script>
-<script src="js/pad.js?v=u35"></script>
-<script src="js/game.js?v=u35"></script>
-<script src="js/guide.js?v=u35"></script>
-<script src="js/guide-ui.js?v=u35"></script>
+<script src="js/juice.js?v=u36"></script>
+<script src="js/audio.js?v=u36"></script>
+<script src="js/dice.js?v=u36"></script>
+<script src="js/art.js?v=u36"></script>
+<script src="js/terrain3d.js?v=u36"></script>
+<script src="js/figs.js?v=u36"></script>
+<script src="js/battle.js?v=u36"></script>
+<script src="js/net.js?v=u36"></script>
+<script src="js/pad.js?v=u36"></script>
+<script src="js/game.js?v=u36"></script>
+<script src="js/guide.js?v=u36"></script>
+<script src="js/guide-ui.js?v=u36"></script>
 </body>
 </html>

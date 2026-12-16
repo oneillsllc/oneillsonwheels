@@ -734,8 +734,9 @@
     return from;
   }
   const them = () => nextSide(me());
-  const heroName = (s) => { const f = facOf(s); if (f) return FAC[f].hero[s] || FAC[f].hero[team(s)]; return UT.hero.names[s] || UT.hero.names[team(s)]; };
+  const heroName = (s) => { if (G && G.lc && (s === "p" || s === "q")) return lcHeroName(s); const f = facOf(s); if (f) return FAC[f].hero[s] || FAC[f].hero[team(s)]; return UT.hero.names[s] || UT.hero.names[team(s)]; };
   const nameFor = (b, s) => {
+    if (G && G.lc && b.key === "heart") return "The Safehouse";
     const f = s && s !== "n" ? facOf(s) : null;
     if (f && b.key && FAC[f].names[b.key] && !(b.key === "heart" && team(s) === "p")) return FAC[f].names[b.key];
     return b.names[s] || b.names[team(s)] || b.names.p || b.names.n;
@@ -746,7 +747,7 @@
   const tileAt = (c, r) => (G && c >= 0 && r >= 0 && c < COLS && r < ROWS ? G.map[key(c, r)] : null);
   // the piece on a hex; an archer inside a watchtower sits on top of it
   const unitAt = (c, r) => { let f = null; for (const u of G.units) if (u.c === c && u.r === r) { if (u.tw) return u; if (!f) f = u; } return f; };
-  const heart = (side) => G.units.find((u) => u.type === "heart" && u.side === side);
+  const heart = (side) => G.units.find((u) => u.type === "heart" && u.side === side) || (G.lc && side === "q" ? G.units.find((u) => u.type === "heart" && u.side === "p") : undefined);
   const isBld = (u) => !!UT[u.type].bld;
   const rv2 = () => !!(G && G.rv >= 2);
   const rv3 = () => !!(G && G.rv >= 3);
@@ -794,7 +795,7 @@
     if (isFriend({ side })) { Snd.play("build"); log(`<b>${tupName(side, k)}</b> opens in the tavern. ${T.desc}`, "good"); }
     return true;
   }
-  const tavernName = (side) => (!facOf(side) || facOf(side) === "humans" || !FAC[facOf(side)]) ? "O'Neills Tavern" : FAC[facOf(side)].names.heart;
+  const tavernName = (side) => G && G.lc ? "The Safehouse" : (!facOf(side) || facOf(side) === "humans" || !FAC[facOf(side)]) ? "O'Neills Tavern" : FAC[facOf(side)].names.heart;
   // ---------------- day/night + weather (rules v7) ----------------
   // Conditions change every 3 turns: two blocks of day, then one of night; weather per block is clear, rain or fog
   // (the first block is always a clear day). Seeded from G.wx, so every client and replay agrees.
@@ -805,6 +806,7 @@
   const WXN = { clear: "Clear", rain: "Rain", fog: "Fog" };
   function wxHash(a, b) { let h = (a ^ Math.imul(b + 0x9e37, 0x85ebca6b)) >>> 0; h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0; h = Math.imul(h ^ (h >>> 12), 0x297a2d39) >>> 0; return (h ^ (h >>> 15)) >>> 0; }
   function wxAt(turn) {
+    if (G && G.lc) return lcWx(turn);
     if (!rv7()) return { night: false, w: "clear" };
     const t = Math.max(1, turn | 0), blk = Math.floor((t - 1) / 3), night = !!G.wxo.dn && blk % 3 === 2;
     if (!G.wxo.w || blk === 0) return { night, w: "clear" };
@@ -815,11 +817,11 @@
   const wxSame = (a, b) => a.night === b.night && a.w === b.w;
   function wxSight(u, s) {
     const W = wxNow(), f = facOf(u.side); let d = 0;
-    if (W.night) d += f === "elves" ? 1 : -1;
+    if (W.night) d += f === "elves" ? 1 : G.lc && (lcSurv(u) ? G.lc.lights : true) ? 0 : -1;
     if (W.w === "fog") d -= 1;
     return d ? Math.max(2, s + d) : s;
   }
-  function wxLabel(W) { return (W.night ? "Night" : "Day") + " · " + WXN[W.w]; }
+  function wxLabel(W) { if (G && G.lc) return lcWxLabel(W); return (W.night ? "Night" : "Day") + " · " + WXN[W.w]; }
   // what each faction gets in a condition (the same text drives the tooltip)
   function wxMods(W) {
     const m = { humans: [], elves: [], orcs: [], undead: [], dwarves: [], lizardfolk: [], dragonborn: [], goblins: [] };
@@ -905,7 +907,7 @@
   }
   const reqOk = (side, b) => !b.req || (b.req === "hall" ? !!G.P[side].hall : b.req === "smithy" ? !!G.P[side].forge : true);
   const ROSTER12 = ["forager", "shield", "polearm", "bow", "cook", "mage", "rider", "flyer", "brute", "siege"];
-  const roster = (side) => (rv12() && facOf(side) ? ROSTER12 : rv5() && facOf(side) ? ROSTER : rv2() ? ["forager", "shield", "bow", "cook", "mage", "rider"] : ["shield", "bow", "mage", "rider"]);
+  const roster = (side) => (isLC() ? LC_ROSTER : rv12() && facOf(side) ? ROSTER12 : rv5() && facOf(side) ? ROSTER : rv2() ? ["forager", "shield", "bow", "cook", "mage", "rider"] : ["shield", "bow", "mage", "rider"]);
   const heroTitle = (s) => { const c = clsOf(s); return c ? HCL[c].title[facOf(s) || "humans"] : ""; };
   // the hero's moves: the class list, or the classic four for older tables
   function heroMoves(u) {
@@ -1017,11 +1019,11 @@
   const uabName = (A, side) => (rv5() ? abName(A, side, A.id) : A.names[team(side)] || A.names.p);
   const CARRY = 30, GATHER = { g: 15, G: 25, p: 10 }, PASSIVE = { g: 2, G: 5 }, RAISE = [30, 0], FB = ["wall", "watch", "larder"];
   const FACT = { humans: "keep", elves: "thorn", orcs: "drum", undead: "spire", dwarves: "bastion", lizardfolk: "venom", dragonborn: "obelisk", goblins: "coil" }; // the defense tower each faction can raise (rules v11)
-  const fbList = (u) => { const L = rv11() && FACT[facOf(u.side)] ? FB.concat(FACT[facOf(u.side)]) : FB; return rv12() ? L.concat("barracks") : L; };
+  const fbList = (u) => { if (isLC()) return lcFB(u); const L = rv11() && FACT[facOf(u.side)] ? FB.concat(FACT[facOf(u.side)]) : FB; return rv12() ? L.concat("barracks") : L; };
   // rules v13 dwarf perk "Stone and Gold": miners +10 carry and +3 a dig, buildings 20% less gold and +20% HP, farmsteads in 1 turn
   function isDw(side) { return facOf(side) === "dwarves"; }
   const DWB = { wall: 1, watch: 1, larder: 1, barracks: 1, smithy: 1, bastion: 1, tower: 1 };
-  const bCost = (side, type) => { const c = UT[type].cost; return c && DWB[type] && isDw(side) ? [Math.round(c[0] * 0.8), c[1]] : c; };
+  const bCost = (side, type) => { if (G && G.lc) { const c0 = lcCost(side, type); if (c0) return c0; } const c = UT[type].cost; return c && DWB[type] && isDw(side) ? [Math.round(c[0] * 0.8), c[1]] : c; };
   const raiseCost = (side) => (isDw(side) ? [Math.round(RAISE[0] * 0.8), RAISE[1]] : RAISE);
   const raiseTurns = (side) => (sk() || isDw(side) ? 1 : 2);
   const supMax = () => (rv12() ? 50 : rv2() ? 22 : 18);
@@ -1036,7 +1038,7 @@
   const FIGN = { swolf: 1, sgolem: 1, cturret: 1, sellsword: 1, axeman: 1, ranger: 1, slinger: 1, cart: 1, wight: 1, wolf: 1, troll: 1, trollking: 1, momba: 1 };
   const FIGD = {};
   function figDesc(side, type, peace) {
-    const f = side === "n" || side === "m" || peace || FIGN[type] ? null : facOf(side) || (team(side) === "e" ? "undead" : "humans");
+    const f = side === "n" || side === "m" || peace || FIGN[type] ? null : (FIGF[facOf(side)] || facOf(side)) || (team(side) === "e" ? "undead" : "humans");
     const cls = type === "hero" ? clsOf(side) || "warrior" : null, sd = peace ? "m" : side;
     const k = sd + type + f + cls;
     return FIGD[k] || (FIGD[k] = { kind: FIGK[type] ? type : "sellsword", fac: f, cls, side: sd, hero: type === "hero" || type === "trollking" });
@@ -1091,6 +1093,7 @@
       sight = wxSight(u, sight);
       if (W.w === "rain" && f === "orcs" && !b.fly && G.map.length) { const tt = tileAt(u.c, u.r); if (tt && tt.t === ".") mv = Math.max(1, mv - 1); }
     }
+    if (G.lc) return lcSt(u, { atk, dmg, ac, mv, rng, sight });
     return { atk, dmg, ac, mv, rng, sight };
   }
   const reachU = (u) => !!(UT[u.type] && UT[u.type].reach);
@@ -1105,6 +1108,7 @@
     return sk() ? Math.min(SM + x, 9 + x + 2 * Math.floor(G.turn / 2)) : Math.min(SM + x, 6 + x + 2 * Math.floor(G.turn / 3));
   }
   function income(side) {
+    if (G && G.lc) return lcIncome(side);
     let g = rv2() ? 8 : 10, p = rv2() ? 3 : 4;
     if (sk()) { g += 3; p += 1; }
     for (const t of G.map) if (t.owner === side) {
@@ -1502,6 +1506,7 @@
   }
   function pathTo(info, k) { const p = []; let cur = k; while (cur !== undefined && cur !== info.start) { p.unshift(cur); cur = info.prev.get(cur); } return p.map((kk) => ({ c: kk % COLS, r: (kk / COLS) | 0 })); }
   function canTarget(a, d) {
+    if (G.lc && !lcCanShoot(a, d)) return false;
     if (team(d.side) === team(a.side) || d.tw || d.peace || isCamp(d)) return false;
     if (d.hid && hidFrom(d, team(a.side))) return false;
     if (isFriend(a) && (!seen(d.c, d.r) || !spotOk(d, team(a.side)))) return false;
@@ -1627,6 +1632,7 @@
   }
   const GLOW = { humans: "255,190,110", elves: "214,236,255", orcs: "169,226,255", undead: "195,155,255", dwarves: "246,206,120", lizardfolk: "182,240,160", dragonborn: "207,230,255", goblins: "160,240,230" };
   function sceneArt(u) {
+    if (G && G.lc) { const S0 = lcScene(u); if (S0) return S0; }
     if (MINI_IMG[u.type] && Art.images[MINI_K[u.type]]) { const im = Art.images[MINI_K[u.type]], dh = u.type === "momba" ? 62 : 56, dw = (dh * im.width) / im.height, S = { img: im, ox: dw / 2, oy: dh * 0.97, dw, dh }; return () => S; }
     if (isBld(u) && (UT[u.type].tt && window.OnyxFigs && OnyxFigs.has(u.type, facOf(u.side)) || ((u.type === "barracks" || u.type === "cturret") && window.OnyxFigs))) {
       const D = { ...figDesc(u.side, u.type), noBase: true };
@@ -1730,6 +1736,7 @@
   function finishDmg(v, a, d, o, C, notes) {
     if (rv5() && C.BA.siege && isBld(d)) { v *= 2; notes.push("siege"); }
     if (rv16()) { const X = dmgMult(a, d, o); if (X.m !== 1) { v = Math.round(v * X.m); notes.push((X.tag === "weak" ? "weak to " : "resists ") + DTN[X.dt].toLowerCase()); } const U = upOf(d); if (U && U.d && !isBld(d)) { v -= U.d; notes.push("smithy armor"); } }
+    if (G.lc) v = lcDmg(v, a, d, o, notes);
     v = Math.max(1, v);
     if (o.half) v = Math.max(1, Math.ceil(v / 2));
     return v;
@@ -1794,7 +1801,7 @@
     if (canCounter(d, a, {})) { const K = atkCalc(d, a, { counter: true }); p.ctr = { hit: hitPct(d, K), dmg: dmgSpan(d, a, { counter: true }, K), parry: canParry(a, d, K) }; }
     return p;
   }
-  async function attack(a, d, o) {
+  async function attack0(a, d, o) {
     o = o || {};
     const C = atkCalc(a, d, o), S = strike(a, d, o, C, o.rec || null);
     { const A0 = center(a.c, a.r), D0 = center(d.c, d.r); faceTo(a, A0.x, D0.x); faceTo(d, D0.x, A0.x); }
@@ -1947,6 +1954,7 @@
     const i = G.units.indexOf(d); if (i < 0) return;
     G.units.splice(i, 1);
     if (rv16() && d.type === "momba" && (await mombaFell(d, a))) return;
+    if (G.lc) lcKilled(d, a);
     if (d.tw) { const T = byId(d.tw); if (T) T.g = null; }
     if (d.g) { const g = byId(d.g); if (g) { g.tw = null; if (isFriend(g) || seen(g.c, g.r)) log(`The Watchtower falls; ${uname(g)} drops to the ground.`, isFriend(g) ? "warn" : "good"); } }
     const seenIt = isFriend(d) || seen(d.c, d.r);
@@ -1983,7 +1991,7 @@
       const xp = b.xp || 0;
       if (xp) grantXP(a.side, a.type === "hero" ? xp : Math.round(xp * 0.5));
       if (xp && lvOn(a) && G.units.includes(a)) gainXP(a, xp);
-      if (b.bounty) { G.P[a.side].gold += b.bounty; gIn(a.side, b.bounty); if (isFriend(a) && seenIt) { floatText(d.c, d.r, `+${b.bounty} gold`, "#d2ac5c"); Snd.play("coin"); } }
+      if (b.bounty) { G.P[a.side].gold += b.bounty; gIn(a.side, b.bounty); if (isFriend(a) && seenIt) { floatText(d.c, d.r, `+${b.bounty} ${G.lc ? "scrap" : "gold"}`, "#d2ac5c"); Snd.play("coin"); } }
       if (rv12() && d.type === "troll" && G.P[a.side] && !G.P[a.side].boon && !G.P[a.side].boonPend) {
         G.P[a.side].boonPend = 1;
         if (isFriend(a) || seenIt) log(`<b>The Moss Troll falls!</b> ${sideFriend(a.side) ? "You earn" : heroName(a.side) + " earns"} the Troll's Boon.`, isFriend(a) ? "good" : "warn");
@@ -2011,6 +2019,7 @@
       if (isFriend(d)) log(`${isMine(d) || !isTeams() ? "Your" : "An allied"} ${uname(d)} has fallen.`, "warn");
       else if (a && isFriend(a)) log(`${uname(a)} defeats a ${uname(d)}.`, "good");
     }
+    if (G.lc && !G.over) await lcLoseCheck();
     computeVis();
     checkQuests();
   }
@@ -2095,6 +2104,7 @@
   }
   async function playerAttack(u, t, o) { u.acted = true; await attack(u, t, o); }
   async function searchRuins(u) {
+    if (G.lc) return lcScavenge(u);
     const t = tileAt(u.c, u.r);
     if (t.t !== "r" || t.searched || u.acted || SUMT[u.type]) return;
     u.acted = true; t.searched = true;
@@ -2126,6 +2136,7 @@
   async function useAbility0(u, id, target) {
     const A = abilDef(u, id), fx = A.fx || id;
     u.cd[id] = A.cd + 1;
+    if (LCFX[fx]) { await lcAbility(u, A, id, fx, target); return; }
     const nm = abName(A, u.side, id), show = unitSeen(u) || (target && target.id !== undefined && unitSeen(target));
     if (fx === "smite") { u.acted = true; if (isFriend(u) || unitSeen(target)) log(`${uname(u)} uses <b>${nm}</b>!`); await attack(u, target, { adv: true, extra: true, stun: true }); }
     else if (fx === "stew") {
@@ -2172,6 +2183,7 @@
     if (fx === "nat20") return !u.buff.nat20;
     if (fx === "spur") return !u.moved;
     if (fx === "wall" || fx === "guard") return !u.buff.wall;
+    if (LCFX[fx]) return lcAbReady(u, A, fx);
     if (FX15[fx] && rv15()) { const r15 = hab15Ready(u, A, fx); if (r15 !== null) return r15; }
     if (A.mode === "tgt") return targetsFrom(u).length > 0;
     return true;
@@ -2707,7 +2719,7 @@
     if (rv2()) rv2Start(side);
     if (rv4()) campStart(side);
     if (rv2() && side === order()[0] && lastOrders() > (G.lo || 0)) { G.lo = lastOrders(); log(`<b>Last orders!</b> The tavern is closing: every piece gets +${G.lo} to hit and damage.`, "warn"); }
-    if (side === "e" && !isOnline()) {
+    if (side === "e" && !isOnline() && !G.lc) {
       const D = dcfg();
       if (!P.forge && G.turn >= D.forge) { P.forge = true; log(rv5() ? `Rumor: ${folk("e")} lit a forge. Their troops hit harder.` : `Rumor: the Hollow Court lit a bone forge. Their troops hit harder.`, "warn"); }
       if (!P.hall && G.turn >= D.hall && P.gold >= 40) { P.hall = true; P.gold -= 40; if (h) { h.mhp += 30; h.hp += 30; } log(rv5() ? `Rumor: ${folk("e")} opened a great hall. ${nameFor(UT.rider, "e")}s are coming.` : `Rumor: grave hounds are howling around the Barrow Spire.`, "warn"); }
@@ -2808,16 +2820,17 @@
     if (!resumed) {
       G.rumor = (G.rumor + 1) % RUMORS.length;
       if (!first) log(`<span class="rumor">${RUMORS[G.rumor]}</span>`);
-      log(`Turn ${G.turn}: +${inc.g} gold, +${inc.p} provisions.`);
+      log(G.lc ? lcIncLine(inc) : `Turn ${G.turn}: +${inc.g} gold, +${inc.p} provisions.`);
     }
     if (G.mission && !resumed) { await missionTurn(); if (G.over) return; }
+    if (G.lc && !resumed) { await lcAfterStart(me()); if (G.over) return; updateUI(); }
     if (G.sk && G.turn === 1 && !resumed) log(`<b>Skirmish.</b> A quick table: ${G.cap} turns, then the highest score wins (tavern HP + pieces + gold). Topple the other tavern to win at once.`, "quest");
     if (G.sk && G.cap && G.turn === G.cap && !resumed) log(`<b>Last round!</b> Turn ${G.cap} is the final turn. Spend your gold and strike while you can.`, "warn");
     Snd.play("horn");
     if (!isOnline()) save();
     if (isOnline() && !resumed) netSave();
     updateUI();
-    const who = clanOf(me()) ? `Your move, ${clanOf(me())}` : team(me()) === "p" ? "Your move, adventurer" : "Your move, Gourmand";
+    const who = G.lc ? lcWho() : clanOf(me()) ? `Your move, ${clanOf(me())}` : team(me()) === "p" ? "Your move, adventurer" : "Your move, Gourmand";
     await banner(`Turn ${G.turn}`, who, 1000);
     if (rv12() && G.P[me()] && G.P[me()].boonPend) { await resolveBoon(me()); if (isOnline()) netSave(); }
     if (autoplayP) setTimeout(() => autoTurn(), 30);
@@ -2844,6 +2857,7 @@
         updateUI();
         return;
       }
+      if (G.lc) { await lcEndTurn(); return; }
       await enemyPhase();
       if (G.over) return;
       G.turn++;
@@ -2864,7 +2878,7 @@
     const alreadyOver = !!(G && G.over);
     G.over = true;
     G.winner = winner;
-    try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+    try { localStorage.removeItem(G && G.lc ? LC_SAVE : SAVE_KEY); } catch (e) {}
     if (winner === "p") { const q = G.quests.find((x) => x.id === "spire"); if (q) q.done = true; }
     let rkSes = null;
     if (isOnline()) {
@@ -2879,6 +2893,7 @@
     const s = G.stats;
     const names = m31() ? { p: "The Three Clans", e: "The Lone Champion" } : isTeams() ? { p: "Team Emerald", e: "Team Pale" } : { p: armyName("p"), e: armyName("e") };
     try { v4Results(winner); } catch (e) { console.error(e); }
+    if (G.lc) { lcResults(winner, iWon); show("result"); updateUI(); return; }
     const mbtn = $("#btn-missions"); if (mbtn) mbtn.hidden = !G.mission;
     { const sb = $("#btn-story"); if (sb) sb.hidden = true; }
     if (G.mission) {
@@ -3453,8 +3468,8 @@
   function save() {
     try {
       const s = Object.assign({}, G, { busy: false });
-      s.heroObjs = { p: G.P.p.hero, e: G.P.e.hero };
-      localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+      s.heroObjs = G.lc ? { p: G.P.p.hero, q: G.P.q ? G.P.q.hero : null } : { p: G.P.p.hero, e: G.P.e.hero };
+      localStorage.setItem(G.lc ? LC_SAVE : SAVE_KEY, JSON.stringify(s));
     } catch (e) {}
   }
   function load() {
@@ -3753,6 +3768,7 @@
   }
   function wxPop() {
     const pop = $("#wxpop"); if (!pop) return;
+    if (G && G.lc) { pop.innerHTML = lcWxPop(); return; }
     const W = wxNow(), nx = wxNext(), M = wxMods(W), mine = facOf(me());
     const row = (f, L) => `<li class="${f === mine ? "me" : ""}"><b>${FAC[f].name}</b><span>${L.length ? L.join(" · ") : "no change"}</span></li>`;
     pop.innerHTML = `<p class="wp-h">${wxLabel(W)}</p><ul class="wp-l">${FACS.map((f) => row(f, M[f])).join("")}</ul>` +
@@ -3928,6 +3944,7 @@
       const base = center(u.c, u.r), x = u.ax !== undefined ? u.ax : base.x, y = (u.ay !== undefined ? u.ay : base.y) - (u.tw && u.ay === undefined ? 38 : 0);
       contactShadow(u, x, y);
       if (u === sel) { const g = ctx.createRadialGradient(x, y, 4, x, y, R); g.addColorStop(0, `rgba(240,212,142,${0.3 + 0.2 * pulse})`); g.addColorStop(1, "rgba(240,212,142,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, R, R * KZ, 0, 0, 7); ctx.fill(); }
+      if (G.lc && lcPiece(u, x, y)) return;
       if (u.type === "heart") {
         if (team(u.side) === "p") {
           const g = ctx.createRadialGradient(x, y - 6, 4, x, y - 6, R * 1.5); g.addColorStop(0, `rgba(60,170,105,${0.26 + 0.14 * pulse})`); g.addColorStop(1, "rgba(60,170,105,0)");
@@ -4297,6 +4314,7 @@
   const icon = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${n}"/></svg>`;
   const tokenURL = {};
   function tokenImg(side, type) {
+    if (G && G.lc) { const L0 = lcImgURL(side, type); if (L0) return '<img class="tok fig" src="' + L0 + '" alt="">'; }
     const k = side + type + (facOf(side) || "") + (type === "hero" ? clsOf(side) || "" : "") + (window.OnyxFigs ? "~" + OnyxFigs.rev : "");
     if (!tokenURL[k]) {
       if (MINI_IMG[type]) { tokenURL[k] = MINI_IMG[type]; tokenURL["f" + k] = 1; }
@@ -4311,7 +4329,7 @@
   function updateUI() {
     if (!G) return;
     const P = G.P[me()];
-    $("#r-gold").textContent = P.gold; $("#r-prov").textContent = P.prov;
+    $("#r-gold").textContent = P.gold; $("#r-prov").textContent = P.prov; lcHud(P);
     $("#r-sup").textContent = `${supplyUsed(me())}/${supplyCap(me())}`;
     $("#r-turn").textContent = G.turn;
     wxHud();
@@ -4551,17 +4569,17 @@
     } else if (panelTab === "build") {
       h += `<div class="cards">`;
       const spots = buildSpots().length;
-      for (const t of rv2() ? ["larder", "smithy"] : ["larder", "tower", "smithy"]) {
+      for (const t of isLC() ? ["larder", "smithy", "radio", "watch", "wall"] : rv2() ? ["larder", "smithy"] : ["larder", "tower", "smithy"]) {
         const b = UT[t];
-        const lim = t === "smithy" && P.forge ? "Already built." : t === "larder" && supplyCap(me()) >= supMax() ? "Supply is maxed." : !spots ? "No room near your heart." : "";
+        const lim = isLC() && t === "radio" && lcHasRadio() ? "Already built." : t === "smithy" && P.forge ? "Already built." : t === "larder" && supplyCap(me()) >= supMax() ? "Supply is maxed." : !spots ? "No room near your heart." : "";
         const ok = !lim && canAfford(me(), bCost(me(), t)) && !G.busy;
         h += `<button class="card" data-act="build-${t}" ${ok ? "" : "disabled"}>${tokenImg(me(), t)}<span class="c-name">${nameFor(b, me())}</span><span class="c-cost">${costTxt(bCost(me(), t))}</span><span class="c-desc">${lim || b.desc}</span></button>`;
       }
       const ok = !P.hall && canAfford(me(), hallCost()) && !G.busy;
       h += `<button class="card" data-act="hall" ${ok ? "" : "disabled"}><span class="tok hall-ic">${icon("hall")}</span><span class="c-name">Great Hall</span><span class="c-cost">${P.hall ? "Built" : costTxt(hallCost())}</span><span class="c-desc">${rv5() ? HALL.desc.replace("Ironhoof Riders", nameFor(UT.rider, me()) + "s" + (facOf(me()) ? ` and ${nameFor(UT.flyer, me())}s` : "")) : HALL.desc}</span></button>`;
       h += `</div>`;
-      h += smithyHTML(me());
-      if (rv8()) {
+      h += smithyHTML(me()) + lcSupplyHTML();
+      if (rv8() && !isLC()) {
         h += `<p class="c-group">Tavern upgrades</p><div class="cards tup">`;
         for (const k of TUPK) { const T = TUP[k], have = hasUp(me(), k), ok = tupOk(me(), k) && !G.busy, lockd = T.req && !hasUp(me(), T.req);
           h += `<button class="card${lockd ? " locked" : ""}" data-act="tup-${k}" ${ok ? "" : "disabled"}><span class="tok hall-ic">${icon("hall")}</span><span class="c-name">${tupName(me(), k)}</span><span class="c-cost">${have ? "Built" : costTxt(T.cost)}</span><span class="c-desc">${T.desc.replace("the Kitchen", "the " + tupName(me(), "kitchen"))}</span></button>`; }
@@ -4589,6 +4607,7 @@
     if (a.startsWith("supsel-")) { supSel = a.slice(7); renderPanel(); return; }
     if (a.startsWith("supdt-")) { supDT = a.slice(6); renderPanel(); return; }
     if (a.startsWith("sup-")) { lockUndo("You bought a Smithy upgrade since then."); buySup(me(), supSel, a.slice(4), supDT); updateUI(); if (isOnline()) netSave(); return; }
+    if (a.startsWith("lcbuy-")) { lcBuy(me(), a.slice(6)); updateUI(); return; }
     if (a === "momba-respawn") { lockUndo("You called Black Momba back since then."); mombaRespawn(me()); updateUI(); if (isOnline()) netSave(); return; }
     if (a.startsWith("tup-")) { lockUndo("You upgraded the tavern since then."); tavernUp(me(), a.slice(4)); updateUI(); if (isOnline()) netSave(); return; }
     if (a.startsWith("hire-") && sel && isCamp(sel)) { lockUndo("You hired a sellsword since then, so earlier moves are locked in."); hire(me(), sel, a.slice(5)); updateUI(); if (isOnline()) netSave(); return; }
@@ -4696,6 +4715,7 @@
     const go = b.dataset.go;
     Snd.play("click");
     if (go === "new") show("setup");
+    if (go === "lastcall" || go.startsWith("lc-")) { lcGo(go); return; }
     if (go.startsWith("fac-ai-")) setFac(go.slice(7), true);
     else if (go.startsWith("fac-")) setFac(go.slice(4), false);
     if (go.startsWith("cls-ai-")) setCls(go.slice(7), true);
@@ -4734,7 +4754,7 @@
     if (go === "quick") { Dice.quick = !Dice.quick; document.querySelectorAll(".quick-label").forEach((x) => (x.textContent = Dice.quick ? "Dice: Quick" : "Dice: Full roll")); }
     if (go === "menu") { if (G && !G.busy) { const rs = $("#btn-restart"); if (rs) rs.hidden = isOnline(); const sn = $("#save-note"); if (sn) sn.textContent = isOnline() ? "This match is saved in the cloud. Reopen the link if you drop off." : "Your game saves at the start of every turn."; show("menu"); } }
     if (go === "resume") show(null);
-    if (go === "restart") { if (isOnline()) return; if (G && G.story) { startStory(G.story.f, G.story.i); return; } if (G && G.mission) { startMission(G.mission.id); return; } const d = G ? G.diff : "adventurer"; const fo = G && G.fac && FAC[G.fac.p] && FAC[G.fac.e] ? { fac: G.fac.p, foeFac: G.fac.e } : {}; if (G && G.hcls && HCL[G.hcls.p] && HCL[G.hcls.e]) Object.assign(fo, { cls: G.hcls.p, foeCls: G.hcls.e }); start(d, Object.assign(fo, G && G.sk ? { sk: 1 } : {})); }
+    if (go === "restart") { if (isOnline()) return; if (G && G.lc) { lcStart(lcOpts()); return; } if (G && G.story) { startStory(G.story.f, G.story.i); return; } if (G && G.mission) { startMission(G.mission.id); return; } const d = G ? G.diff : "adventurer"; const fo = G && G.fac && FAC[G.fac.p] && FAC[G.fac.e] ? { fac: G.fac.p, foeFac: G.fac.e } : {}; if (G && G.hcls && HCL[G.hcls.p] && HCL[G.hcls.e]) Object.assign(fo, { cls: G.hcls.p, foeCls: G.hcls.e }); start(d, Object.assign(fo, G && G.sk ? { sk: 1 } : {})); }
     if (go.startsWith("sk-")) start(go.slice(3), { sk: 1 });
     if (go === "skirmish") show("skirmish");
     if (go.startsWith("style-")) setOnlineStyle(go.slice(6));
@@ -4827,10 +4847,12 @@
     document.querySelectorAll(".style-note").forEach((n) => { n.textContent = v === "sk" && host ? "Skirmish table: small map, fat purses, 18 turns, then the highest score wins." : ""; n.hidden = !(v === "sk" && host); });
   }
   async function boot(resumed) {
+    lcSkin(isLC());
     sel = null; mode = null; reachInfo = null; tileInfo = null; panelTab = "train"; FX.float = []; FX.rings = []; FX.shots = []; if (J) J.clear();
     $("#log").innerHTML = "";
     resize(); computeVis(); updateUI(); initialCam(); buildBoard();
-    if (resumed) { log(`Welcome back. Turn ${G.turn}.`); await banner(`Turn ${G.turn}`, "Your move, adventurer", 900); return; }
+    if (resumed) { log(`Welcome back. Turn ${G.turn}.`); await banner(`Turn ${G.turn}`, G.lc ? lcWho() : "Your move, adventurer", 900); return; }
+    if (G.lc) { await lcBoot(); return; }
     if (G.mission) {
       const D = mdef();
       await run(async () => {
@@ -4878,6 +4900,7 @@
   function dtOf(a, o) {
     if (o && o.dt) return o.dt;
     if (curDT && a === curDTu) return curDT;
+    { const x = lcDT(a); if (x) return x; }
     const c = a.type === "hero" ? clsOf(a.side) : null;
     if (a.type === "mage" || c === "mage") return DT_MAGE[facOf(a.side)] || "fire";
     if (c) return DT_HERO[c] || "slash";
@@ -5146,10 +5169,11 @@
   // ---- stats screen + end screen ----
   function seatName(sd) { return (sd === me() ? "You · " : "") + armyName(sd); }
   function statRows() {
+    if (G && G.lc) return lcStatRows();
     return [["raised", "Units raised"], ["gin", "Gold earned"], ["gout", "Gold spent"], ["kills", "Foes slain"], ["lost", "Units lost"], ["bld", "Buildings raised"], ["razed", "Buildings razed"], ["dmg", "Damage dealt"], ["enc", "Ben encounters"]];
   }
   function statsHTML() {
-    const S = order().map((sd) => [sd, stOf(sd) || {}]);
+    const S = stSides().map((sd) => [sd, stOf(sd) || {}]);
     let h = '<table class="st-tab"><thead><tr><th></th>' + S.map(([sd]) => '<th class="tm-' + team(sd) + (sd === me() ? " me" : "") + '">' + seatName(sd) + "</th>").join("") + "</tr></thead><tbody>";
     for (const [k, n] of statRows()) h += "<tr><td>" + n + "</td>" + S.map(([, s]) => "<td>" + (s[k] || 0) + "</td>").join("") + "</tr>";
     h += "<tr><td>Army on the table</td>" + S.map(([sd]) => "<td>" + G.units.filter((u) => u.side === sd && !isBld(u)).length + "</td>").join("") + "</tr>";
@@ -5162,22 +5186,613 @@
     const m = $("#stats"); if (!m) return;
     $("#stats-body").innerHTML = statsHTML();
     $("#stats-turn").textContent = "Turn " + G.turn + (isTeams() ? (m31() ? " · 3v1 Last Stand" : " · 2v2") : "");
+    if (G.lc) $("#stats-turn").textContent = "Turn " + G.turn + " · " + lcWxLabel(wxNow()) + " · " + G.lc.night + "/" + G.lc.nights + " nights survived";
     m.hidden = false;
   }
   function v4Results(winner) {
     const el = $("#result-v4"); if (!el) return;
-    const S = order().map((sd) => [sd, stOf(sd) || {}]);
-    const tmName = (t) => (m31() ? (t === "p" ? "The Three Clans" : "The Lone Champion") : isTeams() ? (t === "p" ? "Team Emerald" : "Team Pale") : armyName(t));
+    const S = stSides().map((sd) => [sd, stOf(sd) || {}]);
+    const tmName = (t) => (G.lc ? (t === "p" ? "The Survivors" : "The Horde") : m31() ? (t === "p" ? "The Three Clans" : "The Lone Champion") : isTeams() ? (t === "p" ? "Team Emerald" : "Team Pale") : armyName(t));
     const aw = [];
     const best = (k, lo) => { let b = null; for (const [sd, s] of S) { const v = s[k] || 0; if (b === null || (lo ? v < b[1] : v > b[1])) b = [sd, v]; } return b; };
     const push = (k, title, unit, lo) => { const b = best(k, lo); if (b && (lo || b[1] > 0)) aw.push('<div class="aw"><b>' + title + "</b><span>" + armyName(b[0]) + "</span><small>" + b[1] + " " + unit + "</small></div>"); };
-    push("kills", "Most Kills", "slain"); push("gin", "Richest Purse", "gold earned"); push("raised", "Drill Sergeant", "raised"); push("bld", "Master Mason", "built"); push("dmg", "Heaviest Hitter", "damage"); push("lost", "Ironhide", "lost", true);
+    push("kills", "Most Kills", "slain"); push("gin", "Richest Purse", "gold earned"); push("raised", "Drill Sergeant", "raised"); push("bld", "Master Mason", "built"); push("dmg", "Heaviest Hitter", "damage"); push("lost", "Ironhide", "lost", true); if (G.lc) { push("zslain", "Zombie Slayer", "slain"); push("scav", "Pack Rat", "scavenged"); push("meals", "Head Chef", "meals"); }
     let h = '<div class="r-banner tm-' + (winner || "p") + '"><small>Winner</small><b>' + tmName(winner === "e" ? "e" : "p") + "</b></div>";
     h += '<div class="r-cards">' + S.map(([sd, s]) => '<div class="r-card tm-' + team(sd) + (team(sd) === winner ? " won" : "") + (sd === me() ? " me" : "") + '"><h4>' + seatName(sd) + "</h4><ul>" + statRows().filter(([k]) => k !== "enc" || s.enc).map(([k, n]) => "<li><span>" + n + "</span><b>" + (s[k] || 0) + "</b></li>").join("") + "</ul></div>").join("") + "</div>";
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u35", smithy: "img/smithy-mini.webp?v=u35", larder: "img/cellar-mini.webp?v=u35" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u36", smithy: "img/smithy-mini.webp?v=u36", larder: "img/cellar-mini.webp?v=u36" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+
+
+  // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================
+  const rv17 = () => !!(G && G.rv >= 17);
+  const LC_SAVE = "onyx-lastcall-v1", LC_OPT = "onyx-lc-opts", LCV = "u36";
+  const isLC = () => !!(G && G.lc);
+  const LCC = ["soldier", "medic", "mechanic", "scavenger", "hunter", "firefighter", "preacher", "chef"];
+  const LCZ = { walker: 1, runner: 1, zbrute: 1, spitter: 1, screamer: 1 };
+  const isZ = (u) => !!(u && LCZ[u.type]);
+  const lcSurv = (u) => !!(u && (u.side === "p" || u.side === "q"));
+  const LC_ROSTER = ["forager", "shield", "polearm", "bow", "cook", "mage", "rider", "brute"];
+  const FIGF = { survivors: "humans", horde: "undead" };
+  Object.assign(UT, {
+    walker: { hp: 12, ac: 9, atk: 3, dmg: [1, 6, 1], mv: 2, rng: 1, sight: 4, sup: 0, xp: 12, bounty: 3, bite: 35, glyph: "skull", names: { e: "Walker" }, desc: "Slow and endless. Its bite can turn a survivor." },
+    runner: { hp: 7, ac: 11, atk: 4, dmg: [1, 4, 1], mv: 5, rng: 1, sight: 5, sup: 0, xp: 12, bounty: 3, bite: 30, glyph: "claw", names: { e: "Runner" }, desc: "Fast and fragile: move 5, 7 HP." },
+    zbrute: { hp: 34, ac: 12, atk: 4, dmg: [1, 10, 3], mv: 2, rng: 1, sight: 4, sup: 0, xp: 40, bounty: 10, bite: 40, smash: 1, glyph: "fist", names: { e: "Brute" }, desc: "34 HP. Double damage to barricades and buildings." },
+    spitter: { hp: 9, ac: 10, atk: 4, dmg: [1, 6, 1], mv: 2, rng: 3, sight: 5, sup: 0, xp: 20, bounty: 5, glyph: "wisp", names: { e: "Spitter" }, desc: "Spits green acid from 3 hexes away. Its acid doesn't bite." },
+    screamer: { hp: 10, ac: 10, atk: 2, dmg: [1, 4, 0], mv: 3, rng: 1, sight: 5, sup: 0, xp: 25, bounty: 6, bite: 25, glyph: "skull", names: { e: "Screamer" }, desc: "Every turn it lives, its scream calls another Walker. Kill it first." },
+    radio: { hp: 26, ac: 13, mv: 0, sight: 5, bld: 1, cost: [70, 0], glyph: "tower", names: { p: "Radio Tower" }, desc: "Burns 2 fuel at the start of each of your turns to broadcast a mayday. After 4 broadcasts the rescue chopper is on its way: it lands 2 turns later and you win." },
+  });
+  for (const k of ["walker", "runner", "zbrute", "spitter", "screamer", "radio"]) UT[k].key = k;
+  Object.assign(DTN, { acid: "Acid" });
+  { const Z = { blunt: 1, fire: 1, holy: 1, pierce: -1, slash: -1 }; Object.assign(RES_U, { walker: Z, runner: Z, spitter: Z, screamer: Z, zbrute: { fire: 1, holy: 1, pierce: -1, slash: -1 } }); }
+  const LC_DT_H = { soldier: "pierce", medic: "blunt", mechanic: "blunt", scavenger: "slash", hunter: "pierce", firefighter: "slash", preacher: "holy", chef: "blunt" };
+  const LC_DT_U = { forager: "blunt", shield: "blunt", bow: "pierce", mage: "fire", cook: "blunt", rider: "blunt", brute: "blunt", polearm: "pierce", spitter: "acid", walker: "slash", runner: "slash", zbrute: "blunt", screamer: "slash" };
+  function lcDT(a) { if (!isLC() || !a) return null; if (a.type === "hero" && lcSurv(a)) return LC_DT_H[clsOf(a.side)] || null; return LC_DT_U[a.type] || null; }
+  FAC.survivors = {
+    name: "Survivors", folk: "The Last Call Crew", tag: "Scrap, grit and a hot meal", perk: "Last Call",
+    perkDesc: "Ranged shots spend Ammo and everyone eats Food at dawn. Your hero's class gives every troop a perk.",
+    strong: "Blunt and fire tear through the dead", weak: "Ammo and food run out",
+    hero: { p: "Survivor One", q: "Survivor Two", e: "Survivor", f: "Survivor" },
+    names: { shield: "Brawler", bow: "Shooter", mage: "Molotov Thrower", rider: "Biker", cook: "Field Medic", forager: "Scavenger", brute: "Bruiser", polearm: "Pitchfork", heart: "The Safehouse", smithy: "Workshop", larder: "Pantry", wall: "Barricade", watch: "Watchtower", radio: "Radio Tower", siege: "Mortar", flyer: "Drone" },
+    mods: {
+      forager: { desc: "Scavenger. End a move on a Scavenge Site and tap Search. Builds barricades, watchtowers, pantries and the Radio Tower." },
+      shield: { hp: 18, desc: "Brawler with a bat: 18 HP and blunt damage, which the dead are weak to." },
+      bow: { desc: "Shooter. Range 3. Every shot spends 1 Ammo. Piercing, which the dead shrug off a little." },
+      mage: { magic: undefined, desc: "Molotov Thrower. Range 2 fire, which the dead are weak to. Every throw spends 1 Ammo." },
+      rider: { desc: "Biker. Move 5 and +3 damage on a long charge. Needs the Great Hall upgrade at the Safehouse." },
+      cook: { desc: "Field Medic. Patches up the most hurt neighbour each turn. With a Medic hero it also cleans bites next to it." },
+      brute: { desc: "Bruiser with a sledgehammer: 30 HP and blunt damage. Needs the Workshop." },
+      polearm: { desc: "Pitchfork. Reach 2: jabs over a barricade or a friend." },
+      wall: { desc: "A barricade of planks, tires and sheet metal. Blocks everyone; the dead have to smash through it." },
+      larder: { desc: "Pantry: +6 supply and +3 food each turn." },
+      smithy: { desc: "Workshop: buy Armor, Attack and Resistance upgrades for each troop type, and Bruisers. +2 ammo a turn." },
+    },
+    want: { shield: 0.3, bow: 0.25, mage: 0.15, rider: 0.1, brute: 0.12, cook: 0.08 },
+  };
+  FAC.horde = { name: "The Horde", folk: "The Horde", tag: "", perk: "Hunger", perkDesc: "They never stop.", strong: "", weak: "", hero: { e: "The Horde", p: "The Horde" }, names: {}, mods: {}, want: {} };
+  FABN.survivors = { smite: "Haymaker", stew: "Hot Soup", toast: "Rally", wall: "Hold the Line", bash: "Bat Swing", pin: "Kneecap Shot", volley: "Spray", fire: "Firebomb", trample: "Ram", spur: "Throttle", feast: "Hot Meal", haul: "Haul It", ladle: "Bandage Up", smash: "Sledge", crush: "Wrecking Swing", bombard: "Mortar", dive: "Drone Strike", soar: "Boost" };
+  const LC_NAME = { soldier: "Sgt. Boudreaux", medic: "Doc Thibodeaux", mechanic: "Gator Guidry", scavenger: "Rat Landry", hunter: "Babineaux", firefighter: "Cap'n Fontenot", preacher: "Father LeBlanc", chef: "Chef O'Neill" };
+  const LC_PERK = {
+    soldier: "Ammo Discipline: ranged shots have a 1 in 2 chance to spend no Ammo, and your shooters get +1 to hit.",
+    medic: "Triage: Field Medics (and your Medic) clean bites next to them at the start of your turn, and bites take 4 turns to turn instead of 3.",
+    mechanic: "Jury-Rig: barricades cost half (8 scrap) and get +10 HP, and your Mechanic sets sentry turrets.",
+    scavenger: "Light Fingers: +50% from every scavenge, sites refill in 3 turns instead of 5, and Scavengers get +1 move.",
+    hunter: "Tracker: Shooters get +1 range and +1 damage.",
+    firefighter: "Fireproof: Molotov Throwers deal +2 damage, and Spitter acid does 25% less to your crew.",
+    preacher: "Last Rites: your crew gets +1 to hit at night, and bites take 4 turns to turn instead of 3.",
+    chef: "Comfort Food: the crew eats half as much at dawn, Field Medics heal 2 more, and the Chef cooks meals that buff the whole squad.",
+  };
+  const lcM = (id, fx, lv, cd, mode, name, desc, x) => Object.assign({ id, fx, lv, cd, mode, name, desc }, mode === "free" ? { free: 1 } : null, x || null);
+  const LCT = (t) => ({ survivors: t, humans: t, elves: t, orcs: t, undead: t, dwarves: t, lizardfolk: t, dragonborn: t, goblins: t });
+  Object.assign(HCL, {
+    soldier: { name: "Soldier", glyph: "bow", tag: "Rifle at range 3, steady under fire", stats: "Range 3 rifle, +1 to hit, +2 HP", title: LCT("Squad Leader"), mods: (b) => ({ hp: b.hp + 2, atk: b.atk + 1, rng: 3, sight: b.sight + 1, magic: undefined }),
+      moves: [lcM("hpin", "pin", 1, 3, "tgt", "Suppressing Fire", "Shoot a foe in range. On a hit it can't move on its next turn."), lcM("hvolley", "volley", 2, 4, "tgt", "Full Auto", "Shoot a foe and up to 2 more foes within 2 hexes of it, each at -2 to hit."), lcM("toast", "toast", 3, 5, "free", "Rally the Squad", "Free action. Every one of your pieces gets +2 to hit this turn, and pieces that haven't moved get +1 move."), lcM("bomb", "bomb", 4, 4, "tgt", "Frag Grenade", "Lob a grenade at a foe in range: 2d6 + level that ignores 2 Armor, and every foe next to it is splashed for half."), lcM("nat20", "nat20", 5, 6, "free", "Headshot", "Free action. The next shot this turn is an automatic critical hit.")] },
+    medic: { name: "Medic", glyph: "ladle", tag: "Heals the crew and cures bites", stats: "Heals allies next to her each turn, cures bites", title: LCT("Field Surgeon"), mods: (b) => ({ hp: b.hp, rng: 1, magic: undefined, aura: (b.aura || 0) + 2 }),
+      moves: [lcM("lccure", "lccure", 1, 3, "self", "Antidote", "Uses the action. Cures every bitten ally within 2 hexes and heals them 1d6 + level."), lcM("stew", "stew", 2, 4, "self", "Triage", "Heal the Medic and every ally within 2 hexes for 2d6 + level. Uses the action."), lcM("soullink", "soullink", 3, 4, "ally", "Transfusion", "Uses the action. Heal an ally within 3 hexes for 2d6 + level; the Medic heals half as much.", { rng: 3 }), lcM("hward", "wall", 4, 4, "self", "Stretcher Cover", "+3 Armor for the Medic and +1 Armor for adjacent allies until your next turn. Uses the action."), lcM("renew", "renew", 5, 6, "self", "Field Hospital", "Heal every ally within 3 hexes for 3d6 + level and shake off stuns and pins. Uses the action.")] },
+    mechanic: { name: "Mechanic", glyph: "gear", tag: "Turrets, traps and cheap barricades", stats: "+2 HP, +1 Armor, wrench (blunt)", title: LCT("Grease Monkey"), mods: (b) => ({ hp: b.hp + 2, ac: b.ac + 1, rng: 1, magic: undefined }),
+      moves: [lcM("turret", "turret", 1, 4, "hex", "Sentry Turret", "Uses the action. Set a sentry turret (14 HP, Armor 13) on an open hex within 2. It shoots the nearest foe within 2 at the end of your turn, then winds down.", { rng: 2 }), lcM("repair", "repair", 2, 3, "ally", "Patch Job", "Uses the action. Mend a barricade, building or turret of yours within 2 for 6 + level.", { rng: 2 }), lcM("trap", "trap", 3, 4, "hex", "Tripwire", "Uses the action. Hide a snare on an open hex within 2: the first foe to walk onto it stops and takes damage.", { rng: 2 }), lcM("bomb", "bomb", 4, 4, "tgt", "Pipe Bomb", "Throw a pipe bomb at a foe in range: 2d6 + level that ignores 2 Armor, and every foe next to it is splashed for half."), lcM("overdrive", "overdrive", 5, 6, "free", "Overclock", "Free action. Every turret and tower of yours within 4 hexes fires a shot right now.")] },
+    scavenger: { name: "Scavenger", glyph: "sack", tag: "Quick, sneaky, finds the good stuff", stats: "+1 move, +1 sight, crits on 19+, -2 HP", title: LCT("Pack Rat"), mods: (b) => ({ hp: b.hp - 2, mv: b.mv + 1, sight: b.sight + 1, rng: 1, crit: 19, magic: undefined }),
+      moves: [lcM("backstab", "backstab", 1, 2, "adj", "Crowbar Ambush", "Strike an adjacent foe. Against a wounded or isolated foe it hits much harder."), lcM("vanish", "vanish", 2, 4, "free", "Slip Away", "Free action, only with no foe next to her. Hidden until the end of your next turn."), lcM("hspur", "spur", 3, 3, "free", "Sprint", "Free action. +2 move this turn if she hasn't moved yet."), lcM("smoke", "smoke", 4, 5, "self", "Road Flare", "Uses the action. Hidden until the end of your next turn even with foes next to her."), lcM("assassinate", "assassinate", 5, 6, "adj", "Lights Out", "Strike an adjacent foe with advantage for +4d6.")] },
+    hunter: { name: "Hunter", glyph: "bow", tag: "Bow at range 3, crits on 18-20", stats: "Range 3 bow, +1 to hit, +2 sight, crits on 18+, -4 HP", title: LCT("Swamp Tracker"), mods: (b) => ({ hp: b.hp - 4, atk: b.atk + 1, rng: 3, sight: b.sight + 2, crit: 18, magic: undefined }),
+      moves: [lcM("hpin", "pin", 1, 3, "tgt", "Snare Shot", "Shoot a foe in range. On a hit it can't move on its next turn."), lcM("hvolley", "volley", 2, 4, "tgt", "Arrow Rain", "Shoot a foe and up to 2 more foes within 2 hexes of it, each at -2 to hit."), lcM("callwolf", "callwolf", 3, 3, "hex", "Call the Hounds", "Uses the action. Whistle up a hunting hound next to the Hunter (move 6, a d6+2 bite). It runs off after a few turns.", { rng: 1 }), lcM("nat20", "nat20", 4, 5, "free", "Deadeye", "Free action. The next shot this turn is an automatic critical hit."), lcM("toast", "toast", 5, 5, "free", "Hunter's Call", "Free action. Every one of your pieces gets +2 to hit this turn, and pieces that haven't moved get +1 move.")] },
+    firefighter: { name: "Firefighter", glyph: "axe", tag: "Tough, holds the door, swings an axe", stats: "+6 HP, +1 Armor, fire axe", title: LCT("Fire Captain"), mods: (b) => ({ hp: b.hp + 6, ac: b.ac + 1, rng: 1, magic: undefined }),
+      moves: [lcM("smite", "smite", 1, 3, "adj", "Halligan Strike", "Strike an adjacent foe with advantage. On a hit: +1d6 damage and the foe is stunned for a turn."), lcM("guard", "guard", 2, 4, "self", "Hold the Door", "+3 Armor until your next turn, and every foe next to the Firefighter must attack him if it attacks at all. Uses the action."), lcM("hfire", "fire", 3, 3, "tgt", "Backdraft", "Blast a foe in range with fire. Foes next to it are splashed for half damage.", { dt: "fire" }), lcM("hcleave", "trample", 4, 3, "self", "Axe Sweep", "Strike every foe next to him (up to 3), each with its own roll and +2 damage."), lcM("toast", "toast", 5, 5, "free", "Second Wind", "Free action. Every one of your pieces gets +2 to hit this turn, and pieces that haven't moved get +1 move.")] },
+    preacher: { name: "Preacher", glyph: "mage", tag: "Holy light at range 2, steadies the crew", stats: "Range 2 holy light, -3 HP", title: LCT("Bayou Preacher"), mods: (b) => ({ hp: b.hp - 3, rng: 2, magic: true, dmg: [1, 8, b.dmg[2]] }),
+      moves: [lcM("hfire", "fire", 1, 3, "tgt", "Holy Fire", "Holy light blasts a foe in range. Foes next to it are splashed for half."), lcM("ballad", "ballad", 2, 4, "free", "Hymn", "Free action. The Preacher and every ally within 2 get +1 to hit and +1 damage until your next turn."), lcM("frailty", "frailty", 3, 3, "tgt", "Judgement", "Half damage, but on a hit the foe is Frail through your next turn: -3 Armor."), lcM("renew", "renew", 4, 6, "self", "Revival", "Heal every ally within 3 hexes for 3d6 + level and shake off stuns and pins. Uses the action."), lcM("spiritstorm", "spiritstorm", 5, 5, "tgt", "Wrath of Heaven", "Strike a foe in range and up to 3 more foes next to it.")] },
+    chef: { name: "Chef", glyph: "ladle", tag: "Cooks meals that buff the whole squad", stats: "+4 HP, cast-iron skillet (blunt, d8+1)", title: LCT("Head Chef"), mods: (b) => ({ hp: b.hp + 4, rng: 1, magic: undefined, dmg: [1, 8, b.dmg[2] + 1] }),
+      moves: [lcM("lcgumbo", "lcgumbo", 1, 3, "self", "Bayou Gumbo", "Uses the action. A pot of dark-roux gumbo: the Chef and every ally within 2 heal 2d6 + level, and bitten friends get one more turn before they turn."), lcM("lcjamba", "lcjamba", 2, 4, "free", "Jambalaya", "Free action. A skillet of jambalaya for the whole crew: every one of your pieces deals +2 damage this turn."), lcM("lcbeignet", "lcbeignet", 3, 4, "free", "Café Noir & Beignets", "Free action. Chicory coffee and powdered sugar: allies within 3 get +2 to hit, and +1 move if they haven't moved."), lcM("lcboil", "lcboil", 4, 5, "self", "Crawfish Boil", "Uses the action. Spread the newspaper: +10 food, allies within 3 heal 6 and are Well Fed (+1 Armor) until your next turn."), lcM("nat20", "nat20", 5, 6, "free", "Chef's Kiss", "Free action. The Chef's next swing this turn is an automatic critical hit.")] },
+  });
+  const LCFX = { lccure: 1, lcgumbo: 1, lcjamba: 1, lcbeignet: 1, lcboil: 1 };
+  function lcAbReady(u, A, fx) {
+    if (fx === "lccure") return G.units.some((o) => team(o.side) === team(u.side) && !isBld(o) && hexDist(o, u) <= 2 && (o.bit || o.hp < o.mhp));
+    return true;
+  }
+  async function lcAbility(u, A, id, fx, target) {
+    const nm = A.name, fr = isFriend(u);
+    const allies = (R) => G.units.filter((o) => team(o.side) === team(u.side) && !isBld(o) && hexDist(o, u) <= R);
+    if (fx === "lccure") {
+      u.acted = true; let n = 0;
+      for (const o of allies(2)) { if (o.bit) { o.bit = 0; n++; G.lc.cured++; floatText(o.c, o.r, "Cured", "#9fe0b0"); } heal(o, rand(6) + u.lv, true); }
+      if (fr) { log(uname(u) + " hands out <b>" + nm + "</b>: " + n + " bite" + (n === 1 ? "" : "s") + " cured.", "good"); Snd.play("heal"); ring(u.c, u.r, "#9fd59a"); }
+    } else if (fx === "lcgumbo") {
+      u.acted = true; const amt = rand(6) + rand(6) + u.lv;
+      for (const o of allies(2)) { heal(o, amt, true); if (o.bit) { o.bit++; floatText(o.c, o.r, "+1 turn", "#9fe0b0"); } }
+      if (fr) { log(uname(u) + " ladles out <b>" + nm + "</b>: the crew heals " + amt + ", and bitten friends hold on one more turn.", "good"); Snd.play("heal"); ring(u.c, u.r, "#f0d48e"); }
+    } else if (fx === "lcjamba") {
+      for (const o of G.units) if (o.side === u.side && !isBld(o)) { o.buff.jamba = 1; floatText(o.c, o.r, "+2 dmg", "#f0d48e"); }
+      if (fr) { log("<b>" + nm + "!</b> A smoking skillet for everyone: +2 damage this turn.", "good"); Snd.play("level"); ring(u.c, u.r, "#f0d48e"); }
+    } else if (fx === "lcbeignet") {
+      for (const o of allies(3)) if (o.side === u.side) { o.buff.toast = true; if (!o.moved) o.buff.mv = 1; floatText(o.c, o.r, "+2 hit", "#f6e7b4"); }
+      if (fr) { log("<b>" + nm + "</b>: chicory coffee and powdered sugar. Allies within 3 get +2 to hit and +1 move.", "good"); Snd.play("level"); ring(u.c, u.r, "#f6e7b4"); }
+    } else if (fx === "lcboil") {
+      u.acted = true; G.P[u.side].prov += 10;
+      for (const o of allies(3)) { heal(o, 6, true); o.buff.fed = 1; floatText(o.c, o.r, "Well fed", "#f0d48e"); }
+      if (fr) { log(uname(u) + " dumps a <b>" + nm + "</b> on the newspaper: +10 food, allies within 3 heal 6 and get +1 Armor until your next turn.", "good"); Snd.play("heal"); ring(u.c, u.r, "#f0d48e"); }
+    }
+    const s = stOf(u.side); if (s && (fx.indexOf("lc") === 0) && clsOf(u.side) === "chef") s.meals = (s.meals || 0) + 1;
+    await sleep(pace === "fast" ? 150 : 380);
+  }
+  // ---- day and night: 3 day turns, then 2 night turns (Night N) ----
+  function lcWx(turn) {
+    const t = Math.max(1, turn | 0), pos = (t - 1) % 5, n = Math.floor((t - 1) / 5) + 1, night = pos >= 3;
+    return { night, w: night && n >= 3 && pos === 4 ? "fog" : "clear", n, pos };
+  }
+  function lcWxLabel(W) { W = W && W.n ? W : lcWx(G.turn); return (W.night ? "Night " : "Day ") + W.n + (W.w === "fog" ? " · Fog" : ""); }
+  function lcWxPop() {
+    const W = lcWx(G.turn), L = G.lc;
+    return '<p class="wp-h">' + lcWxLabel(W) + '</p><ul class="wp-l"><li class="me"><b>Day</b><span>3 turns. Scavenge, build and train. A few stragglers wander in.</span></li><li class="me"><b>Night</b><span>2 turns. The horde comes out of the edges of the map, bigger every night. The generator burns 1 fuel each night turn to keep the lights on; without it your crew sees 1 hex less.</span></li></ul><p class="wp-n">Nights survived: <b>' + L.night + "/" + L.nights + "</b> · Lights " + (L.lights ? "on" : "out") + " · Radio " + (L.chopper ? "chopper inbound" : L.radio + "/4") + "</p>";
+  }
+  // ---- resources: scrap (gold), food (provisions), fuel, ammo, cure kits ----
+  function lcIncome(side) {
+    let g = 5, p = 2;
+    for (const t of G.map) if (t.owner === side) { if (t.t === "g") g += 3; else if (t.t === "p") p += 2; }
+    p += 3 * G.units.filter((u) => u.side === side && u.type === "larder").length;
+    if (G.P[side].hall) g += 4;
+    return { g, p };
+  }
+  function lcExtra(side) {
+    return { f: 2 * G.map.filter((t) => t.owner === side && t.t === "G").length, a: 1 + 2 * G.units.filter((u) => u.side === side && u.type === "smithy").length };
+  }
+  function lcIncLine(inc) { const x = lcExtra(me()); return "Turn " + G.turn + ": +" + inc.g + " scrap, +" + inc.p + " food" + (x.f ? ", +" + x.f + " fuel" : "") + ", +" + x.a + " ammo."; }
+  function lcCost(side, type) { if (type === "wall") return clsOf(side) === "mechanic" ? [8, 0] : [15, 0]; return null; }
+  const lcHasRadio = () => G.units.some((x) => x.type === "radio" && lcSurv(x));
+  function lcFB(u) { return ["wall", "watch", "larder"].concat(lcHasRadio() ? [] : ["radio"]); }
+  const LC_BUY = {
+    cure: { cost: [25, 5], name: "Cure kit", desc: "Cures one bite. Used by itself when a bitten survivor starts its turn next to the Safehouse." },
+    ammo: { cost: [20, 0], name: "Ammo crate", desc: "+6 ammo for shooters, molotovs and ranged heroes." },
+    fuel: { cost: [30, 0], name: "Fuel can", desc: "+3 fuel for the generator and the Radio Tower." },
+  };
+  const lcIcon = (k) => '<svg class="ic" viewBox="0 0 24 24"><use href="#i-' + k + '"/></svg>';
+  function lcBuy(side, k) {
+    const B = LC_BUY[k], P = G.P[side]; if (!B || !canAfford(side, B.cost)) return false;
+    P.gold -= B.cost[0]; P.prov -= B.cost[1]; gOut(side, B.cost[0]);
+    if (k === "cure") P.cure = (P.cure || 0) + 1; if (k === "ammo") P.ammo = (P.ammo || 0) + 6; if (k === "fuel") P.fuel = (P.fuel || 0) + 3;
+    if (side === me()) { Snd.play("coin"); log("Bought: <b>" + B.name + "</b>.", "good"); }
+    return true;
+  }
+  function lcSupplyHTML() {
+    if (!isLC()) return "";
+    let h = '<p class="c-group">Supplies</p><div class="cards">';
+    for (const k in LC_BUY) { const B = LC_BUY[k], ok = canAfford(me(), B.cost) && !G.busy; h += '<button class="card" data-act="lcbuy-' + k + '" ' + (ok ? "" : "disabled") + '><span class="tok hall-ic lc-ic">' + lcIcon(k) + '</span><span class="c-name">' + B.name + '</span><span class="c-cost">' + costTxt(B.cost) + '</span><span class="c-desc">' + B.desc + "</span></button>"; }
+    return h + "</div>";
+  }
+  function lcHud(P) {
+    const el = $("#lc-res"); if (!el) return;
+    el.hidden = !isLC(); if (!isLC()) return;
+    $("#r-fuel").textContent = P.fuel || 0; $("#r-ammo").textContent = P.ammo || 0; $("#r-cure").textContent = P.cure || 0;
+  }
+  const lcRanged = (a, d) => lcSurv(a) && !isBld(a) && !reachU(a) && hexDist(a, d) > 1;
+  function lcCanShoot(a, d) { if (!lcRanged(a, d)) return true; return (G.P[a.side].ammo || 0) > 0; }
+  function lcSt(u, s) {
+    const c = lcSurv(u) ? clsOf(u.side) : null;
+    if (s.dmg) s.dmg = s.dmg.slice();
+    if (c === "hunter" && u.type === "bow") { s.rng += 1; if (s.dmg) s.dmg[2] += 1; }
+    if (c === "soldier" && u.type !== "hero" && s.rng > 1) s.atk += 1;
+    if (c === "scavenger" && u.type === "forager") s.mv += 1;
+    if (c === "firefighter" && u.type === "mage" && s.dmg) s.dmg[2] += 2;
+    if (c === "preacher" && !isBld(u) && lcWx(G.turn).night) s.atk += 1;
+    if (u.buff && u.buff.fed) s.ac += 1;
+    return s;
+  }
+  function lcDmg(v, a, d, o, notes) {
+    if (a.buff && a.buff.jamba) { v += 2; notes.push("jambalaya"); }
+    if (UT[a.type] && UT[a.type].smash && isBld(d)) { v *= 2; notes.push("smash"); }
+    if (lcSurv(d) && clsOf(d.side) === "firefighter" && dtOf(a, o) === "acid") { v = Math.round(v * 0.75); notes.push("fireproof gear"); }
+    return v;
+  }
+  async function attack(a, d, o) {
+    if (!G || !G.lc) return attack0(a, d, o);
+    if (lcRanged(a, d)) { const P = G.P[a.side]; if (!(clsOf(a.side) === "soldier" && Math.random() < 0.5)) P.ammo = Math.max(0, (P.ammo || 0) - 1); else if (isFriend(a)) floatText(a.c, a.r, "Ammo saved", "#f6e7b4"); }
+    const hp0 = d.hp, ahp0 = a.hp;
+    const res = await attack0(a, d, o);
+    if (G.over) return res;
+    if (isZ(a) && lcSurv(d) && !isBld(d) && G.units.includes(d) && d.hp < hp0 && !d.bit && UT[a.type].bite && rand(100) <= UT[a.type].bite) lcBite(d);
+    if (isZ(d) && lcSurv(a) && !isBld(a) && G.units.includes(a) && a.hp < ahp0 && !a.bit && UT[d.type].bite && rand(100) <= UT[d.type].bite) lcBite(a);
+    return res;
+  }
+  // ---- bites ----
+  const lcBiteT = (side) => 3 + (clsOf(side) === "medic" || clsOf(side) === "preacher" ? 1 : 0);
+  function lcBite(d) {
+    d.bit = lcBiteT(d.side); G.lc.bitten++;
+    const s = stOf(d.side); if (s) s.bitten = (s.bitten || 0) + 1;
+    floatText(d.c, d.r, "Bitten!", "#a6f08a"); ring(d.c, d.r, "#7fbf6a");
+    log((isMine(d) ? "Your " : "An allied ") + uname(d) + " is <b>bitten</b>! It turns in " + d.bit + " turns unless a Medic or a cure kit gets to it.", "warn");
+  }
+  async function lcTurnZ(u) {
+    const c = u.c, r = u.r, nm = uname(u);
+    G.lc.turned++; const s = stOf(u.side); if (s) s.turned = (s.turned || 0) + 1;
+    log("<b>" + nm + " turns.</b> Grey skin, green eyes. It isn't one of yours any more.", "warn");
+    floatText(c, r, "Turned", "#a6f08a"); ring(c, r, "#7fbf6a"); Snd.play("lose");
+    await kill(u, null);
+    if (G.over) return;
+    if (!unitAt(c, r)) makeUnit("e", "walker", c, r, { moved: true, acted: true });
+    computeVis();
+  }
+  function lcKilled(d, a) {
+    if (isZ(d) && a && lcSurv(a)) { G.lc.slain++; const s = stOf(a.side); if (s) s.zslain = (s.zslain || 0) + 1; }
+    if (d.type === "heart" && lcSurv(d)) G.lc.why = "The Safehouse has fallen.";
+  }
+  async function lcLoseCheck() {
+    if (!G.units.some((u) => lcSurv(u) && !isBld(u))) { G.lc.why = "Every survivor is gone."; await endGame("e"); }
+  }
+  // ---- the start of a survivor turn: dawn, the generator, the radio, food, bites ----
+  async function lcAfterStart(side) {
+    const P = G.P[side], L = G.lc, cls = clsOf(side), W = lcWx(G.turn), W0 = lcWx(G.turn - 1);
+    const x = lcExtra(side); P.fuel = (P.fuel || 0) + x.f; P.ammo = (P.ammo || 0) + x.a;
+    if (cls === "mechanic") for (const w of G.units) if (w.side === side && w.type === "wall" && !w.mk) { w.mk = 1; w.mhp += 10; w.hp += 10; }
+    if (side === "p") {
+      for (const t of G.map) if (t.t === "r" && t.searched && t.sT && G.turn >= t.sT) { t.searched = false; t.sT = 0; }
+      if (G.turn > 1 && !W.night && W0.night) {
+        L.night = W0.n; log("<b>Dawn.</b> Night " + W0.n + " survived. The dead slow down in the light.", "good"); Snd.play("level");
+        await banner("Dawn", "Night " + W0.n + " of " + L.nights + " survived", 1300);
+        if (L.night >= L.nights) { await endGame("p"); return; }
+      }
+      if (G.turn > 1 && W.night && !W0.night) { log("<b>Night " + W.n + " falls.</b> Light the lanterns. The horde is coming.", "warn"); await banner("Night " + W.n, "The horde is coming", 1300); }
+      if (W.night) { if (P.fuel > 0) { P.fuel--; L.lights = 1; log("The generator hums: 1 fuel burned, the lights stay on."); } else { L.lights = 0; log("No fuel. The generator coughs out and the lights go dark (your crew sees 1 hex less).", "warn"); } } else L.lights = 1;
+      if (L.chopper && G.turn >= L.chopper) { L.rescued = 1; log("<b>The rescue chopper lands on the roof of O'Neills!</b>", "good"); await banner("The chopper lands!", "Everybody on board", 1500); await endGame("p"); return; }
+      if (!L.chopper && lcHasRadio()) {
+        if (P.fuel >= 2) { P.fuel -= 2; L.radio++; log("<b>Mayday " + L.radio + "/4.</b> The Radio Tower burns 2 fuel and broadcasts over the parish.", "quest");
+          if (L.radio >= 4) { L.chopper = G.turn + 2; log("<b>A voice answers!</b> A rescue chopper is on its way: hold out 2 more turns.", "good"); await banner("Mayday answered", "Hold out 2 more turns", 1400); }
+        } else log("The Radio Tower needs 2 fuel to broadcast this turn.", "warn");
+      }
+    }
+    if (G.turn > 1 && W.pos === 0) {
+      const mouths = G.units.filter((u) => u.side === side && !isBld(u) && !SUMT[u.type]);
+      const need = cls === "chef" ? Math.ceil(mouths.length / 2) : mouths.length;
+      if (P.prov >= need) { P.prov -= need; if (side === me() || side === "p") log("Breakfast at dawn: " + mouths.length + " mouths eat " + need + " food" + (cls === "chef" ? " (the Chef stretches it)" : "") + "."); }
+      else { const short = need - P.prov; P.prov = 0; const hungry = mouths.slice().sort(() => Math.random() - 0.5).slice(0, short); for (const h of hungry) { h.hp = Math.max(1, h.hp - 3); floatText(h.c, h.r, "Hungry", "#e6c27a"); } log("Not enough food: " + hungry.length + " survivors go hungry (-3 HP).", "warn"); }
+    }
+    if (cls === "chef" || cls === "medic") for (const m of G.units.filter((m) => m.side === side && m.type === "cook")) for (const o of G.units) if (team(o.side) === team(side) && o !== m && !isBld(o) && hexDist(o, m) === 1 && o.hp < o.mhp) heal(o, cls === "chef" ? 2 : 1, unitSeen(o));
+    const H = heart(side);
+    for (const u of G.units.filter((u) => u.side === side && u.bit > 0)) {
+      if (G.over) return;
+      const med = G.units.some((m) => team(m.side) === team(side) && m !== u && hexDist(m, u) <= 1 && (m.type === "cook" || m.type === "hero") && clsOf(m.side) === "medic");
+      if (med) { u.bit = 0; L.cured++; floatText(u.c, u.r, "Cured", "#9fe0b0"); log("A medic cleans " + uname(u) + "'s bite. Cured.", "good"); continue; }
+      if (H && hexDist(u, H) <= 1 && P.cure > 0) { P.cure--; u.bit = 0; L.cured++; floatText(u.c, u.r, "Cured", "#9fe0b0"); log(uname(u) + " uses a cure kit at the Safehouse. Cured.", "good"); continue; }
+      u.bit--;
+      if (u.bit <= 0) await lcTurnZ(u); else floatText(u.c, u.r, "Bitten · " + u.bit, "#a6f08a");
+    }
+    computeVis();
+  }
+  function lcWho() { const L = G.lc; return L.mode === "hot" ? (me() === "p" ? "Survivor One: " : "Survivor Two: ") + lcHeroName(me()) : "Your move, " + lcHeroName(me()); }
+  function lcHeroName(s) { return LC_NAME[clsOf(s)] || "Survivor"; }
+  // ---- the horde: spawns at the edges, walks a flow field to the nearest survivor piece, bites ----
+  function lcSpawn() {
+    const W = lcWx(G.turn), D = { apprentice: 0.7, adventurer: 1, legend: 1.4 }[G.diff] || 1;
+    const live = G.units.filter(isZ).length, cap = 28;
+    let n = 0;
+    if (W.night) n = Math.ceil(((2 + 2 * W.n) * D) / 2) + (W.pos === 3 ? 1 : 0);
+    else if (G.turn >= 3 && W.pos === 1) n = Math.max(1, Math.floor(W.n * D));
+    n = Math.min(n, cap - live); if (n <= 0) return 0;
+    const pool = ["walker", "walker", "walker"];
+    if (W.night) pool.push("runner");
+    if (W.n >= 2) pool.push("spitter", "runner");
+    if (W.n >= 2 && W.night) pool.push("zbrute");
+    if (W.n >= 3 && W.night) pool.push("screamer");
+    if (W.n >= 4) pool.push("zbrute", "runner", "spitter");
+    const surv = G.units.filter(lcSurv);
+    const edge = (t) => t.c <= 1 || t.r <= 1 || t.c >= COLS - 2 || t.r >= ROWS - 2;
+    const spots = G.map.filter((t) => edge(t) && TER[t.t].cost < 9 && !unitAt(t.c, t.r) && surv.every((u) => hexDist(u, t) >= 3)).sort(() => Math.random() - 0.5);
+    let made = 0;
+    for (let i = 0; i < n && i < spots.length; i++) { makeUnit("e", pool[Math.floor(Math.random() * pool.length)], spots[i].c, spots[i].r); made++; }
+    G.lc.spawned += made;
+    if (made) log((W.night ? "<b>" + made + " dead</b> come out of the dark at the edge of town." : "<b>" + made + (made === 1 ? " straggler" : " stragglers") + "</b> shamble in out of the mist."), "warn");
+    return made;
+  }
+  function lcFlow() {
+    const D = new Array(COLS * ROWS).fill(1e9), q = [];
+    for (const u of G.units) if (lcSurv(u)) for (const [c, r] of nbrs(u.c, u.r)) { const t = tileAt(c, r); if (!t || TER[t.t].cost > 9) continue; const k = key(c, r); if (D[k] > 0) { D[k] = 0; q.push([0, c, r]); } }
+    while (q.length) {
+      q.sort((a, b) => a[0] - b[0]);
+      const [d, c, r] = q.shift(); if (d > D[key(c, r)]) continue;
+      for (const [nc, nr] of nbrs(c, r)) {
+        const t = tileAt(nc, nr); if (!t || TER[t.t].cost > 9) continue;
+        const o = unitAt(nc, nr); if (o && lcSurv(o) && isBld(o)) continue;
+        const nd = d + TER[t.t].cost, k = key(nc, nr); if (nd < D[k]) { D[k] = nd; q.push([nd, nc, nr]); }
+      }
+    }
+    return D;
+  }
+  function lcPick(a, L) {
+    if (!L.length) return null;
+    if (UT[a.type] && UT[a.type].smash) { const b = L.filter(isBld); if (b.length) return b.sort((x, y) => x.hp - y.hp)[0]; }
+    const u = L.filter((x) => !isBld(x)); if (u.length) return u.sort((x, y) => x.hp - y.hp)[0];
+    return L.sort((x, y) => (y.type === "heart") - (x.type === "heart") || x.hp - y.hp)[0];
+  }
+  async function lcZombieAct(z) {
+    if (z.acted && z.moved) return;
+    if (z.type === "screamer" && !z.acted) {
+      const sp = freeNear(z, 1);
+      if (sp && G.units.filter(isZ).length < 30) {
+        makeUnit("e", "walker", sp.c, sp.r, { moved: true, acted: true });
+        if (seen(z.c, z.r)) { floatText(z.c, z.r, "SCREAM", "#9fe08a"); ring(sp.c, sp.r, "#7fbf6a"); log("A <b>Screamer</b> howls and another Walker shambles in.", "warn"); Snd.play("horn"); await sleep(220); }
+      }
+    }
+    let T = lcPick(z, targetsFrom(z));
+    if (T && !z.acted) { z.acted = true; await attack(z, T, {}); return; }
+    if (z.moved) return;
+    const F = lcFlow(), info = reach(z); let best = null, bs = F[key(z.c, z.r)];
+    for (const [k] of info.res) { const v = F[k] + Math.random() * 0.4; if (v < bs) { bs = v; best = k; } }
+    if (best !== null) { z.moved = true; await moveUnit(z, best % COLS, (best / COLS) | 0, info); }
+    if (G.over || !G.units.includes(z)) return;
+    T = lcPick(z, targetsFrom(z)); if (T && !z.acted) { z.acted = true; await attack(z, T, {}); }
+  }
+  async function lcHordePhase() {
+    G.side = "e";
+    for (const u of G.units) if (u.side === "e") {
+      u.moved = false; u.acted = false; u.buff = {};
+      if (u.stun > 0) { u.stun--; u.moved = u.acted = true; }
+      if (u.pin > 0) { u.pin--; u.moved = true; }
+      if (u.weak > 0) u.weak--; if (u.frail > 0) u.frail--;
+    }
+    const n = lcSpawn(); computeVis(); updateUI();
+    const W = lcWx(G.turn);
+    await banner(W.night ? "Night " + W.n : "The dead stir", W.night ? (n ? n + " more out of the dark…" : "They're still out there…") : "Shapes shuffle in the mist…", pace === "fast" ? 500 : 900);
+    const zs = G.units.filter((u) => u.side === "e" && !isBld(u)).sort((a, b) => (b.type === "runner") - (a.type === "runner"));
+    for (const z of zs) { if (G.over) return; if (!G.units.includes(z)) continue; await lcZombieAct(z); }
+    actor = null;
+  }
+  // ---- the AI ally (co-op): trains, holds near the Safehouse, shoots the nearest dead ----
+  async function lcGuardAct(u) {
+    const H = heart("p");
+    let T = lcPick(u, targetsFrom(u));
+    if (T && !u.acted) { u.acted = true; await attack(u, T, {}); }
+    if (G.over || !G.units.includes(u) || u.moved || u.stun > 0) return;
+    const zs = G.units.filter((z) => z.side === "e" && (!H || hexDist(z, H) <= 6));
+    const want = Math.max(1, effRange(u));
+    const score = (t) => (zs.length ? Math.min(...zs.map((z) => Math.abs(hexDist(t, z) - want))) : H ? Math.abs(hexDist(t, H) - 2) : 0) + (H && hexDist(t, H) > 4 ? 3 : 0);
+    const info = reach(u); let best = null, bs = score(u);
+    for (const [k] of info.res) { const t = { c: k % COLS, r: (k / COLS) | 0 }, v = score(t) + Math.random() * 0.3; if (v < bs) { bs = v; best = k; } }
+    if (best !== null) { u.moved = true; await moveUnit(u, best % COLS, (best / COLS) | 0, info); }
+    if (G.over || !G.units.includes(u)) return;
+    T = lcPick(u, targetsFrom(u)); if (T && !u.acted) { u.acted = true; await attack(u, T, {}); }
+  }
+  async function lcAllyPhase() {
+    const sd = "q";
+    startTurn(sd); await lcAfterStart(sd); if (G.over) return; updateUI();
+    await banner(lcHeroName(sd), "Your ally moves", pace === "fast" ? 450 : 800);
+    const P = G.P[sd];
+    for (let i = 0; i < 3; i++) {
+      const opts = ["shield", "bow", "shield", "mage", "cook", "brute", "polearm"].filter((t) => roster(sd).includes(t) && reqOk(sd, ub(sd, t)) && canAfford(sd, ub(sd, t).cost) && supplyUsed(sd) + ub(sd, t).sup <= supplyCap(sd));
+      if (!opts.length || !train(sd, opts[Math.floor(Math.random() * opts.length)])) break;
+    }
+    if ((P.ammo || 0) < 4 && P.gold >= 40) lcBuy(sd, "ammo");
+    for (const u of G.units.filter((x) => x.side === sd && !isBld(x))) { if (G.over) return; if (!G.units.includes(u)) continue; await lcGuardAct(u); }
+    if (G.over) return;
+    await structuresFire(sd); actor = null;
+  }
+  async function lcEndTurn() {
+    const L = G.lc;
+    if (me() === "p" && L.mode === "hot") { G.localSide = "q"; sel = null; await beginPlayerTurn(); return; }
+    if (me() === "p" && L.mode === "ai") { await lcAllyPhase(); if (G.over) return; }
+    G.localSide = "p";
+    await lcHordePhase(); if (G.over) return;
+    G.turn++;
+    await beginPlayerTurn();
+  }
+  // ---- scavenge sites (the old ruins, re-skinned) ----
+  async function lcScavenge(u) {
+    const t = tileAt(u.c, u.r);
+    if (t.t !== "r" || t.searched || u.acted || SUMT[u.type]) return;
+    const cs = clsOf(u.side) === "scavenger", P = G.P[u.side];
+    u.acted = true; t.searched = true; t.sT = G.turn + (cs ? 3 : 5);
+    const roll = d20(), bonus = u.type === "hero" || u.type === "forager" ? 2 : 0, tot = roll + bonus, m = (v) => Math.round(v * (cs ? 1.5 : 1));
+    let g = 0, f = 0, fu = 0, am = 0, cu = 0, verdict, kind = "check", amb = false;
+    if (roll === 20) { g = m(40); f = m(10); fu = m(4); am = m(6); cu = 1; kind = "crit"; verdict = "Jackpot! An untouched gas-station storeroom"; }
+    else if (roll <= 3) { amb = true; verdict = "Ambush! Something was waiting inside"; }
+    else if (tot >= 17) { fu = m(3); am = m(6); cu = roll >= 18 ? 1 : 0; verdict = "A locked pickup: fuel cans and ammo"; }
+    else if (tot >= 13) { am = m(4); fu = m(2); verdict = "A bait-and-tackle shop, half picked over"; }
+    else if (tot >= 9) { f = m(10); g = m(5); verdict = "A pantry of red beans and rice"; }
+    else { g = m(15); verdict = "Scrap metal and copper wire"; }
+    P.gold += g; P.prov += f; P.fuel = (P.fuel || 0) + fu; P.ammo = (P.ammo || 0) + am; P.cure = (P.cure || 0) + cu; gIn(u.side, g);
+    const sum = g + f + fu + am + cu; G.lc.scav += sum; { const s = stOf(u.side); if (s) s.scav = (s.scav || 0) + sum; }
+    const parts = [g && "+" + g + " scrap", f && "+" + f + " food", fu && "+" + fu + " fuel", am && "+" + am + " ammo", cu && "+" + cu + " cure kit"].filter(Boolean).join(", ");
+    if (isFriend(u) && !(G.replaying && !G.recording)) await Dice.roll({ value: roll, title: "Scavenge · " + uname(u), line: roll + (bonus ? " + " + bonus + " = " + tot : ""), verdict: verdict + (parts ? ": " + parts : "") , kind });
+    if (isFriend(u)) log(uname(u) + " scavenges: " + verdict + (parts ? " (" + parts + ")" : "") + ".", amb ? "warn" : "good");
+    if (parts) floatText(u.c, u.r, parts.split(", ")[0], "#d2ac5c");
+    if (amb) { const sp = freeNear(u, 1); if (sp) { makeUnit("e", G.turn > 10 ? "runner" : "walker", sp.c, sp.r, { moved: true, acted: true }); ring(sp.c, sp.r, "#7fbf6a"); log("A Walker lurches out of the dark at " + uname(u) + ".", "warn"); } }
+    computeVis();
+  }
+  // ---- re-skin the board's names while a Last Call table is up ----
+  const LC_TER = { g: ["Scrap Yard", "+3 scrap each turn to whoever holds it. Stand a piece on it to claim it."], G: ["Gas Station", "+2 fuel each turn to whoever holds it. Stand a piece on it to claim it."], p: ["Garden Plot", "+2 food each turn to whoever holds it. Stand a piece on it to claim it."], r: ["Scavenge Site", "End a move here and Search it with a d20: scrap, food, fuel, ammo or a cure kit. Sometimes something is waiting inside. Refills after 5 turns."], f: ["Cypress Swamp", "Costs 2 move. Pieces standing here get +2 Armor."], h: ["Levee", "Costs 2 move. Shooters and molotovs here get +1 range and +1 to hit."], w: ["Bayou", "Impassable."], x: ["Wrecked Cars", "Impassable."], ".": ["Street", "Open ground."], m: ["Marsh", "Costs 2 move. Sucking mud: -1 Armor."], d: ["Old Bridge", "Costs 2 move."] };
+  const LC_TER2 = { g: "Scrap Yard. +3 scrap each turn to whoever holds it.", G: "Gas Station. +2 fuel each turn to whoever holds it.", p: "Garden Plot. +2 food each turn to whoever holds it.", ".": "Street. Open ground: build barricades, watchtowers and pantries here." };
+  const LC_SVG = {
+    gold: '<circle cx="12" cy="12" r="8.6" fill="url(#gg)" stroke="#6f5522" stroke-width="1.2"/><path d="M12 5.2v2.4M12 16.4v2.4M5.2 12h2.4M16.4 12h2.4M7.2 7.2l1.7 1.7M15.1 15.1l1.7 1.7M7.2 16.8l1.7-1.7M15.1 8.9l1.7-1.7" stroke="#6f5522" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="12" r="2.6" fill="none" stroke="#6f5522" stroke-width="1.4"/>',
+    prov: '<rect x="6" y="5" width="12" height="15" rx="2" fill="url(#gg)" stroke="#6f5522" stroke-width="1.1"/><path d="M6 9h12M6 16h12" stroke="#6f5522" stroke-width="1"/><ellipse cx="12" cy="12.5" rx="3.2" ry="2" fill="#2f7a4f" stroke="#6f5522" stroke-width=".7"/>',
+  };
+  let terOrig = null;
+  function lcSkin(on) {
+    on = !!on;
+    if (!terOrig) { terOrig = { t: {}, t2: {}, t2s: {} }; for (const k in TER) terOrig.t[k] = [TER[k].name, TER[k].info]; for (const k in TER2) terOrig.t2[k] = TER2[k]; }
+    for (const k in LC_TER) if (TER[k]) { const v = on ? LC_TER[k] : terOrig.t[k]; TER[k].name = v[0]; TER[k].info = v[1]; }
+    for (const k in LC_TER2) if (k in terOrig.t2) TER2[k] = on ? LC_TER2[k] : terOrig.t2[k];
+    document.body.classList.toggle("lc", on);
+    for (const k of ["gold", "prov"]) { const s = document.getElementById("i-" + k); if (!s) continue; if (!s.dataset.orig) s.dataset.orig = s.innerHTML; s.innerHTML = on ? LC_SVG[k] : s.dataset.orig; }
+    const rg = $("#r-gold"), rp = $("#r-prov");
+    if (rg && rg.parentNode) rg.parentNode.title = on ? "Scrap" : "Gold";
+    if (rp && rp.parentNode) rp.parentNode.title = on ? "Food" : "Provisions";
+    const cd = document.querySelector('#result [data-go="new"], #result [data-go="lastcall"]');
+    if (cd) { cd.dataset.go = on ? "lastcall" : "new"; cd.textContent = on ? "Change setup" : "Change difficulty"; }
+    const el = $("#lc-res"); if (el) el.hidden = !on;
+  }
+  // ---- painted minis for the mode ----
+  const LC_IMG = { heart: "safehouse", smithy: "workshop", larder: "pantry", wall: "barricade", watch: "watchtower", radio: "radio", walker: "walker", runner: "runner", zbrute: "zbrute", spitter: "spitter", screamer: "screamer" };
+  const LC_ALL = LCC.concat(LC_ROSTER.map((t) => "t_" + t), Object.values(LC_IMG));
+  function lcKey(side, type) {
+    if (type === "hero" && (side === "p" || side === "q")) return clsOf(side) || "soldier";
+    if (LC_IMG[type]) return LC_IMG[type];
+    if ((side === "p" || side === "q") && LC_ROSTER.includes(type)) return "t_" + type;
+    return null;
+  }
+  const lcImg = (k) => (k ? Art.images["lc_" + k] : null);
+  function lcArt() { const m = {}; for (const k of LC_ALL) if (!Art.images["lc_" + k]) m["lc_" + k] = "img/lc/" + k + ".webp?v=" + LCV; return Object.keys(m).length ? Art.load(m) : Promise.resolve(); }
+  function lcImgURL(side, type) { const k = lcKey(side, type); return k ? "img/lc/" + k + ".webp?v=" + LCV : null; }
+  function lcScene(u) {
+    const im = lcImg(lcKey(u.side, u.type)); if (!im) return null;
+    const dh = isBld(u) ? 60 : u.type === "hero" || u.type === "zbrute" ? 62 : 56, dw = (dh * im.width) / im.height, S = { img: im, ox: dw / 2, oy: dh * 0.97, dw, dh };
+    return () => S;
+  }
+  function lcPiece(u, x, y) {
+    const im = lcImg(lcKey(u.side, u.type)); if (!im) return false;
+    const night = wxNow().night;
+    if (isBld(u)) {
+      const h = R * (u.type === "heart" ? 2.5 : u.type === "wall" ? 1.55 : u.type === "radio" || u.type === "watch" ? 2.45 : 2.0), w = (h * im.width) / im.height;
+      if (u.type === "heart" || (night && G.lc.lights && (u.type === "watch" || u.type === "radio"))) {
+        const g = ctx.createRadialGradient(x, y - 8, 4, x, y - 8, R * (u.type === "heart" ? 1.9 : 1.2));
+        g.addColorStop(0, night ? (G.lc.lights ? "rgba(255,214,130,0.42)" : "rgba(120,170,130,0.18)") : "rgba(60,170,105,0.25)"); g.addColorStop(1, "rgba(255,214,130,0)");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - 8, R * (u.type === "heart" ? 1.9 : 1.2), 0, 7); ctx.fill();
+      }
+      ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.72)"; ctx.shadowBlur = 9; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 5;
+      ctx.drawImage(im, x - w / 2, y + R * 0.3 - h, w, h); ctx.restore();
+      if (u.hp < u.mhp || u === sel || u.type === "heart") hpBar(x, y + R * 0.6, u.type === "heart" ? 46 : 38, u.hp / u.mhp);
+      return true;
+    }
+    const us = isMine(u) && G.side === me() && !G.over ? uState(u) : null;
+    const col = isZ(u) ? "74,92,70" : u.side === "q" ? "52,128,98" : "47,154,92";
+    ctx.save(); ctx.fillStyle = "rgba(" + col + ",0.88)"; ctx.strokeStyle = isZ(u) ? "#8fbf72" : "#e2c06e"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y + 1, R * 0.6, R * 0.3, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore();
+    if (us && !G.busy && (us === "ready" || us === "part")) groundRing(x, y, 22, us, 0.5 + 0.5 * Math.sin(performance.now() / 300), 0, 7);
+    const h = R * (u.type === "hero" ? 2.0 : u.type === "zbrute" ? 2.05 : u.type === "rider" ? 1.75 : 1.8), w = (h * im.width) / im.height;
+    const flip = FACEM[u.id] === 1;
+    ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.7)"; ctx.shadowBlur = 8; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 4;
+    if (us === "spent") ctx.filter = "brightness(0.62)";
+    else if (u.flash && performance.now() < u.flash) ctx.filter = "brightness(1.8)";
+    if (flip) { ctx.translate(x, 0); ctx.scale(-1, 1); ctx.translate(-x, 0); }
+    ctx.drawImage(im, x - w / 2, y + 4 - h, w, h); ctx.restore();
+    if (isZ(u) && night) { ctx.save(); ctx.fillStyle = "rgba(150,255,120,0.85)"; ctx.shadowColor = "rgba(120,255,90,0.9)"; ctx.shadowBlur = 6; ctx.beginPath(); ctx.arc(x - 2.2, y + 4 - h * 0.86, 1.3, 0, 7); ctx.arc(x + 2.2, y + 4 - h * 0.86, 1.3, 0, 7); ctx.fill(); ctx.restore(); }
+    hpBar(x, y + R * (T3 ? 0.62 : 0.78), 40, u.hp / u.mhp);
+    if (u.bit) { ctx.save(); ctx.fillStyle = "#3f8f3a"; ctx.strokeStyle = "#c8f0a0"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x + R * 0.55, y - h * 0.7, 7, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#f4ffe8"; ctx.font = "bold 9px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(String(u.bit), x + R * 0.55, y - h * 0.7 + 0.5); ctx.restore(); }
+    return true;
+  }
+  // ---- maps: Bayou Crossroads (handmade) and a random town ----
+  const LC_MAP = [
+    "wwm.f..r..fmw",
+    "wm..x...f..mw",
+    ".r..h.g...r..",
+    "f..m..d..m..f",
+    "..p.wwdww.p..",
+    ".f...r...r.f.",
+    "x..........hx",
+    "..g.f...f.G..",
+    ".r....T....r.",
+    "..p.f...f.p..",
+    "x.h........x.",
+    ".f...r...r.f.",
+    "..m.wwdww.m..",
+    "f..r..h..r..f",
+    ".g..x...x..g.",
+    "wm..f.r.f..mw",
+    "wwm..f.f..mww",
+  ];
+  function lcRandomMap() {
+    const C = 13, Rr = 17, mc = 6, mr = 8;
+    for (let tries = 0; tries < 30; tries++) {
+      const g = []; for (let r = 0; r < Rr; r++) { g.push([]); for (let c = 0; c < C; c++) g[r].push("."); }
+      const dc = (c, r) => hexDist({ c, r }, { c: mc, r: mr });
+      for (let r = 0; r < Rr; r++) for (let c = 0; c < C; c++) { if (dc(c, r) <= 2) continue; const x = Math.random(); g[r][c] = x < 0.15 ? "f" : x < 0.2 ? "m" : x < 0.24 ? "x" : x < 0.27 ? "h" : "."; }
+      for (let i = 0; i < 2; i++) { const c = 1 + Math.floor(Math.random() * (C - 2)), r = 1 + Math.floor(Math.random() * (Rr - 2)); if (dc(c, r) < 4) continue; g[r][c] = "w"; for (const [nc, nr] of nbrs(c, r)) if (nc >= 0 && nr >= 0 && nc < C && nr < Rr && Math.random() < 0.5 && dc(nc, nr) >= 4) g[nr][nc] = "w"; }
+      const free = []; for (let r = 0; r < Rr; r++) for (let c = 0; c < C; c++) if (g[r][c] !== "w" && g[r][c] !== "x" && dc(c, r) >= 3) free.push([c, r]);
+      free.sort(() => Math.random() - 0.5);
+      const put = (ch, n) => { for (let i = 0; i < n && free.length; i++) { const [c, r] = free.pop(); g[r][c] = ch; } };
+      put("r", 9); put("g", 3); put("p", 3); put("G", 1);
+      g[mr][mc] = "T";
+      const ok = (c, r) => c >= 0 && r >= 0 && c < C && r < Rr && g[r][c] !== "w" && g[r][c] !== "x";
+      const seenM = new Set([mr * C + mc]), q = [[mc, mr]];
+      while (q.length) { const [c, r] = q.pop(); for (const [nc, nr] of nbrs(c, r)) if (ok(nc, nr) && !seenM.has(nr * C + nc)) { seenM.add(nr * C + nc); q.push([nc, nr]); } }
+      let all = true; for (let r = 0; r < Rr; r++) for (let c = 0; c < C; c++) if (ok(c, r) && !seenM.has(r * C + c)) all = false;
+      if (all) return g.map((row) => row.join(""));
+    }
+    return LC_MAP;
+  }
+  function lcNew(o) {
+    setDims(13, 17);
+    const rows = o.map === "random" ? lcRandomMap() : LC_MAP;
+    idSeq = 1; setDims(rows[0].length, rows.length);
+    const coop = o.mode === "ai" || o.mode === "hot", cls = HCL[o.cls] && LCC.includes(o.cls) ? o.cls : "chef", cls2 = HCL[o.cls2] && LCC.includes(o.cls2) ? o.cls2 : "soldier";
+    G = { v: 1, rv: 17, wx: wxSeed(), wxo: { dn: true, w: false }, cols: COLS, rows: ROWS, diff: DIFF[o.diff] ? o.diff : "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [],
+      stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length),
+      order: coop ? ["p", "q", "e"] : ["p", "e"], out: [], bots: o.mode === "ai" ? ["q", "e"] : ["e"],
+      fac: { p: "survivors", q: "survivors", e: "horde" }, hcls: { p: cls, q: cls2, e: "warrior" },
+      lc: { nights: [5, 7, 10].includes(+o.nights) ? +o.nights : 5, mode: coop ? o.mode : "solo", map: o.map === "random" ? "random" : "bayou", night: 0, radio: 0, chopper: 0, lights: 1, slain: 0, bitten: 0, turned: 0, cured: 0, scav: 0, spawned: 0, opts: Object.assign({}, o) } };
+    undoReset();
+    const sides = coop ? ["p", "q"] : ["p"];
+    for (const sd of sides) G.P[sd] = { gold: 60, prov: 20, fuel: 4, ammo: 10, cure: 1, forge: false, hall: false, heroDown: 0, hero: null };
+    G.P.e = { gold: 0, prov: 0, forge: false, hall: false, heroDown: 0, hero: null };
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const ch = rows[r][c]; G.map.push({ c, r, t: ch === "T" ? "." : ch, owner: null, searched: false }); if (ch === "T") makeUnit("p", "heart", c, r); }
+    G.explored = new Array(COLS * ROWS).fill(0);
+    const T = heart("p");
+    const near = (sd, type) => { const sp = freeNear(T, 3, (a, b) => hexDist(a, T) - hexDist(b, T)); return sp ? makeUnit(sd, type, sp.c, sp.r) : null; };
+    G.P.p.hero = near("p", "hero"); near("p", "shield"); near("p", "bow"); near("p", "forager");
+    if (coop) { G.P.q.hero = near("q", "hero"); near("q", "shield"); near("q", "bow"); }
+    G.quests = [
+      { id: "lcsurvive", name: "Last Call", desc: "Survive " + G.lc.nights + " nights.", reward: "Victory", done: false },
+      { id: "lcradio", name: "Mayday", desc: "Build a Radio Tower and keep 2 fuel a turn in it for 4 turns. The chopper lands 2 turns later.", reward: "Victory", done: false },
+      { id: "lcsafe", name: "Hold the Safehouse", desc: "If the Safehouse falls, or every survivor is gone, the night wins.", reward: "", done: false },
+    ];
+    const ss = G.map.filter((t) => (t.c <= 1 || t.r <= 1 || t.c >= COLS - 2 || t.r >= ROWS - 2) && TER[t.t].cost < 9 && !unitAt(t.c, t.r)).sort(() => Math.random() - 0.5);
+    for (let i = 0; i < 2 && i < ss.length; i++) makeUnit("e", "walker", ss[i].c, ss[i].r);
+  }
+  async function lcBoot() {
+    await run(async () => {
+      log('<b>OT²: Last Call.</b> <span class="rumor">The power is out across the parish and the dead are walking. O\'Neills is boarded up, the lanterns are lit, and the gumbo is on.</span>');
+      log("<b>Survive " + G.lc.nights + " nights</b>, or build a Radio Tower and call the rescue chopper. Lose the Safehouse, or every survivor, and it's over.", "quest");
+      for (const sd of G.lc.mode === "solo" ? ["p"] : ["p", "q"]) log(lcHeroName(sd) + " the <b>" + HCL[clsOf(sd)].name + "</b>. " + LC_PERK[clsOf(sd)], "quest");
+      await banner("Last Call", "Survive " + G.lc.nights + " nights", 1600);
+      await beginPlayerTurn(true);
+    });
+  }
+  function lcLoad() {
+    try {
+      const s = JSON.parse(localStorage.getItem(LC_SAVE)); if (!s || s.v !== 1 || s.over || !s.lc) return false;
+      G = s; setDims(G.cols || 13, G.rows || 17);
+      for (const sd of ["p", "q"]) { if (!G.P[sd]) continue; const ho = s.heroObjs && s.heroObjs[sd]; if (!ho) continue; const live = G.units.find((u) => u.id === ho.id); G.P[sd].hero = live || ho; }
+      delete G.heroObjs;
+      idSeq = Math.max(1, ...G.units.map((u) => u.id), ...["p", "q"].map((sd) => (G.P[sd] && G.P[sd].hero ? G.P[sd].hero.id : 0))) + 1;
+      G.busy = false; undoReset(); return true;
+    } catch (e) { return false; }
+  }
+  const lcHasSave = () => { try { const s = JSON.parse(localStorage.getItem(LC_SAVE)); return !!(s && s.v === 1 && !s.over && s.lc); } catch (e) { return false; } };
+  // ---- results and stats ----
+  const stSides = () => order().filter((sd) => !(G && G.lc && sd === "e"));
+  function lcStatRows() { return [["zslain", "Zombies slain"], ["raised", "Survivors recruited"], ["gin", "Scrap earned"], ["gout", "Scrap spent"], ["scav", "Resources scavenged"], ["lost", "Survivors lost"], ["bitten", "Bitten"], ["turned", "Turned"], ["bld", "Buildings raised"], ["dmg", "Damage dealt"], ["meals", "Meals cooked"]]; }
+  function lcResults(winner, iWon) {
+    const L = G.lc, mins = Math.max(1, Math.round((Date.now() - G.stats.t0) / 60000));
+    { const mb = $("#btn-missions"); if (mb) mb.hidden = true; const sb = $("#btn-story"); if (sb) sb.hidden = true; }
+    if (iWon && !L.rescued) L.night = Math.max(L.night, L.nights);
+    $("#result-title").textContent = iWon ? (L.rescued ? "Rescued!" : "Dawn Breaks") : "Overrun";
+    $("#result-sub").textContent = iWon ? (L.rescued ? "Rotor wash flattens the cypress moss. The chopper lifts the whole crew off the roof of O'Neills." : "The sun comes up after night " + L.nights + ". The dead go quiet, and the coffee is still hot.") : (L.why || "The horde takes the parish.") + " Last call is over.";
+    $("#result-stats").innerHTML = "<li><b>" + L.night + "</b> nights survived (of " + L.nights + ")</li><li><b>" + L.slain + "</b> zombies slain</li><li><b>" + L.bitten + "</b> bitten · <b>" + L.turned + "</b> turned · <b>" + L.cured + "</b> cured</li><li><b>" + L.scav + "</b> resources scavenged</li><li><b>" + G.turn + "</b> turns · <b>" + mins + "</b> min</li>";
+    $("#result").classList.toggle("win", iWon);
+    const el = $("#result-v4"); if (el) { const b = el.querySelector(".r-banner b"); if (b) b.textContent = winner === "e" ? "The Horde" : "The Survivors"; }
+    try { localStorage.removeItem(LC_SAVE); } catch (e) {}
+  }
+  // ---- the setup screen ----
+  const LC_DEF = { cls: "chef", cls2: "soldier", nights: 5, map: "bayou", mode: "solo", diff: "adventurer" };
+  function lcOpts() { try { return Object.assign({}, LC_DEF, JSON.parse(localStorage.getItem(LC_OPT)) || {}); } catch (e) { return Object.assign({}, LC_DEF); } }
+  function lcSetOpt(k, v) { const o = lcOpts(); o[k] = v; try { localStorage.setItem(LC_OPT, JSON.stringify(o)); } catch (e) {} lcRender(); }
+  function lcRender() {
+    const o = lcOpts();
+    const card = (c, pre, on) => '<button class="lc-cls' + (on ? " on" : "") + '" data-go="' + pre + c + '" aria-pressed="' + on + '"><img src="img/lc/' + c + ".webp?v=" + LCV + '" alt="" loading="lazy"><b>' + HCL[c].name + "</b><span>" + HCL[c].tag + "</span><small>" + LC_PERK[c] + "</small></button>";
+    const a = $("#lc-classes"), b = $("#lc-classes2");
+    if (a) a.innerHTML = LCC.map((c) => card(c, "lc-c-", c === o.cls)).join("");
+    if (b) b.innerHTML = LCC.map((c) => card(c, "lc-d-", c === o.cls2)).join("");
+    const al = $("#lc-ally"); if (al) al.hidden = o.mode === "solo";
+    const ah = $("#lc-ally-h"); if (ah) ah.textContent = o.mode === "hot" ? "Survivor Two's class (the second player)" : "Your AI ally's class";
+    for (const [p, v] of [["lc-n-", String(o.nights)], ["lc-m-", o.map], ["lc-o-", o.mode], ["lc-f-", o.diff]]) document.querySelectorAll('[data-go^="' + p + '"]').forEach((x) => { const on = x.dataset.go === p + v; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on ? "true" : "false"); });
+    const cb = $("#lc-continue"); if (cb) cb.hidden = !lcHasSave();
+  }
+  async function lcStart(o) { stopWatch(); await lcArt(); lcNew(o); show(null); await boot(false); }
+  async function lcGo(go) {
+    if (go === "lastcall") { lcRender(); show("lastcall"); return; }
+    if (go.startsWith("lc-c-")) return lcSetOpt("cls", go.slice(5));
+    if (go.startsWith("lc-d-")) return lcSetOpt("cls2", go.slice(5));
+    if (go.startsWith("lc-n-")) return lcSetOpt("nights", +go.slice(5));
+    if (go.startsWith("lc-m-")) return lcSetOpt("map", go.slice(5));
+    if (go.startsWith("lc-o-")) return lcSetOpt("mode", go.slice(5));
+    if (go.startsWith("lc-f-")) return lcSetOpt("diff", go.slice(5));
+    if (go === "lc-start") return lcStart(lcOpts());
+    if (go === "lc-continue") { if (lcLoad()) { show(null); await lcArt(); await boot(true); } }
+  }
 
   // ---------------- online play ----------------
   function packState() {
@@ -5728,7 +6343,7 @@
         el.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") el.blur(); });
       });
     }
-    await Art.load({ logo: "../assets/img/logo-sm.webp", knot: "../assets/img/knot.png", tavern: "img/tavern-mini.webp?v=u35", flag: "img/oneills-flag-logo.webp?v=u35", smithy: "img/smithy-mini.webp?v=u35", cellar: "img/cellar-mini.webp?v=u35", momba: "img/momba-mini.webp?v=u35" });
+    await Art.load({ logo: "../assets/img/logo-sm.webp", knot: "../assets/img/knot.png", tavern: "img/tavern-mini.webp?v=u36", flag: "img/oneills-flag-logo.webp?v=u36", smithy: "img/smithy-mini.webp?v=u36", cellar: "img/cellar-mini.webp?v=u36", momba: "img/momba-mini.webp?v=u36" });
     if (document.fonts && document.fonts.load) { try { await Promise.all([document.fonts.load("600 20px Cinzel"), document.fonts.load('700 20px "Cinzel Decorative"'), document.fonts.load('500 20px "Cormorant Garamond"')]); } catch (e) {} }
     resize();
     Dice.idle($("#title-die"));
@@ -5750,6 +6365,7 @@
   if (/[?&]test=1(?:&|$)/.test(location.search) || (function () { try { return sessionStorage.getItem("onyx-test") === "1"; } catch (e) { return false; } })()) {
     window.__onyx = {
       get G() { return G; }, endTurn, start, nextUnit, heart, kill, endGame, center, toScreen, reach, unitAt, cam,
+      lc: { lcNew, lcStart, lcOpts, lcLoad, lcHasSave, lcSpawn, lcHordePhase, lcAfterStart, lcBite, lcTurnZ, lcScavenge, lcWx, lcFlow, lcArt, lcBuy, lcResults, lcRandomMap, get G() { return G; }, endTurn: () => endTurn(), endGame: (w) => endGame(w), useAbility: (u, id, t) => useAbility(u, id, t), attack: (a, d, o) => attack(a, d, o), kill: (d, a) => kill(d, a), renderPanel: () => renderPanel(), save: () => save(), heart, makeUnit, openStats },
       v4: { benEncounter, benCheck, mombaFell, mombaScale, mombaRespawn, openStats, v4Results, dmgMult, resOf, dtOf, buySup, stOf, hasBoon, attack, moveUnit, natFace, faceFlip, FACEM, makeUnit, smithyHTML, renderPanel: () => renderPanel(), sceneArt, battleScene: (a, d, R) => battleScene(a, d, R) },
       get frames() { return frames; }, get vis() { return vis; }, get net4() { return net4; }, isTeams, team, isFriend, isBot, amController, newGame4, maybeRunBots, get pace() { return pace; }, setPace, get scenes() { return scenes; }, get sceneSpd() { return sceneSpd; }, setScenes, sceneWanted, sceneMotion, figDesc, roleTxt,
       packState, unpackState, me, isOnline, syncViewport,
