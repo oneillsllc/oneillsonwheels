@@ -3114,7 +3114,7 @@
     if (side === "p" || isBot(side)) autoBuild(side); else aiTavern(side);
     aiTav44(side);
     // rules v19: once the army is big enough, the computer saves up for the Grand Tavern
-    if (rv19()) { const P = G.P[side], n = G.units.filter((u) => u.side === side && !isBld(u) && u.type !== "hero").length; if (P.hall && !P.gt && G.turn >= (sk() ? 6 : 9) && n >= 6) reserve = Math.max(reserve, GTAV.cost[0]); }
+    if (rv19()) { const P = G.P[side], n = G.units.filter((u) => u.side === side && !isBld(u) && u.type !== "hero").length; if (P.hall && !P.gt && G.turn >= (sk() ? 6 : 10) && n >= 8 && P.gold >= 70) reserve = Math.max(reserve, GTAV.cost[0]); }
     aiBuy(side, reserve);
     const D = dcfg();
     const army = G.units.filter((u) => u.side === side && !isBld(u) && u.type !== "hero" && u.type !== "forager" && u.type !== "cook");
@@ -5227,7 +5227,8 @@
     if (best !== null && best !== key(N.c, N.r)) { N.moved = false; await moveUnit(N, best % COLS, (best / COLS) | 0, info); }
     if (!G.units.includes(N) || G.over) return;
     const adj = pcs.filter((u) => G.units.includes(u) && hexDist(u, N) === 1 && !u.nacM).sort((a, b) => a.id - b.id);
-    for (const u of adj) { if (G.over || !nacU()) return; if (G.units.includes(u) && u.side !== "n" && !u.nacM && hexDist(u, N) === 1) await nacEncounter(u); }
+    const u = adj[0]; // one encounter a round when he is the one who walks up
+    if (u && !G.over && G.units.includes(u) && u.side !== "n") await nacEncounter(u);
   }
   async function nacCheck(u) {
     if (!rv19() || G.over || !u || u.side === "n" || isBld(u) || isCamp(u) || SUMT[u.type] || u.captive || !G.units.includes(u)) return;
@@ -5435,7 +5436,7 @@
   // the AI: where a piece should (not) stand
   function aiTav44Score(u, side, c, r) {
     let s = 0; const p = { c, r }, N = nacU();
-    if (N && hexDist(p, N) <= 1 && !u.ng && !SUMT[u.type]) { const b = ub(side, u.type), cost = (b.cost || b.hire || [40])[0]; s += u.type === "hero" ? -45 : cost <= 35 ? 3 : -16; }
+    if (N && hexDist(p, N) <= 1 && !u.ng && !SUMT[u.type]) { const b = ub(side, u.type), cost = (b.cost || b.hire || [40])[0]; s += u.type === "hero" ? -45 : cost <= 35 ? -6 : -16; }
     const tm = team(side);
     if (u.type !== "hero" && (G.units.some((v) => v.type === "heart" && team(v.side) !== tm && hexDist(v, p) === 1) || G.map.some((y) => y.tav && y.owner && team(y.owner) !== tm && hexDist(y, p) <= 1))) s -= 3;
     if (G.units.some((d) => d.cl === side && hexDist(p, d) <= Math.max(1, st(u).rng))) s += 22;
@@ -5691,12 +5692,12 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u39", smithy: "img/smithy-mini.webp?v=u39", larder: "img/cellar-mini.webp?v=u39" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u40", smithy: "img/smithy-mini.webp?v=u40", larder: "img/cellar-mini.webp?v=u40" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================
   const rv17 = () => !!(G && G.rv >= 17);
-  const LC_SAVE = "onyx-lastcall-v1", LC_OPT = "onyx-lc-opts", LCV = "u39";
+  const LC_SAVE = "onyx-lastcall-v1", LC_OPT = "onyx-lc-opts", LCV = "u40";
   const isLC = () => !!(G && G.lc);
   const LCC = ["soldier", "medic", "mechanic", "scavenger", "hunter", "firefighter", "preacher", "chef"];
   const LCZ = { walker: 1, runner: 1, zbrute: 1, spitter: 1, screamer: 1 };
@@ -7300,7 +7301,7 @@
         el.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") el.blur(); });
       });
     }
-    await Art.load({ logo: "../assets/img/logo-sm.webp", knot: "../assets/img/knot.png", tavern: "img/tavern-mini.webp?v=u39", flag: "img/oneills-flag-logo.webp?v=u39", smithy: "img/smithy-mini.webp?v=u39", cellar: "img/cellar-mini.webp?v=u39", momba: "img/momba-mini.webp?v=u39", ntav: "img/roadside-tavern-mini.webp?v=u39" });
+    await Art.load({ logo: "../assets/img/logo-sm.webp", knot: "../assets/img/knot.png", tavern: "img/tavern-mini.webp?v=u40", flag: "img/oneills-flag-logo.webp?v=u40", smithy: "img/smithy-mini.webp?v=u40", cellar: "img/cellar-mini.webp?v=u40", momba: "img/momba-mini.webp?v=u40", ntav: "img/roadside-tavern-mini.webp?v=u40" });
     if (document.fonts && document.fonts.load) { try { await Promise.all([document.fonts.load("600 20px Cinzel"), document.fonts.load('700 20px "Cinzel Decorative"'), document.fonts.load('500 20px "Cormorant Garamond"')]); } catch (e) {} }
     resize();
     Dice.idle($("#title-die"));
