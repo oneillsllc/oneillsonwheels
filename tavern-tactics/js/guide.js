@@ -23,6 +23,18 @@
 
   const PATCH_NOTES = [
     {
+      id: "u41", version: "5.0", date: "2026-12-17", title: "OT² 5.0: The Third Dimension (3D beta)", tag: "Art",
+      bullets: [
+        "<b>A real 3D table.</b> The board, every Tavern and building, and every piece are now 3D models with lighting, soft shadows, moving water and drifting fog-of-war mist. Both OT² and <b>Last Call</b> (ruined town, bayou, moonlit nights with lantern pools) are in 3D.",
+        "<b>Pieces come alive:</b> they idle, walk hex to hex along their path, swing, shoot (arrows, gun tracers with muzzle flash, spells), flinch when hit and fall in gold dust (zombies in green ichor). Team rings: emerald for you, lilac for foes, teal for allies, ivory for neutrals.",
+        "<b>Camera:</b> drag to pan, pinch or wheel to zoom, twist two fingers (or right-drag, the ⟲ ⟳ buttons, or Q/E) to rotate, two-finger drag up/down to tilt. <b>Whole board</b> and <b>Find my hero</b> work as before.",
+        "<b>Graphics: 3D / Classic 2D</b> and <b>3D quality: High / Medium / Low</b> are in the pause menu and Sound &amp; Music. If 3D runs slowly the game lowers quality by itself and then offers Classic 2D. Classic 2D is the board you know, unchanged.",
+        "The old <b>Graphics: Full / Reduced</b> switch is now called <b>Effects</b>. Rules, saves and online rooms are exactly the same: this update only changes how the table looks.",
+        "This is a <b>beta</b>: wolves are simple low-poly beasts for now, and more models and polish are on the way.",
+      ],
+      lesson: "view3d",
+    },
+    {
       id: "u40", version: "4.4", date: "2026-12-17", title: "OT² 4.4: the Tavern update, and The Na'Coby", tag: "Rules",
       bullets: [
         "<b>The Na'Coby</b> takes Warrior Black Momba's place on new tables. Nobody controls him and nothing can hurt him: every round he <b>roams</b> the table on his own, drifting toward pieces (never into a Tavern), and when he ends next to a piece, or a piece moves next to him, it rolls a d20 (once per piece). <b>1-10 Venom Claim</b>: the piece turns hostile (with a green venom sheen) and fights for him, until you call it home by attacking it and rolling 11-20 (it comes back at half HP). <b>11-20 Na'Coby's Gift</b>: +2 Attack and <b>First Strike</b> for good. Heroes resist the claim but lose half their HP.",
@@ -349,6 +361,15 @@
 
   const TUTORIAL_LESSONS = [
     {
+      id: "view3d", icon: "fit", title: "The 3D Table & Graphics", blurb: "Camera controls, and switching between 3D and Classic 2D.", added: "u41",
+      steps: [
+        { title: "Moving the camera", body: "<b>Drag</b> with one finger (or the mouse) to slide around the table. <b>Pinch</b> or use the <b>mouse wheel</b> to zoom. <b>Twist two fingers</b> to turn the table, and drag two fingers up or down to tilt it.", tip: "On a computer: right-drag (or Shift-drag) turns and tilts, Q and E turn, + and − zoom." },
+        { title: "Whole board & Find my hero", body: "The <b>Whole board</b> button pulls back to show the full table; <b>Find my hero</b> flies to your hero. The <b>⟲ ⟳</b> buttons on the left turn the table a step at a time. During the computer's turn the camera follows the action." },
+        { title: "Playing in 3D", body: "Tap a piece (its body or its hex) to select it: <b>gold hexes</b> show where it can move and <b>amber hexes</b> mark foes in reach. Tap a foe once for the odds, again to attack. Everything else works exactly like the classic board." },
+        { title: "Graphics: 3D / Classic 2D", body: "Open the <b>pause menu</b> (or <b>Sound &amp; Music</b>) and tap <b>Graphics</b> to switch between the 3D table and the <b>Classic 2D</b> board. <b>3D quality</b> (High, Medium, Low) trades shadows, glow and sharpness for speed.", tip: "If 3D stutters, the game lowers the quality on its own and then offers Classic 2D. Your choice is saved on this device." },
+      ],
+    },
+    {
       id: "basics", icon: "hall", title: "Basics & Your First Turn", blurb: "Move, gather, feed your army, win.", added: "Launch",
       steps: [
         { title: "The goal", body: "Guard <b>your Tavern</b> (your heart) and topple the enemy's. If your heart falls, the kitchen closes and you lose. Every piece can <b>move once</b> and <b>act once</b> each turn, in either order. When you're done, tap <b>End Turn</b>.", tip: "The Ready counter and <b>Next unit</b> button find pieces that still have a move or action." },
@@ -433,7 +454,7 @@
         { title: "A living board", body: "Pieces <b>breathe</b> with a tiny bob, each out of step. A piece that has <b>already acted holds still</b>, so a gentle bob means it can still move or strike. Walks <b>hop</b> from hex to hex with a puff of dust.", tip: "Gold ring + bob = ready. Still and dimmed = done for the turn.", added: "u34" },
         { title: "Hits you can feel", body: "<b>Crits and kills</b> freeze the frame for a beat and give the table a small shake. Numbers float over the hex: <b>-8</b> damage, <b>CRIT -14!</b>, <b>+6</b> heal, <b>+25g</b> plunder, <b>MISS</b>, <b>BLOCKED</b>. Gold coins fly on plunder, a green shimmer marks heals and buffs.", added: "u34" },
         { title: "4.3: a roomier, richer board", body: "Pieces now stand a size smaller inside their hex, so nothing overlaps; the board opens closer and you can pinch or use <b>−</b> to see more. Every piece has a <b>team-coloured rim</b> (emerald for you, lilac for foes, teal for allies) and a <b>gold chevron</b> on it pointing the way it faces. Water ripples, fireflies come out at night, and in battle scenes each damage type has its own strike (slash, pierce, blunt shockwave, fire, frost, lightning, holy, shadow, acid).", tip: "Last Call has its own ruined-parish terrain: streets, bayou, cypress swamp, levees and wrecked cars.", added: "u39" },
-        { title: "Graphics: Full / Reduced", body: "Open the <b>pause menu</b> (or <b>Sound &amp; Music</b>) and tap <b>Graphics</b> (it used to be called Board animations) to switch <b>Full</b> or <b>Reduced</b>. Reduced also drops the 4.3 drifting particles and rippling water. It stops the bobbing, hopping, hit-stop, shake and sparks; floating numbers still appear, held still. It is saved on this device and starts Reduced if your device asks for reduced motion.", tip: "Prone to motion sickness or on an older phone? Choose Reduced.", added: "u34" },
+        { title: "Effects: Full / Reduced", body: "Open the <b>pause menu</b> (or <b>Sound &amp; Music</b>) and tap <b>Effects</b> (called Graphics before 5.0) (it used to be called Board animations) to switch <b>Full</b> or <b>Reduced</b>. Reduced also drops the 4.3 drifting particles and rippling water. It stops the bobbing, hopping, hit-stop, shake and sparks; floating numbers still appear, held still. It is saved on this device and starts Reduced if your device asks for reduced motion.", tip: "Prone to motion sickness or on an older phone? Choose Reduced.", added: "u34" },
         { title: "Sound & Music: the soundtrack", body: "Open <b>Sound &amp; Music</b> from the title screen or the pause menu to set the <b>Music</b> and <b>Effects</b> volume separately, or tick <b>Mute everything</b>. Your settings are saved on this device, and sound starts after your first tap.<br>The music follows the game: the title theme on the menus, a calm board loop early in a match, your faction's theme from turn 12, and battle music during battle scenes, then a victory or defeat stinger. <b>Last Call</b> has its own eerie setup theme, a sparse bayou day, and a night theme that grows heavier with each night, plus rescue and overrun stingers. Themes crossfade smoothly.", added: "u38" },
       ],
     },

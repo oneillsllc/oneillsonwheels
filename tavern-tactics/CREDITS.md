@@ -51,3 +51,20 @@ New themes, all original compositions sequenced live in the browser (js/audio.js
 | Bayou Daylight | Last Call day |
 | The Horde After Dark | Last Call night (layers grow with the night number) |
 | Rotors Over the Bayou / Overrun | Last Call rescue or cure / overrun |
+
+## 3D board (OT² 5.0, 2026-12-17)
+The 3D table (js/r3d.js, source js/r3d.src.js) is built with **three.js** r187 (MIT licence, (c) 2010-2025 three.js authors,
+https://github.com/mrdoob/three.js), bundled with esbuild. The 3D models are by **Kay Lousberg (KayKit, www.kaylousberg.com)**,
+all released under **Creative Commons Zero (CC0 1.0)**: free for personal, educational and commercial use, no attribution required
+(credited here with thanks). Each pack's own LICENSE.txt was checked. Models were trimmed, recompressed (meshopt) and their
+red tones shifted to amber/gold for the game's palette; they live in the 3d/ folder.
+
+| Pack | Source | Licence | Used for |
+|---|---|---|---|
+| KayKit Medieval Hexagon Pack 1.0 | https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0 | CC0 1.0 | Hex tiles, trees, hills, crags, ruins, mines, farms, taverns, buildings, walls, props (3d/hex.glb) |
+| KayKit Character Pack: Adventurers 1.0 | https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 | CC0 1.0 | Knight, Barbarian, Mage, Rogue figures, weapons and all animations (3d/chars/, 3d/gear.glb) |
+| KayKit Character Pack: Skeletons 1.0 | https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0 | CC0 1.0 | Undead figures and their weapons |
+| KayKit City Builder Bits 1.0 | https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0 | CC0 1.0 | Last Call ruined town: buildings, cars, street lights, trash (3d/lc.glb) |
+| KayKit Halloween Bits 1.0 | https://github.com/KayKit-Game-Assets/KayKit-Halloween-Bits-1.0 | CC0 1.0 | Last Call dead trees, fences, graves, lanterns |
+
+Wolves and police dogs, team rings, health bars, water, fog mist, highlights and particles are made in code.
