@@ -133,22 +133,22 @@
   const S = {
     // battle-scene effects
     swing(t) { noise(B(), t, 0.14, 0.22, "bandpass", 900, 0.9); noise(B(), t + 0.05, 0.12, 0.16, "bandpass", 2400, 1.1); },
-    arrow(t) { pluck(B(), 45, t, 0.16, 0.12, 1800); noise(B(), t + 0.03, 0.3, 0.1, "highpass", 4500, 0.7); },
+    arrow(t) { pluck(B(), 45, t, 0.12, 0.13, 2400); noise(B(), t + 0.005, 0.04, 0.2, "bandpass", 3000, 1.4); noise(B(), t + 0.03, 0.24, 0.14, "bandpass", 1700, 0.6); noise(B(), t + 0.2, 0.05, 0.2, "bandpass", 850, 1.6); tone(B(), 190, t + 0.2, 0.07, "triangle", 0.08, 120); },
     spell(t) { tone(B(), 523, t, 0.4, "sine", 0.06, 1046); tone(B(), 784, t + 0.06, 0.38, "triangle", 0.035, 1568); noise(B(), t, 0.4, 0.06, "highpass", 6000, 0.8); },
-    gun(t) { noise(B(), t, 0.05, 0.6, "highpass", 1800, 0.7); noise(B(), t, 0.22, 0.45, "lowpass", 900, 0.8); tone(B(), 150, t, 0.16, "sine", 0.34, 50); noise(B(), t + 0.08, 0.35, 0.08, "bandpass", 700, 0.6); },
+    gun(t) { noise(B(), t, 0.012, 0.9, "highpass", 3200, 0.6); noise(B(), t, 0.06, 0.6, "bandpass", 1600, 0.7); noise(B(), t + 0.008, 0.3, 0.55, "lowpass", 650, 0.8); tone(B(), 170, t, 0.14, "sine", 0.42, 45); tone(B(), 62, t, 0.26, "sine", 0.3, 30); noise(B(), t + 0.07, 0.5, 0.1, "bandpass", 520, 0.5); noise(B(), t + 0.16, 0.22, 0.05, "highpass", 4500, 0.6); },
     acid(t) { noise(B(), t, 0.22, 0.18, "bandpass", 1200, 4); tone(B(), 260, t, 0.25, "sine", 0.06, 90); noise(B(), t + 0.12, 0.3, 0.1, "highpass", 3000, 0.6); },
     zap(t) { for (let i = 0; i < 5; i++) noise(B(), t + i * 0.03, 0.03, 0.25, "highpass", 3500 + i * 400, 2); tone(B(), 1200, t, 0.18, "square", 0.03, 300); },
     boom(t) { tone(B(), 95, t, 0.5, "sine", 0.32, 38); noise(B(), t, 0.25, 0.22, "lowpass", 380, 0.7); },
     click(t) { tone(B(), 880, t, 0.045, "triangle", 0.07); noise(B(), t, 0.02, 0.05, "highpass", 4000); },
     select(t) { pluck(B(), 76, t, 0.18, 0.12); pluck(B(), 83, t + 0.05, 0.2, 0.08); },
-    dice(t) { for (let i = 0; i < 6; i++) noise(B(), t + i * 0.085 + Math.random() * 0.03, 0.05, 0.32 - i * 0.04, "bandpass", 2600 + Math.random() * 1600, 3); },
+    dice(t) { for (let i = 0; i < 7; i++) { const tt = t + i * 0.08 + Math.random() * 0.03, v = 0.32 - i * 0.03; noise(B(), tt, 0.045, v, "bandpass", 2400 + Math.random() * 1800, 3.2); tone(B(), 900 + Math.random() * 500, tt, 0.035, "triangle", v * 0.25); } noise(B(), t + 0.6, 0.08, 0.3, "bandpass", 1500, 2); },
     land(t) { noise(B(), t, 0.08, 0.35, "bandpass", 1800, 2); tone(B(), 220, t, 0.12, "sine", 0.12); },
-    hit(t) { noise(B(), t, 0.14, 0.5, "bandpass", 700, 0.8); tone(B(), 130, t, 0.18, "sine", 0.28, 55); noise(B(), t, 0.05, 0.2, "highpass", 3000); },
+    hit(t) { noise(B(), t, 0.14, 0.5, "bandpass", 700, 0.8); tone(B(), 130, t, 0.18, "sine", 0.28, 55); noise(B(), t, 0.05, 0.24, "highpass", 3000); [[2360, 0.05], [3540, 0.035], [5230, 0.02]].forEach(([f, v]) => tone(B(), f, t + 0.003, 0.32, "sine", v, f * 0.995)); },
     parry(t) { noise(B(), t, 0.04, 0.42, "highpass", 3600, 1); [[1880, 0.085], [2790, 0.06], [3910, 0.045], [5230, 0.03]].forEach(([f, v], i) => tone(B(), f, t + i * 0.004, 0.55 - i * 0.08, "sine", v, f * 0.992)); noise(B(), t + 0.015, 0.2, 0.12, "bandpass", 5200, 4); tone(B(), 240, t, 0.08, "triangle", 0.08); },
     miss(t) { noise(B(), t, 0.26, 0.2, "bandpass", 2600, 0.5); tone(B(), 500, t, 0.2, "sine", 0.03, 300); },
     crit(t) { noise(B(), t, 0.16, 0.5, "bandpass", 900, 1); tone(B(), 100, t, 0.3, "sine", 0.3, 45); [76, 79, 83, 88].forEach((m, i) => pluck(B(), m, t + 0.06 + i * 0.06, 0.4, 0.11, 5000)); },
-    coin(t) { tone(B(), 1568, t, 0.08, "square", 0.04); tone(B(), 2093, t + 0.07, 0.18, "square", 0.04); },
-    build(t) { [0, 0.13, 0.26].forEach((w) => { noise(B(), t + w, 0.07, 0.35, "bandpass", 450, 2); tone(B(), 170, t + w, 0.09, "sine", 0.14); }); },
+    coin(t) { [[2093, 0], [2794, 0.07], [2637, 0.15]].forEach(([f, d]) => { tone(B(), f, t + d, 0.22, "sine", 0.07); tone(B(), f * 2.76, t + d, 0.1, "sine", 0.02); }); noise(B(), t, 0.02, 0.08, "highpass", 6000); },
+    build(t) { [0, 0.14, 0.28].forEach((w, i) => { noise(B(), t + w, 0.07, 0.36, "bandpass", 450, 2); tone(B(), 170 - i * 8, t + w, 0.1, "sine", 0.16, 90); noise(B(), t + w, 0.025, 0.12, "highpass", 2500); }); noise(B(), t + 0.4, 0.18, 0.12, "lowpass", 500); },
     train(t) { noise(B(), t, 0.06, 0.3, "bandpass", 600, 2); [67, 71, 74].forEach((m, i) => pluck(B(), m, t + 0.05 + i * 0.07, 0.35, 0.1)); },
     hire(t) { for (let i = 0; i < 4; i++) tone(B(), 1400 + Math.random() * 900, t + i * 0.05, 0.08, "square", 0.03); horn(B(), 55, t + 0.15, 0.35, 0.06); horn(B(), 62, t + 0.15, 0.35, 0.05); },
     befriend(t) { [62, 66, 69, 74].forEach((m, i) => flute(B(), m + 12, t + i * 0.1, 0.5 - i * 0.05, 0.06)); pad(B(), [50, 57], t, 0.9, 0.04, "triangle"); },
@@ -164,6 +164,78 @@
     try { S[name](ctx.currentTime + 0.01); } catch (e) {}
   };
   A.sfxNames = Object.keys(S);
+
+
+  // ---------- OT² 4.3 music: extra synthesized voices ----------
+  // steel-string guitar / slide guitar (Karplus-Strong), cached per pitch
+  const ksCache = {};
+  function ksBuf(m, bright) {
+    const key = m + ":" + (bright ? 1 : 0); if (ksCache[key]) return ksCache[key];
+    const sr = ctx.sampleRate, f = hz(m), N = Math.max(2, Math.round(sr / f)), secs = bright ? 2.4 : 3.2, len = Math.floor(sr * secs);
+    const b = ctx.createBuffer(1, len, sr), d = b.getChannelData(0), ring = new Float32Array(N);
+    let s = (m * 7919 + 17) >>> 0; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296) * 2 - 1;
+    let lp = 0; const k = bright ? 0.9 : 0.55;
+    for (let i = 0; i < N; i++) { lp += (rnd() - lp) * k; ring[i] = lp; }
+    const decay = bright ? 0.9962 : 0.9975; let j = 0, prev = 0;
+    for (let i = 0; i < len; i++) { const v = ring[j]; d[i] = v; const nx = ring[(j + 1) % N]; ring[j] = decay * 0.5 * (v + nx); prev = ring[j]; j = (j + 1) % N; }
+    const fade = Math.floor(sr * 0.08); for (let i = 0; i < fade; i++) d[len - 1 - i] *= i / fade;
+    return (ksCache[key] = b);
+  }
+  function guitar(dest, m, t, dur, vol, o) {
+    o = o || {};
+    const src = ctx.createBufferSource(); src.buffer = ksBuf(m, o.bright);
+    const g = ctx.createGain(); let tail = g;
+    const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = o.lp || (o.bright ? 5200 : 3400); src.connect(f); f.connect(g);
+    if (o.pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = o.pan; g.connect(p); tail = p; }
+    tail.connect(dest);
+    if (o.slide) {
+      src.playbackRate.setValueAtTime(Math.pow(2, -(o.slide || 2) / 12), t);
+      src.playbackRate.exponentialRampToValueAtTime(1, t + (o.slideT || 0.22));
+    }
+    const end = t + Math.max(0.08, dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.004);
+    g.gain.setTargetAtTime(vol * 0.35, t + 0.05, 0.5);
+    g.gain.setTargetAtTime(0.0001, end, 0.06);
+    src.start(t); src.stop(end + 0.4);
+  }
+  function kick(dest, t, vol) { tone(dest, 150, t, 0.22, "sine", vol, 42); noise(dest, t, 0.02, vol * 0.3, "lowpass", 1200); }
+  function heartbeat(dest, t, vol) { tone(dest, 62, t, 0.16, "sine", vol, 38); tone(dest, 55, t + 0.2, 0.2, "sine", vol * 0.7, 34); }
+  function cricket(dest, t, vol, pan) {
+    for (let i = 0; i < 3; i++) {
+      const tt = t + i * 0.045, o = ctx.createOscillator(), g = ctx.createGain(); o.type = "sine"; o.frequency.value = 4400 + Math.random() * 300;
+      g.gain.setValueAtTime(0.0001, tt); g.gain.linearRampToValueAtTime(vol, tt + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, tt + 0.03);
+      o.connect(g); let tail = g; if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); tail = p; } tail.connect(dest);
+      o.start(tt); o.stop(tt + 0.04);
+    }
+  }
+  function groan(dest, t, vol, pan) {
+    const dur = 1.6 + Math.random() * 0.8, o = ctx.createOscillator(), o2 = ctx.createOscillator();
+    o.type = "sawtooth"; o2.type = "sawtooth";
+    const f0 = 78 + Math.random() * 22;
+    for (const x of [o, o2]) { x.frequency.setValueAtTime(f0, t); x.frequency.linearRampToValueAtTime(f0 * 0.82, t + dur); }
+    o2.detune.value = 14;
+    const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 4.5; lg.gain.value = 3; lfo.connect(lg); lg.connect(o.frequency); lfo.start(t); lfo.stop(t + dur + 0.1);
+    const fm = ctx.createBiquadFilter(); fm.type = "bandpass"; fm.frequency.value = 520; fm.Q.value = 2.2;
+    const fm2 = ctx.createBiquadFilter(); fm2.type = "lowpass"; fm2.frequency.value = 1400;
+    const g = ctx.createGain(); o.connect(fm); o2.connect(fm); fm.connect(fm2); fm2.connect(g);
+    let tail = g; if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); tail = p; } tail.connect(dest);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.5); g.gain.setValueAtTime(vol, t + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.start(t); o2.start(t); o.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
+  }
+  function riserFx(dest, t, vol, secs) {
+    const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 1.5; f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(3200, t + secs);
+    const g = ctx.createGain(); s.connect(f); f.connect(g); g.connect(dest);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + secs * 0.95); g.gain.linearRampToValueAtTime(0.0001, t + secs + 0.3);
+    s.start(t); s.stop(t + secs + 0.35);
+  }
+  function windFx(dest, t, vol, secs) {
+    const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 420; f.Q.value = 0.8;
+    const g = ctx.createGain(); s.connect(f); f.connect(g); g.connect(dest);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + secs * 0.4); g.gain.linearRampToValueAtTime(0.0001, t + secs);
+    s.start(t); s.stop(t + secs + 0.05);
+  }
 
   // ---------- music ----------
   // Small CC0 instrument samples (VSCO 2 CE and VCSL, see audio/SAMPLES.md) play through the sequencer below, with a generated
@@ -359,6 +431,9 @@
         { role: "perc", kind: "bodhran", pat: "x..x.x", vol: 0.16, on: "A3 C" },
         { role: "perc", kind: "bodhran", pat: "x.....", vol: 0.13, on: "B" },
         { role: "perc", kind: "jin", pat: ".x.x.x", vol: 0.04, on: "A2 A3 C" },
+        { role: "pad", kind: "choir", vowel: "oo", voice: "f", vol: 0.16, hold: 4, oct: 12, on: "B C O", a: 1.5 },
+        { role: "bass", inst: "cellos", vol: 0.14, hold: 2, oct: -12, on: "A2 B A3 C O", a: 0.6 },
+        { role: "counter", inst: "vlns", vol: 0.16, oct: 0, on: "C", a: 0.3 },
       ],
     },
     humans: {
@@ -386,6 +461,8 @@
         { role: "pad", inst: "vlns", vol: 0.12, hold: 2, oct: 0, on: "B A3 C", a: 0.8 },
         { role: "pad", kind: "choir", vowel: "aa", voice: "f", vol: 0.34, hold: 4, oct: 12, on: "C" },
         { role: "riser", on: "A3", vol: 0.5 }, { role: "riser", on: "B", vol: 0.45 },
+        { role: "pad", inst: "vlns", vol: 0.07, hold: 2, oct: 12, on: "A A2 A3 B C", a: 1.0 },
+        { role: "bass", inst: "cellos", vol: 0.1, hold: 2, oct: -12, on: "A2 A3 C", a: 0.5 },
       ],
     },
     elves: {
@@ -412,6 +489,8 @@
         { role: "drone", inst: "cellos", vol: 0.1, hold: 2, on: "A A2 B A3 C" },
         { role: "toll", inst: "bell", vol: 0.1, every: 2, up: 12, on: "A2 B A3 C" },
         { role: "perc", kind: "timp", pat: "x.....", vol: 0.14, on: "C" },
+        { role: "pad", inst: "vlns", vol: 0.07, hold: 2, oct: 12, on: "A A2 A3 B C", a: 1.0 },
+        { role: "bass", inst: "cellos", vol: 0.1, hold: 2, oct: -12, on: "A2 A3 C", a: 0.5 },
       ],
     },
     orcs: {
@@ -438,6 +517,8 @@
         { role: "pad", kind: "choir", vowel: "aa", voice: "m", vol: 0.32, hold: 2, oct: 0, on: "B C", a: 0.5, lp: 2200 },
         { role: "pad", inst: "cellos", vol: 0.12, hold: 2, oct: 12, on: "A2 A3 C", a: 0.4 },
         { role: "riser", on: "A3", vol: 0.55 }, { role: "riser", on: "B", vol: 0.5 }, { role: "riser", on: "C", vol: 0.5 },
+        { role: "pad", inst: "vlns", vol: 0.07, hold: 2, oct: 12, on: "A A2 A3 B C", a: 1.0 },
+        { role: "bass", inst: "cellos", vol: 0.1, hold: 2, oct: -12, on: "A2 A3 C", a: 0.5 },
       ],
     },
     undead: {
@@ -463,6 +544,8 @@
         { role: "perc", kind: "timp", pat: "....x...", vol: 0.18, on: "B C" },
         { role: "perc", kind: "taiko", pat: "x.......", vol: 0.3, on: "C" },
         { role: "riser", on: "A3", vol: 0.4 }, { role: "riser", on: "C", vol: 0.45 },
+        { role: "pad", inst: "vlns", vol: 0.07, hold: 2, oct: 12, on: "A A2 A3 B C", a: 1.0 },
+        { role: "bass", inst: "cellos", vol: 0.1, hold: 2, oct: -12, on: "A2 A3 C", a: 0.5 },
       ],
     },
     // rules v13: the Ironhearth Clan. Low brass over a marching anvil, a deep hall choir on the bridge.
@@ -491,6 +574,8 @@
         { role: "drone", inst: "cellos", vol: 0.14, hold: 2, on: "I A A2 B A3 C" },
         { role: "toll", inst: "bell", vol: 0.08, every: 4, up: 0, low: 1, on: "B C" },
         { role: "riser", on: "A3", vol: 0.45 }, { role: "riser", on: "C", vol: 0.45 },
+        { role: "pad", inst: "vlns", vol: 0.07, hold: 2, oct: 12, on: "A A2 A3 B C", a: 1.0 },
+        { role: "bass", inst: "cellos", vol: 0.1, hold: 2, oct: -12, on: "A2 A3 C", a: 0.5 },
       ],
     },
     // rules v14: the Mireborn. A slow 6/8 swamp: hand drums, eerie bowed strings, a breathy reed and a low hum.
@@ -518,6 +603,8 @@
         { role: "harm", inst: "flute", vol: 0.18, oct: 0, shift: -2, on: "A3 C" },
         { role: "toll", inst: "bell", vol: 0.07, every: 4, up: 0, low: 1, on: "A2 B C" },
         { role: "riser", on: "A3", vol: 0.35 }, { role: "riser", on: "C", vol: 0.4 },
+        { role: "pad", inst: "vlns", vol: 0.07, hold: 2, oct: 12, on: "A A2 A3 B C", a: 1.0 },
+        { role: "bass", inst: "cellos", vol: 0.1, hold: 2, oct: -12, on: "A2 A3 C", a: 0.5 },
       ],
     },
     // rules v14: the Drakeguard. A soaring A-minor march for horns and strings, thunder drums and a full choir.
@@ -546,6 +633,8 @@
         { role: "pad", inst: "vlns", vol: 0.1, hold: 2, oct: 12, on: "A3 C", a: 0.8 },
         { role: "toll", inst: "bell", vol: 0.1, every: 2, up: 12, on: "C" },
         { role: "riser", on: "A3", vol: 0.5 }, { role: "riser", on: "B", vol: 0.45 }, { role: "riser", on: "C", vol: 0.5 },
+        { role: "pad", inst: "vlns", vol: 0.07, hold: 2, oct: 12, on: "A A2 A3 B C", a: 1.0 },
+        { role: "bass", inst: "cellos", vol: 0.1, hold: 2, oct: -12, on: "A2 A3 C", a: 0.5 },
       ],
     },
     // rules v14: the Tinker Guild. A quick, cheeky jig: plucked strings, clanking anvils, a scrappy fiddle and a jangle.
@@ -574,6 +663,181 @@
         { role: "bass", inst: "horn", vol: 0.24, hold: 1, oct: 0, on: "A2 B A3 C O", a: 0.08, tri: 1 },
         { role: "toll", inst: "bell", vol: 0.08, every: 2, up: 12, on: "A2 C" },
         { role: "riser", on: "A3", vol: 0.4 }, { role: "riser", on: "C", vol: 0.45 },
+        { role: "pad", inst: "vlns", vol: 0.07, hold: 2, oct: 12, on: "A A2 A3 B C", a: 1.0 },
+        { role: "bass", inst: "cellos", vol: 0.1, hold: 2, oct: -12, on: "A2 A3 C", a: 0.5 },
+      ],
+    },
+
+
+    // ================= OT² 4.3 soundtrack =================
+    // Calm board loop for the main game: a slow air, harp and soft fiddle, light bodhrán.
+    board: {
+      title: "Roads Between the Keeps", bpm: 76, steps: 6, root: 57, scale: "dorian", loopFrom: 1, seed: 71, wet: 0.7, gain: 0.85,
+      form: ["I", "A", "A2", "B", "A3", "O"],
+      sec: {
+        I: { bars: 2, prog: pg("0 0") }, O: { bars: 4, prog: pg("0 3 0 0") },
+        A: { bars: 8, prog: pg("0 0 3 3 0 6 3 0"), seed: 7101, lo: 1, hi: 8, start: 2, long: 1 },
+        A2: { bars: 8, prog: pg("0 0 3 3 0 6 3 0"), seed: 7101, orn: 1, lo: 1, hi: 8, long: 1 },
+        B: { bars: 8, prog: pg("0 5 3 6 0 5 3 0"), seed: 7202, scale: "minor", lo: 1, hi: 9, start: 4 },
+        A3: { bars: 8, prog: pg("0 0 3 3 0 6 3 0"), seed: 7103, lo: 2, hi: 9, long: 1 },
+      },
+      layers: [
+        { role: "drone", inst: "cellos", vol: 0.14, hold: 2, on: "I A A2 B A3 O" },
+        { role: "arp", inst: "harp", vol: 0.42, pat: [0, 2, 1, 3, 1, 2], on: "I A A2 B A3 O", dur: 1.8 },
+        { role: "pad", kind: "choir", vowel: "oo", voice: "f", vol: 0.2, hold: 2, oct: 12, on: "A2 B A3 O", a: 1.4 },
+        { role: "counter", inst: "cellos", vol: 0.2, oct: 0, on: "B" },
+        { role: "lead", inst: "flute", vol: 0.4, oct: 12, on: "A A2 A3", legato: 1, a: 0.08 },
+        { role: "lead", inst: "fiddle", vol: 0.36, oct: 0, on: "B", legato: 0.98, a: 0.1 },
+        { role: "harm", inst: "fiddle", vol: 0.18, shift: -2, on: "A3" },
+        { role: "pad", inst: "vlns", vol: 0.09, hold: 2, on: "B A3 O", a: 1.1 },
+        { role: "perc", kind: "timp", pat: "x.....", vol: 0.1, on: "A2 A3 B" },
+      ],
+    },
+    // Intense layer for battle scenes and the late game: driving reel with bodhrán, low strings and horns.
+    war: {
+      title: "Charge of the Clans", bpm: 104, steps: 6, root: 50, scale: "dorian", loopFrom: 1, seed: 83, wet: 0.42, gain: 0.95,
+      form: ["I", "A", "A2", "B", "A3", "B", "A2"],
+      sec: {
+        I: { bars: 2, prog: pg("0 0") },
+        A: { bars: 8, prog: pg("0 0 6 6 0 0 3 6"), seed: 8301, lo: 2, hi: 10, start: 4 },
+        A2: { bars: 8, prog: pg("0 0 6 6 0 0 3 6"), seed: 8301, orn: 1, lo: 2, hi: 10 },
+        B: { bars: 8, prog: pg("0 5 3 6 0 5 6 0"), seed: 8402, scale: "minor", lo: 3, hi: 11, start: 7 },
+        A3: { bars: 8, prog: pg("0 0 6 6 0 0 3 6"), seed: 8303, lo: 3, hi: 11 },
+      },
+      layers: [
+        { role: "osti", inst: "cellospic", vol: 0.46, pat: "x.xx.x", low: 1, on: "I A A2 B A3" },
+        { role: "drone", inst: "cellos", vol: 0.14, hold: 2, on: "I A A2 B A3" },
+        { role: "perc", kind: "timp", pat: "x...x.", vol: 0.3, on: "I A A2 B A3" },
+        { role: "perc", kind: "anvil", pat: "..x..x", vol: 0.14, on: "A2 B A3" },
+        { role: "perc", kind: "timp", pat: "x.....", vol: 0.26, on: "A2 B A3" },
+        { role: "perc", kind: "taiko", pat: "x..x..", vol: 0.22, on: "B A3" },
+        { role: "lead", inst: "horn", vol: 0.56, oct: 0, on: "A A2 A3", legato: 0.9, a: 0.05 },
+        { role: "lead", inst: "vlns", vol: 0.4, oct: 12, on: "B", legato: 1, a: 0.25 },
+        { role: "harm", inst: "horn", vol: 0.28, shift: -2, on: "A2 A3" },
+        { role: "bass", inst: "horn", vol: 0.26, hold: 1, on: "B A3", a: 0.08, tri: 1 },
+        { role: "pad", kind: "choir", vowel: "aa", voice: "m", vol: 0.22, hold: 2, on: "B A3", a: 0.5, lp: 2400 },
+        { role: "riser", on: "B", vol: 0.5 }, { role: "riser", on: "A3", vol: 0.45 },
+      ],
+    },
+    // Last Call setup / title: eerie, slow, detuned slide guitar over a low drone.
+    lctitle: {
+      title: "Last Call at the Crossroads", bpm: 60, steps: 8, root: 45, scale: "phryg", loopFrom: 1, seed: 91, wet: 0.85, gain: 1.8,
+      form: ["I", "A", "A2", "B", "A3", "O"],
+      sec: {
+        I: { bars: 2, prog: pg("0 0") }, O: { bars: 4, prog: pg("0 1 0 0") },
+        A: { bars: 8, prog: pg("0 0 1 0 0 5 1 0"), seed: 9101, lo: 3, hi: 10, start: 7, long: 1 },
+        A2: { bars: 8, prog: pg("0 0 1 0 0 5 1 0"), seed: 9101, orn: 1, lo: 3, hi: 10, long: 1 },
+        B: { bars: 8, prog: pg("0 1 0 6 5 1 0 1"), seed: 9202, scale: "harm", lo: 3, hi: 11, start: 5, long: 1 },
+        A3: { bars: 8, prog: pg("0 0 1 0 0 5 1 0"), seed: 9103, lo: 4, hi: 11, long: 1 },
+      },
+      layers: [
+        { role: "drone", inst: "cellos", vol: 0.38, hold: 4, on: "I A A2 B A3 O" },
+        { role: "wind", vol: 0.095, on: "I A A2 B A3 O" },
+        { role: "lead", inst: "pont", vol: 0.494, oct: 12, on: "A A2 B A3", long: 1, a: 0.5, legato: 1, peak: 1 },
+        { role: "pad", kind: "choir", vowel: "oo", voice: "m", vol: 0.494, hold: 2, on: "A2 B A3 O", a: 1.8, lp: 1800 },
+        { role: "pad", inst: "pont", vol: 0.228, hold: 2, oct: 12, on: "B A3", a: 1.4, peak: 1 },
+        { role: "crickets", vol: 0.067, on: "I A A2 B A3 O" },
+        { role: "groan", vol: 0.133, on: "B A3" },
+        { role: "toll", inst: "bell", vol: 0.19, every: 4, low: 1, on: "A2 B A3" },
+      ],
+    },
+    // Last Call day: tense, sparse bayou. Slide guitar, crickets, low drones, a slow heartbeat pulse.
+    lcday: {
+      title: "Bayou Daylight", bpm: 72, steps: 8, root: 45, scale: "dorian", loopFrom: 1, seed: 95, wet: 0.7, gain: 0.9,
+      form: ["I", "A", "A2", "B", "A3", "B", "A2"],
+      sec: {
+        I: { bars: 2, prog: pg("0 0") },
+        A: { bars: 8, prog: pg("0 0 3 3 0 6 3 0"), seed: 9501, lo: 2, hi: 9, start: 4, long: 1 },
+        A2: { bars: 8, prog: pg("0 0 3 3 0 6 3 0"), seed: 9501, orn: 1, lo: 2, hi: 9, long: 1 },
+        B: { bars: 8, prog: pg("0 6 5 3 0 6 1 0"), seed: 9602, scale: "minor", lo: 2, hi: 10, start: 6, long: 1 },
+        A3: { bars: 8, prog: pg("0 0 3 3 0 6 3 0"), seed: 9503, lo: 3, hi: 10, long: 1 },
+      },
+      layers: [
+        { role: "drone", inst: "cellos", vol: 0.17, hold: 2, on: "I A A2 B A3" },
+        { role: "crickets", vol: 0.04, on: "I A A2 B A3" },
+        { role: "wind", vol: 0.035, on: "I A A2 B A3" },
+        { role: "arp", inst: "harp", vol: 0.3, pat: [0, 2, 1, 3, 1, 2], on: "I A A3", dur: 1.6 },
+        { role: "lead", inst: "flute", vol: 0.3, oct: 0, on: "A A2", legato: 1, a: 0.2, lp: 2200 },
+        { role: "hb", vol: 0.16, pat: "x.......", on: "A2 B A3" },
+        { role: "lead", inst: "fiddle", vol: 0.22, oct: 0, on: "B A3", legato: 1, a: 0.25, lp: 2400 },
+        { role: "pad", inst: "vlns", vol: 0.07, hold: 2, on: "B", a: 1.2 },
+      ],
+    },
+    // Last Call night: dark pulsing horror. Layers come in with the horde (p.lvl 0..3).
+    lcnight: {
+      title: "The Horde After Dark", bpm: 96, steps: 8, root: 43, scale: "phryg", loopFrom: 1, seed: 97, wet: 0.6, gain: 0.95,
+      form: ["I", "A", "A2", "B", "A3", "B", "A2"],
+      sec: {
+        I: { bars: 2, prog: pg("0 0") },
+        A: { bars: 8, prog: pg("0 0 1 0 0 0 1 0"), seed: 9701, lo: 4, hi: 11, start: 7 },
+        A2: { bars: 8, prog: pg("0 0 1 0 0 0 1 0"), seed: 9701, orn: 1, lo: 4, hi: 11 },
+        B: { bars: 8, prog: pg("0 1 0 1 5 1 0 1"), seed: 9802, scale: "harm", lo: 4, hi: 12, start: 8 },
+        A3: { bars: 8, prog: pg("0 0 1 0 0 0 1 0"), seed: 9703, lo: 5, hi: 12 },
+      },
+      layers: [
+        { role: "drone", inst: "cellos", vol: 0.2, hold: 2, on: "I A A2 B A3" },
+        { role: "crickets", vol: 0.025, on: "I A" },
+        { role: "hb", vol: 0.26, pat: "x...x...", on: "I A A2 B A3" },
+        { role: "osti", inst: "cellospic", vol: 0.4, pat: "x.x.x.x.", low: 1, on: "A A2 B A3" },
+        { role: "lead", inst: "fiddle", vol: 0.22, on: "A B", long: 1, a: 0.3, legato: 1, lp: 2200 },
+        { role: "pad", inst: "pont", vol: 0.14, hold: 2, oct: 12, on: "A A2 B A3", a: 1.0, peak: 1 },
+        { role: "lead", inst: "pont", vol: 0.22, oct: 12, on: "A2 B A3", long: 1, a: 0.4, legato: 1, peak: 1, minLvl: 1 },
+        { role: "perc", kind: "taiko", pat: "x...x...", vol: 0.34, on: "A A2 B A3", minLvl: 1 },
+        { role: "groan", vol: 0.08, on: "A2 B A3" },
+        { role: "perc", kind: "taiko", pat: "..x...x.", vol: 0.3, on: "A2 B A3", minLvl: 1 },
+        { role: "perc", kind: "timp", pat: "x.x.x.x.", vol: 0.2, on: "B A3", minLvl: 2 },
+        { role: "kick", vol: 0.34, pat: "x...x.x.", on: "A2 B A3", minLvl: 2 },
+        { role: "pad", kind: "choir", vowel: "aa", voice: "m", vol: 0.26, hold: 2, on: "B A3", a: 0.8, lp: 2200, minLvl: 2 },
+        { role: "perc", kind: "taiko", pat: "x.xxx.xx", vol: 0.34, on: "A3 B", minLvl: 3 },
+        { role: "lead", inst: "horn", vol: 0.3, on: "B A3", legato: 0.9, minLvl: 3 },
+      ],
+    },
+    // ---- stingers (played once) ----
+    victory: {
+      title: "The Table Is Ours", bpm: 104, steps: 6, root: 55, scale: "mixo", loopFrom: 0, once: 1, seed: 5, wet: 0.6,
+      form: ["A", "B"], sec: { A: { bars: 2, prog: pg("0 3") }, B: { bars: 3, prog: pg("4 0 0") } },
+      layers: [
+        { role: "sting", inst: "horn", vol: 0.5, notes: [[0, 0, 0, 2], [0, 2, 2, 2], [0, 4, 4, 2], [1, 0, 7, 6]], on: "A B" },
+        { role: "sting", inst: "vlns", vol: 0.36, oct: 12, notes: [[0, 0, 0, 2], [0, 2, 2, 2], [0, 4, 4, 2], [1, 0, 7, 6]], on: "A B" },
+        { role: "chord", inst: "vlns", vol: 0.22, bars: [2], on: "A B" },
+        { role: "chord", inst: "cellos", vol: 0.2, oct: -12, bars: [0, 1, 2, 3, 4], on: "A B" },
+        { role: "perc", kind: "timp", pat: "x..x.x", vol: 0.34, on: "A" }, { role: "perc", kind: "taiko", pat: "x.....x....x.....", vol: 0.4, on: "B" },
+        { role: "toll", inst: "bell", vol: 0.16, every: 1, up: 12, on: "B" },
+      ],
+    },
+    defeat: {
+      title: "The Lantern Goes Out", bpm: 66, steps: 6, root: 50, scale: "minor", loopFrom: 0, once: 1, seed: 6, wet: 0.8,
+      form: ["A", "B"], sec: { A: { bars: 2, prog: pg("0 5") }, B: { bars: 3, prog: pg("3 0 0") } },
+      layers: [
+        { role: "sting", inst: "horn", vol: 0.42, notes: [[0, 0, 4, 3], [0, 3, 3, 3], [1, 0, 2, 3], [2, 0, 0, 6]], on: "A B" },
+        { role: "sting", inst: "cellos", vol: 0.4, oct: -12, notes: [[0, 0, 0, 6], [1, 0, 0, 6], [2, 0, 3, 4], [3, 0, 0, 10]], on: "A B" },
+        { role: "chord", inst: "vlns", vol: 0.16, bars: [0, 1, 2, 3, 4], on: "A B" },
+        { role: "pad", kind: "choir", vowel: "oo", voice: "m", vol: 0.24, hold: 2, on: "A B", a: 1.2, lp: 1800 },
+        { role: "perc", kind: "timp", pat: "x.....", vol: 0.3, on: "A" }, { role: "perc", kind: "taiko", pat: "......x...........", vol: 0.45, on: "B" },
+      ],
+    },
+    lcwin: {
+      title: "Rotors Over the Bayou", bpm: 92, steps: 6, root: 50, scale: "major", loopFrom: 0, once: 1, seed: 7, wet: 0.65,
+      form: ["A", "B"], sec: { A: { bars: 2, prog: pg("0 5") }, B: { bars: 3, prog: pg("3 4 0") } },
+      layers: [
+        { role: "sting", inst: "horn", vol: 0.4, notes: [[0, 0, 0, 1], [0, 1, 2, 1], [0, 2, 4, 2], [0, 4, 5, 2], [1, 0, 7, 4], [2, 0, 7, 6], [3, 0, 9, 3], [4, 0, 7, 6]], on: "A B" },
+        { role: "sting", inst: "vlns", vol: 0.36, notes: [[0, 0, 4, 3], [0, 3, 5, 3], [1, 0, 7, 6], [3, 0, 9, 3], [4, 0, 7, 6]], on: "A B" },
+        { role: "chord", inst: "vlns", vol: 0.18, bars: [2], on: "A B" },
+        { role: "chord", inst: "cellos", vol: 0.2, oct: -12, bars: [0, 1, 2, 3, 4], on: "A B" },
+        { role: "perc", kind: "timp", pat: "x..x.x", vol: 0.3, on: "A B" },
+        { role: "toll", inst: "bell", vol: 0.12, every: 1, up: 12, on: "B" },
+      ],
+    },
+    lclose: {
+      title: "Overrun", bpm: 60, steps: 6, root: 43, scale: "phryg", loopFrom: 0, once: 1, seed: 8, wet: 0.85,
+      form: ["A", "B"], sec: { A: { bars: 2, prog: pg("0 1") }, B: { bars: 3, prog: pg("1 0 0") } },
+      layers: [
+        { role: "groan", vol: 0.16, on: "A B" },
+        { role: "sting", inst: "cellos", vol: 0.42, oct: -12, notes: [[0, 0, 0, 6], [1, 0, 0, 6], [2, 0, 1, 6], [3, 0, 0, 10]], on: "A B" },
+        { role: "sting", inst: "pont", vol: 0.3, notes: [[0, 2, 6, 4], [1, 2, 5, 4], [2, 0, 5, 5], [3, 0, 1, 8]], on: "A B" },
+        { role: "pad", kind: "choir", vowel: "oo", voice: "m", vol: 0.28, hold: 2, on: "A B", a: 1.4, lp: 1600 },
+        { role: "perc", kind: "taiko", pat: "x.....x.....", vol: 0.42, on: "A" }, { role: "perc", kind: "taiko", pat: "x.................", vol: 0.55, on: "B" },
+        { role: "hb", vol: 0.3, pat: "x..x..", on: "B" },
       ],
     },
   };
@@ -601,6 +865,7 @@
     const tones = [degM(X, ch), degM(X, ch + 2), degM(X, ch + 4), degM(X, ch + 7)];
     for (const L of T.layers) {
       if (!L.on.split(" ").includes(secName)) continue;
+      if (L.minLvl && (p.lvl || 0) < L.minLvl) continue;
       const V = (L.vol || 0.3) * (p.gain || 1);
       switch (L.role) {
         case "lead": case "harm": case "counter": {
@@ -647,6 +912,29 @@
           const m = tones[bi % 4 > 1 ? 2 : 0] + (L.up || 0) - (L.low ? 12 : 0) + 12;
           if (!smp(tg, "bell", m, t, 4, V, { r: 1.2, a: 0.004, rate: L.up ? 1 : 1 })) bell(tg, m, t, 2.4, V * 0.3);
         } break;
+        // ---- OT² 4.3 roles ----
+        case "gtr": { const c = L.pat[p.step % L.pat.length]; if (c && c !== ".") {
+          const base = tones[0] - 12 + (L.oct || 0);
+          if (c === "s") { [0, 2, 4].forEach((k, i) => guitar(tg, base + [0, X.sc[2], X.sc[4]][k === 0 ? 0 : k === 2 ? 1 : 2] + (i === 0 ? 0 : 12), t + i * 0.035, sd * 3, V * (i ? 0.7 : 1), { pan: L.pan })); }
+          else guitar(tg, base, t, sd * 1.5, V, { pan: L.pan });
+        } break; }
+        case "slide": if (X.mel) { for (const nt of X.mel[bi] || []) if (nt.s === p.step) { const m = degM(X, nt.d) + (L.oct || 0); guitar(tg, m, t, nt.len * sd * 0.95, V, { slide: nt.len >= 3 ? 2 : 1, slideT: 0.18, pan: L.pan, lp: 3000 }); } break; }
+        case "hb": { const c = L.pat[p.step % L.pat.length]; if (c && c !== ".") heartbeat(tg, t, V); break; }
+        case "kick": { const c = L.pat[p.step % L.pat.length]; if (c && c !== ".") kick(tg, t, V); break; }
+        case "crickets": if (p.step % 2 === 0 && Math.random() < 0.55) cricket(tg, t + Math.random() * sd, V, (Math.random() - 0.5) * 1.6); break;
+        case "groan": if (p.step === 0 && p.bar % 4 === (L.off || 2) && Math.random() < 0.8) groan(tg, t + Math.random() * sd * 3, V, (Math.random() - 0.5) * 1.2); break;
+        case "wind": if (p.step === 0 && bi % 2 === 0) windFx(tg, t, V, sd * steps * 2); break;
+        case "sting": for (const [nb, ns, d, len] of L.notes) if (nb === p.bar && ns === p.step) {
+          const m = degM(X, d) + (L.oct || 0), dur = len * sd;
+          if (L.gtr) guitar(tg, m, t, dur, V, { bright: 1 });
+          else if (L.slide) guitar(tg, m, t, dur, V, { slide: 3, slideT: 0.4, lp: 2600 });
+          else if (!smp(tg, L.inst, m, t, dur, V, { a: L.inst === "horn" ? 0.06 : 0.04, r: 0.4 })) { if (L.inst === "horn") horn(tg, m, t, dur, V * 0.25); else flute(tg, m, t, dur, V * 0.3); }
+        } break;
+        case "chord": if (p.step === 0 && L.bars.includes(p.bar)) {
+          let nb = 1; for (const b2 of L.bars) if (b2 > p.bar && !L.bars.includes(b2 - 1)) break;
+          const dur = sd * steps * (L.hold || 2), ms = tones.slice(0, 3).map((m) => m + (L.oct || 0));
+          ms.forEach((m, i) => { if (!smp(tg, L.inst, m, t + i * 0.03, dur, V, { a: 0.25, r: 1.2, pan: [-0.3, 0, 0.3][i] })) pad(tg, [m - 12], t, dur, V * 0.2, "triangle"); });
+        } break;
         case "riser": if (lastBar && p.step === 0 && L.on.split(" ").includes(secName) && nextName !== secName) { /* handled by the previous bar */ } break;
       }
     }
@@ -656,49 +944,105 @@
       if (R) roll(tg, t + Math.max(0, barDur - 2.8), (R.vol || 0.5) * (p.gain || 1), 2.7);
     }
   }
-  let timer = null, play = null;
+  let timer = null, play = null, curCue = null;
   function sectionList(T) { return T.form.slice(); }
   function advance(p) {
     const T = p.T, X = p.song.sec[p.secs[p.si]];
     p.t += p.sd;
     if (++p.step >= T.steps) {
       p.step = 0; p.bi++;
-      if (p.bi >= X.s.bars) { p.bi = 0; p.si++; if (p.si >= p.secs.length) { p.si = T.loopFrom || 0; p.loop = (p.loop || 0) + 1; } }
+      p.bar++;
+      if (p.bi >= X.s.bars) { p.bi = 0; p.si++; if (T.once && p.si >= p.secs.length) { p.done = true; return; } if (p.si >= p.secs.length) { p.si = T.loopFrom || 0; p.loop = (p.loop || 0) + 1; } }
     }
   }
   function newPlay(id, T, startT, tg, gain) {
-    return { id, T, song: songs[id] || (songs[id] = compose(T)), tg, t: startT, step: 0, bi: 0, si: 0, secs: sectionList(T), sd: 60 / T.bpm / 2, loop: 0, gain: gain || 1 };
+    return { id, T, song: songs[id] || (songs[id] = compose(T)), tg, t: startT, step: 0, bi: 0, si: 0, secs: sectionList(T), sd: 60 / T.bpm / 2, loop: 0, bar: 0, gain: gain || 1, lvl: intensity };
   }
-  function startTrack(id) {
-    stopTrack(true);
+  function fadeOutPlay(p, secs) {
+    if (!p || p.faded) return; p.faded = true;
+    if (p.timer) { clearInterval(p.timer); p.timer = null; }
+    if (ctx) { const g = p.tg, t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(g.gain.value, 0.0001), t); g.gain.exponentialRampToValueAtTime(0.0001, t + secs); }
+    setTimeout(() => { try { p.tg.disconnect(); } catch (e) {} }, secs * 1000 + 600);
+  }
+  // smooth crossfade: the old track keeps playing while it fades under the new one
+  function startTrack(id, fade) {
     if (!TRACKS[id] || !ensure()) return;
+    fade = fade || 2.2;
+    if (play && !play.faded) fadeOutPlay(play, Math.max(0.8, fade * 0.9));
     const T = TRACKS[id];
     A.loadSamples();
     const tg = ctx.createGain(); tg.gain.value = 0.0001; tg.connect(musIn);
-    tg.gain.exponentialRampToValueAtTime(1, ctx.currentTime + 1.5);
-    play = newPlay(id, T, ctx.currentTime + 0.15, tg, 1); play.deadline = ctx.currentTime + 4.5; play.started = false;
-    timer = setInterval(() => {
-      if (!play || !ctx || ctx.state !== "running") return;
-      const p = play;
+    tg.gain.exponentialRampToValueAtTime(T.gain || 1, ctx.currentTime + fade);
+    const p = newPlay(id, T, ctx.currentTime + 0.12, tg, 1); p.deadline = ctx.currentTime + 4.5; p.started = false;
+    play = p;
+    p.timer = setInterval(() => {
+      if (p.faded || !ctx || ctx.state !== "running") return;
       if (!p.started) { if (!banksSettled() && ctx.currentTime < p.deadline) return; p.started = true; p.t = Math.max(p.t, ctx.currentTime + 0.1); }
-      while (p.t < ctx.currentTime + 0.4) { try { playStep(p, tg); } catch (e) { A.lastError = String(e && e.stack || e); } advance(p); }
+      p.lvl = intensity;
+      let guard = 0;
+      while (!p.done && p.t < ctx.currentTime + 0.4 && guard++ < 64) { try { playStep(p, tg); } catch (e) { A.lastError = String(e && e.stack || e); } advance(p); }
+      if (p.done && !p.faded) { fadeOutPlay(p, 1.6); if (play === p) play = null; }
     }, 90);
   }
-  function stopTrack(fast) {
-    if (timer) { clearInterval(timer); timer = null; }
-    if (play && ctx) { const g = play.tg, t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(g.gain.value, 0.0001), t); g.gain.exponentialRampToValueAtTime(0.0001, t + (fast ? 0.6 : 1.4)); setTimeout(() => { try { g.disconnect(); } catch (e) {} }, 2000); }
-    play = null;
+  function stopTrack(fast) { if (play) { fadeOutPlay(play, fast ? 0.6 : 1.4); play = null; } }
+
+  // ---------- OT² 4.3 adaptive music director ----------
+  // Reads the screen, mode and phase from the page (no game-state changes) and crossfades between cues.
+  let intensity = 0, gameReq = undefined, battleUntil = 0;
+  const history = [];
+  function lcNightInfo() {
+    const wx = document.getElementById("wx");
+    const night = !!(wx && wx.classList.contains("night"));
+    const txt = (document.getElementById("wx-t") || {}).textContent || "";
+    const m = txt.match(/Night\s+(\d+)/); const n = m ? +m[1] : 1;
+    return { night, n };
   }
-  // Pick a track ("tavern", "humans", "elves", "orcs", "undead", "dwarves", "lizardfolk", "dragonborn", "goblins") or null for silence.
+  const NEWCUE = { board: 1, war: 1, lctitle: 1, lcday: 1, lcnight: 1, victory: 1, defeat: 1, lcwin: 1, lclose: 1 };
+  function scene() {
+    const s = document.querySelector(".screen.open"), scr = s ? s.id : null, body = document.body, lc = body.classList.contains("lc");
+    const inGame = body.classList.contains("in-game");
+    if (scr === "result") {
+      const win = document.getElementById("result").classList.contains("win");
+      return { cue: lc ? (win ? "lcwin" : "lclose") : (win ? "victory" : "defeat"), mode: lc ? "lastcall" : "main", phase: "result", sting: true };
+    }
+    if (scr === "lastcall") return { cue: "lctitle", mode: "lastcall", phase: "setup" };
+    const overlay = scr && ["menu", "howto", "audio", "credits"].includes(scr);
+    if (inGame && (!scr || overlay)) {
+      if (lc) {
+        const N = lcNightInfo();
+        if (N.night) { intensity = Math.max(0, Math.min(3, N.n - 1)); return { cue: "lcnight", mode: "lastcall", phase: "night", night: N.n, intensity }; }
+        intensity = 0; return { cue: "lcday", mode: "lastcall", phase: "day" };
+      }
+      const bt = !!(window.OnyxBattle && window.OnyxBattle.active) || body.classList.contains("bt-on");
+      if (bt) battleUntil = Date.now() + 14000;
+      const turn = parseInt((document.getElementById("r-turn") || {}).textContent || "1", 10) || 1;
+      const fac = gameReq && gameReq !== "tavern" && !NEWCUE[gameReq] ? gameReq : null;
+      if (bt || Date.now() < battleUntil) { intensity = 2; return { cue: "war", mode: "main", phase: "battle", intensity }; }
+      if (turn >= 12) { intensity = 1; return { cue: fac || "war", mode: "main", phase: "late", turn, intensity }; }
+      intensity = 0; return { cue: "board", mode: "main", phase: "board", turn };
+    }
+    intensity = 0;
+    return { cue: "tavern", mode: "main", phase: "menu" };
+  }
+  let curScene = null, curKey = null;
+  function direct() {
+    const sc = scene(); curScene = sc;
+    const key = sc.sting ? sc.cue + ":" + ((document.getElementById("result-title") || {}).textContent || "") : sc.cue;
+    if (key === curKey && (play || !A.unlocked || sc.sting)) return;
+    const changed = key !== curKey;
+    curKey = key; curCue = sc.cue; A.track = sc.cue;
+    if (changed) { history.push({ cue: sc.cue, mode: sc.mode, phase: sc.phase, at: Math.round(performance.now()) }); if (history.length > 40) history.shift(); }
+    if (!A.unlocked) return;
+    startTrack(sc.cue, sc.sting ? 0.6 : 2.2);
+  }
+  setInterval(() => { try { direct(); } catch (e) { A.lastError = String(e && e.stack || e); } }, 350);
   A.music = function (id) {
     if (id && !TRACKS[id]) id = "tavern";
-    if (A.track === id && (play || !A.unlocked)) return;
-    A.track = id || null;
-    if (!A.unlocked) return;
-    if (!id) stopTrack(false); else startTrack(id);
+    gameReq = id || null;
+    try { direct(); } catch (e) {}
   };
-  A.playing = () => (play ? play.id : null);
-  // output level (rms, peak) for tests and a future meter
+  A.playing = () => (play && !play.faded ? play.id : null);
+  A.scene = () => Object.assign({}, curScene, { playing: A.playing(), unlocked: A.unlocked, ctx: ctx ? ctx.state : "none", samples: A.samplesReady(), history: history.slice(), error: A.lastError || null });
   A.level = () => { if (!meter) return null; const d = new Float32Array(meter.fftSize); meter.getFloatTimeDomainData(d); let s = 0, pk = 0; for (const v of d) { s += v * v; pk = Math.max(pk, Math.abs(v)); } return { rms: Math.sqrt(s / d.length), peak: pk }; };
 
   // Offline render of a theme (used to make preview files; never called in normal play).
@@ -712,13 +1056,13 @@
       for (const k of ["A", "B"]) if (bankState[k] !== 2) { const ab = await (await fetch(BANK_URL[k] + "?v=" + VER)).arrayBuffer(); const buf = await decode(oc, ab); for (const e of BANK_IDX[k]) (SMP[e.i] || (SMP[e.i] = [])).push({ buf, t: e.t, d: e.d, r: e.r, l: e.l, n: e.n }); bankState[k] = 2; }
       const comp = oc.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 3;
       const mg = oc.createGain(); mg.gain.value = 1; mg.connect(comp); comp.connect(oc.destination);
-      const out = oc.createGain(); out.gain.value = 1.0; out.connect(mg);
+      const out = oc.createGain(); out.gain.value = T.gain || 1; out.connect(mg);
       musIn = musicChain(oc, out);
       const tg = oc.createGain(); tg.connect(musIn);
       const p = newPlay(id, T, 0.05, tg, 1);
       // fade in/out on the render
       tg.gain.setValueAtTime(0.0001, 0); tg.gain.exponentialRampToValueAtTime(1, 1.2); tg.gain.setValueAtTime(1, secs - 2.2); tg.gain.exponentialRampToValueAtTime(0.0001, secs - 0.05);
-      while (p.t < secs) { playStep(p, tg); advance(p); }
+      while (p.t < secs && !p.done) { playStep(p, tg); advance(p); }
       const rendered = await oc.startRendering();
       return rendered;
     } finally { ctx = keep.ctx; noiseBuf = keep.noiseBuf; musIn = keep.musIn; }

@@ -23,6 +23,19 @@
 
   const PATCH_NOTES = [
     {
+      id: "u38", version: "4.3 Music", date: "2026-12-16", title: "A fuller soundtrack: new themes, battle music and victory & defeat stingers", tag: "Audio",
+      bullets: [
+        "<b>Richer arrangements in the same epic fantasy style:</b> the title theme <b>The Hearth and the Tankard</b> and every faction theme keep their melodies, now with fuller strings, deeper cellos and soft choir pads.",
+        "<b>Main game:</b> a calm board loop, <b>Roads Between the Keeps</b> (harp, flute, strings and choir), plays through the early turns. From turn 12 your faction's own battle theme takes over, and a battle scene brings in <b>Charge of the Clans</b>, with horns, drums, strings and choir.",
+        "<b>Victory and defeat stingers:</b> winning ends on <b>The Table Is Ours</b> and losing on <b>The Lantern Goes Out</b>.",
+        "<b>Last Call:</b> an eerie setup theme, <b>Last Call at the Crossroads</b>; a sparse, tense bayou day, <b>Bayou Daylight</b>, with crickets and low drones; and <b>The Horde After Dark</b> at night, which adds drums, choir and horns as the nights go on. Rescue or the cure ends on <b>Rotors Over the Bayou</b>, and being overrun ends on <b>Overrun</b>.",
+        "<b>Smooth crossfades</b> between every theme, so the music never cuts off sharply.",
+        "<b>Punchier sound effects:</b> gunshots, arrows, sword hits, d20 rolls, coins and building placed.",
+        "The <b>Music</b> and <b>Effects</b> sliders and <b>Mute everything</b> work as before and are still saved on this device. Music still starts after your first tap. All music is original and uses the same CC0 instrument samples.",
+      ],
+      lesson: "board",
+    },
+    {
       id: "u37", version: "4.2", date: "2026-12-16", title: "OT² 4.2: 19 Last Call classes, troops of every class, the vaccine, and pieces that face each other", tag: "Feature",
       bullets: [
         "<b>New title screen:</b> a symmetrical menu. Versus Computer | Skirmish, Missions | Campaign, then 1v1 Online | 2v2 Teams | 3v1 Siege, then Last Call: Zombie Mode, Continue Your Game, How to Play | Tutorial, Patch Notes | Leaderboard and Sound &amp; Music. Play modes are gold, everything else is emerald.",
@@ -380,6 +393,7 @@
         { title: "A living board", body: "Pieces <b>breathe</b> with a tiny bob, each out of step. A piece that has <b>already acted holds still</b>, so a gentle bob means it can still move or strike. Walks <b>hop</b> from hex to hex with a puff of dust.", tip: "Gold ring + bob = ready. Still and dimmed = done for the turn.", added: "u34" },
         { title: "Hits you can feel", body: "<b>Crits and kills</b> freeze the frame for a beat and give the table a small shake. Numbers float over the hex: <b>-8</b> damage, <b>CRIT -14!</b>, <b>+6</b> heal, <b>+25g</b> plunder, <b>MISS</b>, <b>BLOCKED</b>. Gold coins fly on plunder, a green shimmer marks heals and buffs.", added: "u34" },
         { title: "Board animations: Full / Reduced", body: "Open the <b>pause menu</b> (or <b>Sound &amp; Music</b>) and tap <b>Board animations</b> to switch <b>Full</b> or <b>Reduced</b>. Reduced stops the bobbing, hopping, hit-stop, shake and sparks; floating numbers still appear, held still. It is saved on this device and starts Reduced if your device asks for reduced motion.", tip: "Prone to motion sickness or on an older phone? Choose Reduced.", added: "u34" },
+        { title: "Sound & Music: the soundtrack", body: "Open <b>Sound &amp; Music</b> from the title screen or the pause menu to set the <b>Music</b> and <b>Effects</b> volume separately, or tick <b>Mute everything</b>. Your settings are saved on this device, and sound starts after your first tap.<br>The music follows the game: the title theme on the menus, a calm board loop early in a match, your faction's theme from turn 12, and battle music during battle scenes, then a victory or defeat stinger. <b>Last Call</b> has its own eerie setup theme, a sparse bayou day, and a night theme that grows heavier with each night, plus rescue and overrun stingers. Themes crossfade smoothly.", added: "u38" },
       ],
     },
     {

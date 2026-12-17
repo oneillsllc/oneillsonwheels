@@ -38,3 +38,16 @@ No third-party audio files.
 
 ## Libraries
 - supabase-js (MIT License), used for online play.
+
+## OT² 4.3 Music (2026-12-16)
+New themes, all original compositions sequenced live in the browser (js/audio.js) in the same epic fantasy style, using the same CC0 instrument samples listed in audio/SAMPLES.md plus synthesized voices (choir, heartbeat, crickets, groans, wind). No third-party recordings or copyrighted melodies are used.
+
+| Theme | Plays on |
+|---|---|
+| Roads Between the Keeps | Main game, early turns on the board |
+| Charge of the Clans | Main game, battle scenes |
+| The Table Is Ours / The Lantern Goes Out | Main game victory / defeat |
+| Last Call at the Crossroads | Last Call setup |
+| Bayou Daylight | Last Call day |
+| The Horde After Dark | Last Call night (layers grow with the night number) |
+| Rotors Over the Bayou / Overrun | Last Call rescue or cure / overrun |
