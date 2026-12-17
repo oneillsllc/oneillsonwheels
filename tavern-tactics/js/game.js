@@ -3766,10 +3766,13 @@
   }
   const HPC = (f) => { const a = [210, 172, 92], b = [106, 166, 111], k = clamp(f, 0, 1); return `rgb(${(a[0] + (b[0] - a[0]) * k) | 0},${(a[1] + (b[1] - a[1]) * k) | 0},${(a[2] + (b[2] - a[2]) * k) | 0})`; };
   function hpBar(x, y, w, f) {
-    ctx.fillStyle = "rgba(0,0,0,0.75)"; ctx.fillRect(x - w / 2 - 1.5, y - 1.5, w + 3, 7);
-    ctx.fillStyle = "#1b1a12"; ctx.fillRect(x - w / 2, y, w, 4);
-    ctx.fillStyle = HPC(f); ctx.fillRect(x - w / 2, y, w * clamp(f, 0, 1), 4);
-    ctx.fillStyle = "rgba(255,255,240,0.25)"; ctx.fillRect(x - w / 2, y, w * clamp(f, 0, 1), 1.2);
+    // 4.3: a chunkier bar with an antique-gold edge and quarter ticks so it reads at a glance
+    ctx.fillStyle = "rgba(0,0,0,0.8)"; ctx.fillRect(x - w / 2 - 2, y - 2, w + 4, 9);
+    ctx.fillStyle = "rgba(210,172,92,0.55)"; ctx.fillRect(x - w / 2 - 1, y - 1, w + 2, 7);
+    ctx.fillStyle = "#14130d"; ctx.fillRect(x - w / 2, y, w, 5);
+    ctx.fillStyle = HPC(f); ctx.fillRect(x - w / 2, y, w * clamp(f, 0, 1), 5);
+    ctx.fillStyle = "rgba(255,255,240,0.3)"; ctx.fillRect(x - w / 2, y, w * clamp(f, 0, 1), 1.5);
+    ctx.fillStyle = "rgba(0,0,0,0.45)"; for (let i = 1; i < 4; i++) ctx.fillRect(x - w / 2 + (w * i) / 4 - 0.5, y, 1, 5);
   }
   const hexP = (c2, x, y, r) => (T3 ? T3.hexPath(c2, x, y, r) : Art.hexPath(c2, x, y, r));
   function hexOutline(x, y, r, fill, stroke, lw) { hexP(ctx, x, y, r); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 2; ctx.stroke(); } }
