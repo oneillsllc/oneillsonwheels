@@ -72,8 +72,8 @@
     if (t === "." || t === "h" || t === "p") {
       blotch(x, 0, 0, S, S, 9, t === "h" ? "rgba(150,140,80,0.35)" : "rgba(120,170,90,0.28)", S * 0.08, S * 0.22);
       blotch(x, 0, 0, S, S, 6, "rgba(10,25,12,0.3)", S * 0.06, S * 0.18);
-      speck(x, 0, 0, S, S, 260, ["rgba(150,200,110,0.55)", "rgba(20,45,22,0.55)", "rgba(110,150,70,0.5)", "rgba(190,210,130,0.35)"], 0.6, 1.6);
-      if (t === ".") { // clover and wildflowers: cream, buttercup gold, pale violet (no red)
+      speck(x, 0, 0, S, S, LCT ? 110 : 260, ["rgba(150,200,110,0.55)", "rgba(20,45,22,0.55)", "rgba(110,150,70,0.5)", "rgba(190,210,130,0.35)"], 0.6, 1.6);
+      if (t === "." && !LCT) { // clover and wildflowers: cream, buttercup gold, pale violet (no red)
         for (let i = 0; i < 16; i++) { const fx = rnd() * S, fy = rnd() * S, col = ["rgba(250,244,214,0.9)", "rgba(240,206,96,0.9)", "rgba(196,178,228,0.85)"][(rnd() * 3) | 0]; x.fillStyle = col; for (let q = 0; q < 4; q++) { x.beginPath(); x.arc(fx + Math.cos(q * 1.57) * 0.9, fy + Math.sin(q * 1.57) * 0.9, 0.75, 0, 7); x.fill(); } }
         if (false) { // (v1 per-tile footpath; replaced by board-wide trails)
           x.save(); x.translate(S / 2, S / 2); x.rotate(rnd() * 3.14); x.strokeStyle = "rgba(112,92,58,0.55)"; x.lineWidth = S * 0.09; x.lineCap = "round";
@@ -190,7 +190,7 @@
     ctx.strokeStyle = LIP[t] || "#6e9a4e"; ctx.globalAlpha = 0.55; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(P[3][0], P[3][1] + 0.8); ctx.lineTo(P[2][0], P[2][1] + 0.8); ctx.lineTo(P[1][0], P[1][1] + 0.8); ctx.stroke(); ctx.globalAlpha = 1;
     // low ground cover drawn upright on the top
     reseed(T.c * 131 + T.r * 977 + t.charCodeAt(0));
-    if (t === "." || t === "f") tufts(ctx, cx, cy, r, t === "f" ? 10 : 22, t);
+    if (t === "." || t === "f") tufts(ctx, cx, cy, r, LCT ? (t === "f" ? 8 : 6) : t === "f" ? 10 : 22, t);
     if (t === "m") reeds(ctx, cx, cy, r);
   }
   function basin(ctx, T, cx, cy, r, d) {
@@ -511,7 +511,7 @@
       ctx.save(); ctx.translate(px, py); ctx.scale(1.25, K * 0.9); ctx.translate(-px, -py); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, rr, 0, 7); ctx.fill(); ctx.restore();
     }
     // clover sprigs and dry stalks scattered over the seams
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < (LCT ? 10 : 26); i++) {
       const a = rnd() * 6.283, d = Math.sqrt(rnd()) * R * 1.05, px = h.x + Math.cos(a) * d, py = h.y + Math.sin(a) * d * K, kind = rnd();
       if (kind < 0.35) { ctx.fillStyle = rnd() < 0.5 ? "rgba(98,150,70,0.55)" : "rgba(60,104,48,0.55)"; for (let j = 0; j < 3; j++) { ctx.beginPath(); ctx.arc(px + Math.cos(j * 2.1) * 1.2, py + Math.sin(j * 2.1) * 0.8, 1.1, 0, 7); ctx.fill(); } }
       else if (kind < 0.6) { ctx.strokeStyle = "rgba(198,180,112,0.5)"; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + (rnd() - 0.5) * 3, py - 2 - rnd() * 2.5); ctx.stroke(); }
