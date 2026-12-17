@@ -3580,9 +3580,12 @@
   // the zoom that shows the whole board in the clear area between the HUD and the side panel
   function zFit() { const d = dockSpace(); return Math.max(0.12, Math.min((view.w - d.right - 16) / WW, (view.h - 56 - d.bot - 16) / WH, fitZ())); }
   const isPortrait = () => view.w < 700;
-  function zDef() { return clamp(zFit() * (isPortrait() ? 2.8 : 2.1), 0.5, 1.75); }
+  // 4.3: pieces stand a size smaller on their hexes (PK) and the default view zooms in to match, so the board reads bigger and roomier
+  const PK = 0.8;
+  const pieceK = (u) => (u.type === "heart" ? 0.84 : PK);
+  function zDef() { return clamp(zFit() * (isPortrait() ? 2.8 : 2.1) / PK, 0.5, 2.2); }
   function zMin() { return Math.min(zFit() * 0.92, fitZ() * 0.98); }
-  function zMax() { return clamp(zDef() * 2.1, 1.9, 3); }
+  function zMax() { return clamp(zDef() * 2.1, 1.9, 3.6); }
   function clampCam() {
     cam.z = clamp(cam.z, zMin(), zMax());
     const hw = view.w / 2 / cam.z, hh = view.h / 2 / cam.z;
@@ -3676,8 +3679,9 @@
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
-    TS = clamp((view.dpr || 1) * Math.min(zMax(), zDef() * 1.45), 1, isPortrait() ? 1.9 : 2.6);
+    TS = clamp((view.dpr || 1) * Math.min(zMax(), zDef() * 1.45), 1, isPortrait() ? 2.1 : 2.6);
     boardKey = `${COLS}x${ROWS}:${G.fb || 0}`;
+    if (T3 && T3.setTheme) T3.setTheme(G.lc ? "lc" : "");
     if (T3) {
       const hexes = G.map.map((t) => Object.assign({ t: t.t, c: t.c, r: t.r }, flatC(t.c, t.r)));
       boardImg = T3.board({ W: WW, H: WH, sc: TS, M: MG, R, hexes, nb: nbrs, trails: trailLines() });
@@ -3955,7 +3959,7 @@
     requestAnimationFrame(frame);
     if (!G || !boardImg || !document.body.classList.contains("in-game") && !document.querySelector("#menu.open")) return;
     frames++;
-    if (boardKey !== `${COLS}x${ROWS}:${G.fb || 0}`) buildBoard();
+    if (boardKey !== `${COLS}x${ROWS}:${G.fb || 0}` || (T3 && T3.theme && T3.theme() !== (G.lc ? "lc" : ""))) buildBoard();
     if (camAnim) camAnim(now);
     keyPan(now);
     const d = view.dpr;
@@ -4011,7 +4015,13 @@
     const list = G.units.filter((u) => unitSeen(u)).sort((a, b) => a.r - b.r || a.c - b.c || (a.tw ? 1 : 0) - (b.tw ? 1 : 0));
     // rules v15: a hidden rogue shows as a faint ghost to its own side
     const drawUH = (u) => { if (u.hid) { ctx.save(); ctx.globalAlpha = 0.5; drawU(u); ctx.restore(); } else drawU(u); };
+    // 4.3: every piece is drawn a size smaller around its foot so neighbours never crowd each other (the camera zooms in to match)
     const drawU = (u) => {
+      const base = center(u.c, u.r), x = u.ax !== undefined ? u.ax : base.x, y = (u.ay !== undefined ? u.ay : base.y) - (u.tw && u.ay === undefined ? 38 : 0), k = pieceK(u);
+      ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.translate(-x, -y);
+      try { drawU0(u); } finally { ctx.restore(); }
+    };
+    const drawU0 = (u) => {
       const base = center(u.c, u.r), x = u.ax !== undefined ? u.ax : base.x, y = (u.ay !== undefined ? u.ay : base.y) - (u.tw && u.ay === undefined ? 38 : 0);
       contactShadow(u, x, y);
       if (u === sel) { const g = ctx.createRadialGradient(x, y, 4, x, y, R); g.addColorStop(0, `rgba(240,212,142,${0.3 + 0.2 * pulse})`); g.addColorStop(1, "rgba(240,212,142,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, R, R * KZ, 0, 0, 7); ctx.fill(); }

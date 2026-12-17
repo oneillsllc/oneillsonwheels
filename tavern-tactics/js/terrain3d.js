@@ -5,7 +5,7 @@
   const Art = window.OnyxArt;
   const T3 = (window.OnyxT3 = {});
   const SQ3 = Math.sqrt(3);
-  const K = (T3.K = 0.7); // vertical foreshortening of the tabletop
+  const K = (T3.K = 0.78); // vertical foreshortening of the tabletop (4.3: a touch more top-down so rows breathe)
   const SLAB = (T3.SLAB = 9); // thickness of every terrain block above the onyx slab
   // tile top height above the meadow level, in board px (negative = sunken)
   const EL = (T3.EL = { ".": 0, p: 0, f: 0, m: -3, d: -5, w: -8, r: 2, g: 4, G: 5, h: 24, x: 16 });
@@ -49,11 +49,22 @@
   }
   // top-down ground texture, 2R x 2R board px (squashed later)
   const TEX = {};
+  // 4.3: Last Call repaints the same diorama as a drowned parish: cracked asphalt, overgrown lots, black bayou water,
+  // wrecked cars, levees and cypress swamp. Pure presentation; the terrain letters and their rules are unchanged.
+  let LCT = false;
+  T3.setTheme = function (th) {
+    const lc = th === "lc"; if (lc === LCT) return false;
+    LCT = lc; for (const C of [TEX, PROP, CAMP, MIST]) for (const k in C) delete C[k];
+    if (lc) loadLcAtlas();
+    return true;
+  };
+  T3.theme = () => (LCT ? "lc" : "");
   function groundTex(t, v, R, sc) {
-    const k = t + v + R + "|" + sc; if (TEX[k]) return TEX[k];
+    const k = t + v + R + "|" + sc + (LCT ? "L" : ""); if (TEX[k]) return TEX[k];
     reseed(t.charCodeAt(0) * 7919 + v * 104729 + 17);
     const S = R * 2, c = mk(S * sc, S * sc), x = c.getContext("2d"); x.scale(sc, sc);
     const base = { ".": ["#4c7a3e", "#2c5230"], f: ["#2b4a2a", "#14261a"], h: ["#7d8150", "#4d5434"], p: ["#5f6a36", "#39431f"], r: ["#5b6152", "#343a31"], g: ["#6d5a3e", "#3a2e1e"], G: ["#76603f", "#3c2e1c"], m: ["#3d4a2c", "#1f2a18"], w: ["#6a5f44", "#3b3426"], d: ["#6a6448", "#3a3626"], x: ["#5a5a52", "#2e2f2b"] }[t] || ["#4c7a3e", "#2c5230"];
+    if (LCT) { const lb = { ".": ["#4f5a48", "#2b3329"], f: ["#2a3523", "#121a10"], p: ["#5c4a2e", "#2f2517"], r: ["#4d4e4a", "#262725"], m: ["#2e3a24", "#141c0f"], h: ["#56603e", "#323a24"], g: ["#55503f", "#2a2720"], G: ["#56544c", "#2a2a26"] }[t]; if (lb) { base[0] = lb[0]; base[1] = lb[1]; } }
     const MAT = { ".": 1, f: 1, p: 1 }[t];
     const g = x.createRadialGradient(S * 0.3, S * 0.25, S * 0.05, S * 0.55, S * 0.6, S * 0.85); g.addColorStop(0, MAT ? lerpCol(base[0], base[1], 0.3) : base[0]); g.addColorStop(1, MAT ? lerpCol(base[0], base[1], 0.6) : base[1]);
     x.fillStyle = g; x.fillRect(0, 0, S, S);
@@ -88,7 +99,30 @@
     if (t === "m") { blotch(x, 0, 0, S, S, 8, "rgba(20,18,8,0.55)", S * 0.08, S * 0.2); for (let i = 0; i < 5; i++) { const px = rnd() * S, py = rnd() * S, w = S * (0.1 + rnd() * 0.1); x.fillStyle = "rgba(40,52,30,0.9)"; x.beginPath(); x.ellipse(px, py, w, w * 0.6, rnd(), 0, 7); x.fill(); x.fillStyle = "rgba(70,96,84,0.65)"; x.beginPath(); x.ellipse(px, py, w * 0.8, w * 0.45, 0, 0, 7); x.fill(); } speck(x, 0, 0, S, S, 200, ["rgba(100,120,60,0.55)", "rgba(10,14,6,0.55)"], 0.6, 1.6); }
     if (t === "w" || t === "d") speck(x, 0, 0, S, S, 260, ["rgba(170,160,120,0.6)", "rgba(40,34,22,0.6)", "rgba(120,120,110,0.6)"], 0.8, 2.6);
     if (t === "x") speck(x, 0, 0, S, S, 300, ["rgba(170,170,160,0.6)", "rgba(30,30,28,0.6)", "rgba(110,120,90,0.45)"], 0.8, 2.6);
+    if (LCT) lcGround(x, t, S);
     return (TEX[k] = c);
+  }
+  // Last Call ground: broken asphalt slabs with weedy cracks on the streets and scavenge lots, faded lane paint on the old roads
+  function lcGround(x, t, S) {
+    if (t === "." || t === "r" || t === "G" || t === "g") {
+      const n = t === "." ? 3 : 6;
+      for (let i = 0; i < n; i++) {
+        const cx = rnd() * S, cy = rnd() * S, rr = S * (0.16 + rnd() * 0.22), l = 58 + rnd() * 20 | 0;
+        x.fillStyle = "rgba(" + l + "," + (l + 2) + "," + (l + 1) + ",0.78)"; x.beginPath();
+        for (let q = 0; q < 7; q++) { const a = q / 7 * 6.283 + rnd() * 0.5, d = rr * (0.7 + rnd() * 0.4); q ? x.lineTo(cx + Math.cos(a) * d, cy + Math.sin(a) * d) : x.moveTo(cx + Math.cos(a) * d, cy + Math.sin(a) * d); }
+        x.closePath(); x.fill();
+        speck(x, cx - rr, cy - rr, rr * 2, rr * 2, 40, ["rgba(120,122,118,0.5)", "rgba(20,20,18,0.5)"], 0.4, 1.1);
+      }
+      x.lineCap = "round";
+      for (let i = 0; i < (t === "." ? 2 : 5); i++) { // branching cracks with weeds pushing through
+        let px = rnd() * S, py = rnd() * S, a = rnd() * 6.283; x.strokeStyle = "rgba(14,14,12,0.7)"; x.lineWidth = 0.9; x.beginPath(); x.moveTo(px, py);
+        for (let q = 0; q < 6; q++) { a += (rnd() - 0.5) * 1.3; px += Math.cos(a) * S * 0.07; py += Math.sin(a) * S * 0.07; x.lineTo(px, py); if (rnd() < 0.12) { x.fillStyle = "rgba(96,140,64,0.7)"; x.fillRect(px - 0.8, py - 1.8, 1.4, 2.2); } }
+        x.stroke();
+      }
+      if (t === "r") { x.save(); x.translate(S / 2, S / 2); x.rotate(rnd() * 3); x.fillStyle = "rgba(218,190,112,0.5)"; for (let i = -3; i <= 3; i++) x.fillRect(i * S * 0.16, -1, S * 0.08, 2); x.restore(); }
+    }
+    if (t === "p") { x.strokeStyle = "rgba(40,30,16,0.6)"; x.lineWidth = 1.2; for (let i = 0; i < 6; i++) { x.beginPath(); x.moveTo(0, i * S / 6 + 3); x.lineTo(S, i * S / 6 - 3); x.stroke(); } }
+    if (t === "f" || t === "m") { for (let i = 0; i < 26; i++) { x.fillStyle = rnd() < 0.5 ? "rgba(60,96,44,0.6)" : "rgba(20,30,16,0.5)"; x.beginPath(); x.ellipse(rnd() * S, rnd() * S, 1 + rnd() * 3, 0.6 + rnd() * 1.4, 0, 0, 7); x.fill(); } }
   }
   // wall strata texture for a block's cliff face
   const WALLT = {};
@@ -164,7 +198,7 @@
     const ford = T.t === "d";
     ctx.save(); path(ctx, pts(cx, cy + d, r * 0.84)); ctx.clip();
     const g = ctx.createLinearGradient(cx, cy - r * K, cx, cy + r * K);
-    if (ford) { g.addColorStop(0, "#2f6b66"); g.addColorStop(1, "#4b8a7a"); } else { g.addColorStop(0, "#08332f"); g.addColorStop(0.55, "#0b4a40"); g.addColorStop(1, "#1a6a58"); }
+    if (LCT) { g.addColorStop(0, ford ? "#1f3a30" : "#07150f"); g.addColorStop(0.55, ford ? "#2a4a3a" : "#0d241a"); g.addColorStop(1, ford ? "#3b5a44" : "#1a3626"); } else if (ford) { g.addColorStop(0, "#2f6b66"); g.addColorStop(1, "#4b8a7a"); } else { g.addColorStop(0, "#08332f"); g.addColorStop(0.55, "#0b4a40"); g.addColorStop(1, "#1a6a58"); }
     ctx.fillStyle = g; ctx.fillRect(cx - r, cy - r, r * 2, r * 2 + d);
     // shoals: sandy shallows and submerged pebbles fading into the deep resin centre
     const sh = ctx.createRadialGradient(cx, cy + d, r * 0.35, cx, cy + d, r * 0.86); sh.addColorStop(0, "rgba(0,0,0,0)"); sh.addColorStop(0.7, ford ? "rgba(150,150,110,0.2)" : "rgba(96,120,82,0.28)"); sh.addColorStop(1, ford ? "rgba(170,160,120,0.4)" : "rgba(128,134,96,0.5)");
@@ -183,6 +217,7 @@
     for (let i = 0; i < 4; i++) { const yy = cy + d - r * K * 0.35 + i * r * K * 0.24; ctx.beginPath(); ctx.moveTo(cx - r * 0.5 + rnd() * 5, yy); ctx.quadraticCurveTo(cx, yy - 1.8, cx + r * 0.5 - rnd() * 5, yy); ctx.stroke(); }
     if (ford) for (let i = 0; i < 5; i++) { const px = cx - r * 0.5 + i * r * 0.25, py = cy + d + (i % 2 ? 3 : -3), s = r * 0.11; ctx.fillStyle = "rgba(0,0,0,0.4)"; ctx.beginPath(); ctx.ellipse(px + 1.2, py + 1.6, s, s * 0.6, 0, 0, 7); ctx.fill(); const st = ctx.createLinearGradient(px - s, py - s, px + s, py + s); st.addColorStop(0, "#d6d0b8"); st.addColorStop(1, "#5e5a4c"); ctx.fillStyle = st; ctx.beginPath(); ctx.ellipse(px, py - 1, s, s * 0.62, 0, 0, 7); ctx.fill(); }
     else { const lx = cx + (rnd() - 0.3) * r * 0.5, ly = cy + d + r * K * 0.3; ctx.fillStyle = "#3e7a4a"; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.ellipse(lx, ly, r * 0.1, r * 0.06, 0, 0.4, 6.0); ctx.closePath(); ctx.fill(); ctx.fillStyle = "#e8e0c0"; ctx.beginPath(); ctx.arc(lx + 2, ly - 1, 1.3, 0, 7); ctx.fill(); }
+    if (LCT && !ford) for (let i = 0; i < 40; i++) { const a = rnd() * 6.283, rr = r * Math.sqrt(rnd()) * 0.8; ctx.fillStyle = rnd() < 0.6 ? "rgba(110,150,60,0.55)" : "rgba(150,180,80,0.45)"; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * rr, cy + d + Math.sin(a) * rr * K, 0.6 + rnd() * 1.1, 0, 7); ctx.fill(); } // duckweed
     ctx.restore();
     ctx.strokeStyle = "rgba(200,236,220,0.28)"; ctx.lineWidth = 0.8; path(ctx, pts(cx, cy + d, r * 0.84)); ctx.stroke();
     // pebbles along the waterline
@@ -359,6 +394,14 @@
   // ---------- painted-miniature landmarks (atlas; the procedural props above stay as the fallback) ----------
   const ATL = { idx: {"pines":[0,0,162,250],"crag1":[164,0,220,240],"oak":[386,0,204,240],"mixed":[592,0,208,240],"inn":[802,0,166,240],"mine":[0,252,269,220],"farm":[271,252,253,220],"ruins":[526,252,237,220],"crag2":[0,474,299,220],"lodge":[301,474,248,220],"hill2":[551,474,330,212],"hill1":[0,696,330,200],"hamlet":[332,696,300,193]}, img: null, ok: false };
   T3.atlasReady = () => ATL.ok;
+  const LATL = { idx: {"cypress": [0, 0, 260, 277], "liveoak": [262, 0, 260, 232], "deadtree": [524, 0, 260, 291], "scrap": [0, 293, 260, 173], "gas": [262, 293, 260, 198], "garden": [524, 293, 260, 158], "ruinhouse": [0, 493, 260, 206], "wreck1": [262, 493, 260, 174], "wreck2": [524, 493, 260, 156], "levee1": [0, 701, 300, 150], "levee2": [302, 701, 300, 231]}, img: null, ok: false, busy: false };
+  function loadLcAtlas() {
+    if (LATL.busy || typeof Image === "undefined") return; LATL.busy = true;
+    const im = new Image(); im.decoding = "async";
+    im.onload = () => { LATL.img = im; LATL.ok = true; for (const k in PROP) delete PROP[k]; try { window.dispatchEvent(new Event("onyx-terrain")); } catch (e) { /* old browser */ } };
+    im.onerror = () => { LATL.busy = false; };
+    im.src = "img/lc-terrain-props.webp?v=u37";
+  }
   (function loadAtlas() {
     if (typeof Image === "undefined") return;
     const im = new Image();
@@ -369,6 +412,19 @@
   const HILLFOOT = 14;
   function painted(t, v) {
     const P = (n, x, y, w) => ({ n, x, y: y * K, w });
+    if (LCT && LATL.ok) { // Last Call pieces: "L:" names come from the parish atlas
+      if (t === "h") return { back: [{ n: v % 2 ? "L:levee2" : "L:levee1", x: 0.02, y: (EL.h + HILLFOOT) / 40, w: 2.3 }], front: [] };
+      if (t === "x") return { back: [v % 2 ? P("L:wreck2", 0.02, 0.5, 1.95) : P("L:wreck1", 0, 0.5, 1.8)], front: [] };
+      if (t === "g") return { back: [P("L:scrap", 0.04, 0.2, 1.6)], front: [] };
+      if (t === "G") return { back: [P("L:gas", 0.04, 0.22, 1.6)], front: [] };
+      if (t === "p") return { back: [P("L:garden", -0.04, 0.12, 1.55)], front: [] };
+      if (t === "r") return { back: [P("L:ruinhouse", 0.04, 0.18, 1.5)], front: [] };
+      if (t === "f") {
+        const a = v % 3, back = [P("L:cypress", 0.02, -0.6, 0.66), P(a === 1 ? "L:liveoak" : "L:cypress", -0.5, -0.3, 0.8), P(a === 2 ? "L:deadtree" : "L:liveoak", 0.5, -0.34, 0.8)];
+        if (v % 2) back.reverse();
+        return { back, front: [P("L:cypress", -0.68, 0.46, 0.5), P(a ? "L:deadtree" : "L:liveoak", 0.7, 0.42, 0.48)] };
+      }
+    }
     if (t === "h") return { back: [{ n: v % 2 ? "hill2" : "hill1", x: 0.02, y: (EL.h + HILLFOOT) / 40, w: 2.75 }], front: [] }; // foot sits below the lifted crest where units stand
     if (t === "x") return { back: [v % 2 ? P("crag2", 0.02, 0.5, 2.0) : P("crag1", 0, 0.52, 1.8)], front: [] };
     if (t === "g") return { back: [P("mine", 0.06, 0.18, 1.5)], front: [] };
@@ -383,8 +439,8 @@
     return null;
   }
   function stamp(ctx, n, x, y, w) { // draw atlas piece n with its foot at (x, y)
-    const q = ATL.idx[n]; if (!q) return; const h = w * q[3] / q[2];
-    ctx.drawImage(ATL.img, q[0], q[1], q[2], q[3], x - w / 2, y - h, w, h);
+    const L = n.startsWith("L:"), A = L ? LATL : ATL, q = A.idx[L ? n.slice(2) : n]; if (!q || !A.img) return; const h = w * q[3] / q[2];
+    ctx.drawImage(A.img, q[0], q[1], q[2], q[3], x - w / 2, y - h, w, h);
   }
   function goldGlints(ctx, x, y, r) { // the Mother Lode spills extra gold onto the mat
     for (const [dx, dy, s] of [[-0.42, 0.42, 1], [0.38, 0.5, 0.8], [-0.1, 0.62, 0.7]]) {
@@ -406,7 +462,7 @@
   };
   // props(t, v, R, sc) -> { back, front } sprites (either may be null); anchor = tile top centre
   T3.props = function (t, v, R, sc) {
-    const k = t + v + R + "|" + sc + (ATL.ok ? "a" : ""); if (k in PROP) return PROP[k];
+    const k = t + v + R + "|" + sc + (ATL.ok ? "a" : "") + (LCT ? (LATL.ok ? "L" : "l") : ""); if (k in PROP) return PROP[k];
     const r = R - 1.3; let back = null, front = null;
     const mkS = () => (t === "h" ? propCanvas(R, sc, 3.2, 3.6, 0.68) : propCanvas(R, sc));
     const pp = ATL.ok && painted(t, v);
@@ -429,7 +485,7 @@
   function propShadows(ctx, t, v, x, y, R) {
     const r = R - 1.3, pp = ATL.ok && painted(t, v);
     if (pp) { // soft contact shadow under each painted base, thrown to the lower right
-      for (const q of [...pp.back, ...pp.front]) { const w = q.w * R, n = ATL.idx[q.n], h = w * n[3] / n[2]; groundShadow(ctx, x + q.x * R + w * 0.16, y + q.y * R - h * 0.08, w * (t === "f" ? 0.62 : 0.66), w * 0.22, t === "f" ? 0.5 : 0.55); }
+      for (const q of [...pp.back, ...pp.front]) { const w = q.w * R, n = q.n.startsWith("L:") ? LATL.idx[q.n.slice(2)] : ATL.idx[q.n]; if (!n) continue; const h = w * n[3] / n[2]; groundShadow(ctx, x + q.x * R + w * 0.16, y + q.y * R - h * 0.08, w * (t === "f" ? 0.62 : 0.66), w * 0.22, t === "f" ? 0.5 : 0.55); }
       return;
     }
     if (t === "f") { const L = forestTrees(R, v); for (const tr of [...L.back, ...L.front]) groundShadow(ctx, x + tr.x + tr.s * 0.5, y + tr.y + 1.5, tr.s * 0.75, tr.s * 0.28, 0.5); }
@@ -442,7 +498,7 @@
   function matPatches(ctx, h, R, sc) {
     reseed(h.c * 7919 + h.r * 104729 + 3);
     ctx.save(); path(ctx, pts(h.x, h.y, R + 0.7)); ctx.clip();
-    const cols = [[64, 104, 44], [146, 150, 82], [104, 82, 50], [52, 92, 52], [126, 156, 70]], cy0 = h.y;
+    const cols = LCT ? [[70, 74, 64], [54, 72, 44], [92, 86, 66], [40, 52, 36], [104, 106, 92]] : [[64, 104, 44], [146, 150, 82], [104, 82, 50], [52, 92, 52], [126, 156, 70]], cy0 = h.y;
     // big soft washes on a fixed lattice: every hex paints every wash that reaches it, so drifts run across seams unbroken
     const SX = R * 1.3, SY = R * 1.1 * K;
     for (let gx = Math.floor((h.x - R * 2.2) / SX); gx <= Math.ceil((h.x + R * 2.2) / SX); gx++) for (let gy = Math.floor((cy0 - R * 2) / SY); gy <= Math.ceil((cy0 + R * 2) / SY); gy++) {
@@ -468,6 +524,11 @@
     const curve = (P) => { ctx.moveTo(P[0][0], P[0][1]); for (let i = 1; i < P.length - 1; i++) { const mx = (P[i][0] + P[i + 1][0]) / 2, my = (P[i][1] + P[i + 1][1]) / 2; ctx.quadraticCurveTo(P[i][0], P[i][1], mx, my); } const e = P[P.length - 1]; ctx.lineTo(e[0], e[1]); };
     ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
     const all = () => { ctx.beginPath(); for (const P of L) if (P.length > 1) curve(P); };
+    if (LCT) { // the parish roads: dark broken blacktop with a faded amber centre line
+      for (const [col, w] of [["rgba(6,8,6,0.3)", 0.5], ["rgba(46,48,46,0.92)", 0.38], ["rgba(76,78,74,0.3)", 0.3]]) { all(); ctx.strokeStyle = col; ctx.lineWidth = R * w; ctx.stroke(); }
+      all(); ctx.setLineDash([R * 0.16, R * 0.2]); ctx.strokeStyle = "rgba(214,184,100,0.55)"; ctx.lineWidth = R * 0.03; ctx.stroke(); ctx.setLineDash([]);
+      ctx.restore(); return;
+    }
     for (const [col, w] of [["rgba(40,30,16,0.16)", 0.42], ["rgba(112,88,54,0.42)", 0.27], ["rgba(170,142,96,0.2)", 0.1]]) { all(); ctx.strokeStyle = col; ctx.lineWidth = R * w; ctx.stroke(); }
     // cobbles and wheel ruts sampled along each ribbon
     for (let li = 0; li < L.length; li++) {
