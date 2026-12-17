@@ -3973,8 +3973,7 @@
     for (const t of G.map) { const k = key(t.c, t.r); if (!vis[k]) continue; const p = center(t.c, t.r); if (p.x < x0 - R || p.x > x1 + R || p.y < y0 - R || p.y > y1 + R) continue; FX43T.push({ x: p.x, y: p.y, t: t.t, v: (t.c * 7 + t.r * 13) % 4 }); }
     const o = { ctx, now, lc: !!G.lc, night, full, tiles: FX43T, view: { x0, y0, x1, y1 }, R };
     F.water(o); F.particles(o);
-    F.light(ctx, view.w, view.h, d, !!G.lc, night);
-    ctx.setTransform(d * cam.z, 0, 0, d * cam.z, d * (view.w / 2 - cam.x * cam.z), d * (view.h / 2 - cam.y * cam.z));
+    F.light(!!G.lc, night, true);
   }
   function fx43Grid(s) {
     if (!window.OnyxFX43 || !T3) return;

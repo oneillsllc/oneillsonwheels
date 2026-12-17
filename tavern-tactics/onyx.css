@@ -865,3 +865,9 @@ body.lc #wx.night { box-shadow: 0 0 0 1px rgba(160,230,150,.35), 0 0 14px rgba(1
 #battle canvas { image-rendering: auto; }
 #title h1, #title .t-logo { filter: drop-shadow(0 4px 14px rgba(0,0,0,.65)) drop-shadow(0 0 24px rgba(240,212,142,.14)); }
 #result .sheet { box-shadow: 0 20px 60px rgba(0,0,0,.7), 0 0 0 1px rgba(240,212,142,.25), 0 0 40px rgba(47,170,104,.12); }
+#fx43light { position: fixed; inset: 0; z-index: 1; pointer-events: none; display: none; }
+body.in-game #fx43light:not(.off) { display: block; }
+#fx43light.ot { background: radial-gradient(75% 60% at 38% 30%, rgba(255,226,160,.10), rgba(255,226,160,0) 70%), radial-gradient(85% 75% at 50% 48%, rgba(0,0,0,0) 55%, rgba(14,8,2,.38)); }
+#fx43light.ot.night { background: radial-gradient(75% 60% at 38% 30%, rgba(255,214,140,.06), rgba(255,214,140,0) 70%), radial-gradient(85% 75% at 50% 48%, rgba(0,0,0,0) 55%, rgba(14,8,2,.42)); }
+#fx43light.lc { background: radial-gradient(90% 70% at 82% -10%, rgba(190,214,230,.08), rgba(190,214,230,0) 70%), radial-gradient(85% 75% at 50% 48%, rgba(0,0,0,0) 50%, rgba(2,8,10,.5)); }
+#fx43light.lc.night { background: radial-gradient(90% 70% at 82% -10%, rgba(170,200,230,.16), rgba(170,200,230,0) 70%), radial-gradient(85% 75% at 50% 48%, rgba(0,0,0,0) 50%, rgba(2,8,10,.55)); }

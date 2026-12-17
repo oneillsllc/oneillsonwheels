@@ -47,6 +47,14 @@
     p.vx = p.kind === "mist" ? rnd(3, 7) : rnd(-6, 6); p.vy = p.kind === "ember" ? rnd(-14, -7) : rnd(-4, 2);
     return p;
   }
+  // glow sprites, painted once per colour and stamped with drawImage (no per-frame gradients)
+  const SPR = {};
+  function spr(col, a0, soft) {
+    const k = col + a0 + soft; if (SPR[k]) return SPR[k];
+    const s = document.createElement("canvas"); s.width = s.height = 64; const x = s.getContext("2d"), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, "rgba(" + col + "," + a0 + ")"); if (!soft) g.addColorStop(0.3, "rgba(" + col + "," + a0 * 0.35 + ")"); g.addColorStop(1, "rgba(" + col + ",0)");
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64); return (SPR[k] = s);
+  }
   X.particles = function (o) {
     if (!o.full) { P.length = 0; return; }
     const key = (o.lc ? "L" : "O") + (o.night ? "n" : "d");
@@ -60,39 +68,26 @@
       const f = e / p.life, a = Math.sin(f * Math.PI), s = e / 1000;
       const x = p.x + p.vx * s + Math.sin(s * 0.9 + p.ph) * 6, y = p.y + p.vy * s + Math.cos(s * 0.7 + p.ph) * 4;
       if (p.kind === "mist") {
-        const g = c.createRadialGradient(x, y, 0, x, y, p.s); const al = (o.lc ? 0.10 : 0.07) * a; g.addColorStop(0, (o.lc ? "rgba(170,196,190," : "rgba(236,232,214,") + al + ")"); g.addColorStop(1, "rgba(200,210,200,0)");
-        c.fillStyle = g; c.save(); c.translate(x, y); c.scale(1.8, 0.45); c.beginPath(); c.arc(0, 0, p.s, 0, 7); c.restore(); c.fill();
+        c.globalAlpha = a * (o.lc ? 1 : 0.7); c.drawImage(spr(o.lc ? "170,196,190" : "236,232,214", 0.1, true), x - p.s * 1.8, y - p.s * 0.45, p.s * 3.6, p.s * 0.9);
       } else {
         const blink = p.kind === "fly" ? 0.35 + 0.65 * Math.max(0, Math.sin(o.now / 380 + p.ph * 3)) : 1;
         const col = p.kind === "fly" ? (o.lc ? "196,255,150" : "232,246,150") : p.kind === "ember" ? "255,196,96" : "255,244,214";
-        const al = a * blink * (p.kind === "mote" ? 0.55 : 0.9);
-        c.globalCompositeOperation = "lighter";
-        const g = c.createRadialGradient(x, y, 0, x, y, p.s * 4); g.addColorStop(0, "rgba(" + col + "," + al + ")"); g.addColorStop(0.3, "rgba(" + col + "," + al * 0.35 + ")"); g.addColorStop(1, "rgba(" + col + ",0)");
-        c.fillStyle = g; c.beginPath(); c.arc(x, y, p.s * 4, 0, 7); c.fill();
+        c.globalAlpha = a * blink * (p.kind === "mote" ? 0.55 : 0.9); c.globalCompositeOperation = "lighter";
+        c.drawImage(spr(col, 1, false), x - p.s * 4, y - p.s * 4, p.s * 8, p.s * 8);
         c.globalCompositeOperation = "source-over";
       }
+      c.globalAlpha = 1;
     }
     c.restore();
     X.stats.parts = P.length;
   };
-  // screen-space light: warm lamplight over the tavern table, or moonlight over the drowned parish
-  let LG = null, LGk = "";
-  X.light = function (ctx, w, h, dpr, lc, night) {
-    const k = w + "x" + h + (lc ? "L" : "O") + (night ? "n" : "d");
-    if (k !== LGk) {
-      LGk = k; LG = document.createElement("canvas"); LG.width = Math.max(1, Math.round(w / 2)); LG.height = Math.max(1, Math.round(h / 2));
-      const c = LG.getContext("2d"), W = LG.width, H = LG.height;
-      if (lc) {
-        const m = c.createRadialGradient(W * 0.82, -H * 0.1, 0, W * 0.82, -H * 0.1, Math.max(W, H) * 0.9); m.addColorStop(0, night ? "rgba(170,200,230,0.16)" : "rgba(190,214,230,0.08)"); m.addColorStop(1, "rgba(170,200,230,0)");
-        c.fillStyle = m; c.fillRect(0, 0, W, H);
-      } else {
-        const m = c.createRadialGradient(W * 0.38, H * 0.3, 0, W * 0.38, H * 0.3, Math.max(W, H) * 0.75); m.addColorStop(0, night ? "rgba(255,214,140,0.06)" : "rgba(255,226,160,0.10)"); m.addColorStop(1, "rgba(255,226,160,0)");
-        c.fillStyle = m; c.fillRect(0, 0, W, H);
-      }
-      const v = c.createRadialGradient(W / 2, H * 0.48, Math.min(W, H) * 0.35, W / 2, H * 0.5, Math.max(W, H) * 0.78);
-      v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, lc ? "rgba(2,8,10,0.5)" : "rgba(14,8,2,0.38)");
-      c.fillStyle = v; c.fillRect(0, 0, W, H);
-    }
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(LG, 0, 0, w * dpr, h * dpr); ctx.restore();
+  // screen-space light: warm lamplight over the tavern table, or moonlight over the drowned parish. A CSS layer over the
+  // board canvas (composited by the GPU, so it costs the canvas nothing); only its class changes, and only when needed.
+  let LE = null, LK = "";
+  X.light = function (lc, night, on) {
+    const k = on ? (lc ? "lc" : "ot") + (night ? " night" : "") : "off";
+    if (k === LK) return; LK = k;
+    if (!LE) { LE = document.createElement("div"); LE.id = "fx43light"; LE.setAttribute("aria-hidden", "true"); const b = document.getElementById("board"); if (b && b.parentNode) b.parentNode.insertBefore(LE, b.nextSibling); else document.body.appendChild(LE); }
+    LE.className = k;
   };
 })();
