@@ -380,7 +380,9 @@
     <button class="btn" data-go="audio"><span class="snd-label">Sound &amp; Music</span></button>
     <button class="btn" data-go="pace"><span class="pace-label">Speed: Normal</span></button>
     <button class="btn" data-go="scenes"><span class="scenes-label">Battle scenes: On</span></button>
-    <button class="btn" data-go="anim"><span class="anim-label">Graphics: Full</span></button>
+    <button class="btn" data-go="gfx3d"><span class="gfx3d-label">Graphics: 3D</span></button>
+    <button class="btn" data-go="gfxq"><span class="gfxq-label">3D quality: High</span></button>
+    <button class="btn" data-go="anim"><span class="anim-label">Effects: Full</span></button>
     <button class="btn" data-go="quick"><span class="quick-label">Dice: Full roll</span></button>
     <button class="btn" data-go="warn"><span class="warn-label">End-turn warning: On</span></button>
     <button class="btn" id="btn-restart" data-go="restart">Restart this game</button>
@@ -398,7 +400,8 @@
     <label class="vol"><span class="vol-name">Effects</span><input type="range" id="vol-sfx" min="0" max="100" step="5" value="80" aria-label="Sound effects volume"><b id="vol-sfx-v">80%</b></label>
     <label class="chk vol-mute"><input type="checkbox" id="vol-mute"> <span>Mute everything</span></label>
     <div class="scn-row"><button class="btn" data-go="scenes"><span class="scenes-label">Battle scenes: On</span></button><button class="btn" data-go="scene-speed"><span class="sspeed-label">Scene speed: Normal</span></button></div>
-    <div class="scn-row"><button class="btn" data-go="anim"><span class="anim-label">Graphics: Full</span></button></div>
+    <div class="scn-row"><button class="btn" data-go="anim"><span class="anim-label">Effects: Full</span></button><button class="btn" data-go="gfx3d"><span class="gfx3d-label">Graphics: 3D</span></button></div>
+    <div class="scn-row"><button class="btn" data-go="gfxq"><span class="gfxq-label">3D quality: High</span></button></div>
     <p class="note">Sound starts after your first tap. Settings are saved on this device.</p>
     <button class="btn" data-go="audio-test">Roll a test hit</button>
     <button class="btn" data-go="credits">Credits</button>
@@ -599,5 +602,6 @@
 <script src="js/game.js?v=u40"></script>
 <script src="js/guide.js?v=u40"></script>
 <script src="js/guide-ui.js?v=u40"></script>
+<script src="js/r3d.js?v=u40"></script>
 </body>
 </html>

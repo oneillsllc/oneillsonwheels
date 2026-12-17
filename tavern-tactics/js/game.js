@@ -642,6 +642,8 @@
 
   // ---------------- hex helpers ----------------
   // flatC: a hex centre at meadow level; center: the top of that hex's terrain block (raised hills, sunken water)
+  // 5.0: the WebGL board (js/r3d.js) takes over drawing when Graphics is 3D; it only reads state and calls the same handlers
+  const R3 = () => (window.OnyxR3D && window.OnyxR3D.active() ? window.OnyxR3D : null);
   function flatC(c, r) { return { x: MG + SQ3 * R * (c + 0.5 * (r & 1)) + (SQ3 * R) / 2, y: MG + TOPZ + (R + 1.5 * R * r) * KZ }; }
   function elevOf(c, r) { if (!T3 || !G || !G.map) return 0; const t = c >= 0 && r >= 0 && c < COLS && r < ROWS ? G.map[r * COLS + c] : null; return t ? T3.EL[t.t] || 0 : 0; }
   function center(c, r) { const p = flatC(c, r); p.y -= elevOf(c, r); return p; }
@@ -1549,10 +1551,11 @@
   function floatText(c, r, text, col, big, kind) {
     const p = center(c, r);
     if (/^\+\d+ gold/.test(text)) { text = text.replace(" gold", "g"); kind = kind || "gold"; }
+    const r3 = R3(); if (r3) { r3.float(c, r, text, col, big, kind); return; }
     if (J) { J.float(p.x, p.y - 18, text, col, big, kind); return; }
     FX.float.push({ x: p.x, y: p.y - 18, text, col: col || "#f0d48e", t0: performance.now(), dur: big ? 1500 : 1100, big });
   }
-  function ring(c, r, col) { const p = center(c, r); FX.rings.push({ x: p.x, y: p.y, col, t0: J ? J.clock() : performance.now(), dur: 700 }); }
+  function ring(c, r, col) { const r3 = R3(); if (r3) r3.ring(c, r, col); const p = center(c, r); FX.rings.push({ x: p.x, y: p.y, col, t0: J ? J.clock() : performance.now(), dur: 700 }); }
   // presentation for a landed blow: sparks + slash, white flash, hit-stop on crits and kills, then a damped shake (a battle scene already did its own)
   async function juiceHit(a, d, crit, dead, scened) {
     if (!J || !J.on() || scened) return;
@@ -1571,6 +1574,7 @@
     if (!show || window.__onyxNoAnim || (J && !J.on())) return;
     // one glide along the whole path (about 180-260 ms): a hop per hex (fliers glide low) and a little dust at every footfall
     const fl = !!ub(u.side, u.type).fly, plan = J ? J.walkPlan(path.length, fast || pace === "fast", fl) : { step: fast || pace === "fast" ? 90 : (isMine(u) && !G.replaying ? 115 : 200), hop: 6 };
+    const r3 = R3(); if (r3) { await r3.move(u, path, plan.step); return; }
     let prev = center(u.c, u.r);
     if (J) J.stats.walks++;
     for (const p of path) {
@@ -1605,6 +1609,7 @@
   async function lunge(a, d) {
     if (window.__onyxNoAnim) return;
     const A = center(a.c, a.r), D = center(d.c, d.r);
+    const r3 = R3(); if (r3) { const rngd = effRange(a) > 1 && hexDist(a, d) > 1 && !reachU(a); return r3.attack(a, d, rngd ? motionOf(a, d) : "melee"); }
     if (effRange(a) > 1 && hexDist(a, d) > 1 && !reachU(a)) {
       const kind = motionOf(a, d), shot = { x0: A.x, y0: A.y - 16, x1: D.x, y1: D.y - 14, t: 0, side: a.side, kind };
       FX.shots.push(shot);
@@ -3635,10 +3640,11 @@
     return { x: (view.w - right) / 2, y: (56 + view.h - bot) / 2 };
   }
   function lookAt(x, y) { const v = viewCenter(); return { x: x + (view.w / 2 - v.x) / cam.z, y: y + (view.h / 2 - v.y) / cam.z }; }
-  function toScreen(x, y) { return { x: (x - cam.x) * cam.z + view.w / 2, y: (y - cam.y) * cam.z + view.h / 2 }; }
+  function toScreen(x, y) { const r3 = R3(); if (r3) { const h = pick(x, y), q = h && r3.screenOf(h.c, h.r); if (q) return q; } return { x: (x - cam.x) * cam.z + view.w / 2, y: (y - cam.y) * cam.z + view.h / 2 }; }
   function toWorld(x, y) { return { x: (x - view.w / 2) / cam.z + cam.x, y: (y - view.h / 2) / cam.z + cam.y }; }
   let camAnim = null;
   function camTween(x0, y0) {
+    const r3 = R3(); if (r3) { const h = pick(x0, y0); if (h) r3.focus(h.c, h.r); }
     const L = lookAt(x0, y0), x = L.x, y = L.y;
     const sx = cam.x, sy = cam.y, t0 = performance.now(), ms = window.__onyxNoAnim ? 0 : 380;
     camZT = null;
@@ -4032,6 +4038,7 @@
     requestAnimationFrame(frame);
     if (!G || !boardImg || !document.body.classList.contains("in-game") && !document.querySelector("#menu.open")) return;
     frames++;
+    if (R3()) { if (camAnim) camAnim(now); return; }
     if (boardKey !== `${COLS}x${ROWS}:${G.fb || 0}` || (T3 && T3.theme && T3.theme() !== (G.lc ? "lc" : ""))) buildBoard();
     if (camAnim) camAnim(now);
     keyPan(now);
@@ -4375,11 +4382,11 @@
     if (b.dataset.cp === "cancel") { hidePreview(); Snd.play("click"); return; }
     if (G && !G.busy && G.side === me() && G.units.includes(a) && G.units.includes(d) && !a.acted && targetsFrom(a).includes(d)) confirmAttack(a, d); else hidePreview();
   }, true);
-  async function tap(sx, sy) {
+  async function tap(sx, sy, hx) {
     const pv = cpv; if (cpv) hidePreview();
     if (!G || G.over || G.side !== me()) {
       if (G && !G.over && !G.busy) {
-        const w = toWorld(sx, sy), h = pick(w.x, w.y);
+        const w = toWorld(sx, sy), h = hx || pick(w.x, w.y);
         if (!h) { selectUnit(null); return; }
         const o = unitAt(h.c, h.r);
         if (o && unitSeen(o)) selectUnit(o === sel ? null : o);
@@ -4388,7 +4395,7 @@
       return;
     }
     if (G.busy) return;
-    const w = toWorld(sx, sy), h = pick(w.x, w.y);
+    const w = toWorld(sx, sy), h = hx || pick(w.x, w.y);
     if (!h) { selectUnit(null); return; }
     const t = tileAt(h.c, h.r);
     let o = unitAt(h.c, h.r);
@@ -7317,6 +7324,31 @@
     }
     if (!(await autoJoinFromUrl()) && netSes()) await rejoinMatch();
   }
+  // 5.0: read-only window onto the table for the WebGL board (js/r3d.js). It draws from this and taps go back through tap(), so rules, saves and online play are untouched.
+  function hl3() {
+    const o = { reach: [], tgt: [], gold: [], green: [], sel: sel && G && G.units.includes(sel) ? sel : null };
+    if (!G) return o;
+    const myTurn = G.side === me() && !G.busy;
+    try {
+      if (sel && reachInfo && myTurn) for (const [k] of reachInfo.res) o.reach.push(k);
+      if (sel && isMine(sel) && !sel.acted && myTurn && UT[sel.type].atk && !isBld(sel)) o.tgt = mode && mode.kind === "hab" ? (habFoes(sel, mode.ab) ? habTargets(sel, mode.ab) : []) : mode && mode.kind === "uab" ? uabTargets(sel, mode.ab) : targetsFrom(sel);
+      if (mode && mode.kind === "fbuild" && sel && G.units.includes(sel)) for (const t of fbSpots(sel, mode.type)) o.gold.push(key(t.c, t.r));
+      if (mode && mode.kind === "build") for (const t of buildSpots()) o.gold.push(key(t.c, t.r));
+      if (mode && mode.kind === "hab" && sel && isMine(sel) && G.units.includes(sel) && !habFoes(sel, mode.ab)) {
+        const A15 = abilDef(sel, mode.ab);
+        if (A15.mode === "hex") for (const t of habSpots(sel, A15)) o.gold.push(key(t.c, t.r));
+        else for (const u of habTargets(sel, mode.ab)) o.green.push(key(u.c, u.r));
+      }
+    } catch (e) { /* a half-built mode: draw nothing extra */ }
+    return o;
+  }
+  window.OnyxGame3D = {
+    get G() { return G; }, get COLS() { return COLS; }, get ROWS() { return ROWS; }, get vis() { return vis; }, get sel() { return sel; },
+    key, hexDist, unitSeen, isFriend, isMine, team, me, isBld, isCamp, UT, ub, facOf, hl: hl3, wxNow, tvTier, rv19, Snd,
+    tapHex: (c, r) => tap(0, 0, { c, r }), select: (u) => selectUnit(u), uname: (u) => uname(u),
+    hero: () => G && G.units.find((u) => u.type === "hero" && u.side === me()),
+    redraw2d: () => { fogDirty = true; boardKey = ""; },
+  };
   init();
 
   // Test hooks only when ?test=1 is on the URL (not in normal play).
@@ -7334,7 +7366,7 @@
       structuresFire, combatPreview, canCounter, atkCalc, applyBoon, resolveBoon, aiBoon, BOON, barracksOf, barracksSpot, fbList, showPreview, hidePreview, get cpv() { return cpv; }, rv12, rv13, bCost, raiseCost, raiseTurns, canRaise, rv2Start, build, supMax, larderSup, uname, makeUnit, moveUnit, fbuild, raiseFarm, ladle, forage, fbSpots, tileAt, st, effRange, canTarget, attack, selectUnit, updateUI, computeVis, save, load, hasSave, income, playerAttack, gatherSpot, supplyCap, train,
       get dims() { return { COLS, ROWS, WW, WH }; }, get sel() { return sel; }, get mode() { return mode; }, tapScreen: (x, y) => tap(x, y), boot,
       setAuto(v) { autoplayP = !!v; if (v && G && G.side === me() && !G.busy) autoTurn(); },
-      tapHex(c, r) { const p = center(c, r), s = toScreen(p.x, p.y); return tap(s.x, s.y); },
+      tapHex(c, r) { if (R3()) return tap(0, 0, { c, r }); const p = center(c, r), s = toScreen(p.x, p.y); return tap(s.x, s.y); },
       revealAll() { for (let i = 0; i < vis.length; i++) { vis[i] = 1; G.explored[i] = 1; } fogDirty = true; },
       pick: (x, y) => pick(x, y), toWorld, flatC, elevOf, heal, floatText,
       screenOf(c, r) { const p = center(c, r); return toScreen(p.x, p.y); },

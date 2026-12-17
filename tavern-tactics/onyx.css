@@ -871,3 +871,20 @@ body.in-game #fx43light:not(.off) { display: block; }
 #fx43light.ot.night { background: radial-gradient(75% 60% at 38% 30%, rgba(255,214,140,.06), rgba(255,214,140,0) 70%), radial-gradient(85% 75% at 50% 48%, rgba(0,0,0,0) 55%, rgba(14,8,2,.42)); }
 #fx43light.lc { background: radial-gradient(90% 70% at 82% -10%, rgba(190,214,230,.08), rgba(190,214,230,0) 70%), radial-gradient(85% 75% at 50% 48%, rgba(0,0,0,0) 50%, rgba(2,8,10,.5)); }
 #fx43light.lc.night { background: radial-gradient(90% 70% at 82% -10%, rgba(170,200,230,.16), rgba(170,200,230,0) 70%), radial-gradient(85% 75% at 50% 48%, rgba(0,0,0,0) 50%, rgba(2,8,10,.55)); }
+
+/* ---------- 5.0: the 3D board ---------- */
+#board3d { position: fixed; inset: 0; display: none; width: 100%; height: 100%; touch-action: none; }
+body.g3d #fx43light { display: none !important; }
+#r3d-hud { position: fixed; left: 10px; top: 104px; display: none; flex-direction: column; gap: 8px; z-index: 6; }
+body.g3d.in-game #r3d-hud { display: flex; }
+#r3d-hud button { width: 42px; height: 42px; border-radius: 50%; border: 1.5px solid rgba(233,198,106,.75); background: rgba(10,18,13,.82); color: #f0d48e; font-size: 19px; line-height: 1; cursor: pointer; box-shadow: 0 3px 10px rgba(0,0,0,.45); }
+#r3d-hud button:active { transform: scale(.94); }
+#r3d-load { position: fixed; left: 50%; top: 46%; transform: translate(-50%,-50%); z-index: 40; padding: 14px 18px; border-radius: 12px; background: rgba(10,18,13,.92); border: 1px solid rgba(233,198,106,.6); color: #f0d48e; font: 600 14px/1.3 Georgia, serif; text-align: center; min-width: 220px; }
+#r3d-load i { display: block; height: 8px; margin-top: 10px; border-radius: 6px; background: rgba(255,255,255,.1); overflow: hidden; }
+#r3d-load s { display: block; height: 100%; width: 0; background: linear-gradient(90deg,#2faa68,#e9c66a); transition: width .2s; }
+.r3f { position: fixed; left: 0; top: 0; z-index: 7; pointer-events: none; font: 800 17px/1 Georgia, serif; text-shadow: 0 2px 0 rgba(0,0,0,.85), 0 0 8px rgba(0,0,0,.6); white-space: nowrap; will-change: transform, opacity; }
+.r3f.big { font-size: 24px; }
+.r3d-toast { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); z-index: 60; max-width: min(92vw, 420px); padding: 12px 14px; border-radius: 12px; background: rgba(10,18,13,.95); border: 1px solid rgba(233,198,106,.65); color: #f3ead2; font: 14px/1.35 Georgia, serif; text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+.r3d-toast span { display: flex; gap: 8px; justify-content: center; margin-top: 8px; }
+.r3d-toast .btn { padding: 6px 10px; font-size: 13px; }
+@media (max-width: 420px) { #r3d-hud { left: 6px; gap: 6px; } #r3d-hud button { width: 38px; height: 38px; font-size: 17px; } }
