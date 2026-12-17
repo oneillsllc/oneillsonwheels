@@ -415,6 +415,7 @@
     if (!D.noBase) { X = x; X.save(); X.scale(sc, sc); X.translate(-BOX.l, -BOX.t); base(D.side, D.fac, 21, D.hero); X.restore(); }
     const fig = outlined(figureLayer(D.kind, D.fac, D.cls, sc), sc);
     if (variant === "white") { const fx = fig.getContext("2d"); fx.globalCompositeOperation = "source-atop"; fx.fillStyle = "rgba(255,232,170,0.2)"; fx.fillRect(0, 0, fig.width, fig.height); fx.globalCompositeOperation = "lighter"; fx.globalAlpha = 0.12; fx.drawImage(fig, 0, 0); fx.globalAlpha = 1; fx.globalCompositeOperation = "source-over"; }
+    if (variant === "venom") { const fx = fig.getContext("2d"); fx.globalCompositeOperation = "source-atop"; fx.fillStyle = "rgba(112,214,128,0.34)"; fx.fillRect(0, 0, fig.width, fig.height); fx.fillStyle = "rgba(170,140,230,0.12)"; fx.fillRect(0, 0, fig.width, fig.height); fx.globalCompositeOperation = "source-over"; }
     x.drawImage(fig, 0, 0);
     if (variant === "dim") { x.globalCompositeOperation = "source-atop"; x.fillStyle = "rgba(5,8,6,0.45)"; x.fillRect(0, 0, c.width, c.height); }
     c.ox = -BOX.l * u; c.oy = -BOX.t * u; c.dw = BOX.w * u; c.dh = BOX.h * u; c.art = !!fig.art || !!figureLayer(D.kind, D.fac, D.cls, sc).art;

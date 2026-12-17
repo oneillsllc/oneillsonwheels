@@ -89,6 +89,9 @@
     lodge: { hp: 99, ac: 30, mv: 0, sight: 2, bld: 1, camp: 1, glyph: "lodge", names: { n: "Ranger Lodge" }, desc: "Rangers who hate wolves. Clear the beasts within 3 hexes and stand a piece next to it, or pay a tribute. Friends get its Ranger, sight 5 around the lodge and 20% off hires." },
     cart: { hp: 24, ac: 12, mv: 2, rng: 0, sight: 2, sup: 0, glyph: "cart", names: { p: "Supply Cart" }, desc: "Slow and precious. Escort it to the Waystone." },
     trollking: { hp: 60, ac: 14, atk: 6, dmg: [2, 8, 3], rng: 1, sight: 1, xp: 150, bounty: 80, glyph: "troll", names: { n: "The Moss Troll King" } },
+    bouncer: { hp: 26, ac: 15, atk: 4, dmg: [1, 8, 3], mv: 3, rng: 1, sight: 3, sup: 2, hire: [75, 6], xp: 45, bounty: 14, glyph: "fist", names: { p: "Tavern Bouncer" }, desc: "Hired at a captured Roadside Tavern. 26 HP, Armor 15, hits hard up close. Nobody gets past the door." },
+    duelist: { hp: 16, ac: 15, atk: 6, dmg: [1, 8, 2], mv: 5, rng: 1, sight: 4, sup: 1, hire: [60, 0], xp: 40, bounty: 12, glyph: "sword", names: { p: "Tavern Duelist" }, desc: "Hired at a captured Roadside Tavern. Move 5 and +6 to hit: a fast blade for picking off the hurt." },
+    marksman: { hp: 12, ac: 13, atk: 6, dmg: [1, 10, 1], mv: 4, rng: 3, sight: 5, sup: 1, hire: [65, 0], xp: 40, bounty: 12, glyph: "ranger", names: { p: "Tavern Marksman" }, desc: "Hired at a captured Roadside Tavern. Range 3, sight 5, +6 to hit. Fragile up close." },
     momba: { hp: 40, ac: 16, atk: 6, dmg: [2, 8, 3], mv: 4, rng: 1, sight: 3, sup: 0, xp: 120, bounty: 60, glyph: "fist", names: { n: "Warrior Black Momba", p: "Warrior Black Momba" }, desc: "A champion of the serpent road, always a little stronger than the strongest piece on the table. Slay him and he joins your army; if he falls, respawn him at your Tavern for 100 gold." },
     // rules v5: raised by the Undead "Raise the Fallen" perk
     // rules v5: the bigger rosters. Each faction trains its own version of these (see FAC mods).
@@ -420,7 +423,7 @@
   // troop levels (rules v3): XP needed for level 2, 3, 4. Level 4 is the cap.
   const ULV = [0, 35, 90, 170];
   const UHP = [0, 3, 3, 4]; // max HP gained on reaching level 2, 3, 4
-  const LVTYPES = ["shield", "bow", "mage", "rider", "cook", "forager", "sellsword", "axeman", "ranger", "slinger", "brute", "siege", "flyer"];
+  const LVTYPES = ["bouncer", "duelist", "marksman", "shield", "bow", "mage", "rider", "cook", "forager", "sellsword", "axeman", "ranger", "slinger", "brute", "siege", "flyer"];
   // unit moves: each unlocks at a level and shares the hero's cooldown rule (cd+1, ticks down at the owner's turn start)
   const UABIL = {
     shield: [
@@ -736,7 +739,7 @@
   const them = () => nextSide(me());
   const heroName = (s) => { if (G && G.lc && (s === "p" || s === "q")) return lcHeroName(s); const f = facOf(s); if (f) return FAC[f].hero[s] || FAC[f].hero[team(s)]; return UT.hero.names[s] || UT.hero.names[team(s)]; };
   const nameFor = (b, s) => {
-    if (G && G.lc && b.key === "heart") return "The Safehouse";
+    if (G && G.lc && b.key === "heart") return "O'Neill's Tavern";
     const f = s && s !== "n" ? facOf(s) : null;
     if (f && b.key && FAC[f].names[b.key] && !(b.key === "heart" && team(s) === "p")) return FAC[f].names[b.key];
     return b.names[s] || b.names[team(s)] || b.names.p || b.names.n;
@@ -795,7 +798,7 @@
     if (isFriend({ side })) { Snd.play("build"); log(`<b>${tupName(side, k)}</b> opens in the tavern. ${T.desc}`, "good"); }
     return true;
   }
-  const tavernName = (side) => G && G.lc ? "The Safehouse" : (!facOf(side) || facOf(side) === "humans" || !FAC[facOf(side)]) ? "O'Neills Tavern" : FAC[facOf(side)].names.heart;
+  const tavernName = (side) => G && G.lc ? "O'Neill's Tavern" : (!facOf(side) || facOf(side) === "humans" || !FAC[facOf(side)]) ? "O'Neills Tavern" : FAC[facOf(side)].names.heart;
   // ---------------- day/night + weather (rules v7) ----------------
   // Conditions change every 3 turns: two blocks of day, then one of night; weather per block is clear, rain or fog
   // (the first block is always a clear day). Seeded from G.wx, so every client and replay agrees.
@@ -1032,21 +1035,24 @@
   // "Last orders": from turn 31 every piece hits a little harder each 10 turns, so long games come to a close
   const lastOrders = () => (rv2() && G.turn > 30 ? Math.min(3, Math.floor((G.turn - 21) / 10)) : 0);
   const byId = (id) => G.units.find((x) => x.id === id) || null;
-  function uname(u) { return u.nm || (u.type === "hero" && rv5() ? heroName(u.side) : nameFor(UT[u.type], u.side)); }
+  function uname(u) { return u.nac && G && G.rv >= 19 ? NACN : u.nm || (u.type === "hero" && rv5() ? heroName(u.side) : nameFor(UT[u.type], u.side)); }
   function glyphOf(u) { const f = u.side !== "n" ? facOf(u.side) : null, fm = f && FAC[f].mods[u.type]; if (fm && fm.glyph) return fm.glyph; if (u.type === "hero" && facOf(u.side) === "humans") return "hero"; const g = UT[u.type].glyph; return typeof g === "object" ? (g[u.side] || g[team(u.side)]) : g; }
   // ---- painted miniatures (js/figs.js): what a piece looks like. Purely visual.
   const FIGK = { swolf: 1, sgolem: 1, cturret: 1, polearm: 1, barracks: 1, bastion: 1, venom: 1, obelisk: 1, coil: 1, keep: 1, thorn: 1, drum: 1, spire: 1, hero: 1, shield: 1, bow: 1, mage: 1, rider: 1, flyer: 1, cook: 1, forager: 1, brute: 1, siege: 1, skel: 1, wight: 1, wolf: 1, troll: 1, trollking: 1, sellsword: 1, axeman: 1, ranger: 1, slinger: 1, cart: 1 };
-  const FIGN = { swolf: 1, sgolem: 1, cturret: 1, sellsword: 1, axeman: 1, ranger: 1, slinger: 1, cart: 1, wight: 1, wolf: 1, troll: 1, trollking: 1, momba: 1 };
+  const MERC_ART = { bouncer: "axeman", duelist: "sellsword", marksman: "ranger" };
+  const FIGN = { bouncer: 1, duelist: 1, marksman: 1, swolf: 1, sgolem: 1, cturret: 1, sellsword: 1, axeman: 1, ranger: 1, slinger: 1, cart: 1, wight: 1, wolf: 1, troll: 1, trollking: 1, momba: 1 };
   const FIGD = {};
   function figDesc(side, type, peace) {
     const f = side === "n" || side === "m" || peace || FIGN[type] ? null : (FIGF[facOf(side)] || facOf(side)) || (team(side) === "e" ? "undead" : "humans");
     const cls = type === "hero" ? clsOf(side) || "warrior" : null, sd = peace ? "m" : side;
     const k = sd + type + f + cls;
-    return FIGD[k] || (FIGD[k] = { kind: FIGK[type] ? type : "sellsword", fac: f, cls, side: sd, hero: type === "hero" || type === "trollking" });
+    return FIGD[k] || (FIGD[k] = { kind: FIGK[type] ? type : MERC_ART[type] || "sellsword", fac: f, cls, side: sd, hero: type === "hero" || type === "trollking" });
   }
   const figR = (u) => (u.type === "trollking" ? 28 : u.type === "hero" || u.type === "troll" || u.type === "momba" || u.type === "sgolem" ? 25 : u.tw ? 15 : 21);
-  const ROLE = { momba: "Wandering champion", swolf: "Summoned spirit", sgolem: "Summoned golem", cturret: "Turret", polearm: "Reach infantry", barracks: "Forward muster hall", hero: "Hero", shield: "Line infantry", bow: "Ranged", mage: "Caster", rider: "Cavalry", flyer: "Flyer", cook: "Healer", forager: "Worker", brute: "Heavy melee", siege: "Siege engine", skel: "Risen", sellsword: "Mercenary", axeman: "Mercenary", ranger: "Mercenary · ranged", slinger: "Ranged", wight: "Wild beast", wolf: "Wild beast", troll: "Wild beast", trollking: "Boss", cart: "Escort", tower: "Defence", keep: "Defence tower", thorn: "Defence tower", drum: "Defence tower", spire: "Defence tower", bastion: "Defence tower", venom: "Defence tower", obelisk: "Defence tower", coil: "Defence tower", watch: "Defence", wall: "Defence", larder: "Building", smithy: "Building", heart: "Base" };
+  const ROLE = { bouncer: "Tavern mercenary", duelist: "Tavern mercenary", marksman: "Tavern mercenary", momba: "Wandering champion", swolf: "Summoned spirit", sgolem: "Summoned golem", cturret: "Turret", polearm: "Reach infantry", barracks: "Forward muster hall", hero: "Hero", shield: "Line infantry", bow: "Ranged", mage: "Caster", rider: "Cavalry", flyer: "Flyer", cook: "Healer", forager: "Worker", brute: "Heavy melee", siege: "Siege engine", skel: "Risen", sellsword: "Mercenary", axeman: "Mercenary", ranger: "Mercenary · ranged", slinger: "Ranged", wight: "Wild beast", wolf: "Wild beast", troll: "Wild beast", trollking: "Boss", cart: "Escort", tower: "Defence", keep: "Defence tower", thorn: "Defence tower", drum: "Defence tower", spire: "Defence tower", bastion: "Defence tower", venom: "Defence tower", obelisk: "Defence tower", coil: "Defence tower", watch: "Defence", wall: "Defence", larder: "Building", smithy: "Building", heart: "Base" };
   function roleTxt(u) {
+    if (u.nac && rv19()) return "Neutral · Venom-sworn wanderer";
+    if (u.cl) return "Venom-claimed · fights for " + NACN;
     const f = facOf(u.side), who = u.side === "n" ? (u.peace ? "Neutral" : "Wild") : FIGN[u.type] && u.type !== "cart" && !SUMT[u.type] ? "Sellsword" : clanOf(u.side) && !u.peace ? clanOf(u.side) : f ? FAC[f].name : team(u.side) === "e" ? "The Hollow Court" : "O'Neills";
     const r = u.type === "hero" ? (clsOf(u.side) ? `Hero · ${HCL[clsOf(u.side)].name}` : "Hero") : ROLE[u.type] || "";
     return `${who}${r ? " · " + r : ""}`;
@@ -1078,6 +1084,8 @@
     { const U = upOf(u); if (U && U.a && !b.bld) { atk += U.a; if (dmg) dmg[2] += U.a >= 3 ? 2 : 1; } }
     for (const it of u.items) { const I = ITEMS[it]; ac += I.ac || 0; atk += I.atk || 0; if (dmg) dmg[2] += I.dmg || 0; mv += I.mv || 0; }
     if (u.buff.toast) atk += 2;
+    if (u.ng && rv19()) atk += 2;
+    if (u.buff.rnd) { atk += 1; ac += 1; }
     // rules v15: summon scaling, Weakened, Frail, the Bard's songs, Overdrive
     if (u.sb) { atk += u.sb; if (dmg) dmg[2] += u.sb; }
     if (u.weak > 0) { atk -= 2; if (dmg) dmg[2] -= 1; }
@@ -1117,6 +1125,7 @@
       else { g += TER[t.t].gold || 0; p += TER[t.t].prov || 0; }
     }
     if (G.P[side].hall) g += 6;
+    if (rv19()) { if (G.P[side].gt) g += 8; for (const t of G.map) if (t.tav && t.owner === side) g += 5; }
     if (hasUp(side, "brewery")) g += 3;
     if (hasUp(side, "kitchen")) p += 2;
     if (facOf(side) === "orcs") g -= G.rv >= 7 ? 0 : rv6() ? V6.orcGold : 2;
@@ -1138,8 +1147,8 @@
       else if (isTeams() && sideFriend(t.owner)) own = ` Held by ${heroName(t.owner)}, your ally.`;
       else if (t.owner === "p" || t.owner === "q" || t.owner === "e" || t.owner === "f") own = ` Held by ${heroName(t.owner)}.`;
     }
-    const searched = t.t === "r" && t.searched ? " Already searched." : "";
-    const lead = (opts && opts.standing) ? `Standing on <b>${T.name}</b>. ` : (opts && opts.omitName ? "" : `<b>${T.name}</b> `);
+    const searched = (t.t === "r" && t.searched ? " Already searched." : "") + (t.tav && rv19() ? " <b>Roadside Tavern</b>: stand on it to take it: +5 gold a turn, three mercenaries for hire, and the first time, rumors that lift the fog around it." : "");
+    const lead = (opts && opts.standing) ? `Standing on <b>${tavName(t)}</b>. ` : (opts && opts.omitName ? "" : `<b>${tavName(t)}</b> `);
     return `<p class="tile-line">${lead}${tinfo(t, opts && opts.standing)}${own}${searched}</p>`;
   }
   function tinfo(t, standing) {
@@ -1156,7 +1165,7 @@
   function newGame(diff, o) {
     const skm = !!(o && o.sk);
     idSeq = 1; setDims(skm ? 11 : 13, skm ? 15 : 21);
-    G = { v: 1, rv: 18, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G = { v: 1, rv: 19, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     if (skm) { G.sk = 1; G.cap = SK.cap; }
     G.fac = { p: FAC[o && o.fac] ? o.fac : myFac(), e: FAC[o && o.foeFac] ? o.foeFac : (o && o.online ? "?" : aiFac()) };
     if (!(o && o.online)) { const cp = clanPref(false), ce = clanPref(true); if (cp || ce) { G.clan = {}; if (cp) G.clan.p = cp; if (ce) G.clan.e = ce; } }
@@ -1209,7 +1218,7 @@
     const skm = !!(o && o.sk);
     idSeq = 1; setDims(skm ? 15 : 17, skm ? 15 : 21);
     const diff = (typeof net4 !== "undefined" && net4 && net4.diff) || "adventurer";
-    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 18, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 19, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     { const s31 = typeof netSes === "function" ? netSes() : null; if (s31 && s31.m31) { G.m31 = 1; const bl = typeof net4 !== "undefined" && net4 && net4.sides ? net4.sides.filter((sd, k) => net4.bots && net4.bots[k]) : []; const pb = ["e", "f"].filter((x) => bl.includes(x)); G.solo = pb.length === 1 ? pb[0] : "e"; } }
     if (skm) { G.sk = 1; G.cap = SK.cap; }
     { const ses0 = typeof netSes === "function" ? netSes() : null, host = (ses0 && ses0.side) || "p"; G.fac = {}; G.hcls = {}; for (const sd of G.order) { G.fac[sd] = isBot(sd) ? randFac() : sd === host ? myFac() : "?"; G.hcls[sd] = isBot(sd) ? randCls() : sd === host ? myCls() : "?"; } }
@@ -1469,6 +1478,10 @@
       const s = c.type === "lodge" ? 5 : 2;
       for (const t of G.map) if (hexDist(c, t) <= s) { vis[key(t.c, t.r)] = 1; G.explored[key(t.c, t.r)] = 1; }
     }
+    if (rv19()) for (const v of G.map) if (v.tav && v.owner && sideFriend(v.owner)) {
+      const s = v.rmr && v.rmr[v.owner] === G.turn ? 5 : 2; // Rumors: the round it is taken, the regulars tell of everything within 5
+      for (const t of G.map) if (hexDist(v, t) <= s) { vis[key(t.c, t.r)] = 1; G.explored[key(t.c, t.r)] = 1; }
+    }
     fogDirty = true;
   }
   const seen = (c, r) => !!vis[key(c, r)];
@@ -1524,7 +1537,7 @@
   }
 
   // ---------------- animation & effects ----------------
-  const FX = { float: [], shots: [], rings: [] };
+  const FX = { float: [], shots: [], rings: [], chairs: [] };
   const J = window.OnyxJuice || null; // js/juice.js: idle, hop, hit-stop, shake, floating numbers, particles (presentation only)
   function tween(ms, fn) {
     return new Promise((res) => {
@@ -1673,7 +1686,7 @@
       const A = mk(), S = { img: A.img, ox: A.dw / 2, oy: A.dh * 0.92, dw: A.dw, dh: A.dh };
       return () => S;
     }
-    const D = { ...figDesc(u.side, u.type, u.peace), noBase: true }, r = u.type === "trollking" ? 26 : 21; // scenes stand the figure on the painted ground
+    const D = { ...figDesc(u.cl || u.side, u.type, u.peace), noBase: true }, r = u.type === "trollking" ? 26 : 21; // scenes stand the figure on the painted ground
     return (v) => window.OnyxFigs ? OnyxFigs.sprite(D, r, Math.min(8, 3 * Math.min(2, window.devicePixelRatio || 1) * 1.2), v || null) : null;
   }
   // 4.2: what a strike looks like: guns fire tracers, bows arrows, spitters acid, thrown charges lob and blast
@@ -1851,7 +1864,7 @@
     // the counter is settled up front (and recorded with the swing) so replays and scenes see both blows
     let K = null, KC = null;
     const RK = o.rec ? o.rec.ct : null;
-    if (o.rec ? !!RK : (!hit || d.hp - dmg > 0) && !(o.stun && hit) && canCounter(d, a, o)) { KC = atkCalc(d, a, { counter: true }); K = strike(d, a, { counter: true }, KC, RK); }
+    if (o.rec ? !!RK : (!hit || d.hp - dmg > 0 || (rv19() && d.fs && !a.fs)) && !(o.stun && hit) && canCounter(d, a, o)) { KC = atkCalc(d, a, { counter: true }); K = strike(d, a, { counter: true }, KC, RK); }
     const show = unitSeen(a) || unitSeen(d);
     let scened = false;
     const kind = S.kind;
@@ -1872,21 +1885,9 @@
         await lunge(a, d);
       }
     }
-    if (hit) {
-      d.hp -= dmg;
-      { const s16 = stOf(a.side); if (s16) s16.dmg += dmg; }
-      if (rv16() && show) { const X = dmgMult(a, d, o); if (X.tag) setTimeout(() => floatText(d.c, d.r, X.tag === "weak" ? "Weak!" : "Resisted", X.tag === "weak" ? "#f4cf5a" : "#d6c4ff", false, "tag"), 260); }
-      if (lvOn(a) && !isBld(d) && G.units.includes(a)) gainXP(a, Math.max(1, Math.floor(dmg / 2)));
-      if (crit && isFriend(a)) G.stats.crits++;
-      if (show) { floatText(d.c, d.r, crit ? `CRIT -${dmg}!` : `-${dmg}`, crit ? "#f4cf5a" : isFriend(d) ? "#ffd27a" : "#fff4cf", crit, crit ? "crit" : "dmg"); if (!scened) Snd.play(crit ? "crit" : "hit"); else d.flash = performance.now() + 160; await juiceHit(a, d, crit, d.hp <= 0, scened); }
-      if (S.py && show) { floatText(d.c, d.r, "BLOCKED", "#dfe9ee", true, "block"); if (!scened) Snd.play("parry"); sparkAt(d.c, d.r); if (J) { const Q = center(d.c, d.r); J.parry(Q.x, Q.y - 12); } }
-      if (o.stun && d.hp > 0 && !isBld(d)) { d.stun = 1; if (show) floatText(d.c, d.r, "Stunned", "#f1e7cf"); }
-      if (o.pin && d.hp > 0 && !isBld(d)) { d.pin = 1; if (show) floatText(d.c, d.r, rv11() && isBld(a) ? "Rooted" : "Pinned", "#f1e7cf"); }
-      if (rv15()) hit15(a, d, o, S, show);
-      if (d.hp <= 0) await kill(d, a);
-      if (rv14() && !G.over && G.units.includes(a)) await raceHit(a, d, show);
-    } else if (show) { floatText(d.c, d.r, fumble ? "FUMBLE" : "MISS", "#d6c4ff", false, "miss"); if (!scened) Snd.play("miss"); }
-    if (show && fumble && isFriend(a)) log(`${uname(a)} fumbles. The dice gods are not amused.`);
+    // rules v19: First Strike (Na'Coby's Gift) lands the counter before the blow it answers
+    const fsF = !!(K && rv19() && d.fs && !a.fs);
+    const doCounter = async () => {
     // the counterattack lands after the first blow
     if (K && !G.over && G.units.includes(d) && G.units.includes(a)) {
       d.ctr = 1; if (d.hid) d.hid = 0;
@@ -1909,6 +1910,25 @@
         if (a.hp <= 0) await kill(a, d);
       } else if (show) { floatText(a.c, a.r, K.fumble ? "FUMBLE" : "MISS", "#d6c4ff", false, "miss"); if (!scened) Snd.play("miss"); }
     }
+    };
+    if (fsF) { if (show) floatText(d.c, d.r, "First Strike!", "#e6dcff", true, "tag"); await doCounter(); }
+    const fsCut = fsF && !G.units.includes(a);
+    if (hit && !fsCut) {
+      d.hp -= dmg;
+      { const s16 = stOf(a.side); if (s16) s16.dmg += dmg; }
+      if (rv16() && show) { const X = dmgMult(a, d, o); if (X.tag) setTimeout(() => floatText(d.c, d.r, X.tag === "weak" ? "Weak!" : "Resisted", X.tag === "weak" ? "#f4cf5a" : "#d6c4ff", false, "tag"), 260); }
+      if (lvOn(a) && !isBld(d) && G.units.includes(a)) gainXP(a, Math.max(1, Math.floor(dmg / 2)));
+      if (crit && isFriend(a)) G.stats.crits++;
+      if (show) { floatText(d.c, d.r, crit ? `CRIT -${dmg}!` : `-${dmg}`, crit ? "#f4cf5a" : isFriend(d) ? "#ffd27a" : "#fff4cf", crit, crit ? "crit" : "dmg"); if (!scened) Snd.play(crit ? "crit" : "hit"); else d.flash = performance.now() + 160; await juiceHit(a, d, crit, d.hp <= 0, scened); }
+      if (S.py && show) { floatText(d.c, d.r, "BLOCKED", "#dfe9ee", true, "block"); if (!scened) Snd.play("parry"); sparkAt(d.c, d.r); if (J) { const Q = center(d.c, d.r); J.parry(Q.x, Q.y - 12); } }
+      if (o.stun && d.hp > 0 && !isBld(d)) { d.stun = 1; if (show) floatText(d.c, d.r, "Stunned", "#f1e7cf"); }
+      if (o.pin && d.hp > 0 && !isBld(d)) { d.pin = 1; if (show) floatText(d.c, d.r, rv11() && isBld(a) ? "Rooted" : "Pinned", "#f1e7cf"); }
+      if (rv15()) hit15(a, d, o, S, show);
+      if (d.hp <= 0) await kill(d, a);
+      if (rv14() && !G.over && G.units.includes(a)) await raceHit(a, d, show);
+    } else if (show && !fsCut) { floatText(d.c, d.r, fumble ? "FUMBLE" : "MISS", "#d6c4ff", false, "miss"); if (!scened) Snd.play("miss"); }
+    if (show && fumble && isFriend(a)) log(`${uname(a)} fumbles. The dice gods are not amused.`);
+    if (!fsF) await doCounter();
     return { hit, dmg, crit, ctr: K ? { hit: K.hit, dmg: K.dmg } : null, py: S.py };
   }
   function sparkAt(c, r) { ring(c, r, "#dfe9ee"); }
@@ -2101,11 +2121,12 @@
   // ---------------- actions ----------------
   function capture(u) {
     const t = tileAt(u.c, u.r);
-    if (!(TER[t.t].gold || TER[t.t].prov) || t.owner === u.side || u.side === "n" || SUMT[u.type]) return;
+    if (!resT(t) || t.owner === u.side || u.side === "n" || SUMT[u.type]) return;
     const prev = t.owner; t.owner = u.side;
-    if (isMine(u) || (!isTeams() && u.side === "p")) { log(`You claim the <b>${TER[t.t].name}</b>.`, "good"); Snd.play("coin"); floatText(u.c, u.r, "Claimed", "#f0d48e"); }
-    else if (isTeams() && isFriend(u) && seen(u.c, u.r)) log(`${heroName(u.side)} claims the <b>${TER[t.t].name}</b>.`, "good");
-    else if (prev && sideFriend(prev) && !isFriend(u)) log(`${isTeams() ? "The enemy" : folk(u.side)} seized your <b>${TER[t.t].name}</b>.`, "warn");
+    if (isMine(u) || (!isTeams() && u.side === "p")) { log(`You claim the <b>${tavName(t)}</b>.`, "good"); Snd.play("coin"); floatText(u.c, u.r, "Claimed", "#f0d48e"); }
+    else if (isTeams() && isFriend(u) && seen(u.c, u.r)) log(`${heroName(u.side)} claims the <b>${tavName(t)}</b>.`, "good");
+    else if (prev && sideFriend(prev) && !isFriend(u)) log(`${isTeams() ? "The enemy" : folk(u.side)} seized your <b>${tavName(t)}</b>.`, "warn");
+    if (rv19() && t.tav) tavCaptured(u, t, prev);
     checkQuests();
   }
   async function moveUnit(u, c, r, info) {
@@ -2139,6 +2160,7 @@
     if (sprung && sprung.trap) { await springTrap(u, sprung); if (!G.units.includes(u)) return true; }
     if (G.mission) await missionAfterMove(u);
     await benCheck(u); if (!G.units.includes(u)) return true;
+    await nacCheck(u); if (!G.units.includes(u)) return true;
     if (!isMine(u) || G.replaying) await paceWait(pace === "fast" ? 0 : 80);
     return true;
   }
@@ -2217,7 +2239,7 @@
   }
   // a hero move's readiness and targets
   function habReady(u, A) {
-    if (!A || u.lv < A.lv || (u.cd && u.cd[A.id]) || G.over) return false;
+    if (!A || hlvA(u, A) < A.lv || (u.cd && u.cd[A.id]) || G.over) return false;
     if (!A.free && u.acted) return false;
     const fx = A.fx || A.id;
     if (fx === "smite") return targetsFrom(u).some((t) => hexDist(t, u) === 1 && !isBld(t));
@@ -2246,7 +2268,7 @@
   const ADJ15 = { backstab: 1, pilfer: 1, assassinate: 1 };
   const FX15 = { inspire: 1, ballad: 1, march: 1, chord: 1, finale: 1, backstab: 1, vanish: 1, pilfer: 1, smoke: 1, assassinate: 1, callwolf: 1, frailty: 1, soullink: 1, callgolem: 1, spiritstorm: 1, turret: 1, repair: 1, trap: 1, bomb: 1, overdrive: 1 };
   const summonsOf = (u, type) => G.units.filter((x) => x.own === u.id && x.side === u.side && (type ? x.type === type : SUMT[x.type]));
-  const openHex = (t, bld) => !!t && TER[t.t].cost < 9 && !unitAt(t.c, t.r) && !t.raise && !(bld && (TER[t.t].gold || TER[t.t].prov || t.t === "r" || t.obj));
+  const openHex = (t, bld) => !!t && TER[t.t].cost < 9 && !unitAt(t.c, t.r) && !t.raise && !(bld && (TER[t.t].gold || TER[t.t].prov || t.t === "r" || t.obj || t.tav));
   function habSpots(u, A) {
     const fx = A.fx || A.id, R = A.rng || 1, bld = fx === "turret" || fx === "trap";
     if (G.lc && LCFX[fx]) { const L0 = lcAbSpots(u, A, fx); if (L0) return L0; }
@@ -2570,6 +2592,7 @@
     const spot = at ? barracksSpot(at) : spawnSpot(side); if (!spot) return null;
     P.gold -= b.cost[0]; P.prov -= b.cost[1]; gOut(side, b.cost[0]);
     const u = makeUnit(side, type, spot.c, spot.r, { moved: true, acted: true });
+    if (rv19() && P.gt) vetUp(u);
     if (G.lc && type === "sv_k9") lcDogFor(u);
     { const s16 = stOf(side); if (s16) s16.raised++; }
     rec({ type: "train", side, typ: type, c: spot.c, r: spot.r, id: u.id, at: at ? at.id : undefined });
@@ -2600,7 +2623,7 @@
     P.gold -= hallCost()[0]; P.prov -= hallCost()[1]; P.hall = true; gOut(side, hallCost()[0]);
     const h = heart(side); if (h) { h.mhp += 30; h.hp += 30; }
     rec({ type: "hall", side });
-    if (side === me()) { Snd.play("build"); if (h) ring(h.c, h.r, "#f0d48e"); log(`<b>The Great Hall</b> opens: more gold and ${rv5() ? nameFor(UT.rider, side) + "s" : "Ironhoof Riders"}.`, "good"); }
+    if (side === me()) { Snd.play("build"); if (h) ring(h.c, h.r, "#f0d48e"); log(`<b>${rv19() ? "The Alehouse" : "The Great Hall"}</b> opens: more gold and ${rv5() ? nameFor(UT.rider, side) + "s" : "Ironhoof Riders"}.`, "good"); }
   }
 
   // ---------------- workers, cooks and building (rules v2) ----------------
@@ -2797,6 +2820,7 @@
   }
   async function structuresFire(side) {
     if (G.lc && G.rv >= 18) { await lcFenceZap(side); if (G.over) return; }
+    if (rv19()) { await tavernBrawl(side); if (G.over) return; }
     for (const s of G.units.slice()) {
       if (G.over) return;
       if (s.side !== side || !isBld(s) || !G.units.includes(s)) continue;
@@ -2815,11 +2839,12 @@
       if (c.side !== "n" || !G.units.includes(c) || c.peace || isCamp(c) || !UT[c.type].atk) continue;
       if (c.stun > 0) { c.stun--; continue; }
       const foes = G.units.filter((d) => d.side !== "n" && !isBld(d) && !d.tw && hexDist(c, d) === 1 && !hidFrom(d, "n"));
-      if (!foes.length) continue;
+      if (!foes.length) { if (c.cl && rv19()) await nacClaimedAct(c); continue; }
       foes.sort((a, b) => a.hp - b.hp);
       await attack(c, foes[0], { quick: true });
     }
     if (rv16() && !G.over) await mombaRoam();
+    if (rv19() && !G.over) await nacRoam();
   }
   async function enemyPhase() {
     startTurn("e");
@@ -3087,6 +3112,9 @@
     let reserve = 0;
     if (campGoal && campUnit && hexDist(campUnit, campGoal) <= 6) reserve = campGoal.type === "inn" ? 70 : CAMP[campGoal.type].tribute[0] + 20;
     if (side === "p" || isBot(side)) autoBuild(side); else aiTavern(side);
+    aiTav44(side);
+    // rules v19: once the army is big enough, the computer saves up for the Grand Tavern
+    if (rv19()) { const P = G.P[side], n = G.units.filter((u) => u.side === side && !isBld(u) && u.type !== "hero").length; if (P.hall && !P.gt && G.turn >= (sk() ? 6 : 9) && n >= 6) reserve = Math.max(reserve, GTAV.cost[0]); }
     aiBuy(side, reserve);
     const D = dcfg();
     const army = G.units.filter((u) => u.side === side && !isBld(u) && u.type !== "hero" && u.type !== "forager" && u.type !== "cook");
@@ -3167,6 +3195,7 @@
     let v = 10 + (1 - d.hp / d.mhp) * 20;
     if (S.dmg && d.hp <= S.dmg[0] * S.dmg[1] * 0.6 + S.dmg[2]) v += 40;
     if (d.type === "hero") v += 25;
+    if (d.cl && d.cl === u.side) v += 30;
     if (d.type === "cart") v += 30;
     if (d.type === "trollking") v += 20;
     if (d.type === "heart") v += attackMode ? 35 : 5;
@@ -3208,6 +3237,7 @@
       const cr = G.units.filter((c) => c.side === "n" && !c.peace && !isCamp(c) && !c.captive && c.type !== "trollking" && (c.type !== "troll" || u.lv >= 3) && (c.type !== "momba" || u.lv >= 4) && (!K || K.see(c) || K.mem[c.id])).sort((a, b) => hexDist(a, u) - hexDist(b, u));
       if (cr.length && hexDist(cr[0], u) <= 9) { goal = cr[0]; creepOk = true; }
     }
+    if (!goal && rv19() && u.type !== "hero") { const cl = G.units.filter((x) => x.cl === side && (!K || K.see(x) || K.mem[x.id])).sort((a, b) => hexDist(a, u) - hexDist(b, u))[0]; if (cl && hexDist(cl, u) <= 7) { goal = cl; creepOk = true; } }
     if (!goal && attackMode) {
       const late = rv2() && G.turn >= 28, later = rv2() && G.turn >= 36;
       const pool = K ? K.known() : G.units.filter((d) => team(d.side) === team(foe) && d.side !== "n");
@@ -3218,7 +3248,7 @@
     }
     let goalTile = null;
     if (!goal) {
-      const res = G.map.filter((t) => (TER[t.t].gold || TER[t.t].prov) && t.owner !== side && !claims.has(key(t.c, t.r)) && (!K || K.exp(t)) && !(unitAt(t.c, t.r) && unitAt(t.c, t.r).side === "n" && (!K || K.see(unitAt(t.c, t.r)))));
+      const res = G.map.filter((t) => resT(t) && t.owner !== side && !claims.has(key(t.c, t.r)) && (!K || K.exp(t)) && !(unitAt(t.c, t.r) && unitAt(t.c, t.r).side === "n" && (!K || K.see(unitAt(t.c, t.r)))));
       res.sort((a, b) => hexDist(a, u) - (TER[a.t].gold ? 1 : 0) - (hexDist(b, u) - (TER[b.t].gold ? 1 : 0)));
       if (res.length && hexDist(res[0], u) <= 10) { goalTile = res[0]; claims.add(key(goalTile.c, goalTile.r)); goal = goalTile; }
     }
@@ -3244,7 +3274,8 @@
         if (towerAt(c, r)) s += attackMode ? 10 : 45;
         if (S.rng > 1) s -= 12 * G.units.filter((d) => team(d.side) === team(foe) && !isBld(d) && st(d).rng === 1 && hexDist({ c, r }, d) === 1 && (!K || K.see(d))).length;
         if (goalTile && c === goalTile.c && r === goalTile.r) s += 40;
-        if ((TER[t.t].gold || TER[t.t].prov) && t.owner !== side) s += 12;
+        if (resT(t) && t.owner !== side) s += 12;
+        if (rv19()) s += aiTav44Score(u, side, c, r);
         if (u.type === "hero" && hpFrac < 0.35) s -= 20 * G.units.filter((d) => team(d.side) === team(foe) && hexDist({ c, r }, d) <= 2 && (!K || K.see(d))).length;
         if (s > bestS) { bestS = s; best = k; }
       }
@@ -3839,7 +3870,7 @@
   function wxPicks() { const o = wxOpts(); document.querySelectorAll("input[data-wx]").forEach((i) => (i.checked = !!o[i.dataset.wx])); }
   document.addEventListener("change", (e) => { const i = e.target.closest && e.target.closest("input[data-wx]"); if (!i) return; wxSetOpts({ [i.dataset.wx]: i.checked }); wxPicks(); });
   setTimeout(wxPicks, 0);
-  // Last Call nights: a deeper dark with lantern pools cut out around the Safehouse, lit towers and the crew
+  // Last Call nights: a deeper dark with lantern pools cut out around O'Neill's Tavern, lit towers and the crew
   let lcDark = null;
   function lcNightDraw() {
     const H = WH + (T3 ? 14 : 0), k = 0.5;
@@ -4026,6 +4057,7 @@
       });
       LATE[t.r].push(() => { const p = center(t.c, t.r); pennant(p.x, p.y, t.owner); });
     }
+    if (rv19()) for (const t of G.map) if (t.tav && G.explored[key(t.c, t.r)]) ovAt(t.c, t.r, () => drawNeutralTav(t, now));
     for (const t of G.map) if (t.t === "r" && t.searched && G.explored[key(t.c, t.r)]) ovAt(t.c, t.r, () => { const p = center(t.c, t.r); ctx.fillStyle = "rgba(0,0,0,0.35)"; hexP(ctx, p.x, p.y, R - 4); ctx.fill(); });
     for (const t of G.map) if (t.raise && G.explored[key(t.c, t.r)]) {
       ovAt(t.c, t.r, () => { const p = center(t.c, t.r); hexOutline(p.x, p.y, R - 6, "rgba(106,166,111,0.16)", "rgba(159,213,154,0.7)", 1.5); });
@@ -4068,6 +4100,8 @@
       contactShadow(u, x, y);
       if (u === sel) { const g = ctx.createRadialGradient(x, y, 4, x, y, R); g.addColorStop(0, `rgba(240,212,142,${0.3 + 0.2 * pulse})`); g.addColorStop(1, "rgba(240,212,142,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, R, R * KZ, 0, 0, 7); ctx.fill(); }
       if (!isBld(u) && !isCamp(u)) teamRim(u, x, y);
+      if (u.cl) venomRim(x, y, now);
+      if (u.nac) nacAura(x, y, now);
       if (G.lc && lcPiece(u, x, y)) return;
       if (u.type === "heart") {
         if (team(u.side) === "p") {
@@ -4082,6 +4116,7 @@
           ctx.drawImage(sp, x - sp.ox, y - sp.oy - 6, sp.width / TS, sp.height / TS);
         }
         hpBar(x, y + R * 0.74, 58, u.hp / u.mhp);
+        if (rv19()) drawTierSign(u, x, y, now);
         if (clanOf(u.side) || facOf(u.side)) PLQL.push([x, y - R * (team(u.side) === "p" && Art.images.tavern ? 2.62 : 2.25), folk(u.side), team(u.side)]); // drawn over the terrain, after the pieces
         const hf = facOf(u.side);
         if (hf) { const fb = Art.facBanner(hf, TS), k = 0.42, tv = team(u.side) === "p" && Art.images.tavern; ctx.drawImage(fb, tv ? x - R * 0.98 - fb.w * k : x + R * 0.62, y - R * (tv ? 0.95 : 1.22), fb.w * k, fb.h * k); }
@@ -4136,7 +4171,7 @@
       else if (window.OnyxFigs) {
         const ij = J ? J.idle(u, jn, us === "spent", !!ub(u.side, u.type).fly) : null; // a gentle breath; held still once the piece has acted
         if (ij) { const fy = y - 2 + figR(u) * 0.55; ctx.save(); ctx.translate(x, fy + ij.dy); ctx.scale(1, ij.sy); ctx.translate(-x, -fy); }
-        { const D = figDesc(u.side, u.type, u.peace); OnyxFigs.draw(ctx, D, x, y - 2, figR(u), TS, us === "spent" ? "dim" : u.flash && now < u.flash ? "white" : null, faceFlip(u, D), faceTurn(u, D)); }
+        { const D = figDesc(u.cl || u.side, u.type, u.peace); OnyxFigs.draw(ctx, D, x, y - 2, figR(u), TS, us === "spent" ? "dim" : u.flash && now < u.flash ? "white" : u.cl ? "venom" : null, faceFlip(u, D), faceTurn(u, D)); }
         if (ij) ctx.restore();
       }
       if (us === "spent" && spr) { ctx.fillStyle = "rgba(5,8,6,0.42)"; ctx.beginPath(); ctx.arc(x, y - 2, r, 0, 7); ctx.fill(); }
@@ -4227,6 +4262,7 @@
       g.addColorStop(0, `rgba(${c},1)`); g.addColorStop(1, `rgba(${c},0)`);
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fill();
     }
+    if (FX.chairs.length) { FX.chairs = FX.chairs.filter((o) => jn - o.t0 < o.dur + o.dl); for (const o of FX.chairs) drawChair(o, jn); }
     FX.rings = FX.rings.filter((o) => jn - o.t0 < o.dur);
     for (const o of FX.rings) { const t = Math.max(0, (jn - o.t0) / o.dur); ctx.strokeStyle = o.col; ctx.globalAlpha = 1 - t; ctx.lineWidth = 3 * (1 - t) + 0.5; ctx.beginPath(); ctx.arc(o.x, o.y, 10 + t * 34, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
     if (J) J.draw(ctx, jn);
@@ -4580,7 +4616,7 @@
     } else {
       const mine = isMine(u);
       const lvl = u.type === "hero" ? `${clsOf(u.side) ? ` · ${heroTitle(u.side)}` : ""} · Level ${u.lv}${u.lv < 5 ? ` <span class="xp">${u.xp}/${LEVELS[u.lv]} XP</span>` : ""}` : lvOn(u) ? ` · Level ${ulv(u)}${ulv(u) < 4 ? ` <span class="xp">${u.xp || 0}/${ULV[ulv(u)]} XP</span>` : ` <span class="xp">Max</span>`}` : "";
-      const who = mine ? "" : u.peace ? (u.captive ? "Caged · " : "Neutral guard · ") : isTeams() ? (u.side === "n" ? "Wild beast · " : isFriend(u) ? "Ally · " : (team(u.side) === "e" ? "Team Pale · " : "Team Emerald · ")) : facOf(u.side) ? `${folk(u.side).replace(/^The /, "")} · ` : u.side === "e" ? (isOnline() ? "Pale Gourmand · " : "Hollow Court · ") : u.side === "p" ? "Emerald Warden · " : "Wild beast · ";
+      const who = mine ? "" : u.peace ? (u.captive ? "Caged · " : u.nac ? "Wanderer · " : "Neutral guard · ") : isTeams() ? (u.side === "n" ? "Wild beast · " : isFriend(u) ? "Ally · " : (team(u.side) === "e" ? "Team Pale · " : "Team Emerald · ")) : facOf(u.side) ? `${folk(u.side).replace(/^The /, "")} · ` : u.side === "e" ? (isOnline() ? "Pale Gourmand · " : "Hollow Court · ") : u.side === "p" ? "Emerald Warden · " : "Wild beast · ";
       let status = "";
       if (mine && !isBld(u)) status = u.stun > 0 ? "Stunned" : u.moved && u.acted ? "Done this turn" : u.moved ? "Moved · can still act" : u.acted ? "Acted · can still move" : "Ready";
       if (u.stun > 0 && !mine) status = "Stunned";
@@ -4588,8 +4624,12 @@
       const img = u.type === "heart" ? "" : tokenImg(u.side, u.type);
       h = `<div class="p-head">${img}<div><h3>${uname(u)}</h3><p class="sub role-line">${roleTxt(u)}</p><p class="sub">${who}${status}${lvl}</p></div></div>${mine && !isBld(u) ? maLine(u) : ""}${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
       if (u.items.length) h += `<p class="items">${u.items.map((i) => `<span>${ITEMS[i].name} <i>${ITEMS[i].desc}</i></span>`).join("")}</p>`;
-      if (ub(u.side, u.type).desc && (!mine || isBld(u))) h += `<p class="sub">${dsc(ub(u.side, u.type).desc)}</p>`;
+      if (u.nac && rv19()) h += '<p class="sub">' + NACDESC + "</p>";
+      else if (ub(u.side, u.type).desc && (!mine || isBld(u))) h += `<p class="sub">${dsc(ub(u.side, u.type).desc)}</p>`;
       if (rv12()) h += traitLine(u);
+      if (u.cl) h += '<p class="sub"><b>Venom-claimed</b>: it fights for ' + NACN + ". " + (sideFriend(u.cl) ? "Attack it to call it home: a d20 of 11-20 brings it back at half HP." : "Its old owner can call it home by attacking it (11-20 on a d20).") + "</p>";
+      if (u.ng && rv19()) h += '<p class="sub"><b>Na\'Coby\'s Gift</b>: +2 Attack and First Strike (it always strikes first, even before a counter).</p>';
+      if (u.buff && u.buff.rnd) h += '<p class="sub"><b>On the house</b>: +1 Attack and +1 Armor until its next turn.</p>';
       if (u.ttl && SUMT[u.type]) h += `<p class="sub">${isBld(u) ? "" : ub(u.side, u.type).desc + " "}<b>Fades in ${u.ttl} turn${u.ttl === 1 ? "" : "s"}.</b></p>`;
       if (u.hid && isFriend(u)) h += `<p class="sub"><b>Hidden</b>${u.hid >= 2 ? " in smoke: no foe can target it" : ": only a foe right next to it can see it"}. Attacking gives it away.</p>`;
       if (u.weak > 0 || u.frail > 0) h += `<p class="sub">${u.weak > 0 ? "<b>Weakened</b>: -2 to hit, -1 damage. " : ""}${u.frail > 0 ? "<b>Frail</b>: -3 Armor." : ""}</p>`;
@@ -4602,7 +4642,7 @@
         if (u.type === "hero" || (G.lc && LCK[u.type])) {
           for (const A of heroMoves(u)) {
             const id = A.id;
-            if (u.lv < A.lv) { acts.push(`<button class="ab locked" disabled title="${dsc(A.desc)}">${abName(A, u.side, id)}<small>Level ${A.lv}</small></button>`); continue; }
+            if (hlvA(u, A) < A.lv) { acts.push(`<button class="ab locked" disabled title="${dsc(A.desc)}">${abName(A, u.side, id)}<small>Level ${A.lv}</small></button>`); continue; }
             const cd = u.cd[id] || 0;
             const can = !G.busy && habReady(u, A);
             acts.push(`<button class="ab ${mode && mode.kind === "hab" && mode.ab === id ? "on" : ""}" data-act="ab-${id}" ${can ? "" : "disabled"} title="${dsc(A.desc)}">${abName(A, u.side, id)}<small>${cd ? `Ready in ${cd}` : A.free ? "Free action" : "Action"}</small></button>`);
@@ -4691,18 +4731,19 @@
     h += `<div class="tabs"><button data-tab="train" class="${panelTab === "train" ? "on" : ""}">Train</button><button data-tab="build" class="${panelTab === "build" ? "on" : ""}">Build</button>${isTeams() ? "" : `<button data-tab="quests" class="${panelTab === "quests" ? "on" : ""}">${G.mission ? "Mission" : "Quests"} <span class="qn">${G.quests.filter((q) => q.done).length}/${G.quests.length}</span></button>`}</div>`;
     if (panelTab === "train") {
       h += trainCards(roster(me()), "train-", null);
+      h += tavern44HTML();
       if (rv16() && P.mb) { const ok = P.gold >= 100 && !G.busy && !!spawnSpot(me()); h += '<p class="c-group">Champion</p><div class="cards"><button class="card" data-act="momba-respawn" ' + (ok ? "" : "disabled") + ">" + tokenImg(me(), "momba") + '<span class="c-name">Warrior Black Momba</span><span class="c-cost">' + costTxt([100, 0]) + '</span><span class="c-desc">Respawn your champion at the Tavern. Ready next turn.</span></button></div>'; }
     } else if (panelTab === "build") {
       h += `<div class="cards">`;
       const spots = buildSpots().length;
       for (const t of isLC() ? ["larder", "smithy", "radio", "watch", "wall"].concat(G.rv >= 18 ? ["lab", "plot", "efence"] : []) : rv2() ? ["larder", "smithy"] : ["larder", "tower", "smithy"]) {
         const b = UT[t];
-        const lim = isLC() && t === "radio" && lcHasRadio() ? "Already built." : isLC() && t === "lab" && G.units.some((x) => x.type === "lab" && lcSurv(x)) ? "Already built." : isLC() && t === "lab" && !lcLabSpots().length ? "Needs an open street hex next to the Safehouse." : t === "smithy" && P.forge ? "Already built." : t === "larder" && supplyCap(me()) >= supMax() ? "Supply is maxed." : !spots ? "No room near your heart." : "";
+        const lim = isLC() && t === "radio" && lcHasRadio() ? "Already built." : isLC() && t === "lab" && G.units.some((x) => x.type === "lab" && lcSurv(x)) ? "Already built." : isLC() && t === "lab" && !lcLabSpots().length ? "Needs an open street hex next to O'Neill's Tavern." : t === "smithy" && P.forge ? "Already built." : t === "larder" && supplyCap(me()) >= supMax() ? "Supply is maxed." : !spots ? "No room near your heart." : "";
         const ok = !lim && canAfford(me(), bCost(me(), t)) && !G.busy;
         h += `<button class="card" data-act="build-${t}" ${ok ? "" : "disabled"}>${tokenImg(me(), t)}<span class="c-name">${nameFor(b, me())}</span><span class="c-cost">${costTxt(bCost(me(), t))}</span><span class="c-desc">${lim || b.desc}</span></button>`;
       }
       const ok = !P.hall && canAfford(me(), hallCost()) && !G.busy;
-      h += `<button class="card" data-act="hall" ${ok ? "" : "disabled"}><span class="tok hall-ic">${icon("hall")}</span><span class="c-name">Great Hall</span><span class="c-cost">${P.hall ? "Built" : costTxt(hallCost())}</span><span class="c-desc">${rv5() ? HALL.desc.replace("Ironhoof Riders", nameFor(UT.rider, me()) + "s" + (facOf(me()) ? ` and ${nameFor(UT.flyer, me())}s` : "")) : HALL.desc}</span></button>`;
+      h += `<button class="card" data-act="hall" ${ok ? "" : "disabled"}><span class="tok hall-ic">${icon("hall")}</span><span class="c-name">${rv19() ? "Alehouse" : "Great Hall"}</span><span class="c-cost">${P.hall ? "Built" : costTxt(hallCost())}</span><span class="c-desc">${rv5() ? HALL.desc.replace("Ironhoof Riders", nameFor(UT.rider, me()) + "s" + (facOf(me()) ? ` and ${nameFor(UT.flyer, me())}s` : "")) : HALL.desc}</span></button>`;
       h += `</div>`;
       h += smithyHTML(me()) + lcSupplyHTML();
       if (rv8() && !isLC()) {
@@ -4735,6 +4776,9 @@
     if (a.startsWith("sup-")) { lockUndo("You bought a Smithy upgrade since then."); buySup(me(), supSel, a.slice(4), supDT); updateUI(); if (isOnline()) netSave(); return; }
     if (a.startsWith("lcbuy-")) { lcBuy(me(), a.slice(6)); updateUI(); return; }
     if (a === "momba-respawn") { lockUndo("You called Black Momba back since then."); mombaRespawn(me()); updateUI(); if (isOnline()) netSave(); return; }
+    if (a === "gtav") { lockUndo("You raised the Grand Tavern since then."); upgradeGT(me()); updateUI(); if (isOnline()) netSave(); return; }
+    if (a === "round") { lockUndo("You bought a round since then."); buyRound(me()); updateUI(); if (isOnline()) netSave(); return; }
+    if (a.startsWith("merc-")) { lockUndo("You hired a tavern mercenary since then."); const pp = a.split("-"); hireMerc(me(), pp[1], +pp[2]); updateUI(); if (isOnline()) netSave(); return; }
     if (a.startsWith("tup-")) { lockUndo("You upgraded the tavern since then."); tavernUp(me(), a.slice(4)); updateUI(); if (isOnline()) netSave(); return; }
     if (a.startsWith("hire-") && sel && isCamp(sel)) { lockUndo("You hired a sellsword since then, so earlier moves are locked in."); hire(me(), sel, a.slice(5)); updateUI(); if (isOnline()) netSave(); return; }
     if (a === "tribute" && sel && isCamp(sel)) { lockUndo("You befriended a camp since then, so earlier moves are locked in."); tribute(me(), sel); updateUI(); if (isOnline()) netSave(); return; }
@@ -5026,7 +5070,7 @@
   const DTK = ["slash", "pierce", "blunt", "fire", "frost", "light", "holy", "shadow"];
   const DTMAG = { fire: 1, frost: 1, light: 1, holy: 1, shadow: 1 };
   const dtName = (k) => (DTMAG[k] ? "Magic · " : "") + DTN[k];
-  const DT_U = { shield: "slash", bow: "pierce", rider: "pierce", polearm: "pierce", forager: "blunt", cook: "blunt", brute: "blunt", siege: "blunt", flyer: "slash", sellsword: "slash", axeman: "slash", ranger: "pierce", slinger: "blunt", skel: "slash", wolf: "pierce", troll: "blunt", trollking: "blunt", wight: "frost", swolf: "pierce", sgolem: "blunt", cturret: "pierce", tower: "pierce", watch: "pierce", keep: "pierce", thorn: "pierce", bastion: "pierce", drum: "blunt", venom: "shadow", obelisk: "light", coil: "light", spire: "shadow", heart: "pierce", momba: "slash" };
+  const DT_U = { shield: "slash", bow: "pierce", rider: "pierce", polearm: "pierce", forager: "blunt", cook: "blunt", brute: "blunt", siege: "blunt", flyer: "slash", sellsword: "slash", bouncer: "blunt", duelist: "slash", marksman: "pierce", axeman: "slash", ranger: "pierce", slinger: "blunt", skel: "slash", wolf: "pierce", troll: "blunt", trollking: "blunt", wight: "frost", swolf: "pierce", sgolem: "blunt", cturret: "pierce", tower: "pierce", watch: "pierce", keep: "pierce", thorn: "pierce", bastion: "pierce", drum: "blunt", venom: "shadow", obelisk: "light", coil: "light", spire: "shadow", heart: "pierce", momba: "slash" };
   const DT_MAGE = { humans: "fire", elves: "frost", orcs: "light", undead: "shadow", dwarves: "fire", lizardfolk: "frost", dragonborn: "fire", goblins: "light" };
   const DT_HERO = { warrior: "slash", ranger: "pierce", healer: "holy", bard: "light", rogue: "pierce", summoner: "shadow", artificer: "fire" };
   const ABDT = { backstab: "pierce", assassinate: "pierce", pilfer: "pierce", chord: "light", spiritstorm: "shadow", bomb: "fire", frailty: "shadow" };
@@ -5133,13 +5177,322 @@
     }
     return null;
   }
+  // ---- 4.4 Tavern update (rules v19): The Na'Coby, tavern tiers, neutral taverns, Buy a Round, Tavern Brawl ----
+  const rv19 = () => !!(G && G.rv >= 19 && !G.lc);
+  const NACN = "The Na'Coby";
+  const NACDESC = "A venom-sworn wanderer of the serpent road. Nobody controls him and nothing can hurt him: every round he roams the table on his own, drifting toward pieces, and never steps into a Tavern or a keep. When he ends next to a piece, or a piece moves next to him, it rolls a d20 (once per piece): 1-10 <b>Venom Claim</b> (the piece turns hostile and fights for him until its owner calls it home: attack it and roll 11-20 to get it back at half HP; heroes are only venom-struck to half HP), 11-20 <b>Na'Coby's Gift</b> (+2 Attack and First Strike for good).";
+  const nacU = () => (G ? G.units.find((u) => u.nac) : null);
+  const tvTier = (side) => { const P = G && G.P[side]; return !P ? 1 : P.gt ? 3 : P.hall ? 2 : 1; };
+  const TIERN = ["", "Roadside Inn", "Alehouse", "Grand Tavern"];
+  const GTAV = { cost: [150, 25], desc: "+8 gold each turn, +30 Tavern HP, new recruits arrive as Veterans (level 2), and your hero's ultimate (the level 5 move) unlocks at once." };
+  const ROUND = { cost: [25, 0], rad: 2, heal: 5 };
+  const MERCS = ["bouncer", "duelist", "marksman"];
+  const resT = (t) => !!(TER[t.t].gold || TER[t.t].prov || (t.tav && rv19()));
+  const hlvA = (u, A) => (A && A.lv >= 5 && u.type === "hero" && rv19() && G.P[u.side] && G.P[u.side].gt ? Math.max(u.lv, A.lv) : u.lv);
+  const tavName = (t) => (t && t.tav && rv19() ? "Roadside Tavern" : TER[t.t].name);
+  // two neutral taverns, mirrored through the centre so every seat is as far from one as the other
+  function placeTaverns() {
+    const mc = Math.floor(COLS / 2), mr = Math.floor(ROWS / 2), M = { c: mc, r: mr };
+    const hearts = G.units.filter((u) => u.type === "heart");
+    const mir = (t) => tileAt(COLS - 1 - t.c, ROWS - 1 - t.r);
+    const okT = (t) => !!t && !unitAt(t.c, t.r) && !t.obj && hearts.every((h) => hexDist(h, t) >= 4) && hexDist(t, M) >= 3;
+    const want = Math.max(3, Math.min(5, Math.floor(COLS / 2) - 1));
+    const sc = (t) => Math.abs(t.r - mr) * 2 + Math.abs(hexDist(t, M) - want) * 3 + (TER[t.t].cost >= 9 ? 2 : 0);
+    const cands = G.map.filter((t) => t.c < mc && okT(t) && okT(mir(t)) && mir(t) !== t).sort((a, b) => sc(a) - sc(b) || a.r - b.r || a.c - b.c);
+    const a = cands[0]; if (!a) return;
+    for (const t of [a, mir(a)]) { if (TER[t.t].cost >= 9 || TER[t.t].gold || TER[t.t].prov || t.t === "r") t.t = "."; t.tav = 1; t.owner = null; }
+  }
+  // ---- The Na'Coby ----
+  function nacDest(avoid) {
+    const mc = Math.floor(COLS / 2), mr = Math.floor(ROWS / 2), N = nacU();
+    const ok = (t) => TER[t.t].cost < 9 && !t.tav && !unitAt(t.c, t.r) && !G.units.some((u) => u !== N && u.side !== "n" && !isBld(u) && hexDist(u, t) <= 2) && !G.units.some((u) => u.type === "heart" && hexDist(u, t) <= 4);
+    let L = G.map.filter((t) => ok(t) && hexDist(t, { c: mc, r: mr }) <= Math.max(5, Math.floor(ROWS / 3)) && (!avoid || hexDist(t, avoid) >= 3));
+    if (!L.length) L = G.map.filter(ok);
+    return L.length ? L[Math.floor(Math.random() * L.length)] : null;
+  }
+  // he roams every round on his own: a few hexes, random but drawn toward pieces; never into a Tavern, a keep or a Roadside Tavern
+  async function nacRoam() {
+    const N = nacU(); if (!N || G.over || (G.replaying && !G.recording)) return;
+    const pcs = G.units.filter((u) => u.side !== "n" && !isBld(u) && !isCamp(u) && !SUMT[u.type] && !u.captive);
+    const keepNear = (t) => G.units.some((u) => isBld(u) && (u.type === "heart" || u.type === "keep") && hexDist(u, t) <= 1);
+    const info = reach(N);
+    let best = null, bs = -1e9;
+    for (const [k] of info.res) {
+      const c = k % COLS, r = (k / COLS) | 0, t = tileAt(c, r);
+      if (!t || t.tav || unitAt(c, r) || keepNear(t) || TER[t.t].cost >= 9) continue;
+      const fresh = pcs.filter((u) => !u.nacM), near = (fresh.length ? fresh : pcs).reduce((m, u) => Math.min(m, hexDist(u, t)), 99);
+      const sc = -Math.min(near, 12) * 1.2 + Math.random() * 3.2;
+      if (sc > bs) { bs = sc; best = k; }
+    }
+    if (best !== null && best !== key(N.c, N.r)) { N.moved = false; await moveUnit(N, best % COLS, (best / COLS) | 0, info); }
+    if (!G.units.includes(N) || G.over) return;
+    const adj = pcs.filter((u) => G.units.includes(u) && hexDist(u, N) === 1 && !u.nacM).sort((a, b) => a.id - b.id);
+    for (const u of adj) { if (G.over || !nacU()) return; if (G.units.includes(u) && u.side !== "n" && !u.nacM && hexDist(u, N) === 1) await nacEncounter(u); }
+  }
+  async function nacCheck(u) {
+    if (!rv19() || G.over || !u || u.side === "n" || isBld(u) || isCamp(u) || SUMT[u.type] || u.captive || !G.units.includes(u)) return;
+    if (G.replaying && !G.recording) return; // a replay plays the recorded encounter instead
+    const N = nacU(); if (!N || hexDist(u, N) > 1 || u.nacM) return;
+    await nacEncounter(u);
+  }
+  function nacClaim(u) {
+    if (u.tw) { const T0 = byId(u.tw); if (T0) T0.g = null; u.tw = null; }
+    u.cl = u.side; u.side = "n"; u.buff = {}; u.moved = u.acted = true; u.hid = 0; u.hidT = 0; if (u.taunt) delete u.taunt;
+    if (sel === u) { sel = null; mode = null; reachInfo = null; }
+  }
+  async function nacEncounter(u, R0) {
+    const roll = R0 ? R0.roll : d20(), side = u.side, claim = roll <= 10, hero = u.type === "hero", nm = uname(u);
+    const D = R0 && R0.nc !== undefined ? { c: R0.nc, r: R0.nr } : null;
+    u.nacM = 1; // each piece meets him once
+    if (!R0) rec({ type: "nac", id: u.id, roll });
+    const s = stOf(side); if (s) s.enc++;
+    const show = isFriend(u) || unitSeen(u) || G.replaying;
+    if (show) {
+      focus(u.c, u.r);
+      await banner("An Encounter!", NACN + " uncoils beside " + nm, pace === "fast" ? 700 : 1300);
+      await Dice.roll({ value: roll, title: NACN + " · Encounter", line: nm + " rolls " + roll + " (1-10 Venom Claim, 11-20 Na'Coby's Gift)", verdict: claim ? (hero ? nm + " is venom-struck: half HP!" : "Venom Claim! " + nm + " now fights for " + NACN) : "Na'Coby's Gift: +2 Attack and First Strike!", kind: claim ? "miss" : roll === 20 ? "crit" : "hit", tint: claim ? [70, 132, 96] : [118, 92, 168] });
+    }
+    if (claim && hero) {
+      u.hp = Math.max(1, Math.ceil(u.hp / 2));
+      if (show) { ring(u.c, u.r, "#a6e39a"); floatText(u.c, u.r, "Venom-struck", "#b6f0a0", true); }
+      log("<b>" + NACN + "</b> strikes at " + nm + ": d20 = <b>" + roll + "</b>. Heroes resist the claim, but the venom halves its HP.", isFriend(u) ? "warn" : "good");
+    } else if (claim) {
+      if (show) { ring(u.c, u.r, "#a6e39a"); floatText(u.c, u.r, "Venom Claim!", "#b6f0a0", true); }
+      nacClaim(u);
+      log("<b>" + NACN + "</b> claims " + nm + ": d20 = <b>" + roll + "</b>. It fights for him now. " + (sideFriend(side) ? "Attack it to try to call it home (11-20)." : ""), sideFriend(side) ? "warn" : "good");
+    } else {
+      u.ng = 1; u.fs = 1;
+      if (show) { ring(u.c, u.r, "#d9c6ff"); floatText(u.c, u.r, "Na'Coby's Gift!", "#e6dcff", true); if (side === me()) Snd.play("level"); }
+      log("<b>" + NACN + "</b> blesses " + nm + ": d20 = <b>" + roll + "</b>. <b>Na'Coby's Gift</b>: +2 Attack and First Strike.", sideFriend(side) ? "good" : "warn");
+    }
+    const N = nacU();
+    if (N && D && !unitAt(D.c, D.r)) { if (show) ring(N.c, N.r, "#cdb8f2"); N.c = D.c; N.r = D.r; }
+    computeVis(); updateUI();
+  }
+  async function nacTakeBack(a, d, R0) {
+    const roll = R0 ? R0.roll : d20(), ok = roll >= 11;
+    if (!R0) rec({ type: "nacb", aid: a.id, did: d.id, roll });
+    const show = isFriend(a) || unitSeen(a) || unitSeen(d) || G.replaying;
+    if (show) {
+      focus(d.c, d.r);
+      await Dice.roll({ value: roll, title: uname(a) + " <em>calls home</em> " + uname(d), line: "d20 = " + roll + " (11-20: it shakes off the venom)", verdict: ok ? "It comes home at half HP!" : "Still claimed: the attack goes on", kind: ok ? "hit" : "miss", quick: pace === "fast", tint: [70, 132, 96] });
+    }
+    if (!ok) return false;
+    d.side = d.cl; delete d.cl; d.hp = Math.max(1, Math.ceil(d.mhp / 2)); d.moved = d.acted = true; d.buff = {}; a.acted = true;
+    if (show) { ring(d.c, d.r, "#f0d48e"); floatText(d.c, d.r, "Home again!", "#f6dc98", true); }
+    log(uname(d) + " shakes off " + NACN + "'s venom and returns to " + (sideFriend(d.side) && d.side === me() ? "you" : heroName(d.side)) + " at half HP.", sideFriend(d.side) ? "good" : "warn");
+    computeVis(); return true;
+  }
+  // a claimed piece walks at the nearest army and fights for The Na'Coby
+  async function nacClaimedAct(c) {
+    const foes = G.units.filter((d) => d.side !== "n" && !isBld(d) && !d.tw && !hidFrom(d, "n") && hexDist(c, d) <= 7);
+    if (!foes.length) return;
+    foes.sort((p, q) => hexDist(p, c) - hexDist(q, c) || p.id - q.id);
+    const T = foes[0], info = reach(c);
+    let best = null, bs = hexDist(c, T);
+    for (const [k] of info.res) { const x = k % COLS, y = (k / COLS) | 0, dd = hexDist({ c: x, r: y }, T); if (dd < bs && dd >= 1 && !unitAt(x, y)) { bs = dd; best = k; } }
+    if (best !== null) await moveUnit(c, best % COLS, (best / COLS) | 0, info);
+    if (!G.units.includes(c) || G.over) return;
+    const rng = Math.max(1, effRange(c));
+    const near = G.units.filter((d) => d.side !== "n" && !isBld(d) && !d.tw && !hidFrom(d, "n") && hexDist(c, d) <= rng).sort((p, q) => p.hp - q.hp);
+    if (near.length) await attack(c, near[0], { quick: true });
+  }
+  // ---- tavern tiers ----
+  function upgradeGT(side) {
+    const P = G.P[side]; if (!rv19() || !P || !P.hall || P.gt || !canAfford(side, GTAV.cost)) return false;
+    P.gold -= GTAV.cost[0]; P.prov -= GTAV.cost[1]; gOut(side, GTAV.cost[0]); P.gt = 1;
+    const h = heart(side); if (h) { h.mhp += 30; h.hp += 30; }
+    rec({ type: "gtav", side });
+    if (h && (sideFriend(side) || seen(h.c, h.r))) { ring(h.c, h.r, "#f0d48e"); floatText(h.c, h.r, "Grand Tavern!", "#f6dc98", true); }
+    if (side === me()) { Snd.play("level"); log("<b>The Grand Tavern</b> opens: +8 gold a turn, Veteran recruits, and your hero's ultimate is ready.", "good"); }
+    else log(heroName(side) + " raises a <b>Grand Tavern</b>: Veteran recruits and a hero ultimate.", sideFriend(side) ? "good" : "warn");
+    return true;
+  }
+  function vetUp(u) { if (!lvOn(u) || ulv(u) >= 2) return; u.xp = Math.max(u.xp || 0, ULV[1]); u.lv = 2; u.mhp += UHP[1]; u.hp += UHP[1]; }
+  // ---- Buy a Round: once a match, everyone near your Tavern drinks on the house ----
+  const roundOk = (side) => { const P = G.P[side]; return rv19() && !!P && !P.rnd && !!heart(side) && canAfford(side, ROUND.cost); };
+  function buyRound(side, R0) {
+    const P = G.P[side], h = heart(side); if (!P || !h || (!R0 && !roundOk(side))) return false;
+    P.gold -= ROUND.cost[0]; gOut(side, ROUND.cost[0]); P.rnd = 1;
+    if (!R0) rec({ type: "round", side });
+    const near = G.units.filter((x) => x.side === side && !isBld(x) && hexDist(x, h) <= ROUND.rad);
+    const show = sideFriend(side) || seen(h.c, h.r) || G.replaying;
+    if (show) { focus(h.c, h.r); ring(h.c, h.r, "#f0d48e"); floatText(h.c, h.r, "A round on the house!", "#f6dc98", true); if (side === me()) Snd.play("coin"); }
+    near.forEach((x, i) => {
+      x.buff.rnd = 1; heal(x, ROUND.heal, false);
+      if (show) { mugsFly(h, x, i); setTimeout(() => { floatText(x.c, x.r, "Cheers! +1/+1", "#f0d48e", false, "heal"); ring(x.c, x.r, "#e9c66a"); }, 420 + i * 90); }
+    });
+    log((side === me() ? "You buy" : heroName(side) + " buys") + " <b>a round</b>: " + near.length + " troop" + (near.length === 1 ? "" : "s") + " near the Tavern heal " + ROUND.heal + " and get +1 Attack and +1 Armor until " + (side === me() ? "your" : "their") + " next turn.", sideFriend(side) ? "good" : "warn");
+    return true;
+  }
+  // ---- neutral taverns: gold, mercenaries and rumors ----
+  function tavCaptured(u, t, prev) {
+    const show = isFriend(u) || seen(t.c, t.r);
+    if (show) { ring(t.c, t.r, "#f0d48e"); floatText(t.c, t.r, "Tavern taken!", "#f6dc98", true); }
+    t.rmr = t.rmr || {};
+    if (t.rmr[u.side] === undefined) {
+      t.rmr[u.side] = G.turn;
+      const foes = G.units.filter((x) => x.side !== "n" && team(x.side) !== team(u.side) && !isBld(x) && hexDist(x, t) <= 5).length;
+      if (sideFriend(u.side)) log("<b>Rumors</b> at the " + tavName(t) + ": the regulars talk. The fog lifts around it for this round" + (foes ? " (" + foes + " foe" + (foes === 1 ? "" : "s") + " nearby)." : "."), "good");
+    }
+  }
+  const mercSpot = (t) => G.map.filter((x) => hexDist(x, t) <= 1 && TER[x.t].cost < 9 && !unitAt(x.c, x.r)).sort((a, b) => hexDist(a, t) - hexDist(b, t) || a.r - b.r || a.c - b.c)[0] || null;
+  function mercOk(side, type, t) {
+    const b = UT[type];
+    return rv19() && !!t && !!t.tav && t.owner === side && MERCS.includes(type) && t.hT !== G.turn && canAfford(side, b.hire) && supplyUsed(side) + (b.sup || 0) <= supplyCap(side) && !!mercSpot(t);
+  }
+  function hireMerc(side, type, k, R0) {
+    const t = G.map.find((x) => key(x.c, x.r) === k);
+    if (!t || (!R0 && !mercOk(side, type, t))) return null;
+    const b = UT[type], sp = R0 ? { c: R0.c, r: R0.r } : mercSpot(t); if (!sp || unitAt(sp.c, sp.r)) return null;
+    const P = G.P[side]; P.gold -= b.hire[0]; P.prov -= b.hire[1]; gOut(side, b.hire[0]); t.hT = G.turn;
+    const u = makeUnit(side, type, sp.c, sp.r, { moved: true, acted: true });
+    rec({ type: "merc", side, typ: type, k, c: sp.c, r: sp.r, id: u.id });
+    if (sideFriend(side) || seen(sp.c, sp.r)) { ring(sp.c, sp.r, "#d2ac5c"); floatText(sp.c, sp.r, "Hired!", "#f0d48e"); }
+    if (side === me()) { Snd.play("coin"); log("A <b>" + uname(u) + "</b> takes your coin at the " + tavName(t) + ". Ready next turn."); computeVis(); }
+    return u;
+  }
+  // ---- Tavern Brawl: the regulars throw chairs at a foe that ends its turn next to a tavern ----
+  function brawlSrc(x) {
+    if (!rv19() || x.side === "n" || isBld(x) || isCamp(x) || x.tw) return null;
+    const tm = team(x.side);
+    const h = G.units.find((v) => v.type === "heart" && team(v.side) !== tm && hexDist(v, x) === 1);
+    if (h) return { c: h.c, r: h.r };
+    const t = G.map.find((y) => y.tav && y.owner && team(y.owner) !== tm && hexDist(y, x) <= 1);
+    return t ? { c: t.c, r: t.r } : null;
+  }
+  async function tavernBrawl(side) {
+    for (const x of G.units.slice()) {
+      if (x.side !== side || !G.units.includes(x)) continue;
+      const S0 = brawlSrc(x); if (!S0) continue;
+      const dmg = Math.min(2, x.hp - 1); if (dmg <= 0) continue;
+      rec({ type: "brawl", id: x.id, c: S0.c, r: S0.r, dmg });
+      await brawlHit(x, S0, dmg);
+      if (G.over) return;
+    }
+  }
+  async function brawlHit(x, S0, dmg) {
+    x.hp = Math.max(1, x.hp - dmg);
+    const show = isFriend(x) || unitSeen(x) || G.replaying;
+    if (!show) return;
+    chairsFly(S0, x);
+    setTimeout(() => { floatText(x.c, x.r, "-" + dmg + " Chairs fly!", "#f0c890", false, "dmg"); x.flash = performance.now() + 160; ring(x.c, x.r, "#e8c890"); }, 430);
+    if (sideFriend(x.side) || isFriend(x)) log("<b>Tavern Brawl!</b> The regulars throw chairs at " + uname(x) + ": -" + dmg + ".", "warn");
+    else log("<b>Tavern Brawl!</b> The regulars pelt " + uname(x) + " with chairs and mugs: -" + dmg + ".", "good");
+    await paceWait(pace === "fast" ? 260 : 560);
+  }
+  function chairsFly(S0, x) {
+    const a = center(S0.c, S0.r), b = center(x.c, x.r), t0 = J ? J.clock() : performance.now();
+    for (let i = 0; i < 4; i++) FX.chairs.push({ x0: a.x + (i - 1.5) * 6, y0: a.y - 22, x1: b.x + (i - 1.5) * 5, y1: b.y - 10, t0, dl: i * 70, dur: 520, h: 34 + i * 6, spin: (i % 2 ? -1 : 1) * (5 + i), mug: i % 2 === 1 });
+    try { Snd.play("hit"); } catch (e) {}
+  }
+  function mugsFly(h, x, i) {
+    const a = center(h.c, h.r), b = center(x.c, x.r), t0 = J ? J.clock() : performance.now();
+    FX.chairs.push({ x0: a.x, y0: a.y - 26, x1: b.x, y1: b.y - 16, t0, dl: i * 90, dur: 460, h: 26, spin: 0.6, mug: true, soft: true });
+  }
+  function drawChair(o, now) {
+    const t = (now - o.t0 - o.dl) / o.dur; if (t < 0 || t > 1) return;
+    const x = o.x0 + (o.x1 - o.x0) * t, y = o.y0 + (o.y1 - o.y0) * t - Math.sin(t * Math.PI) * o.h;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(t * o.spin); ctx.globalAlpha = t > 0.85 ? Math.max(0, (1 - t) / 0.15) : 1;
+    ctx.lineWidth = 1.2; ctx.strokeStyle = "rgba(20,12,6,0.85)";
+    if (o.mug) {
+      ctx.fillStyle = "#c98f2e"; ctx.fillRect(-4, -5, 8, 10); ctx.strokeRect(-4, -5, 8, 10);
+      ctx.fillStyle = "#fff4dc"; ctx.beginPath(); ctx.ellipse(0, -5.5, 5, 2.4, 0, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(5.5, 0, 2.6, -1.4, 1.4); ctx.stroke();
+    } else {
+      ctx.fillStyle = "#8a5a2b"; ctx.fillRect(-6, -1, 12, 3); ctx.strokeRect(-6, -1, 12, 3);
+      ctx.fillRect(-6, -10, 3, 9); ctx.strokeRect(-6, -10, 3, 9);
+      ctx.fillRect(-5, 2, 2, 6); ctx.fillRect(3, 2, 2, 6);
+    }
+    ctx.restore();
+  }
+  // a captured or open neutral tavern stands on its hex; a lantern glows while it is held
+  function drawNeutralTav(t, now) {
+    const p = center(t.c, t.r), im = Art.images.ntav, h = R * 1.5;
+    if (t.owner) { const col = team(t.owner) === "p" ? "60,170,105" : "130,90,170", g = ctx.createRadialGradient(p.x, p.y - 8, 3, p.x, p.y - 8, R * 1.1); g.addColorStop(0, "rgba(" + col + ",0.28)"); g.addColorStop(1, "rgba(" + col + ",0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y - 8, R * 1.1, 0, 7); ctx.fill(); }
+    if (im && im.width) {
+      const w = (h * im.width) / im.height;
+      ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.6)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 4;
+      ctx.drawImage(im, p.x - w / 2, p.y - h * 0.86, w, h); ctx.restore();
+    } else {
+      ctx.fillStyle = "#6b4a2a"; ctx.fillRect(p.x - 14, p.y - 26, 28, 20); ctx.fillStyle = "#3f2a18"; ctx.beginPath(); ctx.moveTo(p.x - 18, p.y - 26); ctx.lineTo(p.x, p.y - 40); ctx.lineTo(p.x + 18, p.y - 26); ctx.fill();
+    }
+    const lx = p.x + R * 0.5, ly = p.y - h * 0.5, gl = 0.55 + 0.25 * Math.sin(now / 400 + t.c);
+    const g2 = ctx.createRadialGradient(lx, ly, 1, lx, ly, 9); g2.addColorStop(0, "rgba(255,214,130," + gl + ")"); g2.addColorStop(1, "rgba(255,214,130,0)"); ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(lx, ly, 9, 0, 7); ctx.fill();
+  }
+  // the tier sign hung beside a Tavern: one to three gold mugs
+  function drawTierSign(u, x, y, now) {
+    const n = tvTier(u.side), sx = x + R * 0.78, sy = y - R * 1.32;
+    if (n >= 3) { const g = ctx.createRadialGradient(x, y - 10, 4, x, y - 10, R * 1.7); g.addColorStop(0, "rgba(246,212,120," + (0.2 + 0.1 * Math.sin(now / 500)) + ")"); g.addColorStop(1, "rgba(246,212,120,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - 10, R * 1.7, 0, 7); ctx.fill(); }
+    const w = 8 + n * 9, hh = 13;
+    ctx.save();
+    ctx.strokeStyle = "rgba(30,20,10,0.9)"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(sx - w / 2 + 3, sy - 7); ctx.lineTo(sx - w / 2 + 3, sy - 1); ctx.moveTo(sx + w / 2 - 3, sy - 7); ctx.lineTo(sx + w / 2 - 3, sy - 1); ctx.stroke();
+    ctx.fillStyle = n >= 3 ? "#5b3d1c" : "#4a3420"; ctx.strokeStyle = n >= 3 ? "#f0d48e" : "#b8955a"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(sx - w / 2, sy - 1, w, hh, 3) : ctx.rect(sx - w / 2, sy - 1, w, hh); ctx.fill(); ctx.stroke();
+    for (let i = 0; i < n; i++) { const mx = sx - w / 2 + 6 + i * 9, my = sy + 2; ctx.fillStyle = "#e9b84a"; ctx.fillRect(mx, my + 1, 5, 6); ctx.fillStyle = "#fff4dc"; ctx.fillRect(mx - 0.5, my, 6, 2); ctx.strokeStyle = "#e9b84a"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(mx + 6, my + 4, 1.8, -1.4, 1.4); ctx.stroke(); }
+    ctx.restore();
+  }
+  // the AI: where a piece should (not) stand
+  function aiTav44Score(u, side, c, r) {
+    let s = 0; const p = { c, r }, N = nacU();
+    if (N && hexDist(p, N) <= 1 && !u.ng && !SUMT[u.type]) { const b = ub(side, u.type), cost = (b.cost || b.hire || [40])[0]; s += u.type === "hero" ? -45 : cost <= 35 ? 3 : -16; }
+    const tm = team(side);
+    if (u.type !== "hero" && (G.units.some((v) => v.type === "heart" && team(v.side) !== tm && hexDist(v, p) === 1) || G.map.some((y) => y.tav && y.owner && team(y.owner) !== tm && hexDist(y, p) <= 1))) s -= 3;
+    if (G.units.some((d) => d.cl === side && hexDist(p, d) <= Math.max(1, st(u).rng))) s += 22;
+    return s;
+  }
+  // the AI's tavern turn: raise the Grand Tavern, hire from captured taverns, buy a round when the Tavern is under threat
+  function aiTav44(side) {
+    if (!rv19()) return;
+    const P = G.P[side], h = heart(side); if (!P || !h) return;
+    if (P.hall && !P.gt && G.turn >= (sk() ? 6 : 9) && canAfford(side, GTAV.cost)) upgradeGT(side);
+    for (const t of G.map) if (t.tav && t.owner === side && P.gold >= 110) {
+      const order2 = G.turn % 3 === 0 ? ["marksman", "bouncer", "duelist"] : G.turn % 3 === 1 ? ["bouncer", "duelist", "marksman"] : ["duelist", "marksman", "bouncer"];
+      for (const ty of order2) if (mercOk(side, ty, t)) { hireMerc(side, ty, key(t.c, t.r)); break; }
+    }
+    if (roundOk(side)) {
+      const tm = team(side);
+      const threats = G.units.filter((x) => x.side !== "n" && team(x.side) !== tm && !isBld(x) && hexDist(x, h) <= 3).length;
+      const mine = G.units.filter((x) => x.side === side && !isBld(x) && hexDist(x, h) <= ROUND.rad).length;
+      if (threats >= 2 && mine >= 2) buyRound(side);
+    }
+  }
+  function tavern44HTML() {
+    if (!rv19()) return "";
+    const P = G.P[me()], n = tvTier(me());
+    let h = '<p class="c-group">The Tavern · ' + TIERN[n] + " (tier " + n + " of 3)</p><div class=\"cards tav44\">";
+    if (n === 1) h += '<button class="card" data-act="hall" ' + (canAfford(me(), hallCost()) && !G.busy ? "" : "disabled") + '><span class="tok hall-ic">' + icon("hall") + '</span><span class="c-name">Alehouse</span><span class="c-cost">' + costTxt(hallCost()) + '</span><span class="c-desc">Tier 2: +6 gold each turn, +30 Tavern HP, and ' + nameFor(UT.rider, me()) + "s.</span></button>";
+    else if (n === 2) h += '<button class="card" data-act="gtav" ' + (canAfford(me(), GTAV.cost) && !G.busy ? "" : "disabled") + '><span class="tok hall-ic">' + icon("hall") + '</span><span class="c-name">Grand Tavern</span><span class="c-cost">' + costTxt(GTAV.cost) + '</span><span class="c-desc">Tier 3: ' + GTAV.desc + "</span></button>";
+    else h += '<button class="card" disabled><span class="tok hall-ic">' + icon("hall") + '</span><span class="c-name">Grand Tavern</span><span class="c-cost">Built</span><span class="c-desc">Veteran recruits and your hero\'s ultimate are unlocked.</span></button>';
+    const hh = heart(me()), nr = hh ? G.units.filter((x) => x.side === me() && !isBld(x) && hexDist(x, hh) <= ROUND.rad).length : 0;
+    h += '<button class="card" data-act="round" ' + (roundOk(me()) && !G.busy ? "" : "disabled") + '><span class="tok hall-ic">' + icon("hall") + '</span><span class="c-name">Buy a Round</span><span class="c-cost">' + (P.rnd ? "Used" : costTxt(ROUND.cost)) + '</span><span class="c-desc">Once a match. Troops within 2 hexes of the Tavern heal ' + ROUND.heal + " and get +1 Attack and +1 Armor until your next turn (" + nr + " in reach now).</span></button>";
+    h += "</div>";
+    for (const t of G.map) if (t.tav && t.owner === me()) {
+      const k = key(t.c, t.r);
+      h += '<p class="c-group">Roadside Tavern mercenaries' + (t.hT === G.turn ? " · one hire a turn: come back next turn" : "") + '</p><div class="cards">';
+      for (const ty of MERCS) { const b = UT[ty], ok = mercOk(me(), ty, t) && !G.busy; h += '<button class="card" data-act="merc-' + ty + "-" + k + '" ' + (ok ? "" : "disabled") + ">" + tokenImg(me(), ty) + '<span class="c-name">' + nameFor(b, me()) + '</span><span class="c-cost">' + costTxt(b.hire) + '</span><span class="c-desc">' + b.desc + "</span></button>"; }
+      h += "</div>";
+    }
+    return h;
+  }
+  function venomRim(x, y, now) {
+    const a = 0.45 + 0.2 * Math.sin(now / 300);
+    ctx.save(); ctx.strokeStyle = "rgba(150,230,140," + a + ")"; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, y + 1, R * 0.66, R * 0.66 * KZ, 0, 0, 7); ctx.stroke();
+    ctx.strokeStyle = "rgba(196,170,240," + a * 0.8 + ")"; ctx.lineWidth = 1.4; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.ellipse(x, y + 1, R * 0.78, R * 0.78 * KZ, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+  }
+  function nacAura(x, y, now) {
+    const g = ctx.createRadialGradient(x, y - 10, 4, x, y - 10, R * 1.4), a = 0.26 + 0.12 * Math.sin(now / 420);
+    g.addColorStop(0, "rgba(176,150,236," + a + ")"); g.addColorStop(0.6, "rgba(120,210,150," + a * 0.6 + ")"); g.addColorStop(1, "rgba(120,210,150,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - 10, R * 1.4, 0, 7); ctx.fill();
+  }
   function placeV4() {
     if (!rv16()) return;
     const mc = Math.floor(COLS / 2), mr = Math.floor(ROWS / 2);
     const tr = G.units.find((u) => u.type === "troll" && u.side === "n");
     if (tr) { tr.c = -9; tr.r = -9; const t = freeAround(mc - 2, mr, 3); if (t) { tr.c = t.c; tr.r = t.r; } else G.units.splice(G.units.indexOf(tr), 1); }
     const t2 = freeAround(mc + 2, mr, 3);
-    if (t2) { const m = makeUnit("n", "momba", t2.c, t2.r); mombaScale(m); m.hp = m.mhp; }
+    if (t2) { const m = makeUnit("n", "momba", t2.c, t2.r, rv19() ? { peace: "nac", nac: 1 } : undefined); mombaScale(m); m.hp = m.mhp; }
+    if (rv19()) placeTaverns();
     G.ben = { c: mc, r: mr };
   }
   // ---- Warrior Black Momba ----
@@ -5195,7 +5548,7 @@
     return u;
   }
   async function mombaRoam() {
-    const m = G.units.find((u) => u.type === "momba" && u.side === "n"); if (!m || m.stun > 0) return;
+    const m = G.units.find((u) => u.type === "momba" && u.side === "n" && !u.nac); if (!m || m.stun > 0) return;
     mombaScale(m);
     if (G.units.some((d) => d.side !== "n" && !isBld(d) && hexDist(m, d) === 1)) return;
     m.moved = false;
@@ -5370,13 +5723,13 @@
     perkDesc: "Ranged shots spend Ammo and everyone eats Food at dawn. Your hero's class gives every troop a perk.",
     strong: "Blunt and fire tear through the dead", weak: "Ammo and food run out",
     hero: { p: "Survivor One", q: "Survivor Two", e: "Survivor", f: "Survivor" },
-    names: { shield: "Brawler", bow: "Shooter", mage: "Molotov Thrower", rider: "Biker", cook: "Field Medic", forager: "Scavenger", brute: "Bruiser", polearm: "Pitchfork", heart: "The Safehouse", smithy: "Workshop", larder: "Pantry", wall: "Barricade", watch: "Watchtower", radio: "Radio Tower", siege: "Mortar", flyer: "Drone" },
+    names: { shield: "Brawler", bow: "Shooter", mage: "Molotov Thrower", rider: "Biker", cook: "Field Medic", forager: "Scavenger", brute: "Bruiser", polearm: "Pitchfork", heart: "O'Neill's Tavern", smithy: "Workshop", larder: "Pantry", wall: "Barricade", watch: "Watchtower", radio: "Radio Tower", siege: "Mortar", flyer: "Drone" },
     mods: {
       forager: { desc: "Scavenger. End a move on a Scavenge Site and tap Search. Builds barricades, watchtowers, pantries and the Radio Tower." },
       shield: { hp: 18, desc: "Brawler with a bat: 18 HP and blunt damage, which the dead are weak to." },
       bow: { desc: "Shooter. Range 3. Every shot spends 1 Ammo. Piercing, which the dead shrug off a little." },
       mage: { magic: undefined, desc: "Molotov Thrower. Range 2 fire, which the dead are weak to. Every throw spends 1 Ammo." },
-      rider: { desc: "Biker. Move 5 and +3 damage on a long charge. Needs the Great Hall upgrade at the Safehouse." },
+      rider: { desc: "Biker. Move 5 and +3 damage on a long charge. Needs the Great Hall upgrade at O'Neill's Tavern." },
       cook: { desc: "Field Medic. Patches up the most hurt neighbour each turn. With a Medic hero it also cleans bites next to it." },
       brute: { desc: "Bruiser with a sledgehammer: 30 HP and blunt damage. Needs the Workshop." },
       polearm: { desc: "Pitchfork. Reach 2: jabs over a barricade or a friend." },
@@ -5486,7 +5839,7 @@
     return ["wall", "watch", "larder"].concat(lcHasRadio() ? [] : ["radio"]);
   }
   const LC_BUY = {
-    cure: { cost: [25, 5], name: "Cure kit", desc: "Cures one bite. Used by itself when a bitten survivor starts its turn next to the Safehouse." },
+    cure: { cost: [25, 5], name: "Cure kit", desc: "Cures one bite. Used by itself when a bitten survivor starts its turn next to O'Neill's Tavern." },
     ammo: { cost: [20, 0], name: "Ammo crate", desc: "+6 ammo for shooters, molotovs and ranged heroes." },
     fuel: { cost: [30, 0], name: "Fuel can", desc: "+3 fuel for the generator and the Radio Tower." },
   };
@@ -5531,6 +5884,10 @@
     return v;
   }
   async function attack(a, d, o) {
+    if (rv19() && a && d && d.cl && a.side === d.cl && !(o && (o.counter || o.rec)) && !(G.replaying && !G.recording) && !isBld(a)) {
+      if (await nacTakeBack(a, d)) return { hit: false, dmg: 0, crit: false, ctr: null, tb: true };
+      if (!G.units.includes(a) || !G.units.includes(d) || G.over) return { hit: false, dmg: 0, crit: false, ctr: null };
+    }
     if (!G || !G.lc) return attack0(a, d, o);
     if (lcUsesAmmo(a, d)) { const P = G.P[a.side]; if (!(clsOf(a.side) === "soldier" && Math.random() < 0.5)) P.ammo = Math.max(0, (P.ammo || 0) - 1); else if (isFriend(a)) floatText(a.c, a.r, "Ammo saved", "#f6e7b4"); }
     const hp0 = d.hp, ahp0 = a.hp;
@@ -5564,7 +5921,7 @@
   function lcKilled(d, a) {
     if (d.cargo && d.cargo.length) lcSpill(d);
     if (isZ(d) && a && lcSurv(a)) { G.lc.slain++; const s = stOf(a.side); if (s) s.zslain = (s.zslain || 0) + 1; }
-    if (d.type === "heart" && lcSurv(d)) G.lc.why = "The Safehouse has fallen.";
+    if (d.type === "heart" && lcSurv(d)) G.lc.why = "O'Neill's Tavern has fallen.";
   }
   async function lcLoseCheck() {
     if (!G.units.some((u) => lcSurv(u) && !isBld(u))) { G.lc.why = "Every survivor is gone."; await endGame("e"); }
@@ -5603,7 +5960,7 @@
       if (G.over) return;
       const med = G.rv >= 18 ? bitKnown(u) && clsOf(side) === "medic" && G.units.some((m) => team(m.side) === team(side) && m !== u && hexDist(m, u) <= 1 && svC(m) === "medic") : G.units.some((m) => team(m.side) === team(side) && m !== u && hexDist(m, u) <= 1 && (m.type === "cook" || m.type === "hero") && clsOf(m.side) === "medic");
       if (med) { u.bit = 0; u.bitK = 0; L.cured++; floatText(u.c, u.r, "Cured", "#9fe0b0"); log("A medic cleans " + uname(u) + "'s bite. Cured.", "good"); continue; }
-      if (H && hexDist(u, H) <= 1 && P.cure > 0 && bitKnown(u)) { P.cure--; u.bit = 0; u.bitK = 0; L.cured++; floatText(u.c, u.r, "Cured", "#9fe0b0"); log(uname(u) + " uses a cure kit at the Safehouse. Cured.", "good"); continue; }
+      if (H && hexDist(u, H) <= 1 && P.cure > 0 && bitKnown(u)) { P.cure--; u.bit = 0; u.bitK = 0; L.cured++; floatText(u.c, u.r, "Cured", "#9fe0b0"); log(uname(u) + " uses a cure kit at O'Neill's Tavern. Cured.", "good"); continue; }
       u.bit--;
       if (u.bit <= 0) await lcTurnZ(u); else if (G.rv >= 18 && !u.bitK && u.bit === 1) lcReveal(u, "A fever sets in"); else if (bitKnown(u)) floatText(u.c, u.r, "Bitten · " + u.bit, "#a6f08a");
     }
@@ -5687,7 +6044,7 @@
     for (const z of zs) { if (G.over) return; if (!G.units.includes(z)) continue; await lcZombieAct(z); }
     actor = null;
   }
-  // ---- the AI ally (co-op): trains, holds near the Safehouse, shoots the nearest dead ----
+  // ---- the AI ally (co-op): trains, holds near O'Neill's Tavern, shoots the nearest dead ----
   async function lcGuardAct(u) {
     const H = heart("p");
     let T = lcPick(u, targetsFrom(u));
@@ -5773,7 +6130,7 @@
   }
 
   // ================= OT²: Last Call 4.2 (rules v18): 19 classes, and every class is a recruitable troop =================
-  // The class picked at setup is the HERO (an elite of that class with 5 moves and levels); the Safehouse trains any class as a troop.
+  // The class picked at setup is the HERO (an elite of that class with 5 moves and levels); O'Neill's Tavern trains any class as a troop.
   const LCC2 = ["soldier", "medic", "mechanic", "scavenger", "hunter", "firefighter", "preacher", "chef", "sniper", "demolition", "surgeon", "k9", "riotcop", "lumberjack", "swampguide", "scientist", "electrician", "trucker", "farmer"];
   const lc18 = () => !!(G && G.lc && G.rv >= 18);
   const LCT18 = LCC2.map((c) => "sv_" + c);
@@ -5805,7 +6162,7 @@
   for (const c of LCC2) { UT["sv_" + c] = Object.assign({ xp: 30, bounty: 0, names: { p: LC_CN[c], q: LC_CN[c] }, key: "sv_" + c }, SVU[c]); }
   Object.assign(UT, {
     k9dog: { hp: 10, ac: 13, atk: 4, dmg: [1, 6, 1], mv: 5, rng: 1, sight: 5, sup: 0, xp: 10, bounty: 0, glyph: "claw", key: "k9dog", names: { p: "Police Dog", q: "Police Dog" }, desc: "Move 5. Sniffs out hidden bites and lurking dead within 2 at the start of your turn, and a bite pins a zombie in place for a turn." },
-    lab: { hp: 20, ac: 12, mv: 0, sight: 2, bld: 1, cost: [60, 10], glyph: "mage", key: "lab", names: { p: "Field Lab", q: "Field Lab" }, desc: "Built within 2 hexes of the Safehouse (one only). A Scientist next to it researches the vaccine: finish 10 research to win." },
+    lab: { hp: 20, ac: 12, mv: 0, sight: 2, bld: 1, cost: [60, 10], glyph: "mage", key: "lab", names: { p: "Field Lab", q: "Field Lab" }, desc: "Built within 2 hexes of O'Neill's Tavern (one only). A Scientist next to it researches the vaccine: finish 10 research to win." },
     efence: { hp: 16, ac: 13, mv: 0, sight: 1, bld: 1, cost: [25, 0], glyph: "wall", key: "efence", names: { p: "Electric Fence", q: "Electric Fence" }, desc: "Blocks the way. At the end of your turn it shocks every zombie next to it for 1d6 + 1. The fences burn 1 fuel between them each night turn; with no fuel they go dead." },
     plot: { hp: 10, ac: 10, mv: 0, sight: 1, bld: 1, cost: [20, 0], glyph: "barrel", key: "plot", names: { p: "Farm Plot", q: "Farm Plot" }, desc: "+3 food each turn, and +2 more when a Farmer stands next to it." },
   });
@@ -6183,7 +6540,7 @@
     squad("p", G.hcls.p, ["sv_soldier", "sv_scavenger"]);
     if (coop) squad("q", G.hcls.q, ["sv_riotcop"]);
     G.lc.vax = 0; G.lc.vaxN = 10; G.lc.amps = 0;
-    G.quests.splice(2, 0, { id: "lcvax", name: "The Cure", desc: "Build a Field Lab next to the Safehouse and keep a Scientist working beside it. 10 research finishes the vaccine.", reward: "Victory", done: false });
+    G.quests.splice(2, 0, { id: "lcvax", name: "The Cure", desc: "Build a Field Lab next to O'Neill's Tavern and keep a Scientist working beside it. 10 research finishes the vaccine.", reward: "Victory", done: false });
   }
 
   // ---- painted minis for the mode ----
@@ -6315,7 +6672,7 @@
     G.quests = [
       { id: "lcsurvive", name: "Last Call", desc: "Survive " + G.lc.nights + " nights.", reward: "Victory", done: false },
       { id: "lcradio", name: "Mayday", desc: "Build a Radio Tower and keep 2 fuel a turn in it for 4 turns. The chopper lands 2 turns later.", reward: "Victory", done: false },
-      { id: "lcsafe", name: "Hold the Safehouse", desc: "If the Safehouse falls, or every survivor is gone, the night wins.", reward: "", done: false },
+      { id: "lcsafe", name: "Hold O'Neill's Tavern", desc: "If O'Neill's Tavern falls, or every survivor is gone, the night wins.", reward: "", done: false },
     ];
     if (G.rv >= 18) lcNew18(o);
     const ss = G.map.filter((t) => (t.c <= 1 || t.r <= 1 || t.c >= COLS - 2 || t.r >= ROWS - 2) && TER[t.t].cost < 9 && !unitAt(t.c, t.r)).sort(() => Math.random() - 0.5);
@@ -6324,8 +6681,10 @@
   async function lcBoot() {
     await run(async () => {
       log('<b>OT²: Last Call.</b> <span class="rumor">The power is out across the parish and the dead are walking. O\'Neills is boarded up, the lanterns are lit, and the gumbo is on.</span>');
-      log("<b>Survive " + G.lc.nights + " nights</b>, or build a Radio Tower and call the rescue chopper" + (G.rv >= 18 ? ", or have a Scientist finish the vaccine at a Field Lab" : "") + ". Lose the Safehouse, or every survivor, and it's over.", "quest");
+      log("<b>Survive " + G.lc.nights + " nights</b>, or build a Radio Tower and call the rescue chopper" + (G.rv >= 18 ? ", or have a Scientist finish the vaccine at a Field Lab" : "") + ". Lose O'Neill's Tavern, or every survivor, and it's over.", "quest");
       for (const sd of G.lc.mode === "solo" ? ["p"] : ["p", "q"]) log(lcHeroName(sd) + " the <b>" + HCL[clsOf(sd)].name + "</b>. " + LC_PERK[clsOf(sd)], "quest");
+      if (G.lc.mode === "solo") log("<b>Solo game</b>: just you and your crew. For a second survivor crew, pick <b>2 players: AI ally</b> (or <b>same phone</b>) on the Last Call screen.", "quest");
+      else log("<b>Co-op</b>: " + lcHeroName("q") + " leads the second crew" + (G.lc.mode === "ai" ? " (computer-controlled)" : "") + ". You share O'Neill's Tavern and win or lose together.", "quest");
       await banner("Last Call", "Survive " + G.lc.nights + " nights", 1600);
       await beginPlayerTurn(true);
     });
@@ -6370,7 +6729,8 @@
     const al = $("#lc-ally"); if (al) al.hidden = o.mode === "solo";
     const ah = $("#lc-ally-h"); if (ah) ah.textContent = o.mode === "hot" ? "Survivor Two's class (the second player)" : "Your AI ally's class";
     for (const [p, v] of [["lc-n-", String(o.nights)], ["lc-m-", o.map], ["lc-o-", o.mode], ["lc-f-", o.diff]]) document.querySelectorAll('[data-go^="' + p + '"]').forEach((x) => { const on = x.dataset.go === p + v; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on ? "true" : "false"); });
-    const cb = $("#lc-continue"); if (cb) cb.hidden = !lcHasSave();
+    const cb = $("#lc-continue"); if (cb) { cb.hidden = !lcHasSave(); if (!cb.hidden) { let sm = ""; try { const sv = JSON.parse(localStorage.getItem(LC_SAVE)); sm = sv && sv.lc ? (sv.lc.mode === "ai" ? "with an AI ally" : sv.lc.mode === "hot" ? "2 players, same phone" : "solo") + ", night " + Math.max(1, sv.lc.night || 1) : ""; } catch (e) {} cb.textContent = "Continue your saved game" + (sm ? " (" + sm + ")" : ""); } }
+    const sb = document.querySelector('#lastcall [data-go="lc-start"]'); if (sb) sb.textContent = "Open the doors · " + (o.mode === "ai" ? "2 players: you + AI ally" : o.mode === "hot" ? "2 players, same phone" : "Solo");
   }
   async function lcStart(o) { stopWatch(); await lcArt(); lcNew(o); show(null); await boot(false); }
   async function lcGo(go) {
@@ -6392,7 +6752,7 @@
   }
   function objP(side) {
     const P = G.P[side], h = P.hero;
-    return { gold: P.gold, prov: P.prov, forge: P.forge, hall: P.hall, heroDown: P.heroDown, hero: h, up: P.up || undefined, boon: P.boon || undefined, boonPend: P.boonPend || undefined, bb: P.bb || undefined, sup: P.sup || undefined, mb: P.mb || undefined };
+    return { gold: P.gold, prov: P.prov, forge: P.forge, hall: P.hall, heroDown: P.heroDown, hero: h, up: P.up || undefined, boon: P.boon || undefined, boonPend: P.boonPend || undefined, bb: P.bb || undefined, sup: P.sup || undefined, mb: P.mb || undefined, gt: P.gt || undefined, rnd: P.rnd || undefined };
   }
   function unpackState(s) {
     const wantCols = s.cols || 11, wantRows = s.rows || 17;
@@ -6876,6 +7236,12 @@
     else if (ev.type === "sup") { buySup(ev.side, ev.typ, ev.k, ev.dt); await paceWait(); }
     else if (ev.type === "momba") { if (!unitAt(ev.c, ev.r)) { const u = makeUnit(ev.side, "momba", ev.c, ev.r, { moved: true, acted: true }); mombaScale(u); u.hp = u.mhp; if (G.P[ev.side]) G.P[ev.side].mb = 0; focus(ev.c, ev.r); ring(ev.c, ev.r, "#f0d48e"); } await paceWait(); }
     else if (ev.type === "ben") { const u = byId(ev.id); if (u) await benEncounter(u, ev); }
+    else if (ev.type === "nac") { const u = byId(ev.id); if (u) await nacEncounter(u, ev); }
+    else if (ev.type === "nacb") { const a = byId(ev.aid), d = byId(ev.did); if (a && d && d.cl) await nacTakeBack(a, d, ev); }
+    else if (ev.type === "gtav") { upgradeGT(ev.side); await paceWait(); }
+    else if (ev.type === "round") { buyRound(ev.side, ev); await paceWait(600); }
+    else if (ev.type === "merc") { hireMerc(ev.side, ev.typ, ev.k, ev); await paceWait(); }
+    else if (ev.type === "brawl") { const x = byId(ev.id); if (x) await brawlHit(x, { c: ev.c, r: ev.r }, ev.dmg); }
     else if (ev.type === "benk") { log(heroName(ev.side) + " takes <b>Ben's Blessing: " + (BOON[ev.k] ? BOON[ev.k].name : "") + "</b>.", sideFriend(ev.side) ? "good" : "warn"); await paceWait(); }
     else if (ev.type === "build") { build(ev.typ, tileAt(ev.c, ev.r), ev.side); await paceWait(); }
     else if (ev.type === "hall") { upgradeHall(ev.side); await paceWait(); }
@@ -6934,7 +7300,7 @@
         el.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") el.blur(); });
       });
     }
-    await Art.load({ logo: "../assets/img/logo-sm.webp", knot: "../assets/img/knot.png", tavern: "img/tavern-mini.webp?v=u39", flag: "img/oneills-flag-logo.webp?v=u39", smithy: "img/smithy-mini.webp?v=u39", cellar: "img/cellar-mini.webp?v=u39", momba: "img/momba-mini.webp?v=u39" });
+    await Art.load({ logo: "../assets/img/logo-sm.webp", knot: "../assets/img/knot.png", tavern: "img/tavern-mini.webp?v=u39", flag: "img/oneills-flag-logo.webp?v=u39", smithy: "img/smithy-mini.webp?v=u39", cellar: "img/cellar-mini.webp?v=u39", momba: "img/momba-mini.webp?v=u39", ntav: "img/roadside-tavern-mini.webp?v=u39" });
     if (document.fonts && document.fonts.load) { try { await Promise.all([document.fonts.load("600 20px Cinzel"), document.fonts.load('700 20px "Cinzel Decorative"'), document.fonts.load('500 20px "Cormorant Garamond"')]); } catch (e) {} }
     resize();
     Dice.idle($("#title-die"));
@@ -6957,6 +7323,7 @@
     window.__onyx = {
       get G() { return G; }, endTurn, start, nextUnit, heart, kill, endGame, center, toScreen, reach, unitAt, cam,
       lc: { select: (u) => selectUnit(u), setTab: (t) => { panelTab = t; updateUI(); }, LCC2, LCK, SVU, lcAmputate, lcResearch, lcLOS, lcMotion, motionOf: (a, d) => motionOf(a, d), lcSniff, lcFloorIt, floorPaths, lcTraits, lcFenceZap, lcAllyRecruit, lcDogFor, lcFace, habReady: (u, A) => habReady(u, A), habTargets: (u, id) => habTargets(u, id), habSpots: (u, A) => habSpots(u, A), heroMoves: (u) => heroMoves(u), train: (s, t) => train(s, t), reach: (u) => reach(u), st: (u) => st(u), canTarget: (a, d) => canTarget(a, d), lcRender, lcClassDetail, fbList: (u) => fbList(u), lcNew,lcStart, lcOpts, lcLoad, lcHasSave, lcSpawn, lcHordePhase, lcAfterStart, lcBite, lcTurnZ, lcScavenge, lcWx, lcFlow, lcArt, lcBuy, lcResults, lcRandomMap, get G() { return G; }, endTurn: () => endTurn(), endGame: (w) => endGame(w), useAbility: (u, id, t) => useAbility(u, id, t), attack: (a, d, o) => attack(a, d, o), kill: (d, a) => kill(d, a), renderPanel: () => renderPanel(), save: () => save(), heart, makeUnit, openStats },
+      t44: { nacRoam, rv19, nacU, nacEncounter, nacTakeBack, nacClaim, nacClaimedAct, upgradeGT, buyRound, roundOk, hireMerc, mercOk, tavernBrawl, brawlHit, tvTier, placeTaverns, aiTav44, tavern44HTML, income, st, chairsFly, GTAV, ROUND, MERCS, creepsAct, upgradeHall, train, capture: (u) => capture(u) },
       v4: { benEncounter, benCheck, mombaFell, mombaScale, mombaRespawn, openStats, v4Results, dmgMult, resOf, dtOf, buySup, stOf, hasBoon, attack, moveUnit, natFace, faceFlip, FACEM, makeUnit, smithyHTML, renderPanel: () => renderPanel(), sceneArt, battleScene: (a, d, R) => battleScene(a, d, R) },
       get frames() { return frames; }, get vis() { return vis; }, get net4() { return net4; }, isTeams, team, isFriend, isBot, amController, newGame4, maybeRunBots, get pace() { return pace; }, setPace, get scenes() { return scenes; }, get sceneSpd() { return sceneSpd; }, setScenes, sceneWanted, sceneMotion, figDesc, roleTxt,
       packState, unpackState, me, isOnline, syncViewport,
