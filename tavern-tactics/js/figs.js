@@ -337,7 +337,7 @@
     a.img.decoding = "async";
     a.img.onload = () => { a.ok = true; for (const k in cache) delete cache[k]; F.rev++; try { window.dispatchEvent(new Event("onyx-figs")); } catch (e) { /* old browsers */ } };
     a.img.onerror = () => { a.fail = true; };
-    a.img.src = F.base + (fac === "summons" ? "hero-summons" : fac.startsWith("h_") ? "heroes-" + fac.slice(2) : fac) + ".webp?v=u36";
+    a.img.src = F.base + (fac === "summons" ? "hero-summons" : fac.startsWith("h_") ? "heroes-" + fac.slice(2) : fac) + ".webp?v=u37";
     return a;
   };
   F.ready = (fac) => !!(AT[fac] && AT[fac].ok);
@@ -421,9 +421,25 @@
     return (cache[k] = c);
   };
   // draw a piece with its base centre at (x, y), in board pixels
-  F.draw = function (ctx, D, x, y, r, scale, variant, flip) {
+  // 4.2: draw an image as a standing card turned about its upright axis toward dir (-1 viewer-left, 1 viewer-right).
+  // The side toward the target recedes (shorter), the near side comes forward, the whole card narrows and leans in:
+  // a front-facing painted figure reads as turned to face its foe. (ox, base) is where the feet stand.
+  F.turnDraw = function (ctx, img, sx, sy, sw, sh, dx, dy, dw, dh, dir, k) {
+    if (!dir) { ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh); return; }
+    k = k == null ? 1 : k;
+    const N = 16, shrink = 0.2 * k, nw = dw * (1 - 0.16 * k), cx = dx + dw / 2, x0 = cx - nw / 2 + dir * dw * 0.04 * k, base = dy + dh;
+    ctx.save(); ctx.translate(cx, base); ctx.rotate(dir * 0.06 * k); ctx.translate(-cx, -base);
+    for (let i = 0; i < N; i++) {
+      const u0 = i / N, um = (i + 0.5) / N, far = dir > 0 ? um : 1 - um, hk = 1 - shrink * far;
+      const h = dh * hk, w = nw / N;
+      ctx.drawImage(img, sx + sw * u0, sy, sw / N + 0.6, sh, x0 + nw * u0 - 0.3, base - h, w + 0.6, h);
+    }
+    ctx.restore();
+  };
+  F.draw = function (ctx, D, x, y, r, scale, variant, flip, turn) {
     const s = F.sprite(D, r, scale, variant);
     if (flip) { ctx.save(); ctx.translate(x, 0); ctx.scale(-1, 1); ctx.drawImage(s, -s.ox, y - s.oy, s.dw, s.dh); ctx.restore(); return; }
+    if (turn) { F.turnDraw(ctx, s, 0, 0, s.width, s.height, x - s.ox, y - s.oy, s.dw, s.dh, turn, 1); return s; }
     ctx.drawImage(s, x - s.ox, y - s.oy, s.dw, s.dh);
     return s;
   };

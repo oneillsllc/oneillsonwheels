@@ -905,12 +905,13 @@
     if (c) { Object.assign(m, HCL[c].mods(m)); if (c === "healer" && rv8()) { m.hp += 2; m.aura = (m.aura || 0) + 1; } if (rv8() && CLS8[c]) m.hp += CLS8[c].hp; if (elfR) m.rng = 4; }
     return (UBC[k] = m);
   }
-  const reqOk = (side, b) => !b.req || (b.req === "hall" ? !!G.P[side].hall : b.req === "smithy" ? !!G.P[side].forge : true);
+  const reqOk = (side, b) => !b.req || (b.req === "hall" ? !!G.P[side].hall : b.req === "smithy" ? !!G.P[side].forge : b.req === "watch" ? G.units.some((x) => x.type === "watch" && team(x.side) === team(side)) : true);
   const ROSTER12 = ["forager", "shield", "polearm", "bow", "cook", "mage", "rider", "flyer", "brute", "siege"];
-  const roster = (side) => (isLC() ? LC_ROSTER : rv12() && facOf(side) ? ROSTER12 : rv5() && facOf(side) ? ROSTER : rv2() ? ["forager", "shield", "bow", "cook", "mage", "rider"] : ["shield", "bow", "mage", "rider"]);
+  const roster = (side) => (isLC() ? (G.rv >= 18 ? LCT18 : LC_ROSTER) : rv12() && facOf(side) ? ROSTER12 : rv5() && facOf(side) ? ROSTER : rv2() ? ["forager", "shield", "bow", "cook", "mage", "rider"] : ["shield", "bow", "mage", "rider"]);
   const heroTitle = (s) => { const c = clsOf(s); return c ? HCL[c].title[facOf(s) || "humans"] : ""; };
   // the hero's moves: the class list, or the classic four for older tables
   function heroMoves(u) {
+    if (G && G.lc && u.type !== "hero" && LCK[u.type]) return LCK[u.type];
     const c = clsOf(u.side);
     if (c) return HCL[c].moves;
     return Object.entries(ABIL).map(([id, A]) => Object.assign({ id, mode: A.free ? "free" : id === "smite" ? "adj" : "self" }, A));
@@ -1155,7 +1156,7 @@
   function newGame(diff, o) {
     const skm = !!(o && o.sk);
     idSeq = 1; setDims(skm ? 11 : 13, skm ? 15 : 21);
-    G = { v: 1, rv: 16, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G = { v: 1, rv: 18, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     if (skm) { G.sk = 1; G.cap = SK.cap; }
     G.fac = { p: FAC[o && o.fac] ? o.fac : myFac(), e: FAC[o && o.foeFac] ? o.foeFac : (o && o.online ? "?" : aiFac()) };
     if (!(o && o.online)) { const cp = clanPref(false), ce = clanPref(true); if (cp || ce) { G.clan = {}; if (cp) G.clan.p = cp; if (ce) G.clan.e = ce; } }
@@ -1208,7 +1209,7 @@
     const skm = !!(o && o.sk);
     idSeq = 1; setDims(skm ? 15 : 17, skm ? 15 : 21);
     const diff = (typeof net4 !== "undefined" && net4 && net4.diff) || "adventurer";
-    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 16, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 18, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     { const s31 = typeof netSes === "function" ? netSes() : null; if (s31 && s31.m31) { G.m31 = 1; const bl = typeof net4 !== "undefined" && net4 && net4.sides ? net4.sides.filter((sd, k) => net4.bots && net4.bots[k]) : []; const pb = ["e", "f"].filter((x) => bl.includes(x)); G.solo = pb.length === 1 ? pb[0] : "e"; } }
     if (skm) { G.sk = 1; G.cap = SK.cap; }
     { const ses0 = typeof netSes === "function" ? netSes() : null, host = (ses0 && ses0.side) || "p"; G.fac = {}; G.hcls = {}; for (const sd of G.order) { G.fac[sd] = isBot(sd) ? randFac() : sd === host ? myFac() : "?"; G.hcls[sd] = isBot(sd) ? randCls() : sd === host ? myCls() : "?"; } }
@@ -1477,13 +1478,16 @@
   function reach(u) {
     const S = st(u), best = new Map(), prev = new Map(), start = key(u.c, u.r), tw = new Set(), elf = facOf(u.side) === "elves", liz = rv14() && facOf(u.side) === "lizardfolk", fly = rv5() && !!ub(u.side, u.type).fly, air = new Set();
     best.set(start, 0);
+    const lcw = G.lc && G.rv >= 18 && lcSurv(u) && !isBld(u) ? (svC(u) === "swampguide" ? 2 : clsOf(u.side) === "swampguide" ? 1 : 0) : 0;
+    const zoc = G.lc && G.rv >= 18 && isZ(u) ? G.units.filter((x) => svC(x) === "riotcop" && lcSurv(x)) : null;
     const q = [[0, u.c, u.r]];
     while (q.length) {
       q.sort((a, b) => a[0] - b[0]);
       const [d, c, r] = q.shift();
       if (d > best.get(key(c, r))) continue;
       for (const [nc, nr] of nbrs(c, r)) {
-        const t = tileAt(nc, nr), cost = fly ? 1 : elf && t.t === "f" ? 1 : liz && WET[t.t] ? 1 : TER[t.t].cost;
+        const t = tileAt(nc, nr); let cost = fly ? 1 : elf && t.t === "f" ? 1 : liz && WET[t.t] ? 1 : TER[t.t].cost;
+        if (lcw && LC_WET[t.t] && (lcw === 2 || t.t !== "w")) cost = 1;
         if (cost > 9) continue;
         const o0 = unitAt(nc, nr), o = o0 && o0.tw ? byId(o0.tw) || o0 : o0;
         const nd = d + cost, k = key(nc, nr);
@@ -1492,12 +1496,12 @@
           continue;
         }
         if (o && (team(o.side) !== team(u.side) || isBld(o))) {
-          if (o.type === "watch" && o.side === u.side && !o.g && (u.type === "bow" || u.type === "mage") && nd <= S.mv && !(best.has(k) && best.get(k) <= nd)) { best.set(k, nd); prev.set(k, key(c, r)); tw.add(k); }
+          if (o.type === "watch" && o.side === u.side && !o.g && (u.type === "bow" || u.type === "mage" || (G.lc && G.rv >= 18 && /^sv_(soldier|sniper|hunter|preacher|demolition)$/.test(u.type))) && nd <= S.mv && !(best.has(k) && best.get(k) <= nd)) { best.set(k, nd); prev.set(k, key(c, r)); tw.add(k); }
           continue;
         }
         if (nd > S.mv) continue;
         if (best.has(k) && best.get(k) <= nd) continue;
-        best.set(k, nd); prev.set(k, key(c, r)); q.push([nd, nc, nr]);
+        best.set(k, nd); prev.set(k, key(c, r)); if (!(zoc && zoc.length && zoc.some((x) => hexDist(x, { c: nc, r: nr }) === 1))) q.push([nd, nc, nr]);
       }
     }
     const res = new Map();
@@ -1567,14 +1571,34 @@
     u.ax = u.ay = undefined;
   }
   function rec(ev) { if (G && G.recording && ev) recEvents.push(ev); }
+  // 4.2: board projectiles that match the weapon (gold/ivory tracers, arrows, green acid, a lobbed charge). Returns false for the default orb.
+  function drawShot(s) {
+    const k = s.kind, t = s.t, dx = s.x1 - s.x0, dy = s.y1 - s.y0;
+    if (k === "gun") {
+      const x = s.x0 + dx * t, y = s.y0 + dy * t, tx = s.x0 + dx * Math.max(0, t - 0.4), ty = s.y0 + dy * Math.max(0, t - 0.4);
+      if (t < 0.35) { const a = 1 - t / 0.35, g = ctx.createRadialGradient(s.x0, s.y0, 0, s.x0, s.y0, 16); g.addColorStop(0, "rgba(255,248,220," + a + ")"); g.addColorStop(1, "rgba(255,226,150,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(s.x0, s.y0, 16, 0, 7); ctx.fill(); }
+      const g2 = ctx.createLinearGradient(tx, ty, x, y); g2.addColorStop(0, "rgba(240,212,142,0)"); g2.addColorStop(1, "rgba(255,248,224,1)");
+      ctx.save(); ctx.lineCap = "round"; ctx.strokeStyle = g2; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(x, y); ctx.stroke(); ctx.restore();
+      return true;
+    }
+    const arc = k === "lob" ? 70 : k === "acid" ? 34 : k === "arrow" || k === "bolt" ? 20 : 30;
+    const P = (q) => [s.x0 + dx * q, s.y0 + dy * q - Math.sin(q * Math.PI) * arc];
+    const [x, y] = P(t), [x2, y2] = P(Math.min(1, t + 0.02)), ang = Math.atan2(y2 - y, x2 - x);
+    if (k === "arrow" || k === "bolt") { ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.strokeStyle = "#e9dcc0"; ctx.lineWidth = k === "bolt" ? 2.6 : 1.8; ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(7, 0); ctx.stroke(); ctx.fillStyle = "#f6f0e0"; ctx.beginPath(); ctx.moveTo(11, 0); ctx.lineTo(5, -3.5); ctx.lineTo(5, 3.5); ctx.fill(); ctx.fillStyle = "#d2ac5c"; ctx.fillRect(-13, -2.5, 4, 5); ctx.restore(); return true; }
+    if (k === "acid") { const g = ctx.createRadialGradient(x, y, 0, x, y, 11); g.addColorStop(0, "rgba(200,255,170,1)"); g.addColorStop(0.5, "rgba(140,230,100,0.9)"); g.addColorStop(1, "rgba(120,210,90,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.fill(); for (let i = 1; i <= 3; i++) { const [qx, qy] = P(Math.max(0, t - i * 0.06)); ctx.fillStyle = "rgba(150,236,110," + (0.5 - i * 0.12) + ")"; ctx.beginPath(); ctx.arc(qx, qy, 4 - i, 0, 7); ctx.fill(); } return true; }
+    if (k === "lob") { ctx.save(); ctx.translate(x, y); ctx.rotate(t * 9); ctx.fillStyle = "#6b4a2c"; ctx.fillRect(-6, -3, 12, 6); ctx.restore(); const g = ctx.createRadialGradient(x + 6, y - 4, 0, x + 6, y - 4, 8); g.addColorStop(0, "rgba(255,244,200,1)"); g.addColorStop(1, "rgba(255,214,130,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x + 6, y - 4, 8, 0, 7); ctx.fill(); return true; }
+    return false;
+  }
   async function lunge(a, d) {
     if (window.__onyxNoAnim) return;
     const A = center(a.c, a.r), D = center(d.c, d.r);
     if (effRange(a) > 1 && hexDist(a, d) > 1 && !reachU(a)) {
-      const shot = { x0: A.x, y0: A.y, x1: D.x, y1: D.y, t: 0, side: a.side };
+      const kind = motionOf(a, d), shot = { x0: A.x, y0: A.y - 16, x1: D.x, y1: D.y - 14, t: 0, side: a.side, kind };
       FX.shots.push(shot);
-      await tween(260, (t) => (shot.t = t));
+      if (kind === "gun") Snd.play("gun"); else if (kind === "acid") Snd.play("acid"); else if (kind === "arrow" || kind === "bolt") Snd.play("arrow");
+      await tween(kind === "gun" ? 150 : kind === "lob" ? 420 : kind === "acid" ? 320 : 260, (t) => (shot.t = t));
       FX.shots.splice(FX.shots.indexOf(shot), 1);
+      if (kind === "lob") { Snd.play("boom"); ring(d.c, d.r, "#f6e7b4"); ring(d.c, d.r, "#d2ac5c"); if (J && J.shake) J.shake(5); }
     } else {
       await tween(200, (t) => { const k = Math.sin(t * Math.PI) * 0.38; a.ax = A.x + (D.x - A.x) * k; a.ay = A.y + (D.y - A.y) * k; });
       a.ax = a.ay = undefined;
@@ -1652,13 +1676,23 @@
     const D = { ...figDesc(u.side, u.type, u.peace), noBase: true }, r = u.type === "trollking" ? 26 : 21; // scenes stand the figure on the painted ground
     return (v) => window.OnyxFigs ? OnyxFigs.sprite(D, r, Math.min(8, 3 * Math.min(2, window.devicePixelRatio || 1) * 1.2), v || null) : null;
   }
+  // 4.2: what a strike looks like: guns fire tracers, bows arrows, spitters acid, thrown charges lob and blast
+  let curMot = null;
+  const ABMOT = { bomb: "lob", lcdyn: "lob", lcbig: "lob", lcflash: "lob" };
+  function motionOf(a, d) {
+    if (curMot && a === curMotU) return curMot;
+    if (G && G.lc && typeof lcMotion === "function") { const m = lcMotion(a, d); if (m) return m; }
+    if (a.type === "cturret") return "bolt";
+    return sceneMotion(a, d);
+  }
+  let curMotU = null;
   async function battleScene(a, d, R) {
     const speed = (pace === "fast" ? 2 : 1) * sceneSpd * (R.o.pen || R.o.half || R.o.plus || R.o.quick ? 1.7 : 1) * (isBot(a.side) && !isFriend(a) ? 1.3 : 1);
     const unitInfo = (u, hp0, hp1) => ({ name: uname(u), sub: roleTxt(u), team: u.side === "n" || u.peace ? "n" : team(u.side), mhp: u.mhp, hp0: Math.max(0, hp0), hp1: Math.max(0, hp1), art: sceneArt(u), face: natFace(u), big: u.type === "momba" || u.type === "troll" || u.type === "trollking" || u.type === "brute" });
     const after = d.hp - (R.hit ? R.dmg : 0);
     const info = {
       a: unitInfo(a, a.hp, a.hp), d: unitInfo(d, d.hp, after), kind: R.kind, dmg: R.dmg, crit: R.crit, killed: R.hit && after <= 0,
-      motion: sceneMotion(a, d), terrain: { a: tileAt(a.c, a.r).t, d: tileAt(d.c, d.r).t }, wx: rv7() ? wxNow() : null, speed,
+      motion: motionOf(a, d), terrain: { a: tileAt(a.c, a.r).t, d: tileAt(d.c, d.r).t }, wx: rv7() ? wxNow() : null, speed,
       glow: GLOW[facOf(a.side)] || "255,214,140", fallText: isBld(d) ? "Destroyed" : d.type === "hero" ? "Falls!" : "Defeated",
       sfx: (n) => Snd.play(n),
       roll: R.roll, need: Math.max(1, (R.ac || 0) - (R.bonus || 0)), bonus: R.bonus, ac: R.ac, auto: R.auto, adv: R.adv, r1: R.r1, r2: R.r2, tint: R.tint,
@@ -1674,7 +1708,7 @@
         const K = R.ct, aAfter = a.hp - (K.hit ? K.dmg : 0);
         const info2 = {
           a: unitInfo(d, after, after), d: unitInfo(a, a.hp, aAfter), kind: K.kind, dmg: K.dmg, crit: K.crit, killed: K.hit && aAfter <= 0,
-          motion: sceneMotion(d, a), terrain: { a: tileAt(d.c, d.r).t, d: tileAt(a.c, a.r).t }, wx: info.wx, speed: speed * 1.15,
+          motion: motionOf(d, a), terrain: { a: tileAt(d.c, d.r).t, d: tileAt(a.c, a.r).t }, wx: info.wx, speed: speed * 1.15,
           glow: GLOW[facOf(d.side)] || "255,214,140", fallText: a.type === "hero" ? "Falls!" : "Defeated", sfx: info.sfx,
           roll: K.roll, need: Math.max(1, (K.ac || 0) - (K.bonus || 0)), bonus: K.bonus, ac: K.ac, auto: K.auto, tint: K.tint,
           parry: !!K.py, mirror: true, chained: true, title: "Counterattack!",
@@ -2131,7 +2165,9 @@
   async function useAbility(u, id, target) {
     const p0 = curDT, p1 = curDTu;
     curDT = rv16() ? (id === "smite" ? (clsOf(u.side) === "healer" ? "holy" : "blunt") : ABDT[id] || null) : null; curDTu = u;
-    try { return await useAbility0(u, id, target); } finally { curDT = p0; curDTu = p1; }
+    const m0 = curMot, mu0 = curMotU, A9 = abilDef(u, id), fx9 = (A9 && A9.fx) || id; curMot = ABMOT[fx9] || null; curMotU = u;
+    if (target && target.c !== undefined && target !== u) { const A0 = center(u.c, u.r), T0 = center(target.c, target.r); faceTo(u, A0.x, T0.x); }
+    try { return await useAbility0(u, id, target); } finally { curDT = p0; curDTu = p1; curMot = m0; curMotU = mu0; }
   }
   async function useAbility0(u, id, target) {
     const A = abilDef(u, id), fx = A.fx || id;
@@ -2183,13 +2219,14 @@
     if (fx === "nat20") return !u.buff.nat20;
     if (fx === "spur") return !u.moved;
     if (fx === "wall" || fx === "guard") return !u.buff.wall;
-    if (LCFX[fx]) return lcAbReady(u, A, fx);
+    if (LCFX[fx]) return lc18() || G.lc ? lcAbReady18(u, A, fx) && lcAbReady(u, A, fx) : lcAbReady(u, A, fx);
     if (FX15[fx] && rv15()) { const r15 = hab15Ready(u, A, fx); if (r15 !== null) return r15; }
     if (A.mode === "tgt") return targetsFrom(u).length > 0;
     return true;
   }
   function habTargets(u, id) {
     const A = abilDef(u, id), fx = A.fx || id;
+    if (G.lc && LCFX[fx]) { const L0 = lcAbTargets(u, A, fx); if (L0) return L0; }
     if (fx === "smite" || ADJ15[fx]) return targetsFrom(u).filter((t) => hexDist(t, u) === 1 && !isBld(t));
     if (A.mode === "hex") return [];
     if (fx === "inspire") return G.units.filter((o) => o.side === u.side && o !== u && !isBld(o) && o.type !== "hero" && hexDist(o, u) === 1 && (o.moved || o.acted) && !o.buff.insp && !(o.stun > 0));
@@ -2206,6 +2243,7 @@
   const openHex = (t, bld) => !!t && TER[t.t].cost < 9 && !unitAt(t.c, t.r) && !t.raise && !(bld && (TER[t.t].gold || TER[t.t].prov || t.t === "r" || t.obj));
   function habSpots(u, A) {
     const fx = A.fx || A.id, R = A.rng || 1, bld = fx === "turret" || fx === "trap";
+    if (G.lc && LCFX[fx]) { const L0 = lcAbSpots(u, A, fx); if (L0) return L0; }
     return G.map.filter((t) => { const d = hexDist(t, u); return d >= 1 && d <= R && openHex(t, bld) && !t.trap && (!isFriend(u) || seen(t.c, t.r)); });
   }
   function hab15Ready(u, A, fx) {
@@ -2218,7 +2256,7 @@
     return null;
   }
   function summon(u, type, t, show) {
-    const L = u.lv || 1, ttl = type === "swolf" ? 3 : 4, sb = type === "cturret" ? Math.floor(L / 2) : Math.floor(L / 3);
+    const L = u.lv || 1, ttl = type === "cturret" && rv18() ? undefined : type === "swolf" ? 3 : 4, sb = type === "cturret" ? Math.floor(L / 2) : Math.floor(L / 3);
     const s = makeUnit(u.side, type, t.c, t.r, { moved: true, acted: true, own: u.id, ttl, sb });
     const add = 2 * (L - 1); s.mhp += add; s.hp += add;
     rec({ type: "summon", id: u.id, sid: s.id, typ: type, c: t.c, r: t.r, ttl, sb, hp: s.hp, mhp: s.mhp });
@@ -2242,8 +2280,8 @@
   }
   async function springTrap(u, t) {
     const T = t.trap; delete t.trap;
-    const dm = rand(6) + 2, show = unitSeen(u) || sideFriend(T.side);
-    u.hp -= dm; u.pin = Math.max(u.pin || 0, 1); u.moved = true;
+    const dm = rand(6) + 2 + (G.lc && G.rv >= 18 && clsOf(T.side) === "swampguide" ? 3 : 0) + (T.shock && clsOf(T.side) === "electrician" ? 2 : 0), show = unitSeen(u) || sideFriend(T.side);
+    u.hp -= dm; u.pin = Math.max(u.pin || 0, 1); u.moved = true; if (T.shock) { u.stun = 1; if (show) Snd.play("zap"); }
     if (show) {
       ring(t.c, t.r, "#d2ac5c"); floatText(t.c, t.r, `Snared! ${dm}`, "#f0d48e", true); Snd.play("hit");
       log(sideFriend(T.side) ? `Your Snare Trap catches ${uname(u)} for ${dm}: it can't move next turn.` : `${uname(u)} steps in a hidden Snare Trap: ${dm} damage, and it can't move next turn.`, sideFriend(T.side) ? "good" : "warn");
@@ -2295,8 +2333,9 @@
       await attack(u, t, { adv: true, xd: 4, exec: ex });
     } else if (fx === "callwolf" || fx === "callgolem" || fx === "turret") {
       const ty = fx === "callwolf" ? "swolf" : fx === "callgolem" ? "sgolem" : "cturret";
-      if (ty === "cturret") for (const x of summonsOf(u, "cturret")) unsummon(x, show);
+      if (ty === "cturret") { const cur = summonsOf(u, "cturret").sort((a, b) => a.id - b.id); if (!rv18()) for (const x of cur) unsummon(x, show); else while (cur.length >= turretMax(u)) unsummon(cur.shift(), show); }
       summon(u, ty, t, show || fr);
+      if (ty === "cturret" && rv18()) u.cd[A.id] = turretCd(u) + 1;
       if (show || fr) Snd.play(ty === "cturret" ? "build" : "spell");
       say(`${uname(u)} ${ty === "cturret" ? "sets up" : "calls"} a <b>${nameFor(UT[ty], u.side)}</b>.`);
       await sleep(300);
@@ -2318,7 +2357,7 @@
     } else if (fx === "repair") {
       const amt = isBld(t) ? 6 + u.lv : 3;
       heal(t, amt, show);
-      if (t.type === "cturret") t.ttl = Math.min(6, (t.ttl || 0) + 1);
+      if (t.type === "cturret" && t.ttl !== undefined) t.ttl = Math.min(6, (t.ttl || 0) + 1);
       if (show) { Snd.play("build"); ring(t.c, t.r, "#f0d48e"); }
       say(`${uname(u)} patches up ${uname(t)}.`);
       await sleep(250);
@@ -2366,6 +2405,7 @@
   }
   async function useUAbility(u, id, target) {
     const A = UAB_ID[id]; if (!A || !lvOn(u)) return;
+    if (target && target.c !== undefined && target !== u) { const A0 = center(u.c, u.r), T0 = center(target.c, target.r); faceTo(u, A0.x, T0.x); }
     const nm = uabName(A, u.side), show = unitSeen(u) || (target && unitSeen(target));
     u.cd[id] = A.cd + 1;
     if (A.mode !== "free") u.acted = true;
@@ -2524,6 +2564,7 @@
     const spot = at ? barracksSpot(at) : spawnSpot(side); if (!spot) return null;
     P.gold -= b.cost[0]; P.prov -= b.cost[1]; gOut(side, b.cost[0]);
     const u = makeUnit(side, type, spot.c, spot.r, { moved: true, acted: true });
+    if (G.lc && type === "sv_k9") lcDogFor(u);
     { const s16 = stOf(side); if (s16) s16.raised++; }
     rec({ type: "train", side, typ: type, c: spot.c, r: spot.r, id: u.id, at: at ? at.id : undefined });
     if (side === me()) { G.stats.trained++; Snd.play("train"); ring(spot.c, spot.r, "#d2ac5c"); log(`A <b>${uname(u)}</b> joins from the ${at ? "Barracks" : "tavern"}. Ready next turn.`); computeVis(); }
@@ -2749,6 +2790,7 @@
     if (show) await sleep(pace === "fast" ? 120 : 260);
   }
   async function structuresFire(side) {
+    if (G.lc && G.rv >= 18) { await lcFenceZap(side); if (G.over) return; }
     for (const s of G.units.slice()) {
       if (G.over) return;
       if (s.side !== side || !isBld(s) || !G.units.includes(s)) continue;
@@ -4041,7 +4083,7 @@
       else if (window.OnyxFigs) {
         const ij = J ? J.idle(u, jn, us === "spent", !!ub(u.side, u.type).fly) : null; // a gentle breath; held still once the piece has acted
         if (ij) { const fy = y - 2 + figR(u) * 0.55; ctx.save(); ctx.translate(x, fy + ij.dy); ctx.scale(1, ij.sy); ctx.translate(-x, -fy); }
-        OnyxFigs.draw(ctx, figDesc(u.side, u.type, u.peace), x, y - 2, figR(u), TS, us === "spent" ? "dim" : u.flash && now < u.flash ? "white" : null, faceFlip(u, figDesc(u.side, u.type, u.peace)));
+        { const D = figDesc(u.side, u.type, u.peace); OnyxFigs.draw(ctx, D, x, y - 2, figR(u), TS, us === "spent" ? "dim" : u.flash && now < u.flash ? "white" : null, faceFlip(u, D), faceTurn(u, D)); }
         if (ij) ctx.restore();
       }
       if (us === "spent" && spr) { ctx.fillStyle = "rgba(5,8,6,0.42)"; ctx.beginPath(); ctx.arc(x, y - 2, r, 0, 7); ctx.fill(); }
@@ -4124,6 +4166,7 @@
     if (sel && G.units.includes(sel)) { const p = center(sel.c, sel.r); hexOutline(p.x, p.y, R - 2.5, null, `rgba(240,212,142,${0.7 + 0.3 * pulse})`, 2.5); }
     if (padCur && window.OnyxPad && window.OnyxPad.active) { const p = center(padCur.c, padCur.r); hexOutline(p.x, p.y, R - 1, "rgba(255,244,207,0.10)", "rgba(0,0,0,0.7)", 6); hexOutline(p.x, p.y, R - 1, null, `rgba(255,244,207,${0.75 + 0.25 * pulse})`, 3.2); }
     for (const s of FX.shots) {
+      if (s.kind && drawShot(s)) continue;
       const x = s.x0 + (s.x1 - s.x0) * s.t, y = s.y0 + (s.y1 - s.y0) * s.t - Math.sin(s.t * Math.PI) * 30;
       const c = team(s.side) === "e" ? "200,170,230" : s.side === "n" ? "220,215,200" : "240,212,142";
       const g = ctx.createRadialGradient(x, y, 0, x, y, 9);
@@ -4491,7 +4534,7 @@
       const img = u.type === "heart" ? "" : tokenImg(u.side, u.type);
       h = `<div class="p-head">${img}<div><h3>${uname(u)}</h3><p class="sub role-line">${roleTxt(u)}</p><p class="sub">${who}${status}${lvl}</p></div></div>${mine && !isBld(u) ? maLine(u) : ""}${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
       if (u.items.length) h += `<p class="items">${u.items.map((i) => `<span>${ITEMS[i].name} <i>${ITEMS[i].desc}</i></span>`).join("")}</p>`;
-      if (ub(u.side, u.type).desc && (!mine || isBld(u))) h += `<p class="sub">${ub(u.side, u.type).desc}</p>`;
+      if (ub(u.side, u.type).desc && (!mine || isBld(u))) h += `<p class="sub">${dsc(ub(u.side, u.type).desc)}</p>`;
       if (rv12()) h += traitLine(u);
       if (u.ttl && SUMT[u.type]) h += `<p class="sub">${isBld(u) ? "" : ub(u.side, u.type).desc + " "}<b>Fades in ${u.ttl} turn${u.ttl === 1 ? "" : "s"}.</b></p>`;
       if (u.hid && isFriend(u)) h += `<p class="sub"><b>Hidden</b>${u.hid >= 2 ? " in smoke: no foe can target it" : ": only a foe right next to it can see it"}. Attacking gives it away.</p>`;
@@ -4502,13 +4545,13 @@
       if (u.type === "heart" && team(u.side) === "e") h += `<p class="sub">A cursed amethyst die that only ever rolls a 1. Bring it down to win.</p>`;
       if (mine && !isBld(u) && G.side === me() && !G.busy) {
         const acts = [];
-        if (u.type === "hero") {
+        if (u.type === "hero" || (G.lc && LCK[u.type])) {
           for (const A of heroMoves(u)) {
             const id = A.id;
-            if (u.lv < A.lv) { acts.push(`<button class="ab locked" disabled title="${A.desc}">${abName(A, u.side, id)}<small>Level ${A.lv}</small></button>`); continue; }
+            if (u.lv < A.lv) { acts.push(`<button class="ab locked" disabled title="${dsc(A.desc)}">${abName(A, u.side, id)}<small>Level ${A.lv}</small></button>`); continue; }
             const cd = u.cd[id] || 0;
             const can = !G.busy && habReady(u, A);
-            acts.push(`<button class="ab ${mode && mode.kind === "hab" && mode.ab === id ? "on" : ""}" data-act="ab-${id}" ${can ? "" : "disabled"} title="${A.desc}">${abName(A, u.side, id)}<small>${cd ? `Ready in ${cd}` : A.free ? "Free action" : "Action"}</small></button>`);
+            acts.push(`<button class="ab ${mode && mode.kind === "hab" && mode.ab === id ? "on" : ""}" data-act="ab-${id}" ${can ? "" : "disabled"} title="${dsc(A.desc)}">${abName(A, u.side, id)}<small>${cd ? `Ready in ${cd}` : A.free ? "Free action" : "Action"}</small></button>`);
           }
         }
         if (lvOn(u)) {
@@ -4519,9 +4562,9 @@
             acts.push(`<button class="ab ${mode && mode.kind === "uab" && mode.ab === A.id ? "on" : ""}" data-act="ua-${A.id}" ${ok ? "" : "disabled"} title="${A.desc}">${nm}<small>${cd ? `Ready in ${cd}` : A.mode === "free" ? "Free action" : `Cooldown ${A.cd}`}</small></button>`);
           }
         }
-        if (rv2() && u.type === "forager") {
+        if ((rv2() && u.type === "forager") || (lc18() && lcFB(u).length)) {
           const nsp0 = fbSpots(u).length;
-          acts.push(`<button data-act="raise" ${canRaise(u) ? "" : "disabled"} title="Stand on open meadow you or nobody holds. Takes ${raiseTurns(u.side)} turn${raiseTurns(u.side) === 1 ? "" : "s"}; if a foe steps on it first, it is lost.">Raise Farmstead<small>${costTxt(raiseCost(u.side))} · ${raiseTurns(u.side) === 1 ? "1 turn" : "2 turns"}</small></button>`);
+          if (u.type === "forager") acts.push(`<button data-act="raise" ${canRaise(u) ? "" : "disabled"} title="Stand on open meadow you or nobody holds. Takes ${raiseTurns(u.side)} turn${raiseTurns(u.side) === 1 ? "" : "s"}; if a foe steps on it first, it is lost.">Raise Farmstead<small>${costTxt(raiseCost(u.side))} · ${raiseTurns(u.side) === 1 ? "1 turn" : "2 turns"}</small></button>`);
           for (const ty of fbList(u)) {
             const b = UT[ty], bc = bCost(u.side, ty), nsp = ty === "barracks" ? fbSpots(u, ty).length : nsp0, ok = !u.acted && nsp && canAfford(u.side, bc);
             acts.push(`<button class="${mode && mode.kind === "fbuild" && mode.type === ty ? "on" : ""}" data-act="fb-${ty}" ${ok ? "" : "disabled"} title="${b.desc}">Build ${nameFor(b, u.side)}<small>${costTxt(bc)}${ty === "barracks" && barracksOf(u.side).length >= 2 ? " · 2 built" : ty === "barracks" && nsp0 && !nsp ? " · too near a foe" : ""}</small></button>`);
@@ -4572,10 +4615,10 @@
     let h = `<div class="cards${rv5() && facOf(me()) ? " tr5" : ""}">`, grp = "";
     for (const t of list) {
       const b = ub(me(), t), locked = !reqOk(me(), b);
-      if (rv5() && facOf(me())) { const g = b.req === "hall" ? "Great Hall" : b.req === "smithy" ? "Smithy" : "Basics"; if (g !== grp) { grp = g; h += `<p class="c-group">${g}${g === "Basics" ? "" : (b.req === "hall" ? P.hall : P.forge) ? " · open" : " · locked"}</p>`; } }
+      if (rv5() && facOf(me())) { const g = b.req === "hall" ? "Great Hall" : b.req === "smithy" ? (isLC() ? "Workshop" : "Smithy") : b.req === "watch" ? "Watchtower" : "Basics"; if (g !== grp) { grp = g; h += `<p class="c-group">${g}${g === "Basics" ? "" : reqOk(me(), b) ? " · open" : " · locked"}</p>`; } }
       const full = supplyUsed(me()) + b.sup > supplyCap(me());
       const ok = !locked && !full && !!spot && canAfford(me(), b.cost) && !G.busy && G.side === me();
-      h += `<button class="card${locked ? " locked" : ""}" data-act="${pre}${t}" ${ok ? "" : "disabled"} title="${nameFor(b, me())}: ${b.desc || ""}">${tokenImg(me(), t)}<span class="c-name">${nameFor(b, me())}</span><span class="c-cost">${costTxt(b.cost)} · ${icon("sup")}${b.sup}</span><span class="c-desc">${locked ? (b.req === "smithy" ? "Needs a Smithy. " : "Needs the Great Hall. ") + (rv5() ? b.desc.replace(/ Needs (the Great Hall|a Smithy)\.$/, "") : "") : full ? "Not enough supply. Build a Larder." : !spot ? "No open hex next to the Barracks." : b.desc}</span></button>`;
+      h += `<button class="card${locked ? " locked" : ""}" data-act="${pre}${t}" ${ok ? "" : "disabled"} title="${nameFor(b, me())}: ${b.desc || ""}">${tokenImg(me(), t)}<span class="c-name">${nameFor(b, me())}</span><span class="c-cost">${costTxt(b.cost)} · ${icon("sup")}${b.sup}</span><span class="c-desc">${locked ? (b.req === "smithy" ? (isLC() ? "Needs the Workshop. " : "Needs a Smithy. ") : b.req === "watch" ? "Needs a Watchtower. " : "Needs the Great Hall. ") + (rv5() ? b.desc.replace(/ Needs (the Great Hall|a Smithy)\.$/, "") : "") : full ? "Not enough supply. Build a Larder." : !spot ? "No open hex next to the Barracks." : b.desc}</span></button>`;
     }
     return h + `</div>`;
   }
@@ -4598,9 +4641,9 @@
     } else if (panelTab === "build") {
       h += `<div class="cards">`;
       const spots = buildSpots().length;
-      for (const t of isLC() ? ["larder", "smithy", "radio", "watch", "wall"] : rv2() ? ["larder", "smithy"] : ["larder", "tower", "smithy"]) {
+      for (const t of isLC() ? ["larder", "smithy", "radio", "watch", "wall"].concat(G.rv >= 18 ? ["lab", "plot", "efence"] : []) : rv2() ? ["larder", "smithy"] : ["larder", "tower", "smithy"]) {
         const b = UT[t];
-        const lim = isLC() && t === "radio" && lcHasRadio() ? "Already built." : t === "smithy" && P.forge ? "Already built." : t === "larder" && supplyCap(me()) >= supMax() ? "Supply is maxed." : !spots ? "No room near your heart." : "";
+        const lim = isLC() && t === "radio" && lcHasRadio() ? "Already built." : isLC() && t === "lab" && G.units.some((x) => x.type === "lab" && lcSurv(x)) ? "Already built." : isLC() && t === "lab" && !lcLabSpots().length ? "Needs an open street hex next to the Safehouse." : t === "smithy" && P.forge ? "Already built." : t === "larder" && supplyCap(me()) >= supMax() ? "Supply is maxed." : !spots ? "No room near your heart." : "";
         const ok = !lim && canAfford(me(), bCost(me(), t)) && !G.busy;
         h += `<button class="card" data-act="build-${t}" ${ok ? "" : "disabled"}>${tokenImg(me(), t)}<span class="c-name">${nameFor(b, me())}</span><span class="c-cost">${costTxt(bCost(me(), t))}</span><span class="c-desc">${lim || b.desc}</span></button>`;
       }
@@ -4907,6 +4950,14 @@
 
   // ================= OT² 4.0 (rules v16): match stats, damage types, Smithy upgrades, 3v1, Ben Hameen, Warrior Black Momba =================
   const rv16 = () => !!(G && G.rv >= 16);
+  // rules v18 (4.2): turrets stay until destroyed (cooldown + a cap instead of a 4-turn timer); Last Call's 19 recruitable classes
+  const rv18 = () => !!(G && G.rv >= 18);
+  const turretMax = (u) => (G && G.lc && u.type !== "hero" ? 1 : 2);
+  const turretCd = (u) => (G && G.lc && u.type !== "hero" ? 6 : 5);
+  function dsc(t) {
+    if (!t || !rv18()) return t;
+    return String(t).replace("Lasts 4 turns; a new one replaces the old.", "Stays until destroyed. Up to " + (G.lc ? "2 (1 for a Mechanic troop)" : "2") + " at once; a new one past that replaces the oldest. 5-turn cooldown.").replace(" Lasts 4 turns.", " Stays until destroyed.").replace("then winds down.", "and stays until destroyed. Up to 2 at once, 5-turn cooldown.");
+  }
   // ---- match stats: per seat, on the game state (old saves just start counting) ----
   function stOf(side) {
     if (!G || !side || side === "n" || !G.P || !G.P[side]) return null;
@@ -5187,7 +5238,9 @@
   const FACEM = {};
   function faceTo(u, x0, x1) { if (u && Math.abs(x1 - x0) > 2) FACEM[u.id] = x1 > x0 ? 1 : -1; }
   function faceFlip(u, D) { const w = FACEM[u.id]; if (!w || !window.OnyxFigs || !OnyxFigs.face) return false; const n = OnyxFigs.face(D.kind, D.fac, D.cls); return n !== 0 && n !== w; }
-  function natFace(u) { if (u.type === "momba") return -1; if (!window.OnyxFigs || !OnyxFigs.face || isBld(u)) return 0; const D = figDesc(u.side, u.type, u.peace); return OnyxFigs.face(D.kind, D.fac, D.cls); }
+  // 4.2: a front-facing figure (natural face 0) turns toward the way it last faced instead of staring out
+  function faceTurn(u, D) { const w = FACEM[u.id]; if (!w || !window.OnyxFigs || !OnyxFigs.face || isBld(u)) return 0; return OnyxFigs.face(D.kind, D.fac, D.cls) === 0 ? w : 0; }
+  function natFace(u) { if (G && G.lc && typeof lcFace === "function") { const f = lcFace(u); if (f !== null) return f; } if (u.type === "momba") return -1; if (!window.OnyxFigs || !OnyxFigs.face || isBld(u)) return 0; const D = figDesc(u.side, u.type, u.peace); return OnyxFigs.face(D.kind, D.fac, D.cls); }
   // ---- 3v1 ----
   const m31 = () => !!(G && G.m31);
   function setup31() {
@@ -5231,12 +5284,12 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u36", smithy: "img/smithy-mini.webp?v=u36", larder: "img/cellar-mini.webp?v=u36" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u37", smithy: "img/smithy-mini.webp?v=u37", larder: "img/cellar-mini.webp?v=u37" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================
   const rv17 = () => !!(G && G.rv >= 17);
-  const LC_SAVE = "onyx-lastcall-v1", LC_OPT = "onyx-lc-opts", LCV = "u36";
+  const LC_SAVE = "onyx-lastcall-v1", LC_OPT = "onyx-lc-opts", LCV = "u37";
   const isLC = () => !!(G && G.lc);
   const LCC = ["soldier", "medic", "mechanic", "scavenger", "hunter", "firefighter", "preacher", "chef"];
   const LCZ = { walker: 1, runner: 1, zbrute: 1, spitter: 1, screamer: 1 };
@@ -5312,17 +5365,18 @@
     chef: { name: "Chef", glyph: "ladle", tag: "Cooks meals that buff the whole squad", stats: "+4 HP, cast-iron skillet (blunt, d8+1)", title: LCT("Head Chef"), mods: (b) => ({ hp: b.hp + 4, rng: 1, magic: undefined, dmg: [1, 8, b.dmg[2] + 1] }),
       moves: [lcM("lcgumbo", "lcgumbo", 1, 3, "self", "Bayou Gumbo", "Uses the action. A pot of dark-roux gumbo: the Chef and every ally within 2 heal 2d6 + level, and bitten friends get one more turn before they turn."), lcM("lcjamba", "lcjamba", 2, 4, "free", "Jambalaya", "Free action. A skillet of jambalaya for the whole crew: every one of your pieces deals +2 damage this turn."), lcM("lcbeignet", "lcbeignet", 3, 4, "free", "Café Noir & Beignets", "Free action. Chicory coffee and powdered sugar: allies within 3 get +2 to hit, and +1 move if they haven't moved."), lcM("lcboil", "lcboil", 4, 5, "self", "Crawfish Boil", "Uses the action. Spread the newspaper: +10 food, allies within 3 heal 6 and are Well Fed (+1 Armor) until your next turn."), lcM("nat20", "nat20", 5, 6, "free", "Chef's Kiss", "Free action. The Chef's next swing this turn is an automatic critical hit.")] },
   });
-  const LCFX = { lccure: 1, lcgumbo: 1, lcjamba: 1, lcbeignet: 1, lcboil: 1 };
+  const LCFX = { lccure: 1, lcgumbo: 1, lcjamba: 1, lcbeignet: 1, lcboil: 1 }, LCFX0 = Object.assign({}, LCFX);
   function lcAbReady(u, A, fx) {
     if (fx === "lccure") return G.units.some((o) => team(o.side) === team(u.side) && !isBld(o) && hexDist(o, u) <= 2 && (o.bit || o.hp < o.mhp));
     return true;
   }
   async function lcAbility(u, A, id, fx, target) {
+    if (!LCFX0[fx]) { await lcAbility18(u, A, id, fx, target); return; }
     const nm = A.name, fr = isFriend(u);
     const allies = (R) => G.units.filter((o) => team(o.side) === team(u.side) && !isBld(o) && hexDist(o, u) <= R);
     if (fx === "lccure") {
       u.acted = true; let n = 0;
-      for (const o of allies(2)) { if (o.bit) { o.bit = 0; n++; G.lc.cured++; floatText(o.c, o.r, "Cured", "#9fe0b0"); } heal(o, rand(6) + u.lv, true); }
+      for (const o of allies(2)) { if (o.bit) { o.bit = 0; o.bitK = 0; o.scr = 0; n++; G.lc.cured++; floatText(o.c, o.r, "Cured", "#9fe0b0"); } heal(o, rand(6) + u.lv, true); }
       if (fr) { log(uname(u) + " hands out <b>" + nm + "</b>: " + n + " bite" + (n === 1 ? "" : "s") + " cured.", "good"); Snd.play("heal"); ring(u.c, u.r, "#9fd59a"); }
     } else if (fx === "lcgumbo") {
       u.acted = true; const amt = rand(6) + rand(6) + u.lv;
@@ -5357,6 +5411,7 @@
     let g = 5, p = 2;
     for (const t of G.map) if (t.owner === side) { if (t.t === "g") g += 3; else if (t.t === "p") p += 2; }
     p += 3 * G.units.filter((u) => u.side === side && u.type === "larder").length;
+    if (G.rv >= 18) for (const pl of G.units.filter((u) => u.side === side && u.type === "plot")) p += 3 + (clsOf(side) === "farmer" ? 2 : 0) + (G.units.some((f) => svC(f) === "farmer" && team(f.side) === team(side) && hexDist(f, pl) === 1) ? 2 : 0);
     if (G.P[side].hall) g += 4;
     return { g, p };
   }
@@ -5364,9 +5419,18 @@
     return { f: 2 * G.map.filter((t) => t.owner === side && t.t === "G").length, a: 1 + 2 * G.units.filter((u) => u.side === side && u.type === "smithy").length };
   }
   function lcIncLine(inc) { const x = lcExtra(me()); return "Turn " + G.turn + ": +" + inc.g + " scrap, +" + inc.p + " food" + (x.f ? ", +" + x.f + " fuel" : "") + ", +" + x.a + " ammo."; }
-  function lcCost(side, type) { if (type === "wall") return clsOf(side) === "mechanic" ? [8, 0] : [15, 0]; return null; }
+  function lcCost(side, type) { if (type === "wall") return clsOf(side) === "mechanic" ? [8, 0] : G.rv >= 18 && clsOf(side) === "lumberjack" ? [10, 0] : [15, 0]; return null; }
   const lcHasRadio = () => G.units.some((x) => x.type === "radio" && lcSurv(x));
-  function lcFB(u) { return ["wall", "watch", "larder"].concat(lcHasRadio() ? [] : ["radio"]); }
+  function lcFB(u) {
+    if (G.rv >= 18) {
+      const c = svC(u);
+      if (c === "scavenger" || c === "mechanic") return ["wall", "watch", "larder"].concat(lcHasRadio() ? [] : ["radio"]);
+      if (c === "farmer") return ["plot", "wall"];
+      if (c === "electrician") return ["efence", "wall"];
+      return [];
+    }
+    return ["wall", "watch", "larder"].concat(lcHasRadio() ? [] : ["radio"]);
+  }
   const LC_BUY = {
     cure: { cost: [25, 5], name: "Cure kit", desc: "Cures one bite. Used by itself when a bitten survivor starts its turn next to the Safehouse." },
     ammo: { cost: [20, 0], name: "Ammo crate", desc: "+6 ammo for shooters, molotovs and ranged heroes." },
@@ -5374,8 +5438,8 @@
   };
   const lcIcon = (k) => '<svg class="ic" viewBox="0 0 24 24"><use href="#i-' + k + '"/></svg>';
   function lcBuy(side, k) {
-    const B = LC_BUY[k], P = G.P[side]; if (!B || !canAfford(side, B.cost)) return false;
-    P.gold -= B.cost[0]; P.prov -= B.cost[1]; gOut(side, B.cost[0]);
+    const B = LC_BUY[k], P = G.P[side]; if (!B) return false; const bc = lcBuyCost(side, k); if (!canAfford(side, bc)) return false;
+    P.gold -= bc[0]; P.prov -= bc[1]; gOut(side, bc[0]);
     if (k === "cure") P.cure = (P.cure || 0) + 1; if (k === "ammo") P.ammo = (P.ammo || 0) + 6; if (k === "fuel") P.fuel = (P.fuel || 0) + 3;
     if (side === me()) { Snd.play("coin"); log("Bought: <b>" + B.name + "</b>.", "good"); }
     return true;
@@ -5383,7 +5447,7 @@
   function lcSupplyHTML() {
     if (!isLC()) return "";
     let h = '<p class="c-group">Supplies</p><div class="cards">';
-    for (const k in LC_BUY) { const B = LC_BUY[k], ok = canAfford(me(), B.cost) && !G.busy; h += '<button class="card" data-act="lcbuy-' + k + '" ' + (ok ? "" : "disabled") + '><span class="tok hall-ic lc-ic">' + lcIcon(k) + '</span><span class="c-name">' + B.name + '</span><span class="c-cost">' + costTxt(B.cost) + '</span><span class="c-desc">' + B.desc + "</span></button>"; }
+    for (const k in LC_BUY) { const B = LC_BUY[k], bc = lcBuyCost(me(), k), ok = canAfford(me(), bc) && !G.busy; h += '<button class="card" data-act="lcbuy-' + k + '" ' + (ok ? "" : "disabled") + '><span class="tok hall-ic lc-ic">' + lcIcon(k) + '</span><span class="c-name">' + B.name + '</span><span class="c-cost">' + costTxt(bc) + '</span><span class="c-desc">' + B.desc + "</span></button>"; }
     return h + "</div>";
   }
   function lcHud(P) {
@@ -5392,7 +5456,7 @@
     $("#r-fuel").textContent = P.fuel || 0; $("#r-ammo").textContent = P.ammo || 0; $("#r-cure").textContent = P.cure || 0;
   }
   const lcRanged = (a, d) => lcSurv(a) && !isBld(a) && !reachU(a) && hexDist(a, d) > 1;
-  function lcCanShoot(a, d) { if (!lcRanged(a, d)) return true; return (G.P[a.side].ammo || 0) > 0; }
+  function lcCanShoot(a, d) { if (needsLOS(a) && hexDist(a, d) > 1 && !lcLOS(a, d)) return false; if (!lcUsesAmmo(a, d)) return true; return (G.P[a.side].ammo || 0) > 0; }
   function lcSt(u, s) {
     const c = lcSurv(u) ? clsOf(u.side) : null;
     if (s.dmg) s.dmg = s.dmg.slice();
@@ -5402,27 +5466,32 @@
     if (c === "firefighter" && u.type === "mage" && s.dmg) s.dmg[2] += 2;
     if (c === "preacher" && !isBld(u) && lcWx(G.turn).night) s.atk += 1;
     if (u.buff && u.buff.fed) s.ac += 1;
+    if (G.rv >= 18) lcSt18(u, s);
     return s;
   }
   function lcDmg(v, a, d, o, notes) {
     if (a.buff && a.buff.jamba) { v += 2; notes.push("jambalaya"); }
     if (UT[a.type] && UT[a.type].smash && isBld(d)) { v *= 2; notes.push("smash"); }
     if (lcSurv(d) && clsOf(d.side) === "firefighter" && dtOf(a, o) === "acid") { v = Math.round(v * 0.75); notes.push("fireproof gear"); }
+    if (G.rv >= 18 && svC(d) === "firefighter" && (dtOf(a, o) === "acid" || dtOf(a, o) === "fire")) { v = Math.ceil(v / 2); notes.push("turnout gear"); }
     return v;
   }
   async function attack(a, d, o) {
     if (!G || !G.lc) return attack0(a, d, o);
-    if (lcRanged(a, d)) { const P = G.P[a.side]; if (!(clsOf(a.side) === "soldier" && Math.random() < 0.5)) P.ammo = Math.max(0, (P.ammo || 0) - 1); else if (isFriend(a)) floatText(a.c, a.r, "Ammo saved", "#f6e7b4"); }
+    if (lcUsesAmmo(a, d)) { const P = G.P[a.side]; if (!(clsOf(a.side) === "soldier" && Math.random() < 0.5)) P.ammo = Math.max(0, (P.ammo || 0) - 1); else if (isFriend(a)) floatText(a.c, a.r, "Ammo saved", "#f6e7b4"); }
     const hp0 = d.hp, ahp0 = a.hp;
+    const dhp = d.hp, dc = { c: d.c, r: d.r };
     const res = await attack0(a, d, o);
     if (G.over) return res;
+    if (G.rv >= 18) { await lcAfterHit(a, d, o, dhp, dc); if (G.over) return res; }
     if (isZ(a) && lcSurv(d) && !isBld(d) && G.units.includes(d) && d.hp < hp0 && !d.bit && UT[a.type].bite && rand(100) <= UT[a.type].bite) lcBite(d);
     if (isZ(d) && lcSurv(a) && !isBld(a) && G.units.includes(a) && a.hp < ahp0 && !a.bit && UT[d.type].bite && rand(100) <= UT[d.type].bite) lcBite(a);
     return res;
   }
   // ---- bites ----
-  const lcBiteT = (side) => 3 + (clsOf(side) === "medic" || clsOf(side) === "preacher" ? 1 : 0);
+  const lcBiteT = (side) => 3 + (clsOf(side) === "medic" || clsOf(side) === "preacher" || clsOf(side) === "surgeon" ? 1 : 0);
   function lcBite(d) {
+    if (G.rv >= 18) { d.bit = lcBiteT(d.side); d.bitK = 0; d.scr = Math.max(d.scr || 0, 2); G.lc.bitten++; const s0 = stOf(d.side); if (s0) s0.bitten = (s0.bitten || 0) + 1; floatText(d.c, d.r, "Clawed?", "#e9e2b8"); log((isMine(d) ? "Your " : "An allied ") + uname(d) + " gets clawed. Was it a <b>bite</b>? Get a Medic, a Surgeon or a police dog to check.", "warn"); return; }
     d.bit = lcBiteT(d.side); G.lc.bitten++;
     const s = stOf(d.side); if (s) s.bitten = (s.bitten || 0) + 1;
     floatText(d.c, d.r, "Bitten!", "#a6f08a"); ring(d.c, d.r, "#7fbf6a");
@@ -5439,6 +5508,7 @@
     computeVis();
   }
   function lcKilled(d, a) {
+    if (d.cargo && d.cargo.length) lcSpill(d);
     if (isZ(d) && a && lcSurv(a)) { G.lc.slain++; const s = stOf(a.side); if (s) s.zslain = (s.zslain || 0) + 1; }
     if (d.type === "heart" && lcSurv(d)) G.lc.why = "The Safehouse has fallen.";
   }
@@ -5468,19 +5538,20 @@
     }
     if (G.turn > 1 && W.pos === 0) {
       const mouths = G.units.filter((u) => u.side === side && !isBld(u) && !SUMT[u.type]);
-      const need = cls === "chef" ? Math.ceil(mouths.length / 2) : mouths.length;
+      const need = Math.max(0, (cls === "chef" ? Math.ceil(mouths.length / 2) : mouths.length) - (G.rv >= 18 && cls === "farmer" ? 2 : 0));
       if (P.prov >= need) { P.prov -= need; if (side === me() || side === "p") log("Breakfast at dawn: " + mouths.length + " mouths eat " + need + " food" + (cls === "chef" ? " (the Chef stretches it)" : "") + "."); }
       else { const short = need - P.prov; P.prov = 0; const hungry = mouths.slice().sort(() => Math.random() - 0.5).slice(0, short); for (const h of hungry) { h.hp = Math.max(1, h.hp - 3); floatText(h.c, h.r, "Hungry", "#e6c27a"); } log("Not enough food: " + hungry.length + " survivors go hungry (-3 HP).", "warn"); }
     }
     if (cls === "chef" || cls === "medic") for (const m of G.units.filter((m) => m.side === side && m.type === "cook")) for (const o of G.units) if (team(o.side) === team(side) && o !== m && !isBld(o) && hexDist(o, m) === 1 && o.hp < o.mhp) heal(o, cls === "chef" ? 2 : 1, unitSeen(o));
     const H = heart(side);
+    if (G.rv >= 18) { await lcTraits(side); if (G.over) return; }
     for (const u of G.units.filter((u) => u.side === side && u.bit > 0)) {
       if (G.over) return;
-      const med = G.units.some((m) => team(m.side) === team(side) && m !== u && hexDist(m, u) <= 1 && (m.type === "cook" || m.type === "hero") && clsOf(m.side) === "medic");
-      if (med) { u.bit = 0; L.cured++; floatText(u.c, u.r, "Cured", "#9fe0b0"); log("A medic cleans " + uname(u) + "'s bite. Cured.", "good"); continue; }
-      if (H && hexDist(u, H) <= 1 && P.cure > 0) { P.cure--; u.bit = 0; L.cured++; floatText(u.c, u.r, "Cured", "#9fe0b0"); log(uname(u) + " uses a cure kit at the Safehouse. Cured.", "good"); continue; }
+      const med = G.rv >= 18 ? bitKnown(u) && clsOf(side) === "medic" && G.units.some((m) => team(m.side) === team(side) && m !== u && hexDist(m, u) <= 1 && svC(m) === "medic") : G.units.some((m) => team(m.side) === team(side) && m !== u && hexDist(m, u) <= 1 && (m.type === "cook" || m.type === "hero") && clsOf(m.side) === "medic");
+      if (med) { u.bit = 0; u.bitK = 0; L.cured++; floatText(u.c, u.r, "Cured", "#9fe0b0"); log("A medic cleans " + uname(u) + "'s bite. Cured.", "good"); continue; }
+      if (H && hexDist(u, H) <= 1 && P.cure > 0 && bitKnown(u)) { P.cure--; u.bit = 0; u.bitK = 0; L.cured++; floatText(u.c, u.r, "Cured", "#9fe0b0"); log(uname(u) + " uses a cure kit at the Safehouse. Cured.", "good"); continue; }
       u.bit--;
-      if (u.bit <= 0) await lcTurnZ(u); else floatText(u.c, u.r, "Bitten · " + u.bit, "#a6f08a");
+      if (u.bit <= 0) await lcTurnZ(u); else if (G.rv >= 18 && !u.bitK && u.bit === 1) lcReveal(u, "A fever sets in"); else if (bitKnown(u)) floatText(u.c, u.r, "Bitten · " + u.bit, "#a6f08a");
     }
     computeVis();
   }
@@ -5504,7 +5575,7 @@
     const edge = (t) => t.c <= 1 || t.r <= 1 || t.c >= COLS - 2 || t.r >= ROWS - 2;
     const spots = G.map.filter((t) => edge(t) && TER[t.t].cost < 9 && !unitAt(t.c, t.r) && surv.every((u) => hexDist(u, t) >= 3)).sort(() => Math.random() - 0.5);
     let made = 0;
-    for (let i = 0; i < n && i < spots.length; i++) { makeUnit("e", pool[Math.floor(Math.random() * pool.length)], spots[i].c, spots[i].r); made++; }
+    for (let i = 0; i < n && i < spots.length; i++) { const z = makeUnit("e", pool[Math.floor(Math.random() * pool.length)], spots[i].c, spots[i].r); made++; if (G.rv >= 18 && (z.type === "runner" || z.type === "screamer") && (W.night || spots[i].t === "f") && Math.random() < 0.5) { z.hid = 1; z.hidT = 99; } }
     G.lc.spawned += made;
     if (made) log((W.night ? "<b>" + made + " dead</b> come out of the dark at the edge of town." : "<b>" + made + (made === 1 ? " straggler" : " stragglers") + "</b> shamble in out of the mist."), "warn");
     return made;
@@ -5582,7 +5653,8 @@
     startTurn(sd); await lcAfterStart(sd); if (G.over) return; updateUI();
     await banner(lcHeroName(sd), "Your ally moves", pace === "fast" ? 450 : 800);
     const P = G.P[sd];
-    for (let i = 0; i < 3; i++) {
+    if (G.rv >= 18) lcAllyRecruit(sd);
+    else for (let i = 0; i < 3; i++) {
       const opts = ["shield", "bow", "shield", "mage", "cook", "brute", "polearm"].filter((t) => roster(sd).includes(t) && reqOk(sd, ub(sd, t)) && canAfford(sd, ub(sd, t).cost) && supplyUsed(sd) + ub(sd, t).sup <= supplyCap(sd));
       if (!opts.length || !train(sd, opts[Math.floor(Math.random() * opts.length)])) break;
     }
@@ -5645,11 +5717,431 @@
     if (cd) { cd.dataset.go = on ? "lastcall" : "new"; cd.textContent = on ? "Change setup" : "Change difficulty"; }
     const el = $("#lc-res"); if (el) el.hidden = !on;
   }
+
+  // ================= OT²: Last Call 4.2 (rules v18): 19 classes, and every class is a recruitable troop =================
+  // The class picked at setup is the HERO (an elite of that class with 5 moves and levels); the Safehouse trains any class as a troop.
+  const LCC2 = ["soldier", "medic", "mechanic", "scavenger", "hunter", "firefighter", "preacher", "chef", "sniper", "demolition", "surgeon", "k9", "riotcop", "lumberjack", "swampguide", "scientist", "electrician", "trucker", "farmer"];
+  const lc18 = () => !!(G && G.lc && G.rv >= 18);
+  const LCT18 = LCC2.map((c) => "sv_" + c);
+  const svC = (u) => (!u || !u.type ? null : u.type.startsWith("sv_") ? u.type.slice(3) : u.type === "hero" && lcSurv(u) ? clsOf(u.side) : null);
+  const LC_WET = { w: 1, f: 1, m: 1, d: 1 };
+  const SVU = {
+    soldier: { hp: 14, ac: 13, atk: 4, dmg: [1, 8, 1], mv: 3, rng: 3, sight: 4, sup: 1, cost: [40, 6], glyph: "bow", desc: "Rifle at range 3. Every shot is a gunshot that spends 1 Ammo." },
+    medic: { hp: 11, ac: 11, atk: 1, dmg: [1, 4, 0], mv: 3, rng: 1, sight: 3, sup: 1, cost: [45, 8], glyph: "ladle", desc: "Heals the most hurt neighbour 3 at the start of your turn and finds hidden bites next to her. Antidote cures bites within 2." },
+    mechanic: { hp: 13, ac: 12, atk: 3, dmg: [1, 6, 1], mv: 3, rng: 1, sight: 3, sup: 1, cost: [45, 4], glyph: "gear", desc: "Builds barricades, watchtowers, pantries and the Radio Tower. Sets one sentry turret at a time; it stays until destroyed (6-turn cooldown)." },
+    scavenger: { hp: 10, ac: 11, atk: 2, dmg: [1, 4, 1], mv: 4, rng: 1, sight: 4, sup: 1, cost: [25, 0], glyph: "sack", desc: "Move 4. Searches Scavenge Sites with +2 and builds barricades, watchtowers, pantries and the Radio Tower." },
+    hunter: { hp: 11, ac: 12, atk: 4, dmg: [1, 8, 1], mv: 3, rng: 3, sight: 5, sup: 1, cost: [40, 6], crit: 19, glyph: "bow", desc: "Compound bow at range 3. Arrows are quiet and cost no Ammo. Crits on 19-20." },
+    firefighter: { hp: 20, ac: 13, atk: 4, dmg: [1, 8, 1], mv: 3, rng: 1, sight: 3, sup: 2, cost: [50, 8], glyph: "axe", desc: "20 HP and a Halligan bar (blunt). Fireproof: acid and blasts do half to him." },
+    preacher: { hp: 10, ac: 11, atk: 4, dmg: [1, 6, 1], mv: 3, rng: 2, sight: 4, sup: 1, cost: [45, 8], glyph: "mage", desc: "Holy light at range 2: no Ammo, and the dead are weak to it. Neighbours get +1 to hit." },
+    chef: { hp: 14, ac: 12, atk: 3, dmg: [1, 6, 1], mv: 3, rng: 1, sight: 3, sup: 1, cost: [40, 4], glyph: "ladle", desc: "Cooks: +2 food every turn and heals every neighbour 2 at the start of your turn. Cast-iron skillet (blunt)." },
+    sniper: { hp: 9, ac: 11, atk: 6, dmg: [1, 10, 3], mv: 2, rng: 5, sight: 6, sup: 2, cost: [60, 8], req: "watch", glyph: "bow", desc: "Scoped rifle at range 5, d10+3, 1 Ammo a shot. Needs a clear line of sight: cypress swamp, wrecked cars and buildings block it. Needs a Watchtower." },
+    demolition: { hp: 12, ac: 11, atk: 4, dmg: [1, 8, 2], mv: 3, rng: 2, sight: 4, sup: 2, cost: [55, 6], req: "smithy", glyph: "fist", desc: "Throws charges at range 2 (1 Ammo). Every blast also hits everything next to the target for half, barricades and friends too, and clears wrecked cars. Needs the Workshop." },
+    surgeon: { hp: 10, ac: 11, atk: 2, dmg: [1, 6, 0], mv: 3, rng: 1, sight: 3, sup: 1, cost: [55, 10], glyph: "ladle", desc: "Amputate: cut a found bite out of a neighbour for good. d20: 1-10 a leg (-2 move for life), 11-20 an arm (-1 or -2 attack for life). Heals neighbours 2 a turn and finds hidden bites next to him." },
+    k9: { hp: 12, ac: 12, atk: 3, dmg: [1, 6, 1], mv: 3, rng: 1, sight: 4, sup: 2, cost: [55, 8], glyph: "claw", desc: "Comes with a police dog. The dog sniffs out hidden bites and lurking dead within 2 and pins what it bites." },
+    riotcop: { hp: 22, ac: 17, atk: 3, dmg: [1, 6, 1], mv: 2, rng: 1, sight: 3, sup: 2, cost: [55, 6], glyph: "wall", desc: "Armor 17 behind a riot shield. Shield Wall: the dead must stop when they step next to him, so they can't slip past." },
+    lumberjack: { hp: 18, ac: 12, atk: 4, dmg: [1, 10, 2], mv: 3, rng: 1, sight: 3, sup: 2, cost: [50, 6], glyph: "axe", desc: "Chainsaw, d10+2. Chainsaw Sweep cuts every foe next to him; Timber! fells a cypress next to him for +10 scrap." },
+    swampguide: { hp: 12, ac: 12, atk: 3, dmg: [1, 6, 1], mv: 4, rng: 1, sight: 4, sup: 1, cost: [40, 4], glyph: "spear", desc: "Wades the bayou: bayou water, swamp, marsh and bridges cost him 1 move. Sets gator traps." },
+    scientist: { hp: 9, ac: 10, atk: 1, dmg: [1, 4, 0], mv: 3, rng: 1, sight: 3, sup: 1, cost: [55, 10], glyph: "mage", desc: "Standing next to your Field Lab at the start of your turn: +1 vaccine research (2 fuel, 3 food). Finish the vaccine to win. While one lives, cure kits cost 15 scrap." },
+    electrician: { hp: 12, ac: 12, atk: 4, dmg: [1, 6, 1], mv: 3, rng: 1, sight: 3, sup: 1, cost: [50, 6], glyph: "gear", desc: "Cattle prod: 1 hit in 3 stuns. Builds electric fences and sets shock traps." },
+    trucker: { hp: 26, ac: 14, atk: 4, dmg: [1, 8, 3], mv: 6, rng: 1, sight: 4, sup: 3, cost: [70, 6], req: "smithy", glyph: "rider", desc: "A pickup truck: move 6, carries 2 survivors (Load Up, Drop Off), +3 damage ramming after a 3-hex drive, and Floor It ploughs straight through the dead. Needs the Workshop." },
+    farmer: { hp: 16, ac: 12, atk: 4, dmg: [1, 8, 1], mv: 3, rng: 2, reach: 1, sight: 3, sup: 1, cost: [35, 0], glyph: "spear", desc: "Pitchfork with reach 2. Plants farm plots (+3 food a turn, +2 more with a Farmer next to it) and builds barricades." },
+  };
+  for (const c of LCC2) if (!LVTYPES.includes("sv_" + c)) LVTYPES.push("sv_" + c);
+  const LC_CN = { soldier: "Soldier", medic: "Medic", mechanic: "Mechanic", scavenger: "Scavenger", hunter: "Hunter", firefighter: "Firefighter", preacher: "Preacher", chef: "Chef", sniper: "Sniper", demolition: "Demolition", surgeon: "Surgeon", k9: "K9 Handler", riotcop: "Riot Cop", lumberjack: "Lumberjack", swampguide: "Swamp Guide", scientist: "Scientist", electrician: "Electrician", trucker: "Pickup Truck", farmer: "Farmer" };
+  for (const c of LCC2) { UT["sv_" + c] = Object.assign({ xp: 30, bounty: 0, names: { p: LC_CN[c], q: LC_CN[c] }, key: "sv_" + c }, SVU[c]); }
+  Object.assign(UT, {
+    k9dog: { hp: 10, ac: 13, atk: 4, dmg: [1, 6, 1], mv: 5, rng: 1, sight: 5, sup: 0, xp: 10, bounty: 0, glyph: "claw", key: "k9dog", names: { p: "Police Dog", q: "Police Dog" }, desc: "Move 5. Sniffs out hidden bites and lurking dead within 2 at the start of your turn, and a bite pins a zombie in place for a turn." },
+    lab: { hp: 20, ac: 12, mv: 0, sight: 2, bld: 1, cost: [60, 10], glyph: "mage", key: "lab", names: { p: "Field Lab", q: "Field Lab" }, desc: "Built within 2 hexes of the Safehouse (one only). A Scientist next to it researches the vaccine: finish 10 research to win." },
+    efence: { hp: 16, ac: 13, mv: 0, sight: 1, bld: 1, cost: [25, 0], glyph: "wall", key: "efence", names: { p: "Electric Fence", q: "Electric Fence" }, desc: "Blocks the way. At the end of your turn it shocks every zombie next to it for 1d6 + 1. The fences burn 1 fuel between them each night turn; with no fuel they go dead." },
+    plot: { hp: 10, ac: 10, mv: 0, sight: 1, bld: 1, cost: [20, 0], glyph: "barrel", key: "plot", names: { p: "Farm Plot", q: "Farm Plot" }, desc: "+3 food each turn, and +2 more when a Farmer stands next to it." },
+  });
+  Object.assign(FAC.survivors.names, { cturret: "Sentry Turret", k9dog: "Police Dog", lab: "Field Lab", efence: "Electric Fence", plot: "Farm Plot" });
+  for (const c of LCC2) FAC.survivors.names["sv_" + c] = LC_CN[c];
+  Object.assign(LC_DT_U, { sv_soldier: "pierce", sv_medic: "blunt", sv_mechanic: "blunt", sv_scavenger: "slash", sv_hunter: "pierce", sv_firefighter: "blunt", sv_preacher: "holy", sv_chef: "blunt", sv_sniper: "pierce", sv_demolition: "fire", sv_surgeon: "slash", sv_k9: "blunt", k9dog: "slash", sv_riotcop: "blunt", sv_lumberjack: "slash", sv_swampguide: "pierce", sv_scientist: "blunt", sv_electrician: "fire", sv_trucker: "blunt", sv_farmer: "pierce", cturret: "pierce" });
+  Object.assign(LC_DT_H, { sniper: "pierce", demolition: "fire", surgeon: "slash", k9: "blunt", riotcop: "blunt", lumberjack: "slash", swampguide: "pierce", scientist: "fire", electrician: "fire", trucker: "blunt", farmer: "pierce" });
+  Object.assign(LC_NAME, { sniper: "Ghost Arceneaux", demolition: "Boom-Boom Broussard", surgeon: "Dr. Hebert", k9: "Officer Guidry & Roux", riotcop: "Sgt. Melancon", lumberjack: "Big Theriot", swampguide: "Pierre Delcambre", scientist: "Dr. Naquin", electrician: "Sparky Mouton", trucker: "Hollis \"Diesel\" Romero", farmer: "Ma Fontenot" });
+  Object.assign(LC_PERK, {
+    sniper: "Spotter: every gun in your crew gets +1 to hit, and Snipers +1 range.",
+    demolition: "Blasting Caps: every blast your crew sets off does +2 damage.",
+    surgeon: "Steady Hands: Surgeons and Medics heal 2 more, and bites take 4 turns to turn instead of 3.",
+    k9: "Good Boy: police dogs get +4 HP and sniff from 3 hexes away.",
+    riotcop: "Riot Line: your crew gets +1 Armor standing next to a Riot Cop or a barricade.",
+    lumberjack: "Sawmill: barricades cost 10 scrap and Timber! gives +15 scrap.",
+    swampguide: "Bayou Born: your whole crew pays 1 move for swamp and marsh, and gator traps hit 3 harder.",
+    scientist: "Lab Rat: every Scientist researches 1 more each turn, and cure kits cost 12 scrap.",
+    electrician: "Live Wire: electric fences need no fuel, and shock traps jolt for 2 more.",
+    trucker: "Convoy: Pickups and Scavengers get +1 move.",
+    farmer: "Green Thumb: farm plots grow 2 more food, and dawn breakfast costs 2 less.",
+  });
+  // ---- the 11 new hero classes (the elite version: 5 moves, levels) ----
+  Object.assign(HCL, {
+    sniper: { name: "Sniper", glyph: "bow", tag: "One shot, one kill at range 5", stats: "Range 5 rifle, +2 to hit, -6 HP, -1 move, needs line of sight", title: LCT("Overwatch"), mods: (b) => ({ hp: b.hp - 6, atk: b.atk + 2, rng: 5, sight: b.sight + 2, mv: b.mv - 1, crit: 19, magic: undefined }),
+      moves: [lcM("lchead", "lchead", 1, 3, "tgt", "Headshot", "Take a careful shot at a foe in clear line of sight: advantage and +1d6 damage."), lcM("hpin", "pin", 2, 3, "tgt", "Kneecap", "Shoot a foe in range. On a hit it can't move on its next turn."), lcM("vanish", "vanish", 3, 4, "free", "Ghillie Suit", "Free action, only with no foe next to her. Hidden until the end of your next turn."), lcM("nat20", "nat20", 4, 5, "free", "Steady Breath", "Free action. The next shot this turn is an automatic critical hit."), lcM("hvolley", "volley", 5, 5, "tgt", "Double Tap", "Shoot a foe and up to 2 more foes within 2 hexes of it, each at -2 to hit.")] },
+    demolition: { name: "Demolition", glyph: "fist", tag: "Explosives that clear a street", stats: "Range 2 charges that splash everything next to the target, -2 HP", title: LCT("Blast Master"), mods: (b) => ({ hp: b.hp - 2, rng: 2, magic: undefined, dmg: [1, 8, b.dmg[2]] }),
+      moves: [lcM("lcdyn", "lcdyn", 1, 3, "tgt", "Dynamite", "Light a bundle and throw it at a foe within 3: 2d6 + level, and everything next to it takes half: friends, barricades and wrecked cars too (wrecks are cleared).", { rng: 3 }), lcM("trap", "trap", 2, 4, "hex", "Tripwire Mine", "Uses the action. Hide a mine on an open hex within 2. The first zombie to step on it is hurt and held for a turn.", { rng: 2 }), lcM("smoke", "smoke", 3, 5, "self", "Smoke Charge", "Uses the action. Hidden until the end of your next turn, and neighbours get smoke cover."), lcM("bomb", "bomb", 4, 4, "tgt", "Pipe Bomb", "Throw a pipe bomb at a foe in range: 2d6 + level that ignores 2 Armor, and every foe next to it is splashed for half."), lcM("lcbig", "lcbig", 5, 6, "tgt", "The Big One", "A satchel charge at a foe within 3: 3d6 + level, and everything within 2 of it takes half.", { rng: 3 })] },
+    surgeon: { name: "Surgeon", glyph: "ladle", tag: "Cuts the bite out for good", stats: "Heals, finds hidden bites and amputates them", title: LCT("Trauma Surgeon"), mods: (b) => ({ hp: b.hp, rng: 1, magic: undefined, aura: (b.aura || 0) + 1 }),
+      moves: [lcM("lcamp", "lcamp", 1, 2, "ally", "Amputate", "Uses the action. Cut a found bite out of a neighbour for good. Roll a d20: 1-10 a leg comes off (-2 move for life), 11-20 an arm (-1 or -2 attack and to-hit for life)."), lcM("stew", "stew", 2, 4, "self", "Triage", "Heal the Surgeon and every ally within 2 hexes for 2d6 + level. Uses the action."), lcM("soullink", "soullink", 3, 4, "ally", "Transfusion", "Uses the action. Heal an ally within 3 hexes for 2d6 + level; the Surgeon heals half as much.", { rng: 3 }), lcM("lccure", "lccure", 4, 4, "self", "Antiviral", "Uses the action. Cures every bitten ally within 2 hexes and heals them 1d6 + level."), lcM("renew", "renew", 5, 6, "self", "Miracle Surgery", "Heal every ally within 3 hexes for 3d6 + level and shake off stuns. Uses the action.")] },
+    k9: { name: "K9 Handler", glyph: "claw", tag: "A police dog that sniffs out bites", stats: "+2 sight, comes with a police dog", title: LCT("Dog Handler"), mods: (b) => ({ hp: b.hp, sight: b.sight + 2, rng: 1, magic: undefined }),
+      moves: [lcM("lcsniff", "lcsniff", 1, 2, "free", "Sniff Out", "Free action. The dog works the street: every hidden bite and lurking zombie within 4 of the handler or the dog is found."), lcM("lcsic", "lcsic", 2, 3, "free", "Sic 'Em", "Free action. Your police dog bounds at the nearest zombie it can reach within 5 and bites with advantage; a hit pins it."), lcM("callwolf", "callwolf", 3, 3, "hex", "Call the Pack", "Uses the action. Whistle up a stray hound next to the handler (move 6, a d6+2 bite). It runs off after 3 turns.", { rng: 1 }), lcM("smite", "smite", 4, 3, "adj", "Baton Takedown", "Strike an adjacent foe with advantage. On a hit: +1d6 damage and the foe is stunned for a turn."), lcM("toast", "toast", 5, 5, "free", "Pack Leader", "Free action. Every one of your pieces gets +2 to hit this turn, and pieces that haven't moved get +1 move.")] },
+    riotcop: { name: "Riot Cop", glyph: "wall", tag: "Shield wall: the dead can't slip past", stats: "+6 HP, +3 Armor, -1 move", title: LCT("Shield Sergeant"), mods: (b) => ({ hp: b.hp + 6, ac: b.ac + 3, mv: b.mv - 1, rng: 1, magic: undefined }),
+      moves: [lcM("guard", "guard", 1, 4, "self", "Shield Wall", "+3 Armor until your next turn, and every foe next to the Riot Cop must attack him if it attacks at all. Uses the action."), lcM("smite", "smite", 2, 3, "adj", "Baton Strike", "Strike an adjacent foe with advantage. On a hit: +1d6 damage and the foe is stunned for a turn."), lcM("wall", "wall", 3, 3, "self", "Hold the Line", "Raise the shield: +3 Armor for him and +1 Armor for every neighbour until your next turn. Uses the action."), lcM("bash", "bash", 4, 3, "adj", "Shield Bash", "Slam an adjacent foe with advantage. On a hit it is stunned for a turn."), lcM("toast", "toast", 5, 5, "free", "Riot Line", "Free action. Every one of your pieces gets +2 to hit this turn, and pieces that haven't moved get +1 move.")] },
+    lumberjack: { name: "Lumberjack", glyph: "axe", tag: "A chainsaw that cleaves through crowds", stats: "+4 HP, chainsaw d10", title: LCT("Bull of the Woods"), mods: (b) => ({ hp: b.hp + 4, rng: 1, magic: undefined, dmg: [1, 10, b.dmg[2]] }),
+      moves: [lcM("hcleave", "trample", 1, 2, "self", "Chainsaw Sweep", "Cut every foe next to him (up to 3), each with its own roll and +2 damage."), lcM("lcchop", "lcchop", 2, 2, "hex", "Timber!", "Uses the action. Fell a cypress next to him: the swamp becomes street and you get +10 scrap.", { rng: 1 }), lcM("smite", "smite", 3, 3, "adj", "Overhead Cut", "Strike an adjacent foe with advantage. On a hit: +1d6 damage and the foe is stunned for a turn."), lcM("assassinate", "assassinate", 4, 5, "adj", "Rip Cord", "Strike an adjacent foe with advantage and +1d6 damage; a badly hurt zombie is cut down outright."), lcM("nat20", "nat20", 5, 6, "free", "Full Throttle", "Free action. The next swing this turn is an automatic critical hit.")] },
+    swampguide: { name: "Swamp Guide", glyph: "spear", tag: "Wades the bayou and sets gator traps", stats: "+1 move; bayou, swamp and marsh cost 1", title: LCT("Bayou Pilot"), mods: (b) => ({ hp: b.hp, mv: b.mv + 1, rng: 1, magic: undefined }),
+      moves: [lcM("trap", "trap", 1, 3, "hex", "Gator Trap", "Uses the action. Hide a gator trap on an open hex within 2. The first zombie to step in it is hurt and held for a turn.", { rng: 2 }), lcM("hspur", "spur", 2, 3, "free", "Pole Vault", "Free action. +2 move this turn if he hasn't moved yet."), lcM("vanish", "vanish", 3, 4, "free", "Into the Reeds", "Free action, only with no foe next to him. Hidden until the end of your next turn."), lcM("hpin", "pin", 4, 3, "tgt", "Gator Hook", "Hook a foe in reach. On a hit it can't move on its next turn."), lcM("callwolf", "callwolf", 5, 5, "hex", "Old Gator", "Uses the action. Call up a hungry hound of the bayou next to him (move 6, a d6+2 bite) for 3 turns.", { rng: 1 })] },
+    scientist: { name: "Scientist", glyph: "mage", tag: "Researches a vaccine: a third way to win", stats: "Research +2 a turn at the Field Lab, range 2 flasks, -4 HP", title: LCT("Head of Research"), mods: (b) => ({ hp: b.hp - 4, rng: 2, magic: undefined, dmg: [1, 6, b.dmg[2] - 1] }),
+      moves: [lcM("lcresearch", "lcresearch", 1, 3, "free", "Breakthrough", "Free action, next to your Field Lab: +1 vaccine research right now (2 fuel, 3 food)."), lcM("lccure", "lccure", 2, 4, "self", "Antiviral", "Uses the action. Cures every bitten ally within 2 hexes and heals them 1d6 + level."), lcM("frailty", "frailty", 3, 3, "tgt", "Corrosive Flask", "Half damage, but on a hit the foe is Frail through your next turn: -3 Armor."), lcM("smoke", "smoke", 4, 5, "self", "Smoke Flask", "Uses the action. Hidden until the end of your next turn, and neighbours get smoke cover."), lcM("lcsynth", "lcsynth", 5, 8, "free", "Eureka!", "Free action, next to your Field Lab: +3 vaccine research right now (4 fuel, 6 food).")] },
+    electrician: { name: "Electrician", glyph: "gear", tag: "Shock traps and live fences", stats: "+1 Armor, a cattle prod that stuns", title: LCT("Lineman"), mods: (b) => ({ hp: b.hp, ac: b.ac + 1, rng: 1, magic: undefined }),
+      moves: [lcM("lcshock", "lcshock", 1, 3, "hex", "Shock Trap", "Uses the action. Hide a shock trap on an open hex within 2. The first zombie on it is jolted for 1d6+2 and stunned for a turn.", { rng: 2 }), lcM("lcwire", "lcwire", 2, 3, "hex", "String Wire", "Uses the action. Put up an Electric Fence on an open hex next to her for 10 scrap.", { rng: 1 }), lcM("chain", "chain", 3, 4, "tgt", "Arc Flash", "Zap a foe within reach and arc to up to 3 more foes within 2 of it."), lcM("repair", "repair", 4, 3, "ally", "Rewire", "Uses the action. Mend a barricade, fence, building or turret of yours within 2 for 6 + level.", { rng: 2 }), lcM("overdrive", "overdrive", 5, 6, "free", "Power Surge", "Free action. Every turret and tower of yours within 4 fires a shot right now (+2 to hit, +2 damage).")] },
+    trucker: { name: "Trucker", glyph: "rider", tag: "Drives a pickup: hauls the crew, rams the dead", stats: "Drives a pickup: move 6, +8 HP, carries 2", title: LCT("Road Captain"), mods: (b) => ({ hp: b.hp + 8, mv: 6, rng: 1, magic: undefined }),
+      moves: [lcM("lcload", "lcload", 1, 1, "ally", "Load Up", "Uses the action. An ally next to the pickup climbs in the bed (2 at most). They ride along safe until you drop them off."), lcM("lcdrop", "lcdrop", 1, 0, "hex", "Drop Off", "Free action. One rider hops out onto an open hex next to the pickup.", { rng: 1, free: 1 }), lcM("lcfloor", "lcfloor", 2, 3, "hex", "Floor It", "Uses the move and the action. Drive up to 4 hexes in a straight line: every zombie in the way takes 2d6 + 2 + level and is shoved aside.", { rng: 4 }), lcM("hcleave", "trample", 3, 3, "self", "Donuts", "Spin the pickup: strike every foe next to it (up to 3), each with its own roll and +2 damage."), lcM("hspur", "spur", 4, 3, "free", "Nitro", "Free action. +2 move this turn if the pickup hasn't moved yet.")] },
+    farmer: { name: "Farmer", glyph: "spear", tag: "Grows food, pitchfork with reach 2", stats: "+4 HP, reach-2 pitchfork, plants farm plots", title: LCT("Old Homesteader"), mods: (b) => ({ hp: b.hp + 4, rng: 2, magic: undefined }),
+      moves: [lcM("lcplant", "lcplant", 1, 2, "hex", "Plant a Plot", "Uses the action. Turn an open street hex next to him into a Farm Plot (+3 food a turn) for 10 scrap.", { rng: 1 }), lcM("smite", "smite", 2, 3, "adj", "Pitchfork Jab", "Strike an adjacent foe with advantage. On a hit: +1d6 damage and the foe is stunned for a turn."), lcM("stew", "stew", 3, 4, "self", "Supper Bell", "Heal the Farmer and every ally within 2 hexes for 2d6 + level. Uses the action."), lcM("guard", "guard", 4, 4, "self", "Stubborn as a Mule", "+3 Armor until your next turn, and every foe next to him must attack him if it attacks at all. Uses the action."), lcM("lcharvest", "lcharvest", 5, 6, "free", "Bumper Crop", "Free action. +4 food for every Farm Plot you hold.")] },
+  });
+  // troop kits: a simplified version of the class (1-3 moves, all from level 1)
+  const lcTm = (id, fx, cd, mode, name, desc, x) => lcM(id, fx, 1, cd, mode, name, desc, x);
+  const LCK = {
+    sv_soldier: [lcTm("t_pin", "pin", 3, "tgt", "Suppressing Fire", "Shoot a foe in range (1 Ammo). On a hit it can't move on its next turn.")],
+    sv_medic: [lcTm("t_cure", "lccure", 4, "self", "Antidote", "Uses the action. Cures every bitten ally within 2 (found or not) and heals them 1d6 + 1.")],
+    sv_mechanic: [lcTm("t_turret", "turret", 6, "hex", "Sentry Turret", "Uses the action. Set a sentry turret (14 HP, Armor 13) on an open hex within 2. It shoots the nearest foe within 2 at the end of your turn and stays until destroyed. One at a time per Mechanic; 6-turn cooldown.", { rng: 2 }), lcTm("t_repair", "repair", 3, "ally", "Patch Job", "Uses the action. Mend a barricade, building or turret of yours within 2 for 7.", { rng: 2 })],
+    sv_scavenger: [lcTm("t_spur", "spur", 3, "free", "Sprint", "Free action. +2 move this turn if she hasn't moved yet.")],
+    sv_hunter: [lcTm("t_snare", "pin", 3, "tgt", "Snare Shot", "Shoot a foe in range. On a hit it can't move on its next turn.")],
+    sv_firefighter: [lcTm("t_guard", "guard", 4, "self", "Hold the Door", "+3 Armor until your next turn, and every foe next to him must attack him if it attacks at all. Uses the action.")],
+    sv_preacher: [lcTm("t_hymn", "ballad", 4, "free", "Hymn", "Free action. He and every ally within 2 get +1 to hit and +1 damage until your next turn.")],
+    sv_chef: [lcTm("t_gumbo", "lcgumbo", 4, "self", "Pot of Gumbo", "Uses the action. The Chef and every ally within 2 heal 2d6 + 1, and bitten friends get one more turn.")],
+    sv_sniper: [lcTm("t_head", "lchead", 3, "tgt", "Headshot", "A careful shot at a foe in clear line of sight: advantage and +1d6 damage (1 Ammo).")],
+    sv_demolition: [lcTm("t_dyn", "lcdyn", 3, "tgt", "Dynamite", "Throw a bundle at a foe within 3: 2d6 + 1, and everything next to it takes half (friends, barricades and wrecks too).", { rng: 3 })],
+    sv_surgeon: [lcTm("t_amp", "lcamp", 2, "ally", "Amputate", "Uses the action. Cut a found bite out of a neighbour for good. d20: 1-10 a leg (-2 move for life), 11-20 an arm (-1 or -2 attack for life).")],
+    sv_k9: [lcTm("t_sniff", "lcsniff", 2, "free", "Sniff Out", "Free action. The dog finds every hidden bite and lurking zombie within 4 of the handler or the dog.")],
+    sv_riotcop: [lcTm("t_wall", "wall", 3, "self", "Shield Wall", "Raise the shield: +3 Armor for him and +1 Armor for every neighbour until your next turn. Uses the action.")],
+    sv_lumberjack: [lcTm("t_sweep", "trample", 2, "self", "Chainsaw Sweep", "Cut every foe next to him (up to 3), each with its own roll and +2 damage."), lcTm("t_chop", "lcchop", 2, "hex", "Timber!", "Uses the action. Fell a cypress next to him: the swamp becomes street and you get +10 scrap.", { rng: 1 })],
+    sv_swampguide: [lcTm("t_gator", "trap", 3, "hex", "Gator Trap", "Uses the action. Hide a gator trap on an open hex within 2: the first zombie in it is hurt and held for a turn.", { rng: 2 })],
+    sv_scientist: [lcTm("t_research", "lcresearch", 3, "free", "Run the Numbers", "Free action, next to your Field Lab: +1 vaccine research right now (2 fuel, 3 food).")],
+    sv_electrician: [lcTm("t_shock", "lcshock", 3, "hex", "Shock Trap", "Uses the action. Hide a shock trap on an open hex within 2: the first zombie on it is jolted for 1d6+2 and stunned.", { rng: 2 }), lcTm("t_wire", "lcwire", 3, "hex", "String Wire", "Uses the action. Put up an Electric Fence next to him for 10 scrap.", { rng: 1 })],
+    sv_trucker: [lcTm("t_load", "lcload", 1, "ally", "Load Up", "Uses the action. An ally next to the pickup climbs in the bed (2 at most)."), lcTm("t_drop", "lcdrop", 0, "hex", "Drop Off", "Free action. One rider hops out onto an open hex next to the pickup.", { rng: 1, free: 1 }), lcTm("t_floor", "lcfloor", 3, "hex", "Floor It", "Uses the move and the action. Drive up to 4 hexes in a straight line: every zombie in the way takes 2d6 + 2 and is shoved aside.", { rng: 4 })],
+    sv_farmer: [lcTm("t_plant", "lcplant", 2, "hex", "Plant a Plot", "Uses the action. Turn an open street hex next to him into a Farm Plot (+3 food a turn) for 10 scrap.", { rng: 1 })],
+  };
+  for (const k of ["lcamp", "lchead", "lcdyn", "lcbig", "lcsniff", "lcsic", "lcchop", "lcplant", "lcharvest", "lcresearch", "lcsynth", "lcshock", "lcwire", "lcfloor", "lcload", "lcdrop"]) LCFX[k] = 1;
+  Object.assign(ABDT, { lchead: "pierce", lcdyn: "fire", lcbig: "fire" });
+  const LCMOT = { sv_soldier: "gun", sv_sniper: "gun", bow: "gun", heart: "gun", cturret: "gun", sv_hunter: "arrow", spitter: "acid", sv_demolition: "lob", mage: "lob", sv_preacher: "spell" };
+  const LCMOTH = { soldier: "gun", sniper: "gun", hunter: "arrow", demolition: "lob", preacher: "spell", scientist: "lob" };
+  function lcMotion(a, d) {
+    if (!a) return null;
+    const c = a.type === "hero" && lcSurv(a) ? clsOf(a.side) : null;
+    const m = c ? LCMOTH[c] : LCMOT[a.type];
+    if (a.type === "spitter" || a.type === "heart" || a.type === "cturret") return m;
+    if (!d || hexDist(a, d) <= 1) return null;
+    if (c && !m) return "melee";
+    if (UT[a.type] && UT[a.type].reach) return null;
+    return m || null;
+  }
+  // ammo: in 4.2 only guns and thrown charges spend it (bows, holy light and pitchforks don't)
+  const lcUsesAmmo = (a, d) => { if (!lc18()) return lcRanged(a, d); const m = lcMotion(a, d); return lcSurv(a) && !isBld(a) && (m === "gun" || m === "lob"); };
+  // line of sight for Snipers: cypress swamp, wrecked cars and buildings in between block the shot
+  function cubeRound(x, y, z) { let rx = Math.round(x), ry = Math.round(y), rz = Math.round(z); const dx = Math.abs(rx - x), dy = Math.abs(ry - y), dz = Math.abs(rz - z); if (dx > dy && dx > dz) rx = -ry - rz; else if (dy > dz) ry = -rx - rz; else rz = -rx - ry; return [rx, ry, rz]; }
+  const fromCube = (x, z) => ({ c: x + (z - (z & 1)) / 2, r: z });
+  function hexLine(a, b) {
+    const A = toCube(a.c, a.r), B = toCube(b.c, b.r), n = hexDist(a, b), out = [];
+    for (let i = 1; i < n; i++) { const t = i / n, q = cubeRound(A[0] + (B[0] - A[0]) * t + 1e-6, A[1] + (B[1] - A[1]) * t + 1e-6, A[2] + (B[2] - A[2]) * t - 2e-6); out.push(fromCube(q[0], q[2])); }
+    return out;
+  }
+  function lcLOS(a, d) {
+    for (const p of hexLine(a, d)) { const t = tileAt(p.c, p.r); if (!t) return false; if (t.t === "f" || t.t === "x") return false; const o = unitAt(p.c, p.r); if (o && isBld(o)) return false; }
+    return true;
+  }
+  const needsLOS = (a) => lc18() && svC(a) === "sniper";
+  // ---- hidden bites, scratches and lurking dead (the K9's job) ----
+  const bitKnown = (u) => !lc18() || !!u.bitK;
+  function lcReveal(u, why) {
+    if (u.bit && !u.bitK) { u.bitK = 1; floatText(u.c, u.r, "Bitten · " + u.bit, "#a6f08a"); log(why + ": " + uname(u) + " has a <b>bite</b>. It turns in " + u.bit + " turn" + (u.bit === 1 ? "" : "s") + ".", "warn"); }
+    else if (u.scr && !u.bit) { u.scr = 0; floatText(u.c, u.r, "Clean", "#cfeee0"); }
+  }
+  function lcSniff(srcs, R) {
+    let nb = 0, nz = 0;
+    for (const s of srcs) {
+      for (const u of G.units) {
+        if (lcSurv(u) && !isBld(u) && hexDist(u, s) <= R && (u.scr || (u.bit && !u.bitK))) { const b = u.bit && !u.bitK; lcReveal(u, "The dog sniffs"); if (b) nb++; }
+        if (isZ(u) && u.hid && hexDist(u, s) <= R) { u.hid = 0; nz++; floatText(u.c, u.r, "Found!", "#f6e7b4"); ring(u.c, u.r, "#f6e7b4"); }
+      }
+    }
+    if (nz) log("The dog growls at the dark: " + nz + " lurking zombie" + (nz === 1 ? "" : "s") + " found.", "warn");
+    computeVis();
+    return nb + nz;
+  }
+  const lcDogR = (side) => (clsOf(side) === "k9" ? 3 : 2);
+  // ---- amputation (Surgeon): d20 with the dice tray, leg or arm, the bite is gone for good ----
+  async function lcAmputate(s, t) {
+    const roll = d20(), leg = roll <= 10, n = leg ? 2 : 1 + (roll >= 16 ? 1 : 0);
+    if (isFriend(s) && !(G.replaying && !G.recording)) await Dice.roll({ value: roll, title: "Amputation · " + uname(t), line: "d20: " + roll + (leg ? " (1-10: the leg)" : " (11-20: the arm)"), verdict: leg ? "The leg comes off: bite gone, -2 move for life" : "The arm comes off: bite gone, -" + n + " attack and to-hit for life", kind: "check" });
+    t.amp = t.amp || {};
+    if (leg) t.amp.leg = (t.amp.leg || 0) + 1; else t.amp.arm = Math.min(3, (t.amp.arm || 0) + n);
+    t.bit = 0; t.bitK = 0; t.scr = 0;
+    G.lc.amps = (G.lc.amps || 0) + 1; G.lc.cured++;
+    const ss = stOf(s.side); if (ss) ss.amps = (ss.amps || 0) + 1;
+    floatText(t.c, t.r, leg ? "Leg amputated" : "Arm amputated", "#f6e7b4", true); ring(t.c, t.r, "#f0d48e"); Snd.play("hit");
+    log(uname(s) + " <b>amputates</b> " + uname(t) + "'s " + (leg ? "leg" : "arm") + ": the bite is gone for good" + (leg ? " (-2 move)." : " (-" + n + " attack)."), "good");
+    await sleep(pace === "fast" ? 150 : 400);
+  }
+  // ---- the pickup: carry 2 riders, Floor It down a straight line ----
+  const CUBE_DIRS = [[1, -1, 0], [1, 0, -1], [0, 1, -1], [-1, 1, 0], [-1, 0, 1], [0, -1, 1]];
+  function floorPaths(u, R) {
+    const A = toCube(u.c, u.r), out = [];
+    for (const d of CUBE_DIRS) {
+      const path = [];
+      for (let i = 1; i <= R; i++) {
+        const p = fromCube(A[0] + d[0] * i, A[2] + d[2] * i), t = tileAt(p.c, p.r);
+        if (!t || p.c < 0 || p.r < 0 || p.c >= COLS || p.r >= ROWS || TER[t.t].cost > 9) break;
+        const o = unitAt(p.c, p.r);
+        if (o && (lcSurv(o) || isBld(o))) break;
+        path.push(t);
+        if (!o) out.push({ end: t, path: path.slice() });
+      }
+    }
+    return out;
+  }
+  async function lcFloorIt(u, t) {
+    const P = floorPaths(u, 4).find((p) => p.end === t); if (!P) return;
+    u.moved = true; u.acted = true;
+    const lv = u.type === "hero" ? u.lv : 0;
+    if (isFriend(u)) { log(uname(u) + " <b>floors it</b>!", "good"); Snd.play("horn"); }
+    for (const tile of P.path) {
+      const z = unitAt(tile.c, tile.r);
+      u.c = tile.c; u.r = tile.r === undefined ? u.r : tile.r;
+      if (z && z !== u && G.units.includes(z)) {
+        const dm = rand(6) + rand(6) + 2 + lv;
+        z.hp -= dm; floatText(z.c, z.r, "Rammed " + dm, "#f0d48e", true); ring(z.c, z.r, "#f6e7b4"); Snd.play("hit"); if (J && J.shake) J.shake(4);
+        if (z.hp <= 0) { await kill(z, u); }
+        else { const sp = G.map.filter((q) => hexDist(q, z) === 1 && TER[q.t].cost < 9 && !unitAt(q.c, q.r) && !P.path.includes(q)).sort(() => Math.random() - 0.5)[0]; if (sp) { z.c = sp.c; z.r = sp.r; } else { z.hp -= 2; if (z.hp <= 0) await kill(z, u); } }
+        if (G.over) return;
+      }
+      await sleep(window.__onyxNoAnim ? 0 : 90);
+    }
+    u.c = t.c; u.r = t.r; computeVis();
+  }
+  // ---- shared helpers for 4.2 abilities ----
+  async function lcHurt(x, amt, by, label) {
+    if (!G.units.includes(x)) return;
+    if (svC(x) === "firefighter") amt = Math.ceil(amt / 2);
+    x.hp -= amt; floatText(x.c, x.r, (label || "") + amt, lcSurv(x) ? "#e6c27a" : "#f6e7b4");
+    if (x.hp <= 0) await kill(x, by && G.units.includes(by) ? by : null);
+  }
+  async function lcBlast(u, c0, R, amt, skip) {
+    const ctr = { c: c0.c, r: c0.r };
+    let cleared = 0;
+    for (const t of G.map) if (t.t === "x" && hexDist(t, ctr) <= R) { t.t = "."; cleared++; }
+    if (cleared) { G.fb = (G.fb || 0) + 1; log("The blast clears " + cleared + " wrecked car" + (cleared === 1 ? "" : "s") + ".", "good"); }
+    ring(ctr.c, ctr.r, "#f6e7b4"); ring(ctr.c, ctr.r, "#d2ac5c"); if (J && J.shake) J.shake(6);
+    const hits = G.units.filter((x) => x !== u && x !== skip && x.type !== "heart" && !isCamp(x) && hexDist(x, ctr) >= 1 && hexDist(x, ctr) <= R);
+    for (const x of hits) { if (G.over) return; await lcHurt(x, amt, u, "Blast "); }
+  }
+  const blastBonus = (side) => (clsOf(side) === "demolition" ? 2 : 0);
+  const lcVaxN = () => (G.lc.vaxN || 10);
+  async function lcResearch(u, n, fuel, food) {
+    const P = G.P[u.side];
+    if ((P.fuel || 0) < fuel || P.prov < food) { if (isFriend(u)) log("The lab needs " + fuel + " fuel and " + food + " food to run.", "warn"); return false; }
+    P.fuel -= fuel; P.prov -= food; G.lc.vax = (G.lc.vax || 0) + n;
+    floatText(u.c, u.r, "+" + n + " vaccine", "#9fe0b0"); ring(u.c, u.r, "#9fe0b0");
+    log(uname(u) + " works the lab: vaccine research <b>" + Math.min(G.lc.vax, lcVaxN()) + "/" + lcVaxN() + "</b>.", "quest");
+    if (G.lc.vax >= lcVaxN() && !G.over) { G.lc.vaccine = 1; log("<b>The vaccine works!</b> The bitten stop turning. Word goes out over every radio in the parish.", "good"); await banner("The vaccine works!", "A cure for the whole parish", 1600); await endGame("p"); }
+    return true;
+  }
+  const labNear = (u) => G.units.some((x) => x.type === "lab" && team(x.side) === team(u.side) && hexDist(x, u) <= 1);
+  const lcDog = (h) => G.units.find((x) => x.type === "k9dog" && x.own === h.id && G.units.includes(x));
+  function lcAbReady18(u, A, fx) {
+    if (fx === "lcamp") return lcAbTargets(u, A, fx).length > 0;
+    if (fx === "lcload") return (u.cargo || []).length < 2 && lcAbTargets(u, A, fx).length > 0;
+    if (fx === "lcdrop") return (u.cargo || []).length > 0 && lcAbSpots(u, A, fx).length > 0;
+    if (fx === "lcfloor") return !u.moved && lcAbSpots(u, A, fx).length > 0;
+    if (fx === "lcchop" || fx === "lcplant" || fx === "lcshock" || fx === "lcwire") return lcAbSpots(u, A, fx).length > 0 && (fx !== "lcplant" && fx !== "lcwire" || G.P[u.side].gold >= 10);
+    if (fx === "lcresearch" || fx === "lcsynth") return labNear(u);
+    if (fx === "lcsic") { const d = lcDog(u); return !!d && G.units.some((z) => isZ(z) && hexDist(z, d) <= 5 && !z.hid); }
+    if (fx === "lcharvest") return G.units.some((x) => x.type === "plot" && x.side === u.side);
+    if (fx === "lchead" || fx === "lcdyn" || fx === "lcbig") return lcAbTargets(u, A, fx).length > 0;
+    return true;
+  }
+  function lcAbTargets(u, A, fx) {
+    if (fx === "lcamp") return G.units.filter((o) => team(o.side) === team(u.side) && o !== u && !isBld(o) && hexDist(o, u) === 1 && o.bit && bitKnown(o));
+    if (fx === "lcload") return G.units.filter((o) => team(o.side) === team(u.side) && o !== u && !isBld(o) && hexDist(o, u) === 1 && svC(o) !== "trucker" && o.type !== "k9dog" && !SUMT[o.type]);
+    if (fx === "lchead") return targetsFrom(u).filter((d) => lcLOS(u, d));
+    if (fx === "lcdyn" || fx === "lcbig") return G.units.filter((d) => team(d.side) !== team(u.side) && !d.tw && !d.peace && !isCamp(d) && (!isFriend(u) || seen(d.c, d.r)) && !hidFrom(d, team(u.side)) && hexDist(u, d) <= (A.rng || 3));
+    return null;
+  }
+  function lcAbSpots(u, A, fx) {
+    const adj = () => nbrs(u.c, u.r).map(([c, r]) => tileAt(c, r)).filter((t) => t && !unitAt(t.c, t.r));
+    if (fx === "lcchop") return adj().filter((t) => t.t === "f");
+    if (fx === "lcplant" || fx === "lcwire") return adj().filter((t) => t.t === "." && !t.trap);
+    if (fx === "lcdrop") return adj().filter((t) => TER[t.t].cost < 9);
+    if (fx === "lcshock") return G.map.filter((t) => { const d = hexDist(t, u); return d >= 1 && d <= (A.rng || 2) && TER[t.t].cost < 9 && !unitAt(t.c, t.r) && !t.trap; });
+    if (fx === "lcfloor") return floorPaths(u, A.rng || 4).map((p) => p.end);
+    return null;
+  }
+  async function lcAbility18(u, A, id, fx, target) {
+    const nm = A.name, fr = isFriend(u), P = G.P[u.side], lv = u.type === "hero" ? u.lv : 1;
+    if (fx === "lcamp") { u.acted = true; await lcAmputate(u, target); }
+    else if (fx === "lchead") { u.acted = true; if (fr) log(uname(u) + " lines up a <b>" + nm + "</b>.", "good"); await attack(u, target, { adv: true, xd: 1 }); }
+    else if (fx === "lcdyn" || fx === "lcbig") {
+      u.acted = true; const big = fx === "lcbig", dice = [big ? 3 : 2, 6, lv + blastBonus(u.side)];
+      if (fr) log(uname(u) + " throws <b>" + nm + "</b>!", "good");
+      const P0 = { c: target.c, r: target.r };
+      await attack(u, target, { dice, noCtr: true });
+      if (G.over) return;
+      let roll = 0; for (let i = 0; i < dice[0]; i++) roll += rand(6); roll += dice[2];
+      await lcBlast(u, P0, big ? 2 : 1, Math.max(1, Math.ceil(roll / 2)), target);
+    }
+    else if (fx === "lcsniff") { const d = lcDog(u), n = lcSniff([u].concat(d ? [d] : []), 4); if (fr) { log("<b>" + nm + "</b>: " + (n ? n + " found." : "the street smells clean."), "good"); Snd.play("select"); ring(u.c, u.r, "#f6e7b4"); } }
+    else if (fx === "lcsic") {
+      const d = lcDog(u); if (!d) return;
+      const zs = G.units.filter((z) => isZ(z) && !z.hid && hexDist(z, d) <= 5).sort((a, b) => hexDist(a, d) - hexDist(b, d));
+      for (const z of zs) {
+        let spot = hexDist(z, d) === 1 ? { c: d.c, r: d.r } : G.map.filter((t) => hexDist(t, z) === 1 && TER[t.t].cost < 9 && !unitAt(t.c, t.r)).sort((a, b) => hexDist(a, d) - hexDist(b, d))[0];
+        if (!spot) continue;
+        d.c = spot.c; d.r = spot.r; if (fr) log("<b>" + nm + "!</b> The dog bounds at a " + uname(z) + ".", "good");
+        await attack(d, z, { adv: true, pin: true }); break;
+      }
+    }
+    else if (fx === "lcchop") { u.acted = true; target.t = "."; G.fb = (G.fb || 0) + 1; const g = clsOf(u.side) === "lumberjack" ? 15 : 10; P.gold += g; gIn(u.side, g); floatText(target.c, target.r, "Timber! +" + g + " scrap", "#d2ac5c"); Snd.play("build"); if (fr) log(uname(u) + " fells a cypress: <b>+" + g + " scrap</b>.", "good"); }
+    else if (fx === "lcplant") { u.acted = true; P.gold -= 10; gOut(u.side, 10); makeUnit(u.side, "plot", target.c, target.r); { const s16 = stOf(u.side); if (s16) s16.bld++; } Snd.play("build"); ring(target.c, target.r, "#9fd59a"); if (fr) log(uname(u) + " plants a <b>Farm Plot</b>.", "good"); }
+    else if (fx === "lcwire") { u.acted = true; P.gold -= 10; gOut(u.side, 10); makeUnit(u.side, "efence", target.c, target.r); { const s16 = stOf(u.side); if (s16) s16.bld++; } Snd.play("zap"); ring(target.c, target.r, "#cfe8ff"); if (fr) log(uname(u) + " strings up an <b>Electric Fence</b>.", "good"); }
+    else if (fx === "lcshock") { u.acted = true; setTrap(u, target, fr); target.trap.shock = 1; if (fr) { Snd.play("zap"); floatText(target.c, target.r, "Shock trap", "#cfe8ff"); } }
+    else if (fx === "lcresearch") await lcResearch(u, 1, 2, 3);
+    else if (fx === "lcsynth") await lcResearch(u, 3, 4, 6);
+    else if (fx === "lcharvest") { const n = G.units.filter((x) => x.type === "plot" && x.side === u.side).length * 4; P.prov += n; floatText(u.c, u.r, "+" + n + " food", "#d2ac5c"); if (fr) { log("<b>" + nm + "</b>: +" + n + " food.", "good"); Snd.play("coin"); } }
+    else if (fx === "lcload") {
+      u.acted = true; const i = G.units.indexOf(target); if (i < 0) return;
+      G.units.splice(i, 1); if (sel === target) sel = null; u.cargo = (u.cargo || []).concat([target]);
+      if (fr) { log(uname(target) + " climbs into the bed of the " + uname(u) + ".", "good"); Snd.play("step"); }
+      computeVis();
+    }
+    else if (fx === "lcdrop") {
+      const r0 = (u.cargo || []).shift(); if (!r0) return;
+      r0.c = target.c; r0.r = target.r; G.units.push(r0);
+      if (fr) { log(uname(r0) + " hops out.", "good"); Snd.play("step"); ring(target.c, target.r, "#f0d48e"); }
+      computeVis();
+    }
+    else if (fx === "lcfloor") await lcFloorIt(u, target);
+    await sleep(pace === "fast" ? 120 : 300);
+  }
+  // ---- passive traits at the start of a survivor turn (4.2) ----
+  async function lcTraits(side) {
+    const P = G.P[side], L = G.lc, cls = clsOf(side), mine = G.units.filter((u) => u.side === side);
+    const nb = (u) => G.units.filter((o) => team(o.side) === team(side) && o !== u && !isBld(o) && hexDist(o, u) === 1);
+    const hb = cls === "surgeon" || cls === "chef" ? 2 : 0;
+    for (const u of mine) {
+      const c = svC(u);
+      if (u.type === "sv_medic") { const h = nb(u).filter((o) => o.hp < o.mhp).sort((a, b) => (b.mhp - b.hp) - (a.mhp - a.hp))[0]; if (h) heal(h, 3 + hb, unitSeen(h), u); }
+      if (u.type === "sv_chef") { P.prov += 2; for (const o of nb(u)) if (o.hp < o.mhp) heal(o, 2 + (cls === "chef" ? 1 : 0), unitSeen(o), u); }
+      if (u.type === "sv_surgeon") for (const o of nb(u)) if (o.hp < o.mhp) heal(o, 2 + hb, unitSeen(o), u);
+      if (c === "medic" || c === "surgeon") for (const o of nb(u)) if (o.scr || (o.bit && !o.bitK)) lcReveal(o, uname(u) + " checks the wounds");
+      if (u.type === "k9dog") lcSniff([u], lcDogR(side));
+      if (c === "scientist" && labNear(u)) await lcResearch(u, (u.type === "hero" ? 2 : 1) + (cls === "scientist" ? 1 : 0), 2, 3);
+      if (G.over) return;
+    }
+    for (const u of mine) if (u.scr > 0) u.scr--;
+    // electric fences: 1 fuel between them each night turn
+    const fences = mine.filter((x) => x.type === "efence");
+    if (fences.length && side === "p") { if (lcWx(G.turn).night && cls !== "electrician") { if ((P.fuel || 0) > 0) { P.fuel--; L.fpow = 1; } else { L.fpow = 0; log("No fuel for the electric fences: they go dead tonight.", "warn"); } } else L.fpow = 1; }
+  }
+  async function lcFenceZap(side) {
+    if (!lc18() || G.lc.fpow === 0) return;
+    for (const f of G.units.filter((x) => x.side === side && x.type === "efence")) {
+      for (const z of G.units.filter((z) => isZ(z) && hexDist(z, f) === 1)) { if (G.over) return; ring(f.c, f.r, "#cfe8ff"); Snd.play("zap"); await lcHurt(z, rand(6) + 1, f, "Zap "); }
+    }
+  }
+  // pickups carry riders: if the truck is destroyed they tumble out (or are lost)
+  function lcSpill(d) {
+    for (const r0 of d.cargo || []) { const sp = freeNear(d, 2); if (sp) { r0.c = sp.c; r0.r = sp.r; G.units.push(r0); log(uname(r0) + " scrambles out of the wreck.", "warn"); } else log(uname(r0) + " is lost with the pickup.", "warn"); }
+    d.cargo = [];
+  }
+  // ---- the AI ally recruits a sensible mix ----
+  function lcAllyRecruit(sd) {
+    const have = (t) => G.units.filter((x) => x.side === sd && x.type === t).length;
+    const wants = [["sv_riotcop", 2], ["sv_soldier", 3], ["sv_medic", 1], ["sv_hunter", 2], ["sv_firefighter", 1], ["sv_lumberjack", 1], ["sv_chef", 1], ["sv_sniper", 1], ["sv_preacher", 1], ["sv_scavenger", 1]];
+    let n = 0;
+    for (let i = 0; i < 3; i++) {
+      const opts = wants.filter(([t, cap]) => have(t) < cap && reqOk(sd, ub(sd, t)) && canAfford(sd, ub(sd, t).cost) && supplyUsed(sd) + ub(sd, t).sup <= supplyCap(sd));
+      if (!opts.length) break;
+      opts.sort((a, b) => have(a[0]) / a[1] - have(b[0]) / b[1]);
+      if (!train(sd, opts[0][0])) break; n++;
+    }
+    return n;
+  }
+  // after recruiting a K9 Handler (troop or hero) the dog steps out with them
+  function lcDogFor(h) {
+    if (lcDog(h)) return null;
+    const sp = freeNear(h, 2); if (!sp) return null;
+    const d = makeUnit(h.side, "k9dog", sp.c, sp.r, { moved: true, acted: true, own: h.id });
+    if (clsOf(h.side) === "k9") { d.mhp += 4; d.hp += 4; }
+    return d;
+  }
+  const LC_FACE = { soldier: -1, medic: -1, mechanic: -1, scavenger: -1, hunter: -1, firefighter: -1, preacher: 0, chef: 0, sniper: -1, demolition: -1, surgeon: -1, k9: -1, riotcop: -1, lumberjack: -1, swampguide: -1, scientist: 0, electrician: -1, trucker: -1, farmer: 0, dog: -1, pickup: -1, walker: -1, runner: -1, zbrute: -1, spitter: -1, screamer: -1 };
+  function lcFace(u) { if (isBld(u)) return 0; const k = lcKey(u.side, u.type); if (!k) return null; return k in LC_FACE ? LC_FACE[k] : 0; }
+  // the class picker (19 cards) and the detail box for the picked class
+  function lcClassDetail(c) {
+    const H = HCL[c]; if (!H) return "";
+    const mv = H.moves.map((m) => "<li><b>" + m.name + "</b> <i>(level " + m.lv + ")</i>: " + m.desc + "</li>").join("");
+    const T = UT["sv_" + c];
+    return '<div class="lc-detail"><img src="img/lc/' + (c === "trucker" ? "pickup" : c) + ".webp?v=" + LCV + '" alt=""><div><h4>' + H.name + " · " + LC_NAME[c] + '</h4><p class="lc-d-tag">' + H.tag + ". " + H.stats + '.</p><p><b>Crew perk:</b> ' + (LC_PERK[c] || "") + '</p><p><b>As a troop:</b> ' + (T ? T.desc : "") + " " + (T ? costTxt(T.cost) : "") + '</p><details><summary>Hero moves</summary><ul>' + mv + "</ul></details></div></div>";
+  }
+
+
+  // ---- 4.2 stat tweaks, after-hit effects, buying, the lab ----
+  function lcSt18(u, s) {
+    const c = svC(u), cls = lcSurv(u) ? clsOf(u.side) : null;
+    if (u.amp) { if (u.amp.leg) s.mv = Math.max(1, s.mv - 2 * u.amp.leg); if (u.amp.arm) { s.atk -= u.amp.arm; if (s.dmg) s.dmg[2] -= u.amp.arm; } }
+    if (!lcSurv(u) || isBld(u)) return;
+    if (cls === "sniper" && (u.type === "sv_soldier" || u.type === "sv_sniper" || u.type === "cturret" || (u.type === "hero" && LCMOTH[clsOf(u.side)] === "gun"))) s.atk += 1;
+    if (cls === "sniper" && u.type === "sv_sniper") s.rng += 1;
+    if (cls === "hunter" && u.type === "sv_hunter") { s.rng += 1; if (s.dmg) s.dmg[2] += 1; }
+    if (cls === "scavenger" && u.type === "sv_scavenger") s.mv += 1;
+    if (cls === "trucker" && (c === "trucker" || u.type === "sv_scavenger")) s.mv += 1;
+    if (cls === "riotcop" && G.units.some((o) => o !== u && hexDist(o, u) === 1 && team(o.side) === team(u.side) && (svC(o) === "riotcop" || o.type === "wall"))) s.ac += 1;
+    if (c !== "preacher" && G.units.some((o) => o.type === "sv_preacher" && o !== u && team(o.side) === team(u.side) && hexDist(o, u) === 1)) s.atk += 1;
+    if (c === "trucker" && (u.movedDist || 0) >= 3 && s.dmg) s.dmg[2] += 3;
+    if (u.type === "k9dog" && cls === "k9") s.atk += 1;
+  }
+  async function lcAfterHit(a, d, o, dhp, dc) {
+    const hit = d.hp < dhp || !G.units.includes(d), dealt = Math.max(0, dhp - Math.max(0, d.hp));
+    const alive = G.units.includes(d);
+    // zombie hits leave scratches: you can't tell a scratch from a bite without a Medic, a Surgeon or a dog
+    if (isZ(a) && lcSurv(d) && !isBld(d) && alive && hit && !d.bit) d.scr = Math.max(d.scr || 0, 2);
+    if (!hit || !lcSurv(a)) return;
+    if (a.type === "k9dog" && alive && !isBld(d)) { d.pin = Math.max(d.pin || 0, 1); floatText(d.c, d.r, "Pinned", "#f1e7cf"); }
+    if (svC(a) === "electrician" && alive && !isBld(d) && Math.random() < 1 / 3) { d.stun = 1; floatText(d.c, d.r, "Shocked", "#cfe8ff"); Snd.play("zap"); }
+    if (svC(a) === "demolition" && lcMotion(a, d) === "lob" && !(o && o.dice) && !curMot) await lcBlast(a, dc, 1, Math.max(1, Math.ceil(dealt / 2) + blastBonus(a.side)), alive ? d : null);
+  }
+  function lcBuyCost(side, k) {
+    const B = LC_BUY[k]; if (!B) return [0, 0];
+    if (k === "cure" && G.rv >= 18 && G.units.some((x) => svC(x) === "scientist" && team(x.side) === team(side))) return clsOf(side) === "scientist" ? [12, 3] : [15, 3];
+    return B.cost;
+  }
+  const lcLabSpots = () => buildSpots();
+  // 4.2 new games: the hero, a squad of three troops, and the vaccine quest
+  function lcNew18(o) {
+    const coop = o.mode === "ai" || o.mode === "hot", T = heart("p");
+    const near = (sd, type) => { const sp = freeNear(T, 3, (a, b) => hexDist(a, T) - hexDist(b, T)); return sp ? makeUnit(sd, type, sp.c, sp.r) : null; };
+    const squad = (sd, cls, base) => {
+      const h = near(sd, "hero"); G.P[sd].hero = h;
+      if (cls === "k9" && h) lcDogFor(h);
+      const L = base.slice(); const own = "sv_" + cls;
+      if (!L.includes(own) && cls !== "trucker") L.push(own); else if (cls === "trucker") L.push("sv_hunter"); else L.push("sv_hunter");
+      for (const t of L) { const u = near(sd, t); if (u && t === "sv_k9") lcDogFor(u); }
+    };
+    squad("p", G.hcls.p, ["sv_soldier", "sv_scavenger"]);
+    if (coop) squad("q", G.hcls.q, ["sv_riotcop"]);
+    G.lc.vax = 0; G.lc.vaxN = 10; G.lc.amps = 0;
+    G.quests.splice(2, 0, { id: "lcvax", name: "The Cure", desc: "Build a Field Lab next to the Safehouse and keep a Scientist working beside it. 10 research finishes the vaccine.", reward: "Victory", done: false });
+  }
+
   // ---- painted minis for the mode ----
   const LC_IMG = { heart: "safehouse", smithy: "workshop", larder: "pantry", wall: "barricade", watch: "watchtower", radio: "radio", walker: "walker", runner: "runner", zbrute: "zbrute", spitter: "spitter", screamer: "screamer" };
-  const LC_ALL = LCC.concat(LC_ROSTER.map((t) => "t_" + t), Object.values(LC_IMG));
+  const LC_ALL = LCC.concat(LC_ROSTER.map((t) => "t_" + t), Object.values(LC_IMG), LCC2.filter((c) => !LCC.includes(c) && c !== "trucker"), ["pickup", "dog", "lab", "efence", "farmplot"]);
   function lcKey(side, type) {
-    if (type === "hero" && (side === "p" || side === "q")) return clsOf(side) || "soldier";
+    if (type === "hero" && (side === "p" || side === "q")) { const c = clsOf(side) || "soldier"; return c === "trucker" ? "pickup" : c; }
+    if (type && type.startsWith("sv_")) { const c = type.slice(3); return c === "trucker" ? "pickup" : c; }
+    if (type === "k9dog") return "dog";
+    if (type === "lab") return "lab";
+    if (type === "efence") return "efence";
+    if (type === "plot") return "farmplot";
     if (LC_IMG[type]) return LC_IMG[type];
     if ((side === "p" || side === "q") && LC_ROSTER.includes(type)) return "t_" + type;
     return null;
@@ -5662,11 +6154,18 @@
     const dh = isBld(u) ? 60 : u.type === "hero" || u.type === "zbrute" ? 62 : 56, dw = (dh * im.width) / im.height, S = { img: im, ox: dw / 2, oy: dh * 0.97, dw, dh };
     return () => S;
   }
+  function lcAmpBadge(u, bx, by) {
+    ctx.save(); ctx.fillStyle = "#e9dcb4"; ctx.strokeStyle = "#5a4326"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(bx, by, 7.5, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "#6b4a22"; ctx.lineCap = "round";
+    if (u.amp.leg) { ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(bx - 1.5, by - 4.5); ctx.lineTo(bx - 1.5, by + 1); ctx.stroke(); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(bx - 1.5, by + 1); ctx.lineTo(bx + 1.5, by + 5); ctx.stroke(); }
+    if (u.amp.arm) { ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(bx + (u.amp.leg ? 2 : 0), by - 1, 4, 0.2, Math.PI - 0.2); ctx.stroke(); ctx.beginPath(); ctx.moveTo(bx - 4 + (u.amp.leg ? 2 : 0), by - 0.5); ctx.lineTo(bx - 1 + (u.amp.leg ? 2 : 0), by - 5); ctx.stroke(); }
+    ctx.restore();
+  }
   function lcPiece(u, x, y) {
     const im = lcImg(lcKey(u.side, u.type)); if (!im) return false;
     const night = wxNow().night;
     if (isBld(u)) {
-      const h = R * (u.type === "heart" ? 2.5 : u.type === "wall" ? 1.55 : u.type === "radio" || u.type === "watch" ? 2.45 : 2.0), w = (h * im.width) / im.height;
+      const h = R * (u.type === "heart" ? 2.5 : u.type === "wall" ? 1.55 : u.type === "radio" || u.type === "watch" ? 2.45 : u.type === "plot" ? 1.35 : u.type === "efence" ? 1.5 : u.type === "lab" ? 2.1 : 2.0), w = (h * im.width) / im.height;
       if (u.type === "heart" || (night && G.lc.lights && (u.type === "watch" || u.type === "radio"))) {
         const g = ctx.createRadialGradient(x, y - 8, 4, x, y - 8, R * (u.type === "heart" ? 1.9 : 1.2));
         g.addColorStop(0, night ? (G.lc.lights ? "rgba(255,214,130,0.42)" : "rgba(120,170,130,0.18)") : "rgba(60,170,105,0.25)"); g.addColorStop(1, "rgba(255,214,130,0)");
@@ -5682,15 +6181,21 @@
     ctx.save(); ctx.fillStyle = "rgba(" + col + ",0.88)"; ctx.strokeStyle = isZ(u) ? "#8fbf72" : "#e2c06e"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y + 1, R * 0.6, R * 0.3, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore();
     if (us && !G.busy && (us === "ready" || us === "part")) groundRing(x, y, 22, us, 0.5 + 0.5 * Math.sin(performance.now() / 300), 0, 7);
     const h = R * (u.type === "hero" ? 2.0 : u.type === "zbrute" ? 2.05 : u.type === "rider" ? 1.75 : 1.8), w = (h * im.width) / im.height;
-    const flip = FACEM[u.id] === 1;
+    const nf = lcFace(u), fw = FACEM[u.id], flip = nf === 0 ? false : fw ? fw !== nf : false, turn = nf === 0 && fw ? fw : 0;
+    if (u.type === "hero" && lcSurv(u)) { ctx.save(); const hg = ctx.createRadialGradient(x, y - h * 0.45, 4, x, y - h * 0.45, h * 0.62); hg.addColorStop(0, "rgba(255,220,140,0.30)"); hg.addColorStop(1, "rgba(255,220,140,0)"); ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(x, y - h * 0.45, h * 0.62, 0, 7); ctx.fill(); ctx.strokeStyle = "rgba(240,212,142,0.9)"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(x, y + 1, R * 0.72, R * 0.36, 0, 0, 7); ctx.stroke(); ctx.restore(); }
     ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.7)"; ctx.shadowBlur = 8; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 4;
     if (us === "spent") ctx.filter = "brightness(0.62)";
     else if (u.flash && performance.now() < u.flash) ctx.filter = "brightness(1.8)";
     if (flip) { ctx.translate(x, 0); ctx.scale(-1, 1); ctx.translate(-x, 0); }
-    ctx.drawImage(im, x - w / 2, y + 4 - h, w, h); ctx.restore();
+    if (turn && window.OnyxFigs && OnyxFigs.turnDraw) OnyxFigs.turnDraw(ctx, im, 0, 0, im.width, im.height, x - w / 2, y + 4 - h, w, h, turn, 1);
+    else ctx.drawImage(im, x - w / 2, y + 4 - h, w, h);
+    ctx.restore();
     if (isZ(u) && night) { ctx.save(); ctx.fillStyle = "rgba(150,255,120,0.85)"; ctx.shadowColor = "rgba(120,255,90,0.9)"; ctx.shadowBlur = 6; ctx.beginPath(); ctx.arc(x - 2.2, y + 4 - h * 0.86, 1.3, 0, 7); ctx.arc(x + 2.2, y + 4 - h * 0.86, 1.3, 0, 7); ctx.fill(); ctx.restore(); }
     hpBar(x, y + R * (T3 ? 0.62 : 0.78), 40, u.hp / u.mhp);
-    if (u.bit) { ctx.save(); ctx.fillStyle = "#3f8f3a"; ctx.strokeStyle = "#c8f0a0"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x + R * 0.55, y - h * 0.7, 7, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#f4ffe8"; ctx.font = "bold 9px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(String(u.bit), x + R * 0.55, y - h * 0.7 + 0.5); ctx.restore(); }
+    if (u.amp && (u.amp.leg || u.amp.arm)) lcAmpBadge(u, x - R * 0.58, y - h * 0.7);
+    if (lc18() && lcSurv(u) && !bitKnown(u) && (u.scr > 0)) { ctx.save(); ctx.fillStyle = "#5d6b4a"; ctx.strokeStyle = "#e9e2b8"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x + R * 0.55, y - h * 0.7, 7, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#fff8dc"; ctx.font = "bold 10px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("?", x + R * 0.55, y - h * 0.7 + 0.5); ctx.restore(); }
+    if (u.cargo && u.cargo.length) { ctx.save(); ctx.fillStyle = "#2f6b4a"; ctx.strokeStyle = "#f0d48e"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y - h * 0.98, 7, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#fff4cf"; ctx.font = "bold 9px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("+" + u.cargo.length, x, y - h * 0.98 + 0.5); ctx.restore(); }
+    if (u.bit && bitKnown(u)) { ctx.save(); ctx.fillStyle = "#3f8f3a"; ctx.strokeStyle = "#c8f0a0"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x + R * 0.55, y - h * 0.7, 7, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#f4ffe8"; ctx.font = "bold 9px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(String(u.bit), x + R * 0.55, y - h * 0.7 + 0.5); ctx.restore(); }
     return true;
   }
   // ---- maps: Bayou Crossroads (handmade) and a random town ----
@@ -5737,8 +6242,8 @@
     setDims(13, 17);
     const rows = o.map === "random" ? lcRandomMap() : LC_MAP;
     idSeq = 1; setDims(rows[0].length, rows.length);
-    const coop = o.mode === "ai" || o.mode === "hot", cls = HCL[o.cls] && LCC.includes(o.cls) ? o.cls : "chef", cls2 = HCL[o.cls2] && LCC.includes(o.cls2) ? o.cls2 : "soldier";
-    G = { v: 1, rv: 17, wx: wxSeed(), wxo: { dn: true, w: false }, cols: COLS, rows: ROWS, diff: DIFF[o.diff] ? o.diff : "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [],
+    const coop = o.mode === "ai" || o.mode === "hot", cls = HCL[o.cls] && LCC2.includes(o.cls) ? o.cls : "chef", cls2 = HCL[o.cls2] && LCC2.includes(o.cls2) ? o.cls2 : "soldier";
+    G = { v: 1, rv: 18, wx: wxSeed(), wxo: { dn: true, w: false }, cols: COLS, rows: ROWS, diff: DIFF[o.diff] ? o.diff : "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [],
       stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length),
       order: coop ? ["p", "q", "e"] : ["p", "e"], out: [], bots: o.mode === "ai" ? ["q", "e"] : ["e"],
       fac: { p: "survivors", q: "survivors", e: "horde" }, hcls: { p: cls, q: cls2, e: "warrior" },
@@ -5751,20 +6256,21 @@
     G.explored = new Array(COLS * ROWS).fill(0);
     const T = heart("p");
     const near = (sd, type) => { const sp = freeNear(T, 3, (a, b) => hexDist(a, T) - hexDist(b, T)); return sp ? makeUnit(sd, type, sp.c, sp.r) : null; };
-    G.P.p.hero = near("p", "hero"); near("p", "shield"); near("p", "bow"); near("p", "forager");
-    if (coop) { G.P.q.hero = near("q", "hero"); near("q", "shield"); near("q", "bow"); }
+    if (G.rv < 18) { G.P.p.hero = near("p", "hero"); near("p", "shield"); near("p", "bow"); near("p", "forager");
+    if (coop) { G.P.q.hero = near("q", "hero"); near("q", "shield"); near("q", "bow"); } }
     G.quests = [
       { id: "lcsurvive", name: "Last Call", desc: "Survive " + G.lc.nights + " nights.", reward: "Victory", done: false },
       { id: "lcradio", name: "Mayday", desc: "Build a Radio Tower and keep 2 fuel a turn in it for 4 turns. The chopper lands 2 turns later.", reward: "Victory", done: false },
       { id: "lcsafe", name: "Hold the Safehouse", desc: "If the Safehouse falls, or every survivor is gone, the night wins.", reward: "", done: false },
     ];
+    if (G.rv >= 18) lcNew18(o);
     const ss = G.map.filter((t) => (t.c <= 1 || t.r <= 1 || t.c >= COLS - 2 || t.r >= ROWS - 2) && TER[t.t].cost < 9 && !unitAt(t.c, t.r)).sort(() => Math.random() - 0.5);
     for (let i = 0; i < 2 && i < ss.length; i++) makeUnit("e", "walker", ss[i].c, ss[i].r);
   }
   async function lcBoot() {
     await run(async () => {
       log('<b>OT²: Last Call.</b> <span class="rumor">The power is out across the parish and the dead are walking. O\'Neills is boarded up, the lanterns are lit, and the gumbo is on.</span>');
-      log("<b>Survive " + G.lc.nights + " nights</b>, or build a Radio Tower and call the rescue chopper. Lose the Safehouse, or every survivor, and it's over.", "quest");
+      log("<b>Survive " + G.lc.nights + " nights</b>, or build a Radio Tower and call the rescue chopper" + (G.rv >= 18 ? ", or have a Scientist finish the vaccine at a Field Lab" : "") + ". Lose the Safehouse, or every survivor, and it's over.", "quest");
       for (const sd of G.lc.mode === "solo" ? ["p"] : ["p", "q"]) log(lcHeroName(sd) + " the <b>" + HCL[clsOf(sd)].name + "</b>. " + LC_PERK[clsOf(sd)], "quest");
       await banner("Last Call", "Survive " + G.lc.nights + " nights", 1600);
       await beginPlayerTurn(true);
@@ -5783,14 +6289,14 @@
   const lcHasSave = () => { try { const s = JSON.parse(localStorage.getItem(LC_SAVE)); return !!(s && s.v === 1 && !s.over && s.lc); } catch (e) { return false; } };
   // ---- results and stats ----
   const stSides = () => order().filter((sd) => !(G && G.lc && sd === "e"));
-  function lcStatRows() { return [["zslain", "Zombies slain"], ["raised", "Survivors recruited"], ["gin", "Scrap earned"], ["gout", "Scrap spent"], ["scav", "Resources scavenged"], ["lost", "Survivors lost"], ["bitten", "Bitten"], ["turned", "Turned"], ["bld", "Buildings raised"], ["dmg", "Damage dealt"], ["meals", "Meals cooked"]]; }
+  function lcStatRows() { return [["zslain", "Zombies slain"], ["raised", "Survivors recruited"], ["gin", "Scrap earned"], ["gout", "Scrap spent"], ["scav", "Resources scavenged"], ["lost", "Survivors lost"], ["bitten", "Bitten"], ["turned", "Turned"], ["bld", "Buildings raised"], ["dmg", "Damage dealt"], ["meals", "Meals cooked"]].concat(G && G.rv >= 18 ? [["amps", "Amputations"]] : []); }
   function lcResults(winner, iWon) {
     const L = G.lc, mins = Math.max(1, Math.round((Date.now() - G.stats.t0) / 60000));
     { const mb = $("#btn-missions"); if (mb) mb.hidden = true; const sb = $("#btn-story"); if (sb) sb.hidden = true; }
-    if (iWon && !L.rescued) L.night = Math.max(L.night, L.nights);
-    $("#result-title").textContent = iWon ? (L.rescued ? "Rescued!" : "Dawn Breaks") : "Overrun";
-    $("#result-sub").textContent = iWon ? (L.rescued ? "Rotor wash flattens the cypress moss. The chopper lifts the whole crew off the roof of O'Neills." : "The sun comes up after night " + L.nights + ". The dead go quiet, and the coffee is still hot.") : (L.why || "The horde takes the parish.") + " Last call is over.";
-    $("#result-stats").innerHTML = "<li><b>" + L.night + "</b> nights survived (of " + L.nights + ")</li><li><b>" + L.slain + "</b> zombies slain</li><li><b>" + L.bitten + "</b> bitten · <b>" + L.turned + "</b> turned · <b>" + L.cured + "</b> cured</li><li><b>" + L.scav + "</b> resources scavenged</li><li><b>" + G.turn + "</b> turns · <b>" + mins + "</b> min</li>";
+    if (iWon && !L.rescued && !L.vaccine) L.night = Math.max(L.night, L.nights);
+    $("#result-title").textContent = iWon ? (L.vaccine ? "The Cure!" : L.rescued ? "Rescued!" : "Dawn Breaks") : "Overrun";
+    $("#result-sub").textContent = iWon && L.vaccine ? "The last vial clears. The bitten stop turning, and the radio carries the formula to every parish on the Gulf." : iWon ? (L.rescued ? "Rotor wash flattens the cypress moss. The chopper lifts the whole crew off the roof of O'Neills." : "The sun comes up after night " + L.nights + ". The dead go quiet, and the coffee is still hot.") : (L.why || "The horde takes the parish.") + " Last call is over.";
+    $("#result-stats").innerHTML = "<li><b>" + L.night + "</b> nights survived (of " + L.nights + ")</li><li><b>" + L.slain + "</b> zombies slain</li><li><b>" + L.bitten + "</b> bitten · <b>" + L.turned + "</b> turned · <b>" + L.cured + "</b> cured" + (L.amps ? " · <b>" + L.amps + "</b> amputated" : "") + "</li>" + (L.vaxN ? "<li><b>" + Math.min(L.vax || 0, L.vaxN) + "/" + L.vaxN + "</b> vaccine research</li>" : "") + "<li><b>" + L.scav + "</b> resources scavenged</li><li><b>" + G.turn + "</b> turns · <b>" + mins + "</b> min</li>";
     $("#result").classList.toggle("win", iWon);
     const el = $("#result-v4"); if (el) { const b = el.querySelector(".r-banner b"); if (b) b.textContent = winner === "e" ? "The Horde" : "The Survivors"; }
     try { localStorage.removeItem(LC_SAVE); } catch (e) {}
@@ -5803,8 +6309,10 @@
     const o = lcOpts();
     const card = (c, pre, on) => '<button class="lc-cls' + (on ? " on" : "") + '" data-go="' + pre + c + '" aria-pressed="' + on + '"><img src="img/lc/' + c + ".webp?v=" + LCV + '" alt="" loading="lazy"><b>' + HCL[c].name + "</b><span>" + HCL[c].tag + "</span><small>" + LC_PERK[c] + "</small></button>";
     const a = $("#lc-classes"), b = $("#lc-classes2");
-    if (a) a.innerHTML = LCC.map((c) => card(c, "lc-c-", c === o.cls)).join("");
-    if (b) b.innerHTML = LCC.map((c) => card(c, "lc-d-", c === o.cls2)).join("");
+    const card2 = (c, pre, on) => '<button class="lc-cls c19' + (on ? " on" : "") + '" data-go="' + pre + c + '" aria-pressed="' + on + '"><img src="img/lc/' + (c === "trucker" ? "pickup" : c) + ".webp?v=" + LCV + '" alt="" loading="lazy"><b>' + HCL[c].name + "</b><span>" + HCL[c].tag + "</span></button>";
+    const cl = LCC2.includes(o.cls) ? o.cls : "chef", cl2 = LCC2.includes(o.cls2) ? o.cls2 : "soldier";
+    if (a) { a.classList.add("g19"); a.innerHTML = LCC2.map((c) => card2(c, "lc-c-", c === cl)).join(""); let d = $("#lc-cdet"); if (!d) { d = document.createElement("div"); d.id = "lc-cdet"; a.after(d); } d.innerHTML = lcClassDetail(cl); }
+    if (b) { b.classList.add("g19"); b.innerHTML = LCC2.map((c) => card2(c, "lc-d-", c === cl2)).join(""); let d = $("#lc-cdet2"); if (!d) { d = document.createElement("div"); d.id = "lc-cdet2"; b.after(d); } d.innerHTML = lcClassDetail(cl2); }
     const al = $("#lc-ally"); if (al) al.hidden = o.mode === "solo";
     const ah = $("#lc-ally-h"); if (ah) ah.textContent = o.mode === "hot" ? "Survivor Two's class (the second player)" : "Your AI ally's class";
     for (const [p, v] of [["lc-n-", String(o.nights)], ["lc-m-", o.map], ["lc-o-", o.mode], ["lc-f-", o.diff]]) document.querySelectorAll('[data-go^="' + p + '"]').forEach((x) => { const on = x.dataset.go === p + v; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on ? "true" : "false"); });
@@ -6325,7 +6833,7 @@
     else if (ev.type === "tribute") { const c = byId(ev.cid); if (c && !c.ally) { focus(c.c, c.r); tribute(ev.side, c, ev); await paceWait(); } }
     else if (ev.type === "feast") { const u = byId(ev.id); if (u) { focus(u.c, u.r); await feastHeal(u, ev.amt, true); } }
     else if (ev.type === "drain") { const u = byId(ev.id); if (u && u.type === "spire") { await boneDrain(u); } }
-    else if (ev.type === "summon") { const u = byId(ev.id); if (u && !byId(ev.sid) && !unitAt(ev.c, ev.r) && UT[ev.typ]) { if (ev.typ === "cturret") for (const x of G.units.filter((x) => x.own === u.id && x.type === "cturret")) unsummon(x, true); const s = makeUnit(u.side, ev.typ, ev.c, ev.r, { moved: true, acted: true, own: u.id, ttl: ev.ttl, sb: ev.sb }); s.id = ev.sid; s.hp = ev.hp; s.mhp = ev.mhp; if (unitSeen(s)) { focus(ev.c, ev.r); ring(ev.c, ev.r, "#7fe3a2"); floatText(ev.c, ev.r, nameFor(UT[ev.typ], u.side), "#cfeee0"); } await paceWait(); } }
+    else if (ev.type === "summon") { const u = byId(ev.id); if (u && !byId(ev.sid) && !unitAt(ev.c, ev.r) && UT[ev.typ]) { if (ev.typ === "cturret") { const cur = G.units.filter((x) => x.own === u.id && x.type === "cturret").sort((a, b) => a.id - b.id); if (!rv18()) for (const x of cur) unsummon(x, true); else while (cur.length >= turretMax(u)) unsummon(cur.shift(), true); } const s = makeUnit(u.side, ev.typ, ev.c, ev.r, { moved: true, acted: true, own: u.id, ttl: ev.ttl, sb: ev.sb }); s.id = ev.sid; s.hp = ev.hp; s.mhp = ev.mhp; if (unitSeen(s)) { focus(ev.c, ev.r); ring(ev.c, ev.r, "#7fe3a2"); floatText(ev.c, ev.r, nameFor(UT[ev.typ], u.side), "#cfeee0"); } await paceWait(); } }
     else if (ev.type === "trap") { const t = tileAt(ev.c, ev.r); if (t) { for (const x of G.map) if (x.trap && x.trap.id === ev.id && x.trap.side === ev.side && G.map.filter((y) => y.trap && y.trap.id === ev.id).length >= 2 && x.trap.n < ev.n) { delete x.trap; break; } t.trap = { side: ev.side, id: ev.id, n: ev.n }; } }
     else if (ev.type === "ladle") { const u = byId(ev.id); if (u) { focus(u.c, u.r); await ladleHeal(u, ev.amt); } }
   }
@@ -6372,7 +6880,7 @@
         el.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") el.blur(); });
       });
     }
-    await Art.load({ logo: "../assets/img/logo-sm.webp", knot: "../assets/img/knot.png", tavern: "img/tavern-mini.webp?v=u36", flag: "img/oneills-flag-logo.webp?v=u36", smithy: "img/smithy-mini.webp?v=u36", cellar: "img/cellar-mini.webp?v=u36", momba: "img/momba-mini.webp?v=u36" });
+    await Art.load({ logo: "../assets/img/logo-sm.webp", knot: "../assets/img/knot.png", tavern: "img/tavern-mini.webp?v=u37", flag: "img/oneills-flag-logo.webp?v=u37", smithy: "img/smithy-mini.webp?v=u37", cellar: "img/cellar-mini.webp?v=u37", momba: "img/momba-mini.webp?v=u37" });
     if (document.fonts && document.fonts.load) { try { await Promise.all([document.fonts.load("600 20px Cinzel"), document.fonts.load('700 20px "Cinzel Decorative"'), document.fonts.load('500 20px "Cormorant Garamond"')]); } catch (e) {} }
     resize();
     Dice.idle($("#title-die"));
@@ -6394,7 +6902,7 @@
   if (/[?&]test=1(?:&|$)/.test(location.search) || (function () { try { return sessionStorage.getItem("onyx-test") === "1"; } catch (e) { return false; } })()) {
     window.__onyx = {
       get G() { return G; }, endTurn, start, nextUnit, heart, kill, endGame, center, toScreen, reach, unitAt, cam,
-      lc: { lcNew, lcStart, lcOpts, lcLoad, lcHasSave, lcSpawn, lcHordePhase, lcAfterStart, lcBite, lcTurnZ, lcScavenge, lcWx, lcFlow, lcArt, lcBuy, lcResults, lcRandomMap, get G() { return G; }, endTurn: () => endTurn(), endGame: (w) => endGame(w), useAbility: (u, id, t) => useAbility(u, id, t), attack: (a, d, o) => attack(a, d, o), kill: (d, a) => kill(d, a), renderPanel: () => renderPanel(), save: () => save(), heart, makeUnit, openStats },
+      lc: { select: (u) => selectUnit(u), setTab: (t) => { panelTab = t; updateUI(); }, LCC2, LCK, SVU, lcAmputate, lcResearch, lcLOS, lcMotion, motionOf: (a, d) => motionOf(a, d), lcSniff, lcFloorIt, floorPaths, lcTraits, lcFenceZap, lcAllyRecruit, lcDogFor, lcFace, habReady: (u, A) => habReady(u, A), habTargets: (u, id) => habTargets(u, id), habSpots: (u, A) => habSpots(u, A), heroMoves: (u) => heroMoves(u), train: (s, t) => train(s, t), reach: (u) => reach(u), st: (u) => st(u), canTarget: (a, d) => canTarget(a, d), lcRender, lcClassDetail, fbList: (u) => fbList(u), lcNew,lcStart, lcOpts, lcLoad, lcHasSave, lcSpawn, lcHordePhase, lcAfterStart, lcBite, lcTurnZ, lcScavenge, lcWx, lcFlow, lcArt, lcBuy, lcResults, lcRandomMap, get G() { return G; }, endTurn: () => endTurn(), endGame: (w) => endGame(w), useAbility: (u, id, t) => useAbility(u, id, t), attack: (a, d, o) => attack(a, d, o), kill: (d, a) => kill(d, a), renderPanel: () => renderPanel(), save: () => save(), heart, makeUnit, openStats },
       v4: { benEncounter, benCheck, mombaFell, mombaScale, mombaRespawn, openStats, v4Results, dmgMult, resOf, dtOf, buySup, stOf, hasBoon, attack, moveUnit, natFace, faceFlip, FACEM, makeUnit, smithyHTML, renderPanel: () => renderPanel(), sceneArt, battleScene: (a, d, R) => battleScene(a, d, R) },
       get frames() { return frames; }, get vis() { return vis; }, get net4() { return net4; }, isTeams, team, isFriend, isBot, amController, newGame4, maybeRunBots, get pace() { return pace; }, setPace, get scenes() { return scenes; }, get sceneSpd() { return sceneSpd; }, setScenes, sceneWanted, sceneMotion, figDesc, roleTxt,
       packState, unpackState, me, isOnline, syncViewport,

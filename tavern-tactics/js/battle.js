@@ -73,7 +73,7 @@
   B.base = "img/scenes/";
   function bgImg(t) {
     const n = BG[t] || "meadow";
-    if (!BGI[n] && !window.__onyxNoArt) { const im = new Image(); im.decoding = "async"; BGI[n] = { im, ok: false }; im.onload = () => { BGI[n].ok = true; }; im.onerror = () => { BGI[n].fail = true; }; im.src = B.base + n + ".webp?v=u36"; }
+    if (!BGI[n] && !window.__onyxNoArt) { const im = new Image(); im.decoding = "async"; BGI[n] = { im, ok: false }; im.onload = () => { BGI[n].ok = true; }; im.onerror = () => { BGI[n].fail = true; }; im.src = B.base + n + ".webp?v=u37"; }
     return BGI[n] && BGI[n].ok ? BGI[n].im : null;
   }
   B.prime = (ts) => { (ts || Object.keys(BG)).forEach(bgImg); };
@@ -170,7 +170,9 @@
     c.save(); c.translate(x, y); if (o.rot) c.rotate(o.rot); c.globalAlpha = o.alpha == null ? 1 : o.alpha;
     if (o.flip) c.scale(-1, 1);
     if (o.sx || o.sy) c.scale(o.sx || 1, o.sy || 1);
-    c.drawImage(s.img || s, -s.ox * k, -s.oy * k, s.dw * k, s.dh * k);
+    const im = s.img || s;
+    if (o.turn && window.OnyxFigs && OnyxFigs.turnDraw) OnyxFigs.turnDraw(c, im, 0, 0, im.width, im.height, -s.ox * k, -s.oy * k, s.dw * k, s.dh * k, o.turn, 1.15);
+    else c.drawImage(im, -s.ox * k, -s.oy * k, s.dw * k, s.dh * k);
     c.restore();
   }
   function projectile(c, kind, x, y, ang, side) {
@@ -178,6 +180,8 @@
     if (kind === "arrow") { c.strokeStyle = "#5a4028"; c.lineWidth = 2.2; c.beginPath(); c.moveTo(-20, 0); c.lineTo(11, 0); c.stroke(); c.fillStyle = "#d9dde0"; c.beginPath(); c.moveTo(16, 0); c.lineTo(9, -4); c.lineTo(9, 4); c.fill(); c.fillStyle = "#e8e0cc"; c.fillRect(-22, -3.5, 7, 2.4); c.fillRect(-22, 1.1, 7, 2.4); }
     else if (kind === "bolt") { c.strokeStyle = "#6a4a2a"; c.lineWidth = 3.4; c.beginPath(); c.moveTo(-28, 0); c.lineTo(15, 0); c.stroke(); c.fillStyle = "#cfd4d6"; c.beginPath(); c.moveTo(22, 0); c.lineTo(13, -5.5); c.lineTo(13, 5.5); c.fill(); }
     else if (kind === "axe") { c.rotate(x / 9); c.strokeStyle = "#5a3c22"; c.lineWidth = 3; c.beginPath(); c.moveTo(-10, 0); c.lineTo(10, 0); c.stroke(); c.fillStyle = "#a9a39a"; c.beginPath(); c.moveTo(6, -2); c.quadraticCurveTo(15, -10, 16, 1); c.quadraticCurveTo(13, 7, 6, 3); c.fill(); }
+    else if (kind === "acid") { glowC(c, 0, 0, 22, "140,230,100", 0.7); c.fillStyle = "#9be86a"; c.beginPath(); c.ellipse(0, 0, 9, 6.5, 0, 0, 7); c.fill(); c.fillStyle = "#d8ffb8"; c.beginPath(); c.arc(-2.5, -2, 2.2, 0, 7); c.fill(); c.fillStyle = "#7fd450"; c.beginPath(); c.arc(-11, 2, 2.6, 0, 7); c.arc(-17, -1, 1.8, 0, 7); c.fill(); }
+    else if (kind === "charge") { c.rotate(x / 14); c.fillStyle = "#6b4a2c"; c.fillRect(-9, -4, 18, 8); c.fillStyle = "#3c2a18"; c.fillRect(-9, -4, 3, 8); c.fillRect(6, -4, 3, 8); c.strokeStyle = "#cdb48a"; c.lineWidth = 1.4; c.beginPath(); c.moveTo(9, 0); c.quadraticCurveTo(14, -6, 17, -4); c.stroke(); glowC(c, 17, -4, 12, "255,226,140", 0.95); }
     else if (kind === "stone") { c.fillStyle = "#8a8680"; c.beginPath(); c.arc(0, 0, 4.5, 0, 7); c.fill(); }
     else if (kind === "boulder") { c.rotate(x / 30); const g = c.createRadialGradient(-5, -5, 2, 0, 0, 15); g.addColorStop(0, "#b8b2a8"); g.addColorStop(1, "#4d4a44"); c.fillStyle = g; c.beginPath(); c.moveTo(14, 0); for (let i = 1; i < 9; i++) { const a = (i / 9) * Math.PI * 2, r = 12 + ((i * 7) % 4); c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fill(); }
     else if (kind === "skull") { glowC(c, 0, 0, 26, "195,155,255", 0.6); c.fillStyle = "#ddd5bf"; c.beginPath(); c.arc(0, 0, 9, 0, 7); c.fill(); c.fillStyle = "#2a2234"; c.beginPath(); c.arc(-3, -1, 2, 0, 7); c.arc(3, -1, 2, 0, 7); c.fill(); }
@@ -249,9 +253,9 @@
       const scene = scenery(info);
       const hit = info.kind === "hit" || info.kind === "crit", crit = info.kind === "crit";
       const M = info.motion || "melee";
-      const ranged = ["arrow", "bolt", "throw", "sling", "spell", "siege", "tower", "ballista", "cart"].includes(M);
+      const ranged = ["arrow", "bolt", "throw", "sling", "spell", "siege", "tower", "ballista", "cart", "gun", "acid", "lob"].includes(M); // 4.2: gun, acid, lob
       const hasDice = info.roll >= 1 && window.OnyxDice, delay = hasDice ? 600 : 0;
-      const T = { in: 220, dice0: hasDice ? 160 : 0, diceLand: hasDice ? 780 : 0, wind: 480 + delay, imp: (ranged ? (M === "siege" || M === "cart" ? 1250 : 1080) : (M === "charge" ? 980 : M === "swoop" ? 1000 : 900)) + delay };
+      const T = { in: 220, dice0: hasDice ? 160 : 0, diceLand: hasDice ? 780 : 0, wind: 480 + delay, imp: (ranged ? (M === "siege" || M === "cart" || M === "lob" ? 1250 : M === "gun" ? 900 : 1080) : (M === "charge" ? 980 : M === "swoop" ? 1000 : 900)) + delay };
       T.drain = T.imp + 80; T.drainEnd = T.imp + 560; T.fall = T.drainEnd + 60; T.end = (info.killed ? T.fall + 520 : T.drainEnd + 330) - (crit ? 120 : 0); T.out = T.end + 200;
       // crit slow motion: the 300 ms around the blow play at half speed (scene time runs on a warped clock)
       const SL0 = T.imp - 160, SL1 = T.imp + 140, SLK = 0.5;
@@ -290,7 +294,12 @@
       const embers = M === "spell" ? mkBurst(37, 22, DX - 20, GY - 90, T.imp, { v: 4, r: 2.2, life: 800, a0: -Math.PI, spread: Math.PI * 2, jx: 30, jy: 30, stagger: 120 }) : [];
       const fallDust = info.killed ? mkBurst(43, 12, DX, GY + 4, T.fall + 300, { v: 2.6, r: 10, life: 800, a0: -Math.PI, spread: Math.PI, jx: 80, grow: 1, al: 0.35 }) : [];
       const psparks = hit && info.parry ? mkBurst(53, 28, hx0 - 30, hy0 - 6, T.imp, { v: 10, r: 1.8, life: 420, streak: true, a0: -Math.PI * 1.25, spread: Math.PI * 1.5 }) : [];
-      const sCol = M === "spell" ? (info.glow || "255,214,140") : "255,226,150";
+      const sCol = M === "spell" ? (info.glow || "255,214,140") : M === "acid" ? "150,236,110" : "255,226,150";
+      // 4.2: a gunshot (muzzle flash + tracer), green acid that splashes, a lobbed charge that blasts
+      const GUN0 = T.imp - 110;
+      const acidS = M === "acid" ? mkBurst(61, 22, hx0, hy0, T.imp, { v: 5, r: 3.2, life: 620, a0: -Math.PI * 1.2, spread: Math.PI * 1.6, jx: 10, jy: 10 }) : [];
+      const blast = M === "lob" ? mkBurst(67, 30, DX - 10, GY - 60, T.imp, { v: 8, r: 3, life: 700, streak: true, a0: -Math.PI, spread: Math.PI * 1.1 }) : [];
+      const smoke = M === "lob" ? mkBurst(71, 12, DX - 10, GY - 40, T.imp + 60, { v: 2.4, r: 16, life: 1000, a0: -Math.PI, spread: Math.PI, jx: 50, grow: 1.6, al: 0.4 }) : [];
       // hit-stop (js/juice.js): a crit or a kill holds the frame for a beat at the moment of impact
       const JU = window.OnyxJuice;
       let stopUntil = 0, stopped = false, lastNow = 0;
@@ -299,6 +308,7 @@
         if (stopUntil) { if (now < stopUntil) t0 += now - lastNow; else stopUntil = 0; }
         lastNow = now;
         let t = warp((now - t0) * spd);
+        if (window.__onyxShotHold && ranged) { const tl = T.imp - window.__onyxShotHold; if (t >= tl) { t = tl; window.__onyxShotHeld = 1; } }
         if (!stopped && t >= T.imp && hit && (crit || info.killed) && JU && JU.on()) { stopped = true; stopUntil = now + (crit && info.killed ? 90 : crit ? 80 : 68); JU.stats.stops++; t = warp((now - t0) * spd); }
         const c = cx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
         // camera: a slow drift (parallax), crit zoom toward the defender, impact shake
@@ -341,22 +351,35 @@
         // sound cues
         if (hasDice && t >= T.dice0) once("dice", () => info.sfx && info.sfx("dice"));
         if (hasDice && t >= T.diceLand) once("dland", () => info.sfx && info.sfx("land"));
-        if (t >= T.wind) once("launch", () => info.sfx && info.sfx(M === "spell" ? "spell" : ["arrow", "bolt", "tower", "ballista", "sling", "throw"].includes(M) ? "arrow" : "swing"));
+        if (M === "gun" && t >= GUN0) once("bang", () => info.sfx && info.sfx("gun"));
+        if (t >= T.wind) once("launch", () => info.sfx && M !== "gun" && info.sfx(M === "spell" ? "spell" : M === "acid" ? "acid" : M === "lob" ? "swing" : ["arrow", "bolt", "tower", "ballista", "sling", "throw"].includes(M) ? "arrow" : "swing"));
+        if (M === "lob" && t >= T.imp) once("blast", () => info.sfx && info.sfx("boom"));
         if (t >= T.imp) once("impact", () => { if (!info.sfx) return; if (hit && info.parry) { info.sfx("parry"); return; } info.sfx(hit ? (M === "siege" || M === "cart" ? "boom" : crit ? "crit" : "hit") : "miss"); });
         if (info.killed && t >= T.fall) once("fall", () => info.sfx && info.sfx("land"));
         // dust under the attacker's feet as it pushes off
         if (M === "melee" || M === "charge") burst(c, dustA, t, scene.night ? "90,96,100" : "176,160,128", -0.2);
-        drawUnit(c, info.d, dx, dy + bobD * dal, { white, flip: info.d.face === 1, rot: drot, alpha: dal, sx: dsx, sy: dsy }); // 4.0: both pieces turn to face each other
-        drawUnit(c, info.a, ax, ay + bobA, { flip: info.a.face !== 1, rot: arot, sx: asx, sy: asy });
+        // 4.0/4.2: both pieces face each other: side-on art is mirrored, front-facing art is turned toward its foe
+        drawUnit(c, info.d, dx, dy + bobD * dal, { white, flip: info.d.face === 1, turn: info.d.face ? 0 : -1, rot: drot, alpha: dal, sx: dsx, sy: dsy });
+        drawUnit(c, info.a, ax, ay + bobA, { flip: info.a.face === -1, turn: info.a.face ? 0 : 1, rot: arot, sx: asx, sy: asy });
+        if (!window.__onyxSceneFace || window.__onyxSceneFace.k !== info) (window.__onyxSceneLog = (window.__onyxSceneLog || []).slice(-5)).push(window.__onyxSceneFace = { k: info, mirror: !!info.mirror, a: { name: info.a.name, face: info.a.face, flip: info.a.face === -1, turn: info.a.face ? 0 : 1 }, d: { name: info.d.name, face: info.d.face, flip: info.d.face === 1, turn: info.d.face ? 0 : -1 } });
         // projectiles with a fading trail, spell orbs with embers
-        if (ranged && t >= T.wind && t < T.imp) {
+        if (M === "gun" && t >= GUN0 - 40 && t < T.imp + 40) {
+          // muzzle flash at the shooter, then a fast ivory-gold tracer to the target
+          const sx = AX + 64, sy = GY - 145, ex = DX - 24, ey = GY - 128;
+          const fk = seg(t, GUN0 - 40, GUN0 + 50);
+          if (fk > 0 && fk < 1) { const a = 1 - fk; glowC(c, sx + 6, sy, 46 * (0.5 + fk), "255,236,170", 0.9 * a); c.save(); c.fillStyle = "rgba(255,248,220," + (0.95 * a) + ")"; c.beginPath(); c.moveTo(sx, sy - 5); c.lineTo(sx + 34 * (0.6 + fk), sy); c.lineTo(sx, sy + 5); c.closePath(); c.fill(); c.beginPath(); c.moveTo(sx + 4, sy); c.lineTo(sx + 14, sy - 16 * a); c.lineTo(sx + 10, sy); c.lineTo(sx + 14, sy + 16 * a); c.closePath(); c.fill(); c.restore(); }
+          const k = seg(t, GUN0, T.imp);
+          if (k > 0 && k < 1) { const bx = sx + (ex - sx) * k, by = sy + (ey - sy) * k, tx = sx + (ex - sx) * Math.max(0, k - 0.35), ty = sy + (ey - sy) * Math.max(0, k - 0.35);
+            c.save(); c.lineCap = "round"; const g0 = c.createLinearGradient(tx, ty, bx, by); g0.addColorStop(0, "rgba(92,64,22,0)"); g0.addColorStop(1, "rgba(92,64,22,0.6)"); c.strokeStyle = g0; c.lineWidth = 7; c.beginPath(); c.moveTo(tx, ty); c.lineTo(bx, by); c.stroke(); const g = c.createLinearGradient(tx, ty, bx, by); g.addColorStop(0, "rgba(240,212,142,0)"); g.addColorStop(0.5, "rgba(246,206,110,0.85)"); g.addColorStop(1, "rgba(255,250,230,1)"); c.strokeStyle = g; c.lineWidth = 3.6; c.beginPath(); c.moveTo(tx, ty); c.lineTo(bx, by); c.stroke(); glowC(c, bx, by, 18, "246,200,96", 0.95); glowC(c, bx, by, 7, "255,252,240", 1); c.restore(); }
+        }
+        if (ranged && M !== "gun" && t >= T.wind && t < T.imp) {
           const k = seg(t, T.wind, T.imp), sx = AX + 44, sy = GY - 110, ex = DX - 24, ey = GY - 94;
-          const arcH = M === "siege" || M === "cart" ? 230 : M === "spell" || M === "bolt" || M === "ballista" ? 20 : 90;
+          const arcH = M === "lob" ? 150 : M === "siege" || M === "cart" ? 230 : M === "spell" || M === "bolt" || M === "ballista" ? 20 : M === "acid" ? 70 : 90;
           const P = (kk) => [sx + (ex - sx) * kk, sy + (ey - sy) * kk - Math.sin(kk * Math.PI) * arcH];
           const [px, py] = P(k), vx = ex - sx, vy = (ey - sy) - Math.cos(k * Math.PI) * Math.PI * arcH;
-          if (M !== "spell") { c.save(); c.lineCap = "round"; for (let i = 1; i <= 6; i++) { const [qx, qy] = P(Math.max(0, k - i * 0.025)); const [rx, ry] = P(Math.max(0, k - (i - 1) * 0.025)); c.strokeStyle = `rgba(255,244,214,${0.32 * (1 - i / 7)})`; c.lineWidth = (M === "siege" || M === "cart" ? 8 : 3) * (1 - i / 8); c.beginPath(); c.moveTo(qx, qy); c.lineTo(rx, ry); c.stroke(); } c.restore(); }
+          if (M !== "spell") { c.save(); c.lineCap = "round"; for (let i = 1; i <= 6; i++) { const [qx, qy] = P(Math.max(0, k - i * 0.025)); const [rx, ry] = P(Math.max(0, k - (i - 1) * 0.025)); c.strokeStyle = M === "acid" ? `rgba(150,236,110,${0.45 * (1 - i / 7)})` : `rgba(255,244,214,${0.32 * (1 - i / 7)})`; c.lineWidth = (M === "siege" || M === "cart" ? 8 : 3) * (1 - i / 8); c.beginPath(); c.moveTo(qx, qy); c.lineTo(rx, ry); c.stroke(); } c.restore(); }
           if (M === "spell") { const col = info.glow || "255,214,140"; for (let i = 1; i <= 5; i++) { const [qx, qy] = P(Math.max(0, k - i * 0.04)); glowC(c, qx, qy, 18 - i * 2.5, col, 0.4 * (1 - i / 6)); } glowC(c, px, py, 38, col, 0.85); glowC(c, px, py, 13, "255,250,235", 0.95); }
-          else projectile(c, M === "siege" ? "boulder" : M === "cart" ? "skull" : M === "throw" ? "axe" : M === "sling" ? "stone" : M === "bolt" || M === "ballista" ? "bolt" : "arrow", px, py, Math.atan2(vy, vx));
+          else projectile(c, M === "acid" ? "acid" : M === "lob" ? "charge" : M === "siege" ? "boulder" : M === "cart" ? "skull" : M === "throw" ? "axe" : M === "sling" ? "stone" : M === "bolt" || M === "ballista" ? "bolt" : "arrow", px, py, Math.atan2(vy, vx));
         }
         if (M === "spell" && t > T.wind - 280 && t < T.wind + 80) { const k = seg(t, T.wind - 280, T.wind); glowC(c, AX + 30, GY - 122, 34 * k, info.glow || "255,214,140", 0.8); }
         // impact: gold/white flash, a slash arc for blades, sparks, dust, embers for spells
@@ -367,7 +390,14 @@
           burst(c, sparks, t, "255,226,150", 1.4, true);
           if (psparks.length) { burst(c, psparks, t, "222,236,244", 1.1, true); const k2 = (t - T.imp) / 260; if (k2 < 1) { glowC(c, hx0 - 30, hy0 - 6, 20 + 46 * k2, "214,232,244", 0.6 * (1 - k2)); c.save(); c.strokeStyle = `rgba(236,244,250,${0.9 * (1 - k2)})`; c.lineWidth = 3; c.lineCap = "round"; c.beginPath(); c.moveTo(hx0 - 58, hy0 - 34); c.lineTo(hx0 - 2, hy0 + 22); c.moveTo(hx0 - 2, hy0 - 34); c.lineTo(hx0 - 58, hy0 + 22); c.stroke(); c.restore(); } }
           if (M === "spell") burst(c, embers, t, info.glow || "255,214,140", -0.6, true);
+          if (M === "acid") { burst(c, acidS, t, "150,236,110", 1.2); const k3 = (t - T.imp) / 420; if (k3 < 1) glowC(c, hx0, hy0 + 10, 30 + 50 * k3, "140,230,100", 0.55 * (1 - k3)); }
           if (M === "siege" || M === "cart" || M === "charge") burst(c, dust, t, scene.night ? "90,96,100" : "170,154,124", -0.25);
+        }
+        if (M === "lob" && t >= T.imp && t < T.imp + 1100) {
+          // the blast goes off whether or not it hits squarely: flash, shock ring, sparks and smoke
+          const k = (t - T.imp) / 380;
+          if (k < 1) { glowC(c, DX - 10, GY - 60, 60 + 120 * k, "255,214,130", 0.85 * (1 - k)); glowC(c, DX - 10, GY - 60, 24 + 40 * k, "255,250,232", 0.9 * (1 - k)); c.save(); c.strokeStyle = "rgba(255,236,190," + (0.8 * (1 - k)) + ")"; c.lineWidth = 5 * (1 - k) + 1; c.beginPath(); c.ellipse(DX - 10, GY + 4, 30 + 150 * k, (30 + 150 * k) * 0.28, 0, 0, 7); c.stroke(); c.restore(); }
+          burst(c, blast, t, "255,220,140", 1.1, true); burst(c, smoke, t, scene.night ? "70,74,78" : "150,140,124", -0.3);
         }
         if (!hit && t >= T.imp && t < T.imp + 500) { const k = (t - T.imp) / 500; c.save(); c.strokeStyle = `rgba(240,232,210,${0.5 * (1 - k)})`; c.lineWidth = 2; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(DX - 60 - i * 10, GY - 120 + i * 24); c.lineTo(DX - 90 - i * 10 - 40 * k, GY - 120 + i * 24); c.stroke(); } c.restore(); }
         if (info.killed) burst(c, fallDust, t, scene.night ? "90,96,100" : "170,154,124", -0.2);
