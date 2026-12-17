@@ -7,6 +7,7 @@
   let W = 800; const H = 450, GYL = 318; // logical scene size; portrait phones use a narrower stage so pieces stay big
   let el = null, cv = null, cx = null, skipFn = null, kScale = 1, hideT = 0;
   // a small deterministic generator for scenery (never Math.random)
+  const lerpN = (a, b, k) => a + (b - a) * k;
   function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
   const ease = (t) => t * t * (3 - 2 * t), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
@@ -70,13 +71,17 @@
   // as the fallback while they load or if they fail.
   const BG = { ".": "meadow", f: "forest", h: "hills", g: "hills", G: "hills", x: "crag", p: "farm", r: "ruins", w: "water", d: "ford", m: "marsh" };
   const BGI = {};
+  // 4.3: Last Call fights stand in the drowned parish: bayou, broken main street, cypress swamp, scrap yard, levee
+  const BG_LC = { ".": "lc-street", r: "lc-street", p: "lc-street", f: "lc-swamp", h: "lc-levee", g: "lc-junk", G: "lc-junk", x: "lc-junk", w: "lc-bayou", d: "lc-bayou", m: "lc-bayou" };
+  let LCB = false;
+  B.setLc = (on) => { LCB = !!on; };
   B.base = "img/scenes/";
   function bgImg(t) {
-    const n = BG[t] || "meadow";
-    if (!BGI[n] && !window.__onyxNoArt) { const im = new Image(); im.decoding = "async"; BGI[n] = { im, ok: false }; im.onload = () => { BGI[n].ok = true; }; im.onerror = () => { BGI[n].fail = true; }; im.src = B.base + n + ".webp?v=u38"; }
+    const n = LCB ? BG_LC[t] || "lc-street" : BG[t] || "meadow";
+    if (!BGI[n] && !window.__onyxNoArt) { const im = new Image(); im.decoding = "async"; BGI[n] = { im, ok: false }; im.onload = () => { BGI[n].ok = true; }; im.onerror = () => { BGI[n].fail = true; }; im.src = B.base + n + ".webp?v=u37"; }
     return BGI[n] && BGI[n].ok ? BGI[n].im : null;
   }
-  B.prime = (ts) => { (ts || Object.keys(BG)).forEach(bgImg); };
+  B.prime = (ts) => { (ts || Object.keys(LCB ? BG_LC : BG)).forEach(bgImg); };
   B.bgReady = (t) => !!bgImg(t);
   // the far layer: the painting(s), a touch oversized so the camera can drift for parallax
   function backLayer(info, s) {
@@ -189,6 +194,25 @@
   }
   function glowC(c, x, y, r, rgb, a) { if (r <= 0) return; const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(0.4, `rgba(${rgb},${a * 0.5})`); g.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
   // a tapered crescent slash in warm gold: a short sweep that trails the blade, never a full ring
+  // 4.3: a distinct strike for every damage type (no red anywhere: gold, amber, ivory, frost, lilac, emerald and green ichor)
+  function zig(c, x0, y0, x1, y1, R, n, j) { c.beginPath(); c.moveTo(x0, y0); for (let i = 1; i < n; i++) { const f = i / n; c.lineTo(x0 + (x1 - x0) * f + (R() - 0.5) * j, y0 + (y1 - y0) * f + (R() - 0.5) * j * 0.4); } c.lineTo(x1, y1); }
+  function dtFx(c, dt, e, x, y, gy, P, lite) { // e = ms since impact
+    if (!dt || e < 0) return;
+    const k = e / 420, a = Math.max(0, 1 - k);
+    c.save();
+    if (dt !== "blunt" && dt !== "holy" && dt !== "light") { c.translate(x, y); c.scale(1.7, 1.7); c.translate(-x, -y); } // 4.3: big enough to read on a phone
+    if (dt === "slash" && k < 1) { for (let i = 0; i < 2; i++) { c.strokeStyle = "rgba(40,28,8," + (0.45 * a) + ")"; c.lineWidth = 8 - i * 2; c.beginPath(); c.moveTo(x - 60 + i * 14, y - 50 + i * 10); c.quadraticCurveTo(x, y - 4, x + 46 - i * 8, y + 40); c.stroke(); } c.globalCompositeOperation = "lighter"; for (let i = 0; i < 2; i++) { c.strokeStyle = "rgba(255,240,200," + (0.85 * a) + ")"; c.lineWidth = 3 - i; c.beginPath(); c.moveTo(x - 60 + i * 14, y - 50 + i * 10); c.quadraticCurveTo(x, y - 4, x + 46 - i * 8, y + 40); c.stroke(); } }
+    else if (dt === "pierce" && k < 1) { c.globalCompositeOperation = "lighter"; for (let i = 0; i < 9; i++) { const ang = (i - 4) * 0.16, L = 24 + 60 * Math.min(1, k * 2.2); c.strokeStyle = "rgba(244,236,214," + (0.85 * a) + ")"; c.lineWidth = i === 4 ? 3 : 1.4; c.beginPath(); c.moveTo(x + Math.cos(ang) * 6, y + Math.sin(ang) * 6); c.lineTo(x + Math.cos(ang) * L, y + Math.sin(ang) * L); c.stroke(); } c.globalCompositeOperation = "source-over"; c.fillStyle = "rgba(255,250,232," + a + ")"; c.strokeStyle = "rgba(60,44,14," + (0.6 * a) + ")"; c.lineWidth = 1.5; c.beginPath(); for (let i = 0; i < 8; i++) { const an = i / 8 * 6.283, rr = i % 2 ? 5 : 16; c.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); } c.closePath(); c.fill(); c.stroke(); glowC(c, x, y, 20 + 20 * k, "255,246,220", 0.8 * a); }
+    else if (dt === "blunt" && e < 600) { const q = e / 600, b2 = 1 - q; c.strokeStyle = "rgba(255,232,170," + (0.8 * b2) + ")"; c.lineWidth = 5 * b2 + 1; c.beginPath(); c.ellipse(x + 10, gy, 30 + 150 * q, (30 + 150 * q) * 0.22, 0, 0, 7); c.stroke(); c.strokeStyle = "rgba(240,224,190," + (0.5 * b2) + ")"; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 18 + 90 * q, 0, 7); c.stroke(); }
+    else if (dt === "fire" && e < 900) { c.globalCompositeOperation = "lighter"; for (const f of P) { const fe = e - f.d; if (fe < 0 || fe > f.l) continue; const q = fe / f.l, fx = x + f.x + Math.sin(fe / 60 + f.x) * 5, fy = y + f.y - q * f.v; const r = f.r * (1 - q * 0.6); const g = c.createRadialGradient(fx, fy, 0, fx, fy, r); g.addColorStop(0, "rgba(255,246,200," + (0.9 * (1 - q)) + ")"); g.addColorStop(0.45, "rgba(255,190,80," + (0.7 * (1 - q)) + ")"); g.addColorStop(1, "rgba(220,150,40,0)"); c.fillStyle = g; c.beginPath(); c.arc(fx, fy, r, 0, 7); c.fill(); } }
+    else if (dt === "frost" && e < 800) { const q = Math.min(1, e / 260), b2 = 1 - Math.max(0, (e - 400) / 400); for (const f of P) { c.save(); c.translate(x + f.x * q, y + f.y * q); c.rotate(f.a); c.fillStyle = "rgba(214,240,255," + (0.85 * b2) + ")"; c.strokeStyle = "rgba(120,170,210," + (0.9 * b2) + ")"; c.lineWidth = 1; c.beginPath(); c.moveTo(0, -f.r * 1.8); c.lineTo(f.r * 0.5, 0); c.lineTo(0, f.r * 1.8); c.lineTo(-f.r * 0.5, 0); c.closePath(); c.fill(); c.stroke(); c.restore(); } glowC(c, x, y, 50 * q, "190,230,255", 0.5 * b2); }
+    else if (dt === "light" && e < 520) { c.globalCompositeOperation = "lighter"; const R = rng(((e / 70) | 0) + 3), b2 = 1 - e / 520; for (let i = 0; i < (lite ? 1 : 2); i++) { c.strokeStyle = "rgba(222,206,255," + (0.95 * b2) + ")"; c.lineWidth = 3.2 - i; zig(c, x - 30 + i * 30, 0, x, y, R, 9, 46); c.stroke(); c.strokeStyle = "rgba(255,255,250," + b2 + ")"; c.lineWidth = 1.2; c.stroke(); } glowC(c, x, y, 70, "210,196,255", 0.6 * b2); }
+    else if (dt === "holy" && e < 800) { const b2 = 1 - e / 800, w = 34 + 20 * Math.min(1, e / 200); c.globalCompositeOperation = "lighter"; const g = c.createLinearGradient(x - w, 0, x + w, 0); g.addColorStop(0, "rgba(255,236,170,0)"); g.addColorStop(0.5, "rgba(255,244,200," + (0.6 * b2) + ")"); g.addColorStop(1, "rgba(255,236,170,0)"); c.fillStyle = g; c.fillRect(x - w, 0, w * 2, gy + 6); for (let i = 0; i < 8; i++) { const an = i / 8 * 6.283 + e / 400; c.strokeStyle = "rgba(255,232,150," + (0.6 * b2) + ")"; c.lineWidth = 2; c.beginPath(); c.moveTo(x + Math.cos(an) * 20, y + Math.sin(an) * 20); c.lineTo(x + Math.cos(an) * 64, y + Math.sin(an) * 64); c.stroke(); } }
+    else if (dt === "shadow" && e < 900) { const b2 = 1 - e / 900; for (const f of P) { const q = Math.min(1, e / 500), fx = x + f.x * (1 - q), fy = y + f.y * (1 - q); const g = c.createRadialGradient(fx, fy, 0, fx, fy, f.r * 2); g.addColorStop(0, "rgba(120,80,170," + (0.7 * b2) + ")"); g.addColorStop(1, "rgba(40,20,70,0)"); c.fillStyle = g; c.beginPath(); c.arc(fx, fy, f.r * 2, 0, 7); c.fill(); } glowC(c, x, y, 40, "176,140,230", 0.5 * b2); }
+    else if (dt === "acid" && e < 800) { const b2 = 1 - e / 800; for (const f of P) { const q = e / 800, fx = x + f.x * Math.min(1, e / 200), fy = y + f.y * Math.min(1, e / 200) + q * q * 60; c.fillStyle = "rgba(150,236,110," + (0.85 * b2) + ")"; c.beginPath(); c.arc(fx, fy, f.r * 0.6, 0, 7); c.fill(); } c.fillStyle = "rgba(120,200,80," + (0.45 * b2) + ")"; c.beginPath(); c.ellipse(x + 10, gy, 60, 12, 0, 0, 7); c.fill(); }
+    c.restore();
+  }
+  function mkDtP(dt, n) { const R = rng(dt.length * 97 + 11); return Array.from({ length: n }, () => ({ x: (R() - 0.5) * 70, y: (R() - 0.5) * (dt === "fire" ? 30 : 80), r: 7 + R() * (dt === "fire" ? 18 : 6), v: 60 + R() * 110, l: 360 + R() * 420, d: R() * 260, a: R() * 6.28 })); }
   function slash(c, x, y, r, a0, a1, k, wgt) {
     const a = a0 + (a1 - a0) * Math.min(1, k * 2.2), fade = 1 - seg(k, 0.3, 1), tail = Math.max(a0, a - 1.15);
     if (fade <= 0 || a - tail < 0.05) return;
@@ -293,6 +317,10 @@
       const dustA = mkBurst(31, 7, AX - 10, GY + 2, T.wind, { v: 1.6, r: 8, life: 600, a0: -Math.PI, spread: Math.PI, jx: 40, grow: 1, al: 0.3 });
       const embers = M === "spell" ? mkBurst(37, 22, DX - 20, GY - 90, T.imp, { v: 4, r: 2.2, life: 800, a0: -Math.PI, spread: Math.PI * 2, jx: 30, jy: 30, stagger: 120 }) : [];
       const fallDust = info.killed ? mkBurst(43, 12, DX, GY + 4, T.fall + 300, { v: 2.6, r: 10, life: 800, a0: -Math.PI, spread: Math.PI, jx: 80, grow: 1, al: 0.35 }) : [];
+      // 4.3: the fallen dissolve upward into gold dust (or green ichor for the dead and the monstrous); damage-type particles
+      const JL = window.OnyxJuice && window.OnyxJuice.on && !window.OnyxJuice.on();
+      const motesD = info.killed ? mkBurst(47, JL ? 14 : 40, DX, GY - 70, T.fall, { v: 2.2, r: 2.4, life: 1000, a0: -Math.PI * 0.95, spread: Math.PI * 0.9, jx: 50, jy: 70, stagger: 380 }) : [];
+      const dtP = hit && info.dt ? mkDtP(info.dt, JL ? 6 : info.dt === "fire" ? 18 : 12) : [];
       const psparks = hit && info.parry ? mkBurst(53, 28, hx0 - 30, hy0 - 6, T.imp, { v: 10, r: 1.8, life: 420, streak: true, a0: -Math.PI * 1.25, spread: Math.PI * 1.5 }) : [];
       const sCol = M === "spell" ? (info.glow || "255,214,140") : M === "acid" ? "150,236,110" : "255,226,150";
       // 4.2: a gunshot (muzzle flash + tracer), green acid that splashes, a lobbed charge that blasts
@@ -308,6 +336,7 @@
         if (stopUntil) { if (now < stopUntil) t0 += now - lastNow; else stopUntil = 0; }
         lastNow = now;
         let t = warp((now - t0) * spd);
+        if (window.__onyxImpHold != null) { const tl = T.imp + window.__onyxImpHold; if (t >= tl) { t = tl; window.__onyxShotHeld = 1; } } // test hook: hold just after the blow
         if (window.__onyxShotHold && ranged) { const tl = T.imp - window.__onyxShotHold; if (t >= tl) { t = tl; window.__onyxShotHeld = 1; } }
         if (!stopped && t >= T.imp && hit && (crit || info.killed) && JU && JU.on()) { stopped = true; stopUntil = now + (crit && info.killed ? 90 : crit ? 80 : 68); JU.stats.stops++; t = warp((now - t0) * spd); }
         const c = cx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
@@ -315,9 +344,10 @@
         let zoom = 1, shx = 0, shy = 0;
         const drift = ease(seg(t, 0, T.out)) - 0.5; // -0.5 .. 0.5
         if (crit) { const z = seg(t, T.imp - 300, T.imp - 40) - seg(t, T.imp + 260, T.imp + 700); zoom = 1 + 0.16 * eOut(clamp(z, 0, 1)); }
+        else { const z = seg(t, T.in, T.wind) - seg(t, T.imp + 200, T.end); zoom = 1 + 0.07 * ease(clamp(z, 0, 1)); } // 4.3: a gentle push-in
         if (hit && t > T.imp && t < T.imp + 280) { const k = (1 - (t - T.imp) / 280) * (JU && !JU.on() ? 0 : crit ? 10 : info.killed ? 7 : 5); shx = Math.sin(t / 15) * k; shy = Math.cos(t / 21) * k * 0.6; }
         if ((M === "siege" || M === "cart") && t > T.imp && t < T.imp + 320) { shy += Math.sin(t / 14) * 7 * (1 - (t - T.imp) / 320); }
-        const fx = crit ? (DX * 0.7 + AX * 0.3) : (DX + AX) / 2, fy = GY - 60;
+        const fx = crit ? (DX * 0.7 + AX * 0.3) : t < T.imp ? lerpN((DX + AX) / 2, AX + 60, seg(t, T.in, T.wind) * (1 - seg(t, T.wind, T.imp))) : (DX + AX) / 2, fy = GY - 60;
         const cam = (par) => { const ex = kScale * (fx - fx * zoom + shx * par - drift * 26 * par), ey = kScale * (fy - fy * zoom + shy * par); if (MIR) c.setTransform(-kScale * zoom, 0, 0, kScale * zoom, kScale * W - ex, ey); else c.setTransform(kScale * zoom, 0, 0, kScale * zoom, ex, ey); };
         const unflip = (x0) => { if (MIR) { c.translate(x0, 0); c.scale(-1, 1); c.translate(-x0, 0); } };
         // far layer
@@ -392,6 +422,7 @@
           if (M === "spell") burst(c, embers, t, info.glow || "255,214,140", -0.6, true);
           if (M === "acid") { burst(c, acidS, t, "150,236,110", 1.2); const k3 = (t - T.imp) / 420; if (k3 < 1) glowC(c, hx0, hy0 + 10, 30 + 50 * k3, "140,230,100", 0.55 * (1 - k3)); }
           if (M === "siege" || M === "cart" || M === "charge") burst(c, dust, t, scene.night ? "90,96,100" : "170,154,124", -0.25);
+          dtFx(c, info.dt, t - T.imp, hx0 - 20, hy0, GY, dtP, JL);
         }
         if (M === "lob" && t >= T.imp && t < T.imp + 1100) {
           // the blast goes off whether or not it hits squarely: flash, shock ring, sparks and smoke
@@ -400,7 +431,7 @@
           burst(c, blast, t, "255,220,140", 1.1, true); burst(c, smoke, t, scene.night ? "70,74,78" : "150,140,124", -0.3);
         }
         if (!hit && t >= T.imp && t < T.imp + 500) { const k = (t - T.imp) / 500; c.save(); c.strokeStyle = `rgba(240,232,210,${0.5 * (1 - k)})`; c.lineWidth = 2; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(DX - 60 - i * 10, GY - 120 + i * 24); c.lineTo(DX - 90 - i * 10 - 40 * k, GY - 120 + i * 24); c.stroke(); } c.restore(); }
-        if (info.killed) burst(c, fallDust, t, scene.night ? "90,96,100" : "170,154,124", -0.2);
+        if (info.killed) { burst(c, fallDust, t, scene.night ? "90,96,100" : "170,154,124", -0.2); burst(c, motesD, t, info.d.ichor ? "150,236,110" : "255,222,140", -0.9, true); if (t > T.fall && t < T.fall + 500) glowC(c, DX, GY - 70, 90, info.d.ichor ? "140,230,100" : "255,220,140", 0.35 * Math.sin(seg(t, T.fall, T.fall + 500) * Math.PI)); }
         if (crit && t >= T.imp && t < T.imp + 200) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = "lighter"; c.fillStyle = `rgba(255,232,180,${0.2 * (1 - (t - T.imp) / 200)})`; c.fillRect(0, 0, cv.width, cv.height); c.restore(); cam(1); }
         // ambient motes (day pollen, night fireflies) and the near layer
         c.save(); c.globalCompositeOperation = "lighter"; for (const m of motes) { const xx = (m[0] + now * 0.01 * m[2]) % W, yy = m[1] + Math.sin(now / 900 + m[3]) * 10; const a = scene.night ? 0.5 + 0.5 * Math.sin(now / 300 + m[3]) : 0.35; c.fillStyle = scene.night ? `rgba(230,214,120,${a})` : `rgba(255,246,214,${a})`; c.beginPath(); c.arc(xx, yy, scene.night ? 1.8 : m[2], 0, 7); c.fill(); } c.restore();

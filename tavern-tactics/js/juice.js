@@ -30,7 +30,7 @@
   function clock(t) { t = t == null ? performance.now() : t; return (freezeAt ? freezeAt : t) - frozenTotal; }
 
   function labels() {
-    const txt = "Board animations: " + (mode === "full" ? "Full" : "Reduced");
+    const txt = "Graphics: " + (mode === "full" ? "Full" : "Reduced");
     document.querySelectorAll(".anim-label").forEach((x) => (x.textContent = txt));
     document.querySelectorAll("[data-go=anim]").forEach((b) => b.setAttribute("aria-pressed", mode === "full" ? "true" : "false"));
   }

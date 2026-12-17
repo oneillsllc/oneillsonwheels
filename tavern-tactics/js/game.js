@@ -1698,7 +1698,13 @@
       roll: R.roll, need: Math.max(1, (R.ac || 0) - (R.bonus || 0)), bonus: R.bonus, ac: R.ac, auto: R.auto, adv: R.adv, r1: R.r1, r2: R.r2, tint: R.tint,
       parry: !!R.py, hold: !!(R.ct && !(R.hit && after <= 0)),
     };
-    window.__onyxLastScene = { a: info.a.name, d: info.d.name, kind: info.kind, dmg: info.dmg, hp0: info.d.hp0, hp1: info.d.hp1, killed: info.killed, motion: info.motion, terrain: info.terrain, speed };
+    // 4.3: the scene paints the strike by damage type, and the dead and the monstrous fall as green ichor instead of gold dust
+    try { info.dt = rv16() || G.lc ? dtOf(a, R.o) : null; } catch (e) { info.dt = null; }
+    if (!info.dt) info.dt = info.motion === "acid" ? "acid" : info.motion === "spell" ? "light" : ["arrow", "bolt", "gun", "sling"].includes(info.motion) ? "pierce" : "slash";
+    info.d.ichor = !!(G.lc && d.side === "e") || facOf(d.side) === "undead" || ["skel", "wight", "troll", "trollking", "wolf", "swolf"].includes(d.type);
+    if (OnyxBattle.setLc) OnyxBattle.setLc(!!G.lc);
+    if (window.__onyxForceDt) info.dt = window.__onyxForceDt; // test hook
+    window.__onyxLastScene = { dt: info.dt, a: info.a.name, d: info.d.name, kind: info.kind, dmg: info.dmg, hp0: info.d.hp0, hp1: info.d.hp1, killed: info.killed, motion: info.motion, terrain: info.terrain, speed };
     try {
       // painted backdrops stream in the background; give the two we need a brief moment, else the drawn scenery stands in
       if (OnyxBattle.prime) { OnyxBattle.prime(); for (let i = 0; i < 8 && !(OnyxBattle.bgReady(info.terrain.a) && OnyxBattle.bgReady(info.terrain.d)); i++) await new Promise((r) => setTimeout(r, 50)); }
@@ -3888,6 +3894,21 @@
     ctx.drawImage(shadowSpr, x - w / 2 + 6 * big, y - h / 2 + 3 * big, w, h);
     ctx.drawImage(shadowSpr, x - w * 0.36, y - h * 0.36, w * 0.72, h * 0.72);
   }
+  // 4.3: a team-coloured rim round every piece's base (emerald, lilac, teal or ivory: never red) and a gold chevron
+  // on the rim pointing the way the piece faces, so facing reads even zoomed right out
+  const RIMC = { p: ["47,170,104", "240,212,142"], e: ["150,110,200", "214,196,240"], q: ["44,160,150", "190,240,226"], n: ["200,196,180", "246,240,220"] };
+  function teamRim(u, x, y) {
+    const tm = u.side === "n" || u.peace ? "n" : u.side === "q" ? "q" : team(u.side), C = RIMC[tm] || RIMC.n;
+    const r = (G.lc ? R * 0.62 : (u.type === "hero" || u.type === "troll" ? 26 : 21) + 4), ry = r * (G.lc ? 0.5 : 0.6), cy = y + 1.5;
+    ctx.save();
+    ctx.lineWidth = 5; ctx.strokeStyle = "rgba(4,8,6,0.55)"; ctx.beginPath(); ctx.ellipse(x, cy, r, ry, 0, 0, 7); ctx.stroke();
+    ctx.lineWidth = 2.6; ctx.strokeStyle = "rgba(" + C[0] + ",0.95)"; ctx.beginPath(); ctx.ellipse(x, cy, r, ry, 0, 0, 7); ctx.stroke();
+    const f = FACEM[u.id] || (natFace(u) || 1);
+    const fx = x + f * r, fy = cy;
+    ctx.fillStyle = "rgba(4,8,6,0.7)"; ctx.beginPath(); ctx.moveTo(fx + f * 8, fy); ctx.lineTo(fx - f * 3, fy - 6.5); ctx.lineTo(fx - f * 3, fy + 6.5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "rgba(" + C[1] + ",1)"; ctx.beginPath(); ctx.moveTo(fx + f * 6, fy); ctx.lineTo(fx - f * 1.5, fy - 4.5); ctx.lineTo(fx - f * 1.5, fy + 4.5); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
   function groundRing(x, y, r, us, pulse, a0, a1) {
     const rx = r + 6, ry = (r + 6) * 0.6, cy = y + 1;
     if (us === "ready") {
@@ -3912,6 +3933,7 @@
     const s = scene3d.getContext("2d");
     s.setTransform(1, 0, 0, 1, 0, 0); s.clearRect(0, 0, scene3d.width, scene3d.height); s.drawImage(B.img, 0, 0);
     s.setTransform(sc, 0, 0, sc, B.pad * sc, B.pad * sc);
+    fx43Grid(s); // 4.3: the soft hex grid sits on the mat, under raised blocks and props
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) { const b = B.bodies[c + "," + r]; if (b) { const f = flatC(c, r); s.drawImage(b, f.x - b.ox, f.y - elevOf(c, r) - b.oy, b.w, b.h); } }
       for (let c = 0; c < COLS; c++) { propAt(c, r, "back", s); propAt(c, r, "front", s); }
@@ -3938,6 +3960,24 @@
       ctx.restore();
     }
     ctx.restore();
+  }
+  // 4.3: board atmosphere (js/fx43.js): soft grid, rippling water, motes and fireflies, table light. Pure presentation.
+  const FX43T = [];
+  function fx43(now, d) {
+    const F = window.OnyxFX43, full = !J || J.on(), night = (rv7() || G.lc) && wxNow().night;
+    const vw = view.w / cam.z, vh = view.h / cam.z, x0 = cam.x - vw / 2, y0 = cam.y - vh / 2, x1 = x0 + vw, y1 = y0 + vh;
+    FX43T.length = 0;
+    for (const t of G.map) { const k = key(t.c, t.r); if (!vis[k]) continue; const p = center(t.c, t.r); if (p.x < x0 - R || p.x > x1 + R || p.y < y0 - R || p.y > y1 + R) continue; FX43T.push({ x: p.x, y: p.y, t: t.t, v: (t.c * 7 + t.r * 13) % 4 }); }
+    const o = { ctx, now, lc: !!G.lc, night, full, tiles: FX43T, view: { x0, y0, x1, y1 }, R };
+    F.water(o); F.particles(o);
+    F.light(ctx, view.w, view.h, d, !!G.lc, night);
+    ctx.setTransform(d * cam.z, 0, 0, d * cam.z, d * (view.w / 2 - cam.x * cam.z), d * (view.h / 2 - cam.y * cam.z));
+  }
+  function fx43Grid(s) {
+    if (!window.OnyxFX43 || !T3) return;
+    FX43T.length = 0;
+    for (const t of G.map) { if (!G.explored[key(t.c, t.r)]) continue; const p = center(t.c, t.r); FX43T.push({ x: p.x, y: p.y }); }
+    OnyxFX43.grid({ ctx: s, tiles: FX43T, lc: !!G.lc, R });
   }
   function hearthLight(now) {
     // warm flickering hearth and torch light around taverns, camps and mines; strongest after dark
@@ -4025,6 +4065,7 @@
       const base = center(u.c, u.r), x = u.ax !== undefined ? u.ax : base.x, y = (u.ay !== undefined ? u.ay : base.y) - (u.tw && u.ay === undefined ? 38 : 0);
       contactShadow(u, x, y);
       if (u === sel) { const g = ctx.createRadialGradient(x, y, 4, x, y, R); g.addColorStop(0, `rgba(240,212,142,${0.3 + 0.2 * pulse})`); g.addColorStop(1, "rgba(240,212,142,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, R, R * KZ, 0, 0, 7); ctx.fill(); }
+      if (!isBld(u) && !isCamp(u)) teamRim(u, x, y);
       if (G.lc && lcPiece(u, x, y)) return;
       if (u.type === "heart") {
         if (team(u.side) === "p") {
@@ -4162,6 +4203,7 @@
     for (const q of PLQL) namePlaque(q[0], q[1], q[2], q[3]);
     if (rv7()) wxDraw(now);
     if (T3) hearthLight(now);
+    if (window.OnyxFX43 && T3) fx43(now, d);
     for (const t of tgts) {
       const p = center(t.c, t.r), rr = t.type === "heart" ? R * 0.95 : 27, ky = T3 ? 0.62 : 1;
       ctx.strokeStyle = "rgba(6,10,8,0.6)"; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(p.x, p.y - 2, rr + 3, (rr + 3) * ky, 0, 0, 7); ctx.stroke();
