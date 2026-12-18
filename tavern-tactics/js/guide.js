@@ -23,6 +23,16 @@
 
   const PATCH_NOTES = [
     {
+      id: "u43", version: "5.1", date: "2026-12-17", title: "OT² 5.1: A bigger, roomier table in the classic painted style", tag: "Board",
+      bullets: [
+        "<b>A more spread-out board:</b> every hex is drawn larger and less squashed, and pieces sit a little smaller inside their hex, so there's open painted ground around each one and neighbours no longer crowd each other. The map, the rules and the length of a game are exactly the same.",
+        "<b>Classic painted look, sharper:</b> crisp antique-gold hex borders with a dark seam, shoreline foam breathing along the water, and a richer battle-scene frame with a punchier hit.",
+        "<b>Phone panel:</b> the bottom panel on portrait phones is capped lower, so more of the table stays in view. It scrolls as before.",
+        "Rules stay v19 (Last Call v18). Saves and online rooms carry over unchanged.",
+      ],
+      lesson: "board",
+    },
+    {
       id: "u42", version: "5.0.1", date: "2026-12-17", title: "OT² 5.0.1: Back to the classic look", tag: "Art",
       bullets: [
         "Back to the classic look: the 3D board is shelved while we rethink the visual style.",
@@ -444,6 +454,7 @@
     {
       id: "board", icon: "fit", title: "Larger Board, Zoom & Controls", blurb: "Wheel, pinch, drag, keys, controller and animations.", added: "u34",
       steps: [
+        { title: "A roomier table (5.1)", added: "u43", body: "In 5.1 the hexes are drawn <b>larger and less squashed</b>, and pieces sit a little smaller on them, so the table feels spread out and easy to read. Nothing about movement, range or game length changed.", tip: "Pinch or use the + and − buttons to zoom; the Whole board button shows everything at once. On phones the bottom panel is shorter and scrolls." },
         { title: "A bigger tabletop", body: "The board opens <b>up close around your Tavern</b>. You don't need to see it all at once: zoom out to the whole board, then back in to the miniatures.", added: "u29" },
         { title: "Desktop", body: "<b>Mouse wheel</b> zooms toward your cursor; <b>click and drag</b> to pan. Keys: <b>+</b> / <b>−</b> zoom, <b>0</b> whole board, <b>arrows</b> or <b>WASD</b> pan, <b>N</b> next piece, <b>Enter</b> end turn.", added: "u29" },
         { title: "Phone", body: "<b>Pinch</b> to zoom and <b>drag one finger</b> to pan. The buttons on the right: <b>+</b>, <b>−</b>, <b>whole board / back to the table</b>, and <b>find my hero</b>.", added: "u29" },
