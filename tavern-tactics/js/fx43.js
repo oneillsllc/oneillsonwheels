@@ -108,6 +108,17 @@
     c.restore();
   };
   // 5.2: diagonal golden sunbeams in clear daytime OT², soft drifting mist/moonbeams at night or Last Call bayou
+  let BEAM = null;
+  function beam() { // 5.3.1: silky feathered golden shaft, baked once
+    if (BEAM) return BEAM;
+    const b = document.createElement("canvas"); b.width = 128; b.height = 4; const x = b.getContext("2d");
+    const g = x.createLinearGradient(0, 0, 128, 0);
+    g.addColorStop(0, "rgba(255,242,190,0)");
+    g.addColorStop(0.5, "rgba(255,240,182,0.065)");
+    g.addColorStop(1, "rgba(255,242,190,0)");
+    x.fillStyle = g; x.fillRect(0, 0, 128, 4);
+    return (BEAM = b);
+  }
   X.sunbeams = function (o) {
     if (!o.full) return;
     const c = o.ctx, v = o.view, t = o.now / 1000;
@@ -123,12 +134,8 @@
         c.save();
         c.translate(bx, v.y0 + h * 0.45);
         c.rotate(-0.38);
-        const g = c.createLinearGradient(-bw / 2, 0, bw / 2, 0);
-        g.addColorStop(0, "rgba(255,242,190,0)");
-        g.addColorStop(0.5, "rgba(255,240,182,0.065)");
-        g.addColorStop(1, "rgba(255,242,190,0)");
-        c.fillStyle = g;
-        c.fillRect(-bw / 2, -h * 0.85, bw, h * 1.7);
+        // 5.3.1: the shaft is a baked sprite (painted once) instead of a fresh linear gradient every frame
+        c.drawImage(beam(), -bw / 2, -h * 0.85, bw, h * 1.7);
         c.restore();
       }
     } else {

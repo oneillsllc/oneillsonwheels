@@ -23,6 +23,17 @@
 
   const PATCH_NOTES = [
     {
+      id: "u46", version: "5.3.1", date: "2026-12-17", title: "OT² 5.3.1: Smooth Sound & Smoother Play on Phones", tag: "Fix",
+      bullets: [
+        "<b>Fixed choppy, stuttering sound on Android phones:</b> the audio engine now asks the phone for a safe playback buffer instead of the smallest possible one, so music and sound effects stop crackling when the screen is busy.",
+        "<b>Music keeps its beat under load:</b> notes are now prepared further ahead (0.75 s instead of 0.4 s) and checked more often, and if the phone stalls for a long moment the music carries on in time instead of bunching notes together.",
+        "<b>Lighter reverb and cleaner sound on phones:</b> a shorter hall reverb on mobile, finished sounds are cleaned up right away, huge bursts of battle sounds are capped, and a soft limiter keeps loud crits and drum hits from clipping.",
+        "<b>Smoother board on phones:</b> sunbeams and the glowing halos around ready units, Taverns and Heroes are now painted once and reused every frame, and phone screens draw the board at a lighter pixel density, so frames finish faster and the sound stays steady. The 5.3 look, Overwatch and Mage elements are unchanged.",
+        "Tip: if a phone still struggles, <b>Settings → Graphics: Reduced</b> turns off moving particles and light effects for the lightest load.",
+      ],
+      lesson: "board",
+    },
+    {
       id: "u45", version: "5.3", date: "2026-12-17", title: "OT² 5.3: High-Intensity Battle Sequences, Bold Board Visuals & Mage Elements", tag: "Feature",
       bullets: [
         "<b>High-intensity battle choreography:</b> wind-up charge auras, melee dash afterimages, true hit-stop freeze-frames on impact, sweeping crescent slash smears, double shockwave rings, ejecting brass shell casings & vivid green ichor bursts in Last Call, heavy screen shake, kinetic slam damage numbers, cinematic letterbox zoom on Crits/Kills, and 50+ mote death dissolves (0% red).",
@@ -488,7 +499,7 @@
       ],
     },
     {
-      id: "board", icon: "fit", title: "Larger Board, Zoom & Controls", blurb: "Wheel, pinch, drag, keys, controller and animations.", added: "u34",
+      id: "board", icon: "fit", title: "Larger Board, Zoom & Controls", blurb: "Wheel, pinch, drag, keys, controller and animations.", added: "u46",
       steps: [
         { title: "A roomier table (5.1)", added: "u43", body: "In 5.1 the hexes are drawn <b>larger and less squashed</b>, and pieces sit a little smaller on them, so the table feels spread out and easy to read. Nothing about movement, range or game length changed.", tip: "Pinch or use the + and − buttons to zoom; the Whole board button shows everything at once. On phones the bottom panel is shorter and scrolls." },
         { title: "A bigger tabletop", body: "The board opens <b>up close around your Tavern</b>. You don't need to see it all at once: zoom out to the whole board, then back in to the miniatures.", added: "u29" },
@@ -499,6 +510,7 @@
         { title: "Hits you can feel", body: "<b>Crits and kills</b> freeze the frame for a beat and give the table a small shake. Numbers float over the hex: <b>-8</b> damage, <b>CRIT -14!</b>, <b>+6</b> heal, <b>+25g</b> plunder, <b>MISS</b>, <b>BLOCKED</b>. Gold coins fly on plunder, a green shimmer marks heals and buffs.", added: "u34" },
         { title: "4.3: a roomier, richer board", body: "Pieces now stand a size smaller inside their hex, so nothing overlaps; the board opens closer and you can pinch or use <b>−</b> to see more. Every piece has a <b>team-coloured rim</b> (emerald for you, lilac for foes, teal for allies) and a <b>gold chevron</b> on it pointing the way it faces. Water ripples, fireflies come out at night, and in battle scenes each damage type has its own strike (slash, pierce, blunt shockwave, fire, frost, lightning, holy, shadow, acid).", tip: "Last Call has its own ruined-parish terrain: streets, bayou, cypress swamp, levees and wrecked cars.", added: "u39" },
         { title: "Graphics: Full / Reduced", body: "Open the <b>pause menu</b> (or <b>Sound &amp; Music</b>) and tap <b>Graphics</b> (it used to be called Board animations) to switch <b>Full</b> or <b>Reduced</b>. Reduced also drops the 4.3 drifting particles and rippling water. It stops the bobbing, hopping, hit-stop, shake and sparks; floating numbers still appear, held still. It is saved on this device and starts Reduced if your device asks for reduced motion.", tip: "Prone to motion sickness or on an older phone? Choose Reduced.", added: "u34" },
+        { title: "Smooth sound on phones (5.3.1)", added: "u46", body: "If music or sound effects ever sound <b>choppy or crackly</b> on a phone, 5.3.1 fixes the usual cause: the game now uses a safer audio buffer, prepares music further ahead, uses a lighter reverb on phones and keeps loud battle hits from clipping. Phones also draw the board a little lighter so frames finish in time and the sound stays steady.", tip: "Still choppy on an older phone? Set <b>Graphics: Reduced</b> in the pause menu or Sound &amp; Music for the lightest load." },
         { title: "Sound & Music: the soundtrack", body: "Open <b>Sound &amp; Music</b> from the title screen or the pause menu to set the <b>Music</b> and <b>Effects</b> volume separately, or tick <b>Mute everything</b>. Your settings are saved on this device, and sound starts after your first tap.<br>The music follows the game: the title theme on the menus, a calm board loop early in a match, your faction's theme from turn 12, and battle music during battle scenes, then a victory or defeat stinger. <b>Last Call</b> has its own eerie setup theme, a sparse bayou day, and a night theme that grows heavier with each night, plus rescue and overrun stingers. Themes crossfade smoothly.", added: "u38" },
       ],
     },

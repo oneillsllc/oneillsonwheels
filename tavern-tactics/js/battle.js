@@ -27,7 +27,7 @@
     let w = Math.min(vw * 0.96, 900), h = (w * H) / W;
     if (h > vh * 0.7) { h = vh * 0.7; w = (h * W) / H; }
     const fr = el.querySelector(".bt-frame"); fr.style.width = w + "px"; fr.style.height = h + "px";
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = Math.min((() => { try { return window.matchMedia && matchMedia("(pointer: coarse)").matches && Math.min(window.innerWidth, window.innerHeight) <= 820 ? 1.5 : 2; } catch (e) { return 2; } })(), window.devicePixelRatio || 1); // 5.3.1: 1.5x on phones
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + "px"; cv.style.height = h + "px";
     kScale = (w * dpr) / W;
   }
@@ -78,7 +78,7 @@
   B.base = "img/scenes/";
   function bgImg(t) {
     const n = LCB ? BG_LC[t] || "lc-street" : BG[t] || "meadow";
-    if (!BGI[n] && !window.__onyxNoArt) { const im = new Image(); im.decoding = "async"; BGI[n] = { im, ok: false }; im.onload = () => { BGI[n].ok = true; }; im.onerror = () => { BGI[n].fail = true; }; im.src = B.base + n + ".webp?v=u45"; }
+    if (!BGI[n] && !window.__onyxNoArt) { const im = new Image(); im.decoding = "async"; BGI[n] = { im, ok: false }; im.onload = () => { BGI[n].ok = true; }; im.onerror = () => { BGI[n].fail = true; }; im.src = B.base + n + ".webp?v=u46"; }
     return BGI[n] && BGI[n].ok ? BGI[n].im : null;
   }
   B.prime = (ts) => { (ts || Object.keys(LCB ? BG_LC : BG)).forEach(bgImg); };

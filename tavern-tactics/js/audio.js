@@ -18,17 +18,61 @@
     sfxBus.gain.setTargetAtTime(curve(st.sfx) * 0.9, t, 0.05);
     musBus.gain.setTargetAtTime(curve(st.music) * 2.8, t, 0.08);
   }
+  // ---------- 5.3.1 mobile smoothness ----------
+  let MOBILE = false;
+  function isMobile() {
+    try {
+      const coarse = window.matchMedia && matchMedia("(pointer: coarse)").matches;
+      const small = Math.min(screen.width || 9999, screen.height || 9999) <= 900;
+      return !!(coarse && small) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || "");
+    } catch (e) { return false; }
+  }
+  // Live voices (sources started but not yet ended). Finished nodes disconnect themselves so the audio graph never
+  // carries dead voices, and on phones a burst of combat sounds can't pile up past a safe polyphony cap.
+  let liveSfx = 0, liveMus = 0, inSfx = false;
+  const SFX_CAP = 28;
+  function hookVoices(c) {
+    for (const m of ["createOscillator", "createBufferSource"]) {
+      const orig = c[m].bind(c);
+      c[m] = function () {
+        const n = orig(), st = n.start.bind(n);
+        let counted = false;
+        n.start = function (...a) {
+          if (!counted) {
+            counted = true; n.__sfx = inSfx;
+            if (inSfx) liveSfx++; else liveMus++;
+            n.addEventListener("ended", () => {
+              if (n.__sfx) liveSfx = Math.max(0, liveSfx - 1); else liveMus = Math.max(0, liveMus - 1);
+              try { n.disconnect(); } catch (e) {}
+            });
+          }
+          return st(...a);
+        };
+        return n;
+      };
+    }
+  }
+  A.voices = () => ({ sfx: liveSfx, music: liveMus, mobile: MOBILE, cap: SFX_CAP });
+
   function ensure() {
     if (!A.unlocked) return null;
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
-      try { ctx = new AC({ latencyHint: "interactive" }); } catch (e) { ctx = new AC(); }
+      // 5.3.1: "playback" asks for a comfortably large output buffer. The old "interactive" hint asked for the
+      // smallest buffer the device allows, which crackles and chops on phones whenever a frame or the GPU runs long.
+      try { ctx = new AC({ latencyHint: "playback" }); } catch (e) { ctx = new AC(); }
+      MOBILE = isMobile();
+      hookVoices(ctx);
       master = ctx.createGain();
       const comp = ctx.createDynamicsCompressor();
       comp.threshold.value = -14; comp.ratio.value = 3;
-      master.connect(comp); comp.connect(ctx.destination);
-      meter = ctx.createAnalyser(); meter.fftSize = 2048; comp.connect(meter);
+      master.connect(comp);
+      // 5.3.1: a soft brick-wall limiter after the gentle compressor, so loud battle bursts (crits, guns, drums) never clip or crackle
+      const lim = ctx.createDynamicsCompressor();
+      lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.12;
+      comp.connect(lim); lim.connect(ctx.destination);
+      meter = ctx.createAnalyser(); meter.fftSize = 2048; lim.connect(meter);
       sfxBus = ctx.createGain(); sfxBus.connect(master);
       musBus = ctx.createGain(); musBus.connect(master);
       musIn = musicChain(ctx, musBus);
@@ -161,7 +205,10 @@
   };
   A.play = function (name) {
     if (!A.on || !S[name] || !ensure()) return;
+    if (MOBILE && liveSfx >= SFX_CAP) { A.dropped = (A.dropped || 0) + 1; return; } // 5.3.1: drop overflow instead of crackling
+    inSfx = true;
     try { S[name](ctx.currentTime + 0.01); } catch (e) {}
+    inSfx = false;
   };
   A.sfxNames = Object.keys(S);
 
@@ -313,7 +360,8 @@
     dry.gain.value = 0.8; wet.gain.value = 0.55;
     const hp = c.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 38;
     inp.connect(hp); hp.connect(dry); dry.connect(out);
-    conv.buffer = makeIR(c, 2.9); hp.connect(conv); conv.connect(wet); wet.connect(out);
+    conv.buffer = makeIR(c, MOBILE ? 1.3 : 2.9); // 5.3.1: shorter tail on phones, much cheaper convolution
+    hp.connect(conv); conv.connect(wet); wet.connect(out);
     return inp;
   }
   // ---- synthesized choir (aah / ooh): detuned saw ensemble through formant filters, slow attack, delayed vibrato, breath
@@ -945,6 +993,7 @@
     }
   }
   let timer = null, play = null, curCue = null;
+  const LOOKAHEAD = 0.75; // 5.3.1: was 0.4 s; phones can stall the main thread for 150-350 ms per frame
   function sectionList(T) { return T.form.slice(); }
   function advance(p) {
     const T = p.T, X = p.song.sec[p.secs[p.si]];
@@ -980,9 +1029,12 @@
       if (!p.started) { if (!banksSettled() && ctx.currentTime < p.deadline) return; p.started = true; p.t = Math.max(p.t, ctx.currentTime + 0.1); }
       p.lvl = intensity;
       let guard = 0;
-      while (!p.done && p.t < ctx.currentTime + 0.4 && guard++ < 64) { try { playStep(p, tg); } catch (e) { A.lastError = String(e && e.stack || e); } advance(p); }
+      // 5.3.1: if the main thread stalled past the whole lookahead, the queued steps are already in the past and would all
+      // fire at once (a stutter / bunched beat). Slide the timeline forward so the music carries on in time instead.
+      if (p.started && p.t < ctx.currentTime - 0.03) { A.resyncs = (A.resyncs || 0) + 1; p.t = ctx.currentTime + 0.03; }
+      while (!p.done && p.t < ctx.currentTime + LOOKAHEAD && guard++ < 96) { try { playStep(p, tg); } catch (e) { A.lastError = String(e && e.stack || e); } advance(p); }
       if (p.done && !p.faded) { fadeOutPlay(p, 1.6); if (play === p) play = null; }
-    }, 90);
+    }, 60);
   }
   function stopTrack(fast) { if (play) { fadeOutPlay(play, fast ? 0.6 : 1.4); play = null; } }
 

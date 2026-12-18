@@ -3656,10 +3656,15 @@
     } else if (panel) { panel.style.maxHeight = ""; panel.classList.remove("can-scroll"); }
     if (dock) root.style.setProperty("--dock-h", dock.offsetHeight + "px");
   }
+  // 5.3.1: on phones the board canvas is capped at 1.5x pixel density (was 2x). Android phones report 2.6-3x, and the
+  // 2x canvas made every frame fill ~1.8x more pixels than 1.5x, which starved the main thread and made audio choppy.
+  function phoneDprCap() {
+    try { const coarse = window.matchMedia && matchMedia("(pointer: coarse)").matches; return coarse && Math.min(window.innerWidth, window.innerHeight) <= 820 ? 1.5 : 2; } catch (e) { return 2; }
+  }
   function resize() {
     syncViewport();
     const vv = window.visualViewport;
-    view.dpr = Math.min(2, window.devicePixelRatio || 1);
+    view.dpr = Math.min(phoneDprCap(), window.devicePixelRatio || 1);
     view.w = vv ? vv.width : window.innerWidth; view.h = vv ? vv.height : window.innerHeight;
     cvs.width = Math.round(view.w * view.dpr); cvs.height = Math.round(view.h * view.dpr);
     cvs.style.width = view.w + "px"; cvs.style.height = view.h + "px";
@@ -4041,6 +4046,27 @@
     }
     fogDirty = false;
   }
+  // 5.3.1: baked radial glows. Each distinct glow is painted once into a small sprite and stamped with drawImage,
+  // instead of building a new CanvasGradient every frame for every unit / building. Same colours, same falloff.
+  const GLOWC = new Map();
+  function glowSprite(stops, inner) {
+    inner = Math.max(0, Math.min(0.95, Math.round((inner || 0) * 32) / 32));
+    const key = inner + "|" + stops.map((q) => q[0] + ":" + q[1]).join(";");
+    let cv = GLOWC.get(key); if (cv) return cv;
+    cv = document.createElement("canvas"); cv.width = cv.height = 128;
+    const x = cv.getContext("2d"), g = x.createRadialGradient(64, 64, 64 * inner, 64, 64, 64);
+    for (const [o, col] of stops) g.addColorStop(o, col);
+    x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+    GLOWC.set(key, cv); return cv;
+  }
+  // stamps a glow of radii rx/ry centred at cx,cy; alpha scales the whole glow (as a pulsing centre alpha does)
+  function stampGlow(cx, cy, rx, ry, stops, inner, alpha) {
+    if (!(rx > 0) || !(ry > 0)) return;
+    const prev = ctx.globalAlpha;
+    if (alpha != null) ctx.globalAlpha = prev * Math.max(0, Math.min(1, alpha));
+    ctx.drawImage(glowSprite(stops, inner), cx - rx, cy - ry, rx * 2, ry * 2);
+    ctx.globalAlpha = prev;
+  }
   function waterShimmer(now) {
     // slow specular glints and ripple rings on open water you can see
     ctx.save(); ctx.lineCap = "round";
@@ -4102,7 +4128,7 @@
     const night = rv7() && wxNow().night, base = night ? 1 : 0.4;
     if (!night) return;
     ctx.save(); ctx.globalCompositeOperation = "lighter";
-    const glow = (x, y, rad, a, col) => { const g = ctx.createRadialGradient(x, y, 2, x, y, rad); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(0.5, `rgba(${col},${a * 0.35})`); g.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, rad, rad * 0.75, 0, 0, 7); ctx.fill(); };
+    const glow = (x, y, rad, a, col) => { stampGlow(x, y, rad, rad * 0.75, [[0, `rgba(${col},1)`], [0.5, `rgba(${col},0.35)`], [1, `rgba(${col},0)`]], 2 / rad, a); };
     const fl = (s) => 0.82 + 0.1 * Math.sin(now / 90 + s) + 0.08 * Math.sin(now / 47 + s * 2.3);
     for (const u of G.units) {
       if (!unitSeen(u)) continue;
@@ -4184,21 +4210,20 @@
     const drawU0 = (u) => {
       const base = center(u.c, u.r), x = u.ax !== undefined ? u.ax : base.x, y = (u.ay !== undefined ? u.ay : base.y) - (u.tw && u.ay === undefined ? 38 : 0);
       contactShadow(u, x, y);
-      if (u === sel) { const g = ctx.createRadialGradient(x, y, 4, x, y, R); g.addColorStop(0, `rgba(240,212,142,${0.3 + 0.2 * pulse})`); g.addColorStop(1, "rgba(240,212,142,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, R, R * KZ, 0, 0, 7); ctx.fill(); }
+      if (u === sel) stampGlow(x, y, R, R * KZ, [[0, "rgba(240,212,142,1)"], [1, "rgba(240,212,142,0)"]], 4 / R, 0.3 + 0.2 * pulse);
       if (!isBld(u) && !isCamp(u)) teamRim(u, x, y);
       if (u.cl) venomRim(x, y, now);
       if (u.nac) nacAura(x, y, now);
       if (G.lc && lcPiece(u, x, y)) return;
       if (u.type === "heart") {
         if (team(u.side) === "p") {
-          const g = ctx.createRadialGradient(x, y - 6, 4, x, y - 6, R * 1.5); g.addColorStop(0, `rgba(60,170,105,${0.26 + 0.14 * pulse})`); g.addColorStop(1, "rgba(60,170,105,0)");
-          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - 6, R * 1.5, 0, 7); ctx.fill();
+          stampGlow(x, y - 6, R * 1.5, R * 1.5, [[0, "rgba(60,170,105,1)"], [1, "rgba(60,170,105,0)"]], 4 / (R * 1.5), 0.26 + 0.14 * pulse);
           if (Art.images.tavern) tavernPiece(x, y, now);
           else { const im = Art.images.logo, h = R * 2.25, w = im ? (h * im.width) / im.height : h * 0.75;
             if (im) { ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.85)"; ctx.shadowBlur = 12; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 7; ctx.drawImage(im, x - w / 2, y - h * 0.62, w, h); ctx.restore(); } }
         } else {
-          const sp = Art.spire(R * 2.1, TS), g = ctx.createRadialGradient(x, y, 4, x, y, R * 1.4);
-          g.addColorStop(0, `rgba(130,90,170,${0.22 + 0.1 * pulse})`); g.addColorStop(1, "rgba(130,90,170,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R * 1.4, 0, 7); ctx.fill();
+          const sp = Art.spire(R * 2.1, TS);
+          stampGlow(x, y, R * 1.4, R * 1.4, [[0, "rgba(130,90,170,1)"], [1, "rgba(130,90,170,0)"]], 4 / (R * 1.4), 0.22 + 0.1 * pulse);
           ctx.drawImage(sp, x - sp.ox, y - sp.oy - 6, sp.width / TS, sp.height / TS);
         }
         hpBar(x, y + R * 0.74, 58, u.hp / u.mhp);
@@ -4210,7 +4235,7 @@
       }
       if (isCamp(u)) {
         const pc = T3 && T3.camp && T3.camp(u.type, R, TS), sp = pc || Art.campSprite(u.type, u.ally || "m", TS), k = pc ? 1 : 0.92;
-        if (u.ally) { const g = ctx.createRadialGradient(x, y, 4, x, y, R * 1.1); const col = team(u.ally) === "p" ? "60,170,105" : "130,90,170"; g.addColorStop(0, `rgba(${col},${0.22 + 0.12 * pulse})`); g.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R * 1.1, 0, 7); ctx.fill(); }
+        if (u.ally) { const col = team(u.ally) === "p" ? "60,170,105" : "130,90,170"; stampGlow(x, y, R * 1.1, R * 1.1, [[0, `rgba(${col},1)`], [1, `rgba(${col},0)`]], 4 / (R * 1.1), 0.22 + 0.12 * pulse); }
         if (pc) { ctx.drawImage(sp, x - sp.ox, y - sp.oy, sp.w, sp.h); if (u.ally) { const col = team(u.ally) === "p" ? "#2f9a5c" : "#8a5ab0"; ctx.fillStyle = col; ctx.strokeStyle = "#e9c66a"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x + R * 0.5, y - R * 1.05); ctx.lineTo(x + R * 0.82, y - R * 1.0); ctx.lineTo(x + R * 0.5, y - R * 0.86); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.strokeStyle = "#3a2a18"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(x + R * 0.5, y - R * 1.1); ctx.lineTo(x + R * 0.5, y - R * 0.6); ctx.stroke(); } }
         else ctx.drawImage(sp, x - sp.ox * k, y - sp.oy * k - 4, sp.w * k, sp.h * k);
         return;
@@ -4248,9 +4273,7 @@
       const half = spr ? spr.width / TS / 2 : r;
       const us = isMine(u) && G.side === me() && !G.over ? uState(u) : null;
       if (us === "ready" && !G.busy) {
-        const gl = ctx.createRadialGradient(x, y - 2, r * 0.7, x, y - 2, r * 2.4);
-        gl.addColorStop(0, `rgba(255,226,140,${0.5 + 0.35 * pulse})`); gl.addColorStop(1, "rgba(255,226,140,0)");
-        ctx.fillStyle = gl; ctx.beginPath(); ctx.ellipse(x, y - 2, r * 2.4, r * 2.4 * KZ, 0, 0, 7); ctx.fill();
+        stampGlow(x, y - 2, r * 2.4, r * 2.4 * KZ, [[0, "rgba(255,226,140,1)"], [1, "rgba(255,226,140,0)"]], 0.7 / 2.4, 0.5 + 0.35 * pulse);
       }
       if (!spr && us && !G.busy && (us === "ready" || us === "part")) groundRing(x, y, r, us, pulse, 0, 7);
       if (spr) ctx.drawImage(spr, x - half, y - half - 2, half * 2, half * 2);
@@ -5625,7 +5648,7 @@
   // a captured or open neutral tavern stands on its hex; a lantern glows while it is held
   function drawNeutralTav(t, now) {
     const p = center(t.c, t.r), im = Art.images.ntav, h = R * 1.5;
-    if (t.owner) { const col = team(t.owner) === "p" ? "60,170,105" : "130,90,170", g = ctx.createRadialGradient(p.x, p.y - 8, 3, p.x, p.y - 8, R * 1.1); g.addColorStop(0, "rgba(" + col + ",0.28)"); g.addColorStop(1, "rgba(" + col + ",0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y - 8, R * 1.1, 0, 7); ctx.fill(); }
+    if (t.owner) { const col = team(t.owner) === "p" ? "60,170,105" : "130,90,170"; stampGlow(p.x, p.y - 8, R * 1.1, R * 1.1, [[0, "rgba(" + col + ",0.28)"], [1, "rgba(" + col + ",0)"]], 3 / (R * 1.1)); }
     if (im && im.width) {
       const w = (h * im.width) / im.height;
       ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.6)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 4;
@@ -5639,7 +5662,7 @@
   // the tier sign hung beside a Tavern: one to three gold mugs
   function drawTierSign(u, x, y, now) {
     const n = tvTier(u.side), sx = x + R * 0.78, sy = y - R * 1.32;
-    if (n >= 3) { const g = ctx.createRadialGradient(x, y - 10, 4, x, y - 10, R * 1.7); g.addColorStop(0, "rgba(246,212,120," + (0.2 + 0.1 * Math.sin(now / 500)) + ")"); g.addColorStop(1, "rgba(246,212,120,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - 10, R * 1.7, 0, 7); ctx.fill(); }
+    if (n >= 3) stampGlow(x, y - 10, R * 1.7, R * 1.7, [[0, "rgba(246,212,120,1)"], [1, "rgba(246,212,120,0)"]], 4 / (R * 1.7), 0.2 + 0.1 * Math.sin(now / 500));
     const w = 8 + n * 9, hh = 13;
     ctx.save();
     ctx.strokeStyle = "rgba(30,20,10,0.9)"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(sx - w / 2 + 3, sy - 7); ctx.lineTo(sx - w / 2 + 3, sy - 1); ctx.moveTo(sx + w / 2 - 3, sy - 7); ctx.lineTo(sx + w / 2 - 3, sy - 1); ctx.stroke();
@@ -5697,9 +5720,8 @@
     ctx.strokeStyle = "rgba(196,170,240," + a * 0.8 + ")"; ctx.lineWidth = 1.4; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.ellipse(x, y + 1, R * 0.78, R * 0.78 * KZ, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
   }
   function nacAura(x, y, now) {
-    const g = ctx.createRadialGradient(x, y - 10, 4, x, y - 10, R * 1.4), a = 0.26 + 0.12 * Math.sin(now / 420);
-    g.addColorStop(0, "rgba(176,150,236," + a + ")"); g.addColorStop(0.6, "rgba(120,210,150," + a * 0.6 + ")"); g.addColorStop(1, "rgba(120,210,150,0)");
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - 10, R * 1.4, 0, 7); ctx.fill();
+    const a = 0.26 + 0.12 * Math.sin(now / 420);
+    stampGlow(x, y - 10, R * 1.4, R * 1.4, [[0, "rgba(176,150,236,1)"], [0.6, "rgba(120,210,150,0.6)"], [1, "rgba(120,210,150,0)"]], 4 / (R * 1.4), a);
   }
   function placeV4() {
     if (!rv16()) return;
@@ -5907,12 +5929,12 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u45", smithy: "img/smithy-mini.webp?v=u45", larder: "img/cellar-mini.webp?v=u45" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u46", smithy: "img/smithy-mini.webp?v=u46", larder: "img/cellar-mini.webp?v=u46" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================
   const rv17 = () => !!(G && G.rv >= 17);
-  const LC_SAVE = "onyx-lastcall-v1", LC_OPT = "onyx-lc-opts", LCV = "u45";
+  const LC_SAVE = "onyx-lastcall-v1", LC_OPT = "onyx-lc-opts", LCV = "u46";
   const isLC = () => !!(G && G.lc);
   const LCC = ["soldier", "medic", "mechanic", "scavenger", "hunter", "firefighter", "preacher", "chef"];
   const LCZ = { walker: 1, runner: 1, zbrute: 1, spitter: 1, screamer: 1 };
@@ -6794,9 +6816,8 @@
     if (isBld(u)) {
       const h = R * (u.type === "heart" ? 2.5 : u.type === "wall" ? 1.55 : u.type === "radio" || u.type === "watch" ? 2.45 : u.type === "plot" ? 1.35 : u.type === "efence" ? 1.5 : u.type === "lab" ? 2.1 : 2.0), w = (h * im.width) / im.height;
       if (u.type === "heart" || (night && G.lc.lights && (u.type === "watch" || u.type === "radio"))) {
-        const g = ctx.createRadialGradient(x, y - 8, 4, x, y - 8, R * (u.type === "heart" ? 1.9 : 1.2));
-        g.addColorStop(0, night ? (G.lc.lights ? "rgba(255,214,130,0.42)" : "rgba(120,170,130,0.18)") : "rgba(60,170,105,0.25)"); g.addColorStop(1, "rgba(255,214,130,0)");
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - 8, R * (u.type === "heart" ? 1.9 : 1.2), 0, 7); ctx.fill();
+        const rr8 = R * (u.type === "heart" ? 1.9 : 1.2);
+        stampGlow(x, y - 8, rr8, rr8, [[0, night ? (G.lc.lights ? "rgba(255,214,130,0.42)" : "rgba(120,170,130,0.18)") : "rgba(60,170,105,0.25)"], [1, "rgba(255,214,130,0)"]], 4 / rr8);
       }
       ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.72)"; ctx.shadowBlur = 9; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 5;
       ctx.drawImage(im, x - w / 2, y + R * 0.3 - h, w, h); ctx.restore();
@@ -6809,7 +6830,7 @@
     if (us && !G.busy && (us === "ready" || us === "part")) groundRing(x, y, 22, us, 0.5 + 0.5 * Math.sin(performance.now() / 300), 0, 7);
     const h = R * (u.type === "hero" ? 2.0 : u.type === "zbrute" ? 2.05 : u.type === "rider" ? 1.75 : 1.8), w = (h * im.width) / im.height;
     const nf = lcFace(u), fw = FACEM[u.id], flip = nf === 0 ? false : fw ? fw !== nf : false, turn = nf === 0 && fw ? fw : 0;
-    if (u.type === "hero" && lcSurv(u)) { ctx.save(); const hg = ctx.createRadialGradient(x, y - h * 0.45, 4, x, y - h * 0.45, h * 0.62); hg.addColorStop(0, "rgba(255,220,140,0.30)"); hg.addColorStop(1, "rgba(255,220,140,0)"); ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(x, y - h * 0.45, h * 0.62, 0, 7); ctx.fill(); ctx.strokeStyle = "rgba(240,212,142,0.9)"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(x, y + 1, R * 0.72, R * 0.36, 0, 0, 7); ctx.stroke(); ctx.restore(); }
+    if (u.type === "hero" && lcSurv(u)) { ctx.save(); stampGlow(x, y - h * 0.45, h * 0.62, h * 0.62, [[0, "rgba(255,220,140,0.30)"], [1, "rgba(255,220,140,0)"]], 4 / (h * 0.62)); ctx.strokeStyle = "rgba(240,212,142,0.9)"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(x, y + 1, R * 0.72, R * 0.36, 0, 0, 7); ctx.stroke(); ctx.restore(); }
     ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.7)"; ctx.shadowBlur = 8; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 4;
     if (us === "spent") ctx.filter = "brightness(0.62)";
     else if (u.flash && performance.now() < u.flash) ctx.filter = "brightness(1.8)";
@@ -7516,7 +7537,7 @@
         el.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") el.blur(); });
       });
     }
-    await Art.load({ logo: "../assets/img/logo-sm.webp", knot: "../assets/img/knot.png", tavern: "img/tavern-mini.webp?v=u45", flag: "img/oneills-flag-logo.webp?v=u45", smithy: "img/smithy-mini.webp?v=u45", cellar: "img/cellar-mini.webp?v=u45", momba: "img/momba-mini.webp?v=u45", ntav: "img/roadside-tavern-mini.webp?v=u45" });
+    await Art.load({ logo: "../assets/img/logo-sm.webp", knot: "../assets/img/knot.png", tavern: "img/tavern-mini.webp?v=u46", flag: "img/oneills-flag-logo.webp?v=u46", smithy: "img/smithy-mini.webp?v=u46", cellar: "img/cellar-mini.webp?v=u46", momba: "img/momba-mini.webp?v=u46", ntav: "img/roadside-tavern-mini.webp?v=u46" });
     if (document.fonts && document.fonts.load) { try { await Promise.all([document.fonts.load("600 20px Cinzel"), document.fonts.load('700 20px "Cinzel Decorative"'), document.fonts.load('500 20px "Cormorant Garamond"')]); } catch (e) {} }
     resize();
     Dice.idle($("#title-die"));
