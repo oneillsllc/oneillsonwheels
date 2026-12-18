@@ -78,7 +78,7 @@
   B.base = "img/scenes/";
   function bgImg(t) {
     const n = LCB ? BG_LC[t] || "lc-street" : BG[t] || "meadow";
-    if (!BGI[n] && !window.__onyxNoArt) { const im = new Image(); im.decoding = "async"; BGI[n] = { im, ok: false }; im.onload = () => { BGI[n].ok = true; }; im.onerror = () => { BGI[n].fail = true; }; im.src = B.base + n + ".webp?v=u43"; }
+    if (!BGI[n] && !window.__onyxNoArt) { const im = new Image(); im.decoding = "async"; BGI[n] = { im, ok: false }; im.onload = () => { BGI[n].ok = true; }; im.onerror = () => { BGI[n].fail = true; }; im.src = B.base + n + ".webp?v=u44"; }
     return BGI[n] && BGI[n].ok ? BGI[n].im : null;
   }
   B.prime = (ts) => { (ts || Object.keys(LCB ? BG_LC : BG)).forEach(bgImg); };
@@ -169,10 +169,19 @@
   // ---------------- figures ----------------
   function drawUnit(c, U, x, y, o) {
     const s = U.art(o.white ? "white" : null); if (!s) return;
-    const k = U.big ? 3.6 : 3.35; // design px -> scene px
-    // ground shadow, squashed onto the ground plane
-    c.save(); c.globalAlpha = (o.alpha == null ? 1 : o.alpha) * 0.8; const sh = c.createRadialGradient(x + 6, GY + 10, 4, x + 6, GY + 10, 62); sh.addColorStop(0, "rgba(0,0,0,0.8)"); sh.addColorStop(0.6, "rgba(0,0,0,0.35)"); sh.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = sh; c.beginPath(); c.ellipse(x + 6, GY + 10, 62 * (o.sx || 1), 13, 0, 0, 7); c.fill(); c.restore();
-    c.save(); c.translate(x, y); if (o.rot) c.rotate(o.rot); c.globalAlpha = o.alpha == null ? 1 : o.alpha;
+    const k = U.big ? 3.65 : 3.4; // design px -> scene px
+    const al = o.alpha == null ? 1 : o.alpha;
+    // 5.2: grounded directional cast shadow + tight dark ambient-occlusion contact ellipse so fighters stand firmly on the ground
+    c.save(); c.globalAlpha = al * 0.92;
+    const sh = c.createRadialGradient(x + 14, GY + 11, 6, x + 14, GY + 11, 84);
+    sh.addColorStop(0, "rgba(2,6,4,0.82)"); sh.addColorStop(0.55, "rgba(2,6,4,0.38)"); sh.addColorStop(1, "rgba(2,6,4,0)");
+    c.fillStyle = sh; c.beginPath(); c.ellipse(x + 14, GY + 11, 84 * (o.sx || 1), 16, 0.04, 0, 7); c.fill();
+    const ao = c.createRadialGradient(x, GY + 6, 2, x, GY + 6, 44);
+    ao.addColorStop(0, "rgba(0,0,0,0.88)"); ao.addColorStop(0.65, "rgba(0,0,0,0.42)"); ao.addColorStop(1, "rgba(0,0,0,0)");
+    c.fillStyle = ao; c.beginPath(); c.ellipse(x, GY + 6, 44 * (o.sx || 1), 9, 0, 0, 7); c.fill();
+    c.restore();
+    c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
+    c.translate(x, y); if (o.rot) c.rotate(o.rot); c.globalAlpha = al;
     if (o.flip) c.scale(-1, 1);
     if (o.sx || o.sy) c.scale(o.sx || 1, o.sy || 1);
     const im = s.img || s;
@@ -359,7 +368,8 @@
         cam(1);
         // attacker motion: wind-up, an eased lunge with squash and stretch, settle back
         let ax = AX, ay = GY, arot = 0, asx = 1, asy = 1;
-        const bobA = Math.sin(now / 420) * 2.5, bobD = Math.sin(now / 470 + 1.3) * 2.5;
+        const bobA = Math.sin(now / 360) * 3.4, bobD = Math.sin(now / 410 + 1.4) * 3.2;
+        const brA = 1 + Math.sin(now / 360) * 0.018, brD = 1 + Math.sin(now / 410 + 1.4) * 0.016;
         const w = seg(t, T.wind - 220, T.wind), go = seg(t, T.wind, T.imp), back = seg(t, T.imp + 140, T.imp + 520);
         const lunge = (dist) => -18 * eOut(w) * (1 - go) + dist * eIn(go) * (1 - eBack(back) * 0.999);
         if (M === "melee") { ax = AX + lunge(DX - AX - 125); }
@@ -389,8 +399,8 @@
         // dust under the attacker's feet as it pushes off
         if (M === "melee" || M === "charge") burst(c, dustA, t, scene.night ? "90,96,100" : "176,160,128", -0.2);
         // 4.0/4.2: both pieces face each other: side-on art is mirrored, front-facing art is turned toward its foe
-        drawUnit(c, info.d, dx, dy + bobD * dal, { white, flip: info.d.face === 1, turn: info.d.face ? 0 : -1, rot: drot, alpha: dal, sx: dsx, sy: dsy });
-        drawUnit(c, info.a, ax, ay + bobA, { flip: info.a.face === -1, turn: info.a.face ? 0 : 1, rot: arot, sx: asx, sy: asy });
+        drawUnit(c, info.d, dx, dy + bobD * dal, { white, flip: info.d.face === 1, turn: info.d.face ? 0 : -1, rot: drot, alpha: dal, sx: dsx, sy: dsy * brD });
+        drawUnit(c, info.a, ax, ay + bobA, { flip: info.a.face === -1, turn: info.a.face ? 0 : 1, rot: arot, sx: asx, sy: asy * brA });
         if (!window.__onyxSceneFace || window.__onyxSceneFace.k !== info) (window.__onyxSceneLog = (window.__onyxSceneLog || []).slice(-5)).push(window.__onyxSceneFace = { k: info, mirror: !!info.mirror, a: { name: info.a.name, face: info.a.face, flip: info.a.face === -1, turn: info.a.face ? 0 : 1 }, d: { name: info.d.name, face: info.d.face, flip: info.d.face === 1, turn: info.d.face ? 0 : -1 } });
         // projectiles with a fading trail, spell orbs with embers
         if (M === "gun" && t >= GUN0 - 40 && t < T.imp + 40) {
@@ -418,6 +428,8 @@
           if (k < 1) { c.save(); glowC(c, hx0 - 20, hy0, 30 + 70 * k, sCol, 0.5 * (1 - k)); glowC(c, hx0 - 24, hy0, 12 + 18 * k, "255,236,180", 0.5 * (1 - k)); c.restore(); }
           if (M === "melee" || M === "charge" || M === "swoop") { slash(c, DX - 26, GY - 100, 58, -2.3, 0.6, (t - T.imp) / 320, crit ? 9 : 6); if (crit) slash(c, DX - 18, GY - 94, 46, -0.6, 1.4, (t - T.imp - 50) / 320, 6); }
           burst(c, sparks, t, "255,226,150", 1.4, true);
+          // 5.2: crisp gold-amber impact shockwave ring + zombie green ichor burst (0% red)
+          { const rk = (t - T.imp) / 320; if (rk >= 0 && rk < 1) { c.save(); c.strokeStyle = info.d.ichor ? "rgba(150,236,110," + (0.75 * (1 - rk)) + ")" : "rgba(255,232,166," + (0.75 * (1 - rk)) + ")"; c.lineWidth = 3.2 * (1 - rk); c.beginPath(); c.ellipse(hx0, hy0, 18 + 68 * rk, 12 + 44 * rk, 0, 0, 7); c.stroke(); c.restore(); } }
           if (psparks.length) { burst(c, psparks, t, "222,236,244", 1.1, true); const k2 = (t - T.imp) / 260; if (k2 < 1) { glowC(c, hx0 - 30, hy0 - 6, 20 + 46 * k2, "214,232,244", 0.6 * (1 - k2)); c.save(); c.strokeStyle = `rgba(236,244,250,${0.9 * (1 - k2)})`; c.lineWidth = 3; c.lineCap = "round"; c.beginPath(); c.moveTo(hx0 - 58, hy0 - 34); c.lineTo(hx0 - 2, hy0 + 22); c.moveTo(hx0 - 2, hy0 - 34); c.lineTo(hx0 - 58, hy0 + 22); c.stroke(); c.restore(); } }
           if (M === "spell") burst(c, embers, t, info.glow || "255,214,140", -0.6, true);
           if (M === "acid") { burst(c, acidS, t, "150,236,110", 1.2); const k3 = (t - T.imp) / 420; if (k3 < 1) glowC(c, hx0, hy0 + 10, 30 + 50 * k3, "140,230,100", 0.55 * (1 - k3)); }
@@ -478,6 +490,18 @@
         }
         if (crit && t >= T.imp) { const k = seg(t, T.imp, T.imp + 120); c.save(); c.globalAlpha = Math.min(1, k * 1.5); c.textAlign = "center"; const cx = W < 700 ? (MIR ? W * 0.7 : W * 0.3) : W / 2, cy = W < 700 ? 62 : 74, fs = (W < 700 ? 30 : 36) * (1 + 0.2 * (1 - k)); c.font = `700 ${fs}px Cinzel, Georgia, serif`; c.lineWidth = 7; c.lineJoin = "round"; c.strokeStyle = "rgba(6,12,8,0.9)"; c.strokeText("Critical!", cx, cy); const g = c.createLinearGradient(0, 50, 0, 80); g.addColorStop(0, "#fff4cf"); g.addColorStop(1, "#e0b45a"); c.fillStyle = g; c.fillText("Critical!", cx, cy); c.restore(); }
         if (info.parry && hit && t >= T.imp) { const k = seg(t, T.imp, T.imp + 140); c.save(); c.globalAlpha = Math.min(1, k * 1.6) * (1 - seg(t, T.imp + 900, T.imp + 1200)); c.textAlign = "center"; const cx = MIR ? W * 0.28 : W * 0.72, cy = W < 700 ? 108 : 126, fs = (W < 700 ? 30 : 34) * (1 + 0.25 * (1 - k)); c.font = `700 ${fs}px Cinzel, Georgia, serif`; c.lineWidth = 7; c.lineJoin = "round"; c.strokeStyle = "rgba(6,12,8,0.9)"; c.strokeText("Parry!", cx, cy); const g = c.createLinearGradient(0, cy - 20, 0, cy + 8); g.addColorStop(0, "#f4fbff"); g.addColorStop(1, "#9fb6c4"); c.fillStyle = g; c.fillText("Parry!", cx, cy); c.restore(); }
+        // 5.2: dramatic vignette & ornate antique-gold corner brackets framing the battleground
+        c.save();
+        const vig = c.createRadialGradient(W * 0.5, H * 0.45, W * 0.28, W * 0.5, H * 0.5, W * 0.72);
+        vig.addColorStop(0, "rgba(0,0,0,0)"); vig.addColorStop(1, "rgba(2,8,5,0.46)");
+        c.fillStyle = vig; c.fillRect(0, 0, W, H);
+        c.strokeStyle = "rgba(240,212,142,0.72)"; c.lineWidth = 2;
+        const m = 8, L = 24;
+        for (const [cx0, cy0, sx0, sy0] of [[m, m, 1, 1], [W - m, m, -1, 1]]) {
+          c.beginPath(); c.moveTo(cx0, cy0 + sy0 * L); c.lineTo(cx0, cy0); c.lineTo(cx0 + sx0 * L, cy0); c.stroke();
+          c.fillStyle = "#f3dc9a"; c.beginPath(); c.arc(cx0 + sx0 * 5, cy0 + sy0 * 5, 2.2, 0, 7); c.fill();
+        }
+        c.restore();
         const pw = W / 2 - 20;
         if (MIR) { plate(c, 12, pw, info.d, hpD, false); plate(c, W - 12 - pw, pw, info.a, hpA, true); }
         else { plate(c, 12, pw, info.a, hpA, false); plate(c, W - 12 - pw, pw, info.d, hpD, true); }

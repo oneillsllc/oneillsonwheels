@@ -89,6 +89,58 @@
     c.restore();
     X.stats.parts = P.length;
   };
+  // 5.2: warm amber/gold firelight & lantern pools spilling from Taverns, Keeps, Roadside Taverns, and Last Call streetlamps (0% red)
+  X.lights = function (o) {
+    if (!o.full || !o.lamps || !o.lamps.length) return;
+    const c = o.ctx, t = o.now / 1000;
+    c.save();
+    c.globalCompositeOperation = "lighter";
+    for (const L of o.lamps) {
+      const flick = 0.9 + 0.1 * Math.sin(t * 5.2 + L.ph) * Math.cos(t * 3.1 + L.ph * 1.7);
+      const rad = L.r * (o.night ? 1.38 : o.lc ? 1.18 : 1.0) * (0.96 + 0.04 * flick);
+      const a = L.a * (o.night ? 1.45 : o.lc ? 1.15 : 0.72) * flick;
+      c.globalAlpha = Math.min(0.88, a);
+      c.drawImage(spr(L.col || "255,204,108", 0.52, true), L.x - rad, L.y - rad * 0.78, rad * 2, rad * 1.56);
+      // tight hot amber core at windows/lantern
+      c.globalAlpha = Math.min(0.95, a * 0.75);
+      c.drawImage(spr("255,238,176", 0.65, false), L.x - rad * 0.28, L.y - rad * 0.24, rad * 0.56, rad * 0.48);
+    }
+    c.restore();
+  };
+  // 5.2: diagonal golden sunbeams in clear daytime OT², soft drifting mist/moonbeams at night or Last Call bayou
+  X.sunbeams = function (o) {
+    if (!o.full) return;
+    const c = o.ctx, v = o.view, t = o.now / 1000;
+    const w = v.x1 - v.x0, h = v.y1 - v.y0;
+    if (w <= 0 || h <= 0) return;
+    c.save();
+    c.globalCompositeOperation = "lighter";
+    if (!o.lc && !o.night) {
+      // subtle diagonal warm golden sunbeams from top-left
+      for (let i = 0; i < 3; i++) {
+        const bx = v.x0 + w * (0.14 + i * 0.34) + Math.sin(t * 0.16 + i * 2.1) * 36;
+        const bw = w * (0.16 + (i % 2) * 0.06);
+        const g = c.createLinearGradient(bx - 60, v.y0, bx + 180, v.y1);
+        g.addColorStop(0, "rgba(255,238,180,0.095)");
+        g.addColorStop(0.5, "rgba(248,218,136,0.045)");
+        g.addColorStop(1, "rgba(240,206,110,0)");
+        c.fillStyle = g;
+        c.beginPath();
+        c.moveTo(bx, v.y0 - 40); c.lineTo(bx + bw, v.y0 - 40);
+        c.lineTo(bx + bw + h * 0.42, v.y1 + 40); c.lineTo(bx + h * 0.42, v.y1 + 40);
+        c.closePath(); c.fill();
+      }
+    } else {
+      // soft drifting moonlit/bayou mist bands
+      for (let i = 0; i < 3; i++) {
+        const mx = v.x0 + ((t * (10 + i * 4) + i * 310) % (w + 360)) - 180;
+        const my = v.y0 + h * (0.2 + i * 0.3);
+        c.globalAlpha = o.lc ? 0.14 : 0.11;
+        c.drawImage(spr(o.lc ? "168,208,194" : "196,216,238", 0.38, true), mx - 220, my - 70, 440, 140);
+      }
+    }
+    c.restore();
+  };
   // screen-space light: warm lamplight over the tavern table, or moonlight over the drowned parish. A CSS layer over the
   // board canvas (composited by the GPU, so it costs the canvas nothing); only its class changes, and only when needed.
   let LE = null, LK = "";

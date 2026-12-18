@@ -23,6 +23,17 @@
 
   const PATCH_NOTES = [
     {
+      id: "u44", version: "5.2", date: "2026-12-17", title: "OT² 5.2: Deep Classic-2D Visual Overhaul & XCOM 2-Style Overwatch", tag: "Feature",
+      bullets: [
+        "<b>Overwatch (OT² rules v20 / Last Call v19):</b> spend a unit's Action to arm <b>Overwatch</b> until your next turn. When an enemy moves into attack range and line of sight, your unit immediately fires a reaction attack at <b>−2</b> (and can stop them mid-move!). Last Call ranged units need 1 Ammo to arm and spend it only if Overwatch fires.",
+        "<b>Painted diorama depth:</b> every hex now has beveled 3D-painted tabletop edges, richer multi-layered grass & wildflowers, gleaming gold-mine veins, weathered Last Call cracked asphalt with rain puddles, and dark bayou water with mossy stepping stones and lily pads.",
+        "<b>Real-time lighting & atmosphere:</b> warm flickering amber firelight pools spill from Taverns, Keeps, Watchtowers and Last Call streetlamps, with golden daytime sunbeams and drifting bayou/night mist (automatically toned down in <b>Graphics: Reduced</b>).",
+        "<b>Sharper, livelier units & battle scenes:</b> high-DPI rim-lit figures, grounded directional cast shadows, metallic antique-gold beveled team medallions, shimmering Hero auras, sleek gold-rimmed HP bars, and cinematic battle frames with impact shockwaves.",
+        "Old v18/v19 saves and rooms remain 100% compatible (Overwatch activates in new v20 OT² and v19 Last Call matches).",
+      ],
+      lesson: "overwatch",
+    },
+    {
       id: "u43", version: "5.1", date: "2026-12-17", title: "OT² 5.1: A bigger, roomier table in the classic painted style", tag: "Board",
       bullets: [
         "<b>A more spread-out board:</b> every hex is drawn larger and less squashed, and pieces sit a little smaller inside their hex, so there's open painted ground around each one and neighbours no longer crowd each other. The map, the rules and the length of a game are exactly the same.",
@@ -376,6 +387,14 @@
   ];
 
   const TUTORIAL_LESSONS = [
+    {
+      id: "overwatch", icon: "act-bow", title: "Overwatch & 5.2 Visuals", blurb: "Set ambushes with reaction shots and see what's new on the table", added: "u44",
+      steps: [
+        { title: "Arming Overwatch (5.2)", added: "u44", body: "After moving — or even before moving — any unit that still has its <b>Action</b> can tap <b>Overwatch</b> in its action bar. This spends its Action and arms a reaction watch until the start of your next turn.", tip: "Ranged units watch their full attack range; melee units guard adjacent hexes. Tap an Overwatching unit to highlight every hex it watches." },
+        { title: "Reaction shots & Last Call ammo", added: "u44", body: "When an enemy moves into a watched hex within your unit's range and line of sight, <b>OVERWATCH!</b> triggers immediately: your unit interrupts their move with a reaction attack at <b>−2</b> on the d20 roll. A kill stops them right in their tracks!", tip: "Overwatch triggers once, then clears. In Last Call, ranged units need at least 1 Ammo to arm Overwatch and spend 1 Ammo only if it actually fires." },
+        { title: "Deep Classic-2D table & units (5.2)", added: "u44", body: "Every hex now features beveled painted edges, warm flickering Tavern & Keep firelight, golden daytime sunbeams, dark bayou water with mossy stepping stones, and rim-lit units on antique-gold medallions with shimmering Hero auras.", tip: "Older phones can switch to Graphics: Reduced in the pause menu to keep crisp terrain and units while turning off moving lights and particles." },
+      ],
+    },
     {
       id: "basics", icon: "hall", title: "Basics & Your First Turn", blurb: "Move, gather, feed your army, win.", added: "Launch",
       steps: [

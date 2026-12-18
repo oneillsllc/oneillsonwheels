@@ -293,21 +293,47 @@
   const TEAMM = { p: "p", e: "e", q: "q", f: "f", n: "n", m: "m" };
   function base(side, fac, r, hero) {
     const s = TEAMM[side] || "n", M = Art.metalGrad;
-    const ty = F.tiltY || 1; // the board is seen at a tilt (2.5D table): bases read as ellipses with a visible rim
+    const ty = F.tiltY || 1; // 5.2: grounded directional cast shadow + metallic antique-gold beveled team medallion
     if (ty < 1) { X.save(); X.scale(1, ty / 0.92); }
-    X.save(); X.shadowColor = "rgba(0,0,0,0.8)"; X.shadowBlur = 5; X.shadowOffsetX = 1.5; X.shadowOffsetY = 3; X.fillStyle = "#000"; X.beginPath(); X.ellipse(0, 1, r, r * 0.92, 0, 0, 7); X.fill(); X.restore();
-    if (ty < 1) { const th = 3.2 * 0.92 / ty; X.fillStyle = "#14110c"; X.beginPath(); X.ellipse(0, 1 + th, r, r * 0.92, 0, 0, Math.PI); X.lineTo(-r, 1); X.ellipse(0, 1, r, r * 0.92, 0, Math.PI, 0, true); X.closePath(); X.fill(); X.fillStyle = M(X, 0, 0, r, s); X.globalAlpha = 0.55; X.fill(); X.globalAlpha = 1; }
-    X.fillStyle = M(X, 0, 0, r, s); X.beginPath(); X.ellipse(0, 1, r, r * 0.92, 0, 0, 7); X.fill();
-    const fm = fac ? "F" + fac : null;
-    if (fm && fac !== "humans") { X.strokeStyle = M(X, 0, 0, r, fm); X.lineWidth = 1.6; X.beginPath(); X.ellipse(0, 0.4, r * 0.86, r * 0.79, 0, 0, 7); X.stroke(); }
-    else if (fac === "humans") { X.strokeStyle = "rgba(240,212,142,0.85)"; X.lineWidth = 0.9; X.beginPath(); X.ellipse(0, 0.4, r * 0.86, r * 0.79, 0, 0, 7); X.stroke(); }
-    const EN = { p: ["#4f9a68", "#1f5a39", "#0b2416"], e: ["#7d5aa0", "#432a5e", "#1a0f27"], n: ["#69736d", "#373f3b", "#151a18"], q: ["#7fc58f", "#2f8159", "#0e3a28"], f: ["#a98bd2", "#5c3f88", "#25143a"], m: ["#a6844a", "#5e4524", "#231709"] }[s];
-    const ri = r * 0.76, g = X.createRadialGradient(-ri * 0.35, -ri * 0.4, ri * 0.1, 0, 0, ri * 1.1); g.addColorStop(0, EN[0]); g.addColorStop(0.6, EN[1]); g.addColorStop(1, EN[2]);
-    X.fillStyle = g; X.beginPath(); X.ellipse(0, 0, ri, ri * 0.9, 0, 0, 7); X.fill();
-    X.save(); X.beginPath(); X.ellipse(0, 0, ri, ri * 0.9, 0, 0, 7); X.clip(); X.globalAlpha = 0.22; X.globalCompositeOperation = "overlay"; X.drawImage(Art.noise(), 0, 0, 50, 50, -ri, -ri, ri * 2, ri * 2); X.restore();
-    if (hero) for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283; X.fillStyle = "rgba(255,244,207,0.85)"; X.beginPath(); X.arc(Math.cos(a) * r * 0.93, 1 + Math.sin(a) * r * 0.86, 0.9, 0, 7); X.fill(); }
-    // contact shadow under the figure
-    const cs = X.createRadialGradient(0, 2, 1, 0, 2, 11); cs.addColorStop(0, "rgba(0,0,0,0.55)"); cs.addColorStop(1, "rgba(0,0,0,0)"); X.fillStyle = cs; X.beginPath(); X.ellipse(0, 2, 12, 5, 0, 0, 7); X.fill();
+    // soft directional cast shadow thrown down-right away from the top-left warm light
+    const dsh = X.createRadialGradient(4.2, 5.2, r * 0.15, 4.2, 5.2, r * 1.28);
+    dsh.addColorStop(0, "rgba(2,6,4,0.68)"); dsh.addColorStop(0.55, "rgba(2,6,4,0.36)"); dsh.addColorStop(1, "rgba(2,6,4,0)");
+    X.fillStyle = dsh; X.beginPath(); X.ellipse(4.2, 5.2, r * 1.26, r * 1.06, 0.12, 0, 7); X.fill();
+    // tight dark ambient-occlusion contact ring right under the pedestal
+    X.save(); X.shadowColor = "rgba(0,0,0,0.88)"; X.shadowBlur = 4; X.shadowOffsetX = 1.4; X.shadowOffsetY = 2.6; X.fillStyle = "#080b08"; X.beginPath(); X.ellipse(0, 1.2, r * 1.03, r * 0.95, 0, 0, 7); X.fill(); X.restore();
+    // 3D beveled metallic plinth side wall
+    if (ty < 1) {
+      const th = 3.8 * 0.92 / ty;
+      const wg = X.createLinearGradient(-r, 0, r, 0);
+      wg.addColorStop(0, "#5e4a22"); wg.addColorStop(0.32, "#c8a352"); wg.addColorStop(0.68, "#4a3818"); wg.addColorStop(1, "#1a140a");
+      X.fillStyle = wg; X.beginPath(); X.ellipse(0, 1 + th, r * 1.02, r * 0.94, 0, 0, Math.PI); X.lineTo(-r * 1.02, 1); X.ellipse(0, 1, r * 1.02, r * 0.94, 0, Math.PI, 0, true); X.closePath(); X.fill();
+    }
+    // outer metallic antique-gold beveled rim
+    const mg = X.createLinearGradient(-r, -r, r, r);
+    mg.addColorStop(0, "#fff2c2"); mg.addColorStop(0.28, "#e2bf6b"); mg.addColorStop(0.65, "#9c7932"); mg.addColorStop(1, "#3f2e10");
+    X.fillStyle = mg; X.beginPath(); X.ellipse(0, 1, r * 1.02, r * 0.94, 0, 0, 7); X.fill();
+    // crisp top-left specular gleam on rim
+    X.strokeStyle = "rgba(255,248,218,0.82)"; X.lineWidth = 1.1; X.beginPath(); X.ellipse(0, 0.7, r * 0.97, r * 0.89, 0, Math.PI * 1.05, Math.PI * 1.78); X.stroke();
+    // recessed inner groove
+    X.strokeStyle = "rgba(12,10,6,0.72)"; X.lineWidth = 1.2; X.beginPath(); X.ellipse(0, 0.5, r * 0.86, r * 0.79, 0, 0, 7); X.stroke();
+    // crisp team-color inner enamel medallion (0% red: emerald you, lilac foe, teal ally, ivory neutral)
+    const EN = { p: ["#58b878", "#226b42", "#0b2617"], e: ["#a278cc", "#523278", "#1d0f2e"], n: ["#8e968c", "#48504b", "#181d1b"], q: ["#6ad2b6", "#237d6b", "#0b2e28"], f: ["#b696e0", "#644496", "#26143e"], m: ["#c29c56", "#6c4e24", "#261909"] }[s];
+    const ri = r * 0.81, g = X.createRadialGradient(-ri * 0.35, -ri * 0.4, ri * 0.08, 0, 0, ri * 1.12); g.addColorStop(0, EN[0]); g.addColorStop(0.55, EN[1]); g.addColorStop(1, EN[2]);
+    X.fillStyle = g; X.beginPath(); X.ellipse(0, 0.2, ri, ri * 0.9, 0, 0, 7); X.fill();
+    X.save(); X.beginPath(); X.ellipse(0, 0.2, ri, ri * 0.9, 0, 0, 7); X.clip(); X.globalAlpha = 0.22; X.globalCompositeOperation = "overlay"; X.drawImage(Art.noise(), 0, 0, 50, 50, -ri, -ri, ri * 2, ri * 2); X.restore();
+    // inner gold filigree bezel
+    X.strokeStyle = hero ? "rgba(255,240,182,0.92)" : "rgba(240,212,142,0.68)"; X.lineWidth = hero ? 1.3 : 0.85; X.beginPath(); X.ellipse(0, 0.2, ri * 0.88, ri * 0.79, 0, 0, 7); X.stroke();
+    if (hero) {
+      // ornate antique-gold crest studs for Heroes
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * 6.283;
+        X.fillStyle = i % 2 === 0 ? "rgba(255,248,214,0.95)" : "rgba(222,184,96,0.9)";
+        X.beginPath(); X.arc(Math.cos(a) * r * 0.94, 0.9 + Math.sin(a) * r * 0.87, i % 2 === 0 ? 1.05 : 0.75, 0, 7); X.fill();
+      }
+    }
+    // grounded contact shadow right under the figure's boots
+    const cs = X.createRadialGradient(1, 2.2, 1, 1, 2.2, 13); cs.addColorStop(0, "rgba(0,0,0,0.72)"); cs.addColorStop(0.65, "rgba(0,0,0,0.32)"); cs.addColorStop(1, "rgba(0,0,0,0)");
+    X.fillStyle = cs; X.beginPath(); X.ellipse(1, 2.2, 13.5, 5.8, 0, 0, 7); X.fill();
     if (ty < 1) X.restore();
   }
   // ---- v2 art atlases: per faction, lazy. index: key -> [x, y, w, h] (feet at bottom centre)
@@ -337,7 +363,7 @@
     a.img.decoding = "async";
     a.img.onload = () => { a.ok = true; for (const k in cache) delete cache[k]; F.rev++; try { window.dispatchEvent(new Event("onyx-figs")); } catch (e) { /* old browsers */ } };
     a.img.onerror = () => { a.fail = true; };
-    a.img.src = F.base + (fac === "summons" ? "hero-summons" : fac.startsWith("h_") ? "heroes-" + fac.slice(2) : fac) + ".webp?v=u43";
+    a.img.src = F.base + (fac === "summons" ? "hero-summons" : fac.startsWith("h_") ? "heroes-" + fac.slice(2) : fac) + ".webp?v=u44";
     return a;
   };
   F.ready = (fac) => !!(AT[fac] && AT[fac].ok);
@@ -395,14 +421,23 @@
   }
   // outline: a dark rim around the silhouette so pieces read at small sizes
   function outlined(layer, sc) {
-    const c = mk(layer.width, layer.height), x = c.getContext("2d"), d = layer.art ? Math.max(0.9, sc * 0.5) : Math.max(1, sc * 0.75);
-    const t = mk(layer.width, layer.height), tx = t.getContext("2d"); tx.drawImage(layer, 0, 0); tx.globalCompositeOperation = "source-in"; tx.fillStyle = layer.art ? "rgba(6,8,6,0.92)" : "rgba(8,10,8,0.9)"; tx.fillRect(0, 0, t.width, t.height);
-    for (const [ox, oy] of [[-d, 0], [d, 0], [0, -d], [0, d], [-d * 0.7, -d * 0.7], [d * 0.7, d * 0.7], [d * 0.7, -d * 0.7], [-d * 0.7, d * 0.7]]) x.drawImage(t, ox, oy);
-    if (layer.art) { // warm rim light from the upper left so dark paint still reads against the hexes
-      const h = mk(layer.width, layer.height), hx2 = h.getContext("2d"); hx2.drawImage(layer, 0, 0); hx2.globalCompositeOperation = "source-in"; hx2.fillStyle = "rgba(255,236,190,0.75)"; hx2.fillRect(0, 0, h.width, h.height);
-      x.drawImage(h, -d * 0.9, -d * 0.9);
-    }
+    const c = mk(layer.width, layer.height), x = c.getContext("2d"), d = layer.art ? Math.max(1.05, sc * 0.56) : Math.max(1.05, sc * 0.78);
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+    const t = mk(layer.width, layer.height), tx = t.getContext("2d"); tx.imageSmoothingEnabled = true; tx.imageSmoothingQuality = "high";
+    tx.drawImage(layer, 0, 0); tx.globalCompositeOperation = "source-in"; tx.fillStyle = layer.art ? "rgba(4,8,6,0.96)" : "rgba(6,10,8,0.94)"; tx.fillRect(0, 0, t.width, t.height);
+    for (const [ox, oy] of [[-d, 0], [d, 0], [0, -d], [0, d], [-d * 0.72, -d * 0.72], [d * 0.72, d * 0.72], [d * 0.72, -d * 0.72], [-d * 0.72, d * 0.72]]) x.drawImage(t, ox, oy);
+    // 5.2: crisp warm antique-gold upper-left rim light so units pop vibrantly off painted hexes
+    const h = mk(layer.width, layer.height), hx2 = h.getContext("2d"); hx2.drawImage(layer, 0, 0); hx2.globalCompositeOperation = "source-in"; hx2.fillStyle = layer.art ? "rgba(255,240,188,0.88)" : "rgba(255,242,196,0.52)"; hx2.fillRect(0, 0, h.width, h.height);
+    x.drawImage(h, -d * 0.85, -d * 0.95);
     x.drawImage(layer, 0, 0);
+    // subtle top-left warm key-light & bottom-right depth shading pass on art sprites so they read sculptural, not flat
+    if (layer.art) {
+      x.save(); x.globalCompositeOperation = "source-atop";
+      const lg = x.createLinearGradient(0, 0, c.width, c.height);
+      lg.addColorStop(0, "rgba(255,246,214,0.18)"); lg.addColorStop(0.45, "rgba(255,246,214,0)"); lg.addColorStop(1, "rgba(4,10,16,0.24)");
+      x.fillStyle = lg; x.fillRect(0, 0, c.width, c.height);
+      x.restore();
+    }
     return c;
   }
   // F.sprite(desc, r, scale, variant) -> canvas with c.ox/c.oy (base centre) and c.dw/c.dh (draw size in board px)
@@ -439,6 +474,7 @@
   };
   F.draw = function (ctx, D, x, y, r, scale, variant, flip, turn) {
     const s = F.sprite(D, r, scale, variant);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
     if (flip) { ctx.save(); ctx.translate(x, 0); ctx.scale(-1, 1); ctx.drawImage(s, -s.ox, y - s.oy, s.dw, s.dh); ctx.restore(); return; }
     if (turn) { F.turnDraw(ctx, s, 0, 0, s.width, s.height, x - s.ox, y - s.oy, s.dw, s.dh, turn, 1); return s; }
     ctx.drawImage(s, x - s.ox, y - s.oy, s.dw, s.dh);
