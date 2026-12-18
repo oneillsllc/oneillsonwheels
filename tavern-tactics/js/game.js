@@ -4065,8 +4065,8 @@
       const p = center(t.c, t.r);
       if (p.x < x0 - R * 2 || p.x > x1 + R * 2 || p.y < y0 - R * 2 || p.y > y1 + R * 2) continue;
       FX43T.push({ x: p.x, y: p.y, t: t.t, v: (t.c * 7 + t.r * 13) % 4 });
-      if (t.tav) FX43L.push({ x: p.x, y: p.y - 6, r: R * 2.15, a: 0.56, ph: t.c * 1.7 + t.r, col: "255,204,108" });
-      else if (G.lc && t.t === "r" && ((t.c * 5 + t.r * 3) % 3 === 0)) FX43L.push({ x: p.x, y: p.y - 8, r: R * 1.55, a: 0.36, ph: t.c * 2.3 + t.r, col: "255,214,128" });
+      if (t.tav) FX43L.push({ x: p.x, y: p.y - 6, r: R * 2.15, a: 0.56, ph: t.c * 1.7 + t.r, col: "255,232,148" });
+      else if (G.lc && t.t === "r" && ((t.c * 5 + t.r * 3) % 3 === 0)) FX43L.push({ x: p.x, y: p.y - 8, r: R * 1.55, a: 0.36, ph: t.c * 2.3 + t.r, col: "255,234,158" });
     }
     for (const u of G.units) {
       if (!vis[key(u.c, u.r)]) continue;
@@ -4074,7 +4074,7 @@
         const p = center(u.c, u.r);
         if (p.x < x0 - R * 3 || p.x > x1 + R * 3 || p.y < y0 - R * 3 || p.y > y1 + R * 3) continue;
         const rad = u.type === "heart" ? R * 2.75 : u.type === "keep" ? R * 2.1 : R * 1.55;
-        FX43L.push({ x: p.x, y: p.y - 10, r: rad, a: u.type === "heart" ? 0.68 : 0.48, ph: u.id * 1.3, col: "255,202,104" });
+        FX43L.push({ x: p.x, y: p.y - 10, r: rad, a: u.type === "heart" ? 0.68 : 0.48, ph: u.id * 1.3, col: "255,232,148" });
       }
     }
     const o = { ctx, now, lc: !!G.lc, night, full, tiles: FX43T, lamps: FX43L, view: { x0, y0, x1, y1 }, R };

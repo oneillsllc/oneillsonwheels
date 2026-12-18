@@ -100,7 +100,7 @@
       const rad = L.r * (o.night ? 1.38 : o.lc ? 1.18 : 1.0) * (0.96 + 0.04 * flick);
       const a = L.a * (o.night ? 1.45 : o.lc ? 1.15 : 0.72) * flick;
       c.globalAlpha = Math.min(0.88, a);
-      c.drawImage(spr(L.col || "255,204,108", 0.52, true), L.x - rad, L.y - rad * 0.78, rad * 2, rad * 1.56);
+      c.drawImage(spr(L.col || "255,232,148", 0.52, true), L.x - rad, L.y - rad * 0.78, rad * 2, rad * 1.56);
       // tight hot amber core at windows/lantern
       c.globalAlpha = Math.min(0.95, a * 0.75);
       c.drawImage(spr("255,238,176", 0.65, false), L.x - rad * 0.28, L.y - rad * 0.24, rad * 0.56, rad * 0.48);
@@ -116,19 +116,20 @@
     c.save();
     c.globalCompositeOperation = "lighter";
     if (!o.lc && !o.night) {
-      // subtle diagonal warm golden sunbeams from top-left
+      // 5.2: silky feathered diagonal warm golden sunbeams (soft radial-feathered shafts, no hard edges)
       for (let i = 0; i < 3; i++) {
-        const bx = v.x0 + w * (0.14 + i * 0.34) + Math.sin(t * 0.16 + i * 2.1) * 36;
-        const bw = w * (0.16 + (i % 2) * 0.06);
-        const g = c.createLinearGradient(bx - 60, v.y0, bx + 180, v.y1);
-        g.addColorStop(0, "rgba(255,238,180,0.095)");
-        g.addColorStop(0.5, "rgba(248,218,136,0.045)");
-        g.addColorStop(1, "rgba(240,206,110,0)");
+        const bx = v.x0 + w * (0.18 + i * 0.32) + Math.sin(t * 0.14 + i * 2.1) * 32;
+        const bw = w * (0.24 + (i % 2) * 0.06);
+        c.save();
+        c.translate(bx, v.y0 + h * 0.45);
+        c.rotate(-0.38);
+        const g = c.createLinearGradient(-bw / 2, 0, bw / 2, 0);
+        g.addColorStop(0, "rgba(255,242,190,0)");
+        g.addColorStop(0.5, "rgba(255,240,182,0.065)");
+        g.addColorStop(1, "rgba(255,242,190,0)");
         c.fillStyle = g;
-        c.beginPath();
-        c.moveTo(bx, v.y0 - 40); c.lineTo(bx + bw, v.y0 - 40);
-        c.lineTo(bx + bw + h * 0.42, v.y1 + 40); c.lineTo(bx + h * 0.42, v.y1 + 40);
-        c.closePath(); c.fill();
+        c.fillRect(-bw / 2, -h * 0.85, bw, h * 1.7);
+        c.restore();
       }
     } else {
       // soft drifting moonlit/bayou mist bands
