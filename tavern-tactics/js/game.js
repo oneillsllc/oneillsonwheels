@@ -2645,6 +2645,7 @@
     const spot = at ? barracksSpot(at) : spawnSpot(side); if (!spot) return null;
     P.gold -= b.cost[0]; P.prov -= b.cost[1]; gOut(side, b.cost[0]);
     const u = makeUnit(side, type, spot.c, spot.r, { moved: true, acted: true });
+    if (rv21() && type === "mage") u.elem = (elem && MAGE_ELEMS.includes(elem)) ? elem : (side === me() ? trainMageElem : aiPickElem(side));
     if (rv19() && P.gt) vetUp(u);
     if (G.lc && type === "sv_k9") lcDogFor(u);
     { const s16 = stOf(side); if (s16) s16.raised++; }

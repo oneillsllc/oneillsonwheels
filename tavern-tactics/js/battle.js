@@ -324,7 +324,7 @@
       const sparks = hit ? mkBurst(17, crit ? 54 : 34, hx0, hy0, T.imp, { v: crit ? 13 : 9.5, r: 2.8, life: 540, streak: true, a0: -Math.PI * 1.15, spread: Math.PI * 1.65 }) : [];
       const chargeP = mkBurst(19, 14, AX + 18, GY - 92, T.wind - 220, { v: 3.4, r: 2.6, life: 260, a0: -Math.PI * 0.9, spread: Math.PI * 0.8, jx: 40, jy: 50, stagger: 90 });
       const ichorHit = hit && info.d.ichor ? mkBurst(23, crit ? 38 : 24, hx0 + 10, hy0, T.imp, { v: crit ? 9 : 6.5, r: 3.6, life: 680, a0: -Math.PI * 1.1, spread: Math.PI * 1.5, jx: 18, jy: 22 }) : [];
-      const gunSmoke = M === "gun" ? mkBurst(25, 14, AX + 74, GY - 144, GUN0, { v: 3.2, r: 13, life: 620, a0: -Math.PI * 0.5, spread: Math.PI * 0.9, grow: 1.5, al: 0.42 }) : [];
+      const gunSmoke = M === "gun" ? mkBurst(25, 14, AX + 74, GY - 144, T.imp - 110, { v: 3.2, r: 13, life: 620, a0: -Math.PI * 0.5, spread: Math.PI * 0.9, grow: 1.5, al: 0.42 }) : [];
       const dust = mkBurst(29, 10, DX + 10, GY + 2, T.imp + 40, { v: 2.2, r: 9, life: 700, a0: -Math.PI, spread: Math.PI, jx: 60, grow: 1, al: 0.35 });
       const dustA = mkBurst(31, 7, AX - 10, GY + 2, T.wind, { v: 1.6, r: 8, life: 600, a0: -Math.PI, spread: Math.PI, jx: 40, grow: 1, al: 0.3 });
       const embers = M === "spell" ? mkBurst(37, 22, DX - 20, GY - 90, T.imp, { v: 4, r: 2.2, life: 800, a0: -Math.PI, spread: Math.PI * 2, jx: 30, jy: 30, stagger: 120 }) : [];
