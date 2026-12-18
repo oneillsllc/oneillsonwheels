@@ -14,8 +14,11 @@
     const c = o.ctx, r = o.R - 0.8;
     c.save(); c.beginPath();
     for (const h of o.tiles) { const P6 = T3.pts(h.x, h.y, r); c.moveTo(P6[0][0], P6[0][1]); for (let i = 1; i < 6; i++) c.lineTo(P6[i][0], P6[i][1]); c.closePath(); }
-    c.lineWidth = 2.2; c.strokeStyle = o.lc ? "rgba(0,0,0,0.20)" : "rgba(10,20,10,0.20)"; c.stroke();
-    c.lineWidth = 0.9; c.strokeStyle = o.lc ? "rgba(196,214,200,0.16)" : "rgba(250,226,160,0.20)"; c.stroke();
+    // 5.1: a crisp hand-set antique-gold border with a dark seam under it and a thin lit lip, so each hex reads as its own tile
+    c.lineJoin = "round";
+    c.lineWidth = 3.4; c.strokeStyle = o.lc ? "rgba(0,0,0,0.34)" : "rgba(8,16,8,0.34)"; c.stroke();
+    c.lineWidth = 1.5; c.strokeStyle = o.lc ? "rgba(206,214,190,0.30)" : "rgba(222,184,96,0.46)"; c.stroke();
+    c.save(); c.translate(-0.5, -0.7); c.lineWidth = 0.6; c.strokeStyle = o.lc ? "rgba(236,244,230,0.22)" : "rgba(255,240,190,0.34)"; c.stroke(); c.restore();
     c.restore();
   };
   X.water = function (o) {
@@ -29,6 +32,11 @@
         const ph = (t * 0.22 + i / 3 + h.v * 0.13) % 1, rx = W.r * (0.25 + ph * 0.55), a = Math.sin(ph * Math.PI) * (o.lc ? 0.22 : 0.3);
         c.strokeStyle = o.lc ? "rgba(170,210,180," + a + ")" : "rgba(220,244,236," + a + ")"; c.lineWidth = 1.1;
         c.beginPath(); c.ellipse(W.x + Math.sin(t * 0.5 + i + h.v) * W.r * 0.18, W.y + (i - 1) * W.r * k * 0.3, rx, rx * k * 0.35, 0, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
+      }
+      if (h.t !== "m") { // 5.1: shoreline foam breathing along the bank
+        const fa = 0.2 + 0.12 * Math.sin(t * 1.1 + h.v * 1.7);
+        c.strokeStyle = (o.lc ? "rgba(196,224,200," : "rgba(236,250,240,") + fa + ")"; c.lineWidth = 1.6;
+        c.beginPath(); const P6 = T3.pts(W.x, W.y, W.r * (0.97 + 0.02 * Math.sin(t * 0.8 + h.v))); P6.forEach(([px, py], i) => (i ? c.lineTo(px, py) : c.moveTo(px, py))); c.closePath(); c.stroke();
       }
       const gx = W.x - W.r * 0.3 + Math.sin(t * 0.7 + h.v) * W.r * 0.25, ga = 0.18 + 0.12 * Math.sin(t * 1.3 + h.v * 2); // a glint that wanders
       const g = c.createRadialGradient(gx, W.y - W.r * k * 0.2, 0, gx, W.y - W.r * k * 0.2, W.r * 0.35); g.addColorStop(0, (o.lc ? "rgba(210,230,240," : "rgba(255,250,230,") + ga + ")"); g.addColorStop(1, "rgba(255,250,230,0)");

@@ -871,3 +871,11 @@ body.in-game #fx43light:not(.off) { display: block; }
 #fx43light.ot.night { background: radial-gradient(75% 60% at 38% 30%, rgba(255,214,140,.06), rgba(255,214,140,0) 70%), radial-gradient(85% 75% at 50% 48%, rgba(0,0,0,0) 55%, rgba(14,8,2,.42)); }
 #fx43light.lc { background: radial-gradient(90% 70% at 82% -10%, rgba(190,214,230,.08), rgba(190,214,230,0) 70%), radial-gradient(85% 75% at 50% 48%, rgba(0,0,0,0) 50%, rgba(2,8,10,.5)); }
 #fx43light.lc.night { background: radial-gradient(90% 70% at 82% -10%, rgba(170,200,230,.16), rgba(170,200,230,0) 70%), radial-gradient(85% 75% at 50% 48%, rgba(0,0,0,0) 50%, rgba(2,8,10,.55)); }
+
+/* ---------- 5.1: a sleeker phone panel, so more of the bigger board shows ---------- */
+@media (orientation: portrait), (max-width: 899px) and (min-height: 561px) {
+  #dock { max-height: min(46svh, calc(var(--vv-h, 100dvh) - var(--hud-h, 56px) - var(--seat-h, 0px) - 6px)); }
+  #panel { padding-top: 6px; padding-bottom: 10px; }
+  #panel .p-desc, #panel .desc { font-size: .86rem; line-height: 1.3; }
+  #endbar { padding: 5px 12px 8px; }
+}
