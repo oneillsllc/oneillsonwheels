@@ -23,6 +23,15 @@
 
   const PATCH_NOTES = [
     {
+      id: "u50", version: "5.5", date: "2026-12-18", title: "OT² 5.5: The Moss Troll Returns to the Center", tag: "Rules",
+      bullets: [
+        "<b>The Na'Coby removed (OT² rules v22):</b> The Na'Coby no longer spawns or roams on new OT² tables — no more venom claims, unkillable wanderers, or surprise conversions.",
+        "<b>Center Moss Troll restored:</b> the classic <b>Moss Troll</b> (32 HP, AC 13, weak to Fire) is back where he belongs right on <b>The Mother Lode</b> (+15 gold/turn) in the exact center of the map. Bring him down for <b>45 gold</b>, <b>90 hero XP</b>, and <b>The Troll's Boon</b> lasting army blessing.",
+        "<b>Ben Hameen &amp; all modern OT² features intact:</b> invisible Ben Hameen still wanders near the middle, and Roadside Taverns, Tavern tiers, Buy a Round, Tavern Brawl, Overwatch, Mage Element Specialization, 5.4 hand-painted terrain, 5.4.1 fast loads, and 5.4.2 smooth battles stay untouched. Last Call stays on rules v19, and older saved games/rooms keep their original rules.",
+      ],
+      lesson: "wanderers",
+    },
+    {
       id: "u49", version: "5.4.2", date: "2026-12-18", title: "OT² 5.4.2: Silky-Smooth Battle Sequences on Phones", tag: "Fix",
       bullets: [
         "<b>Paused background board during battles:</b> the world-map renderer now pauses cleanly while a battle action sequence is on screen and resumes the instant it closes, freeing full mobile CPU/GPU power for the fight.",
@@ -578,16 +587,13 @@
       ],
     },
     {
-      id: "wanderers", icon: "boot", title: "Wanderers: Ben Hameen & The Na'Coby", blurb: "An invisible d20 and a venom-sworn wanderer.", added: "4.4",
+      id: "wanderers", icon: "boot", title: "Center Boss & Wanderer: Moss Troll & Ben Hameen", blurb: "The Moss Troll on the Mother Lode, plus invisible Ben Hameen.", added: "5.5",
       steps: [
-        { title: "Ben Hameen", body: "Ben is <b>invisible</b>. He starts in the middle of the table and wanders a hex or two every round. You never see him; you only find him.", added: "4.0" },
-        { title: "The Encounter", body: "Move a piece <b>next to Ben</b> (or onto his hex) and an Encounter starts: roll a <b>d20</b>. On <b>1-10</b> that piece vanishes. On <b>11-20</b> you choose a blessing for your whole army: <b>Defense, Health, Attack or Crit</b>, the same kinds as the Troll's Boon, and they stack with it.", tip: "After an Encounter Ben slips away to somewhere quiet, so the same piece can't meet him twice in a row.", added: "4.0" },
-        { title: "The Na'Coby", body: "On new tables <b>The Na'Coby</b> starts near the middle in a lilac-and-green haze and <b>roams</b> every round on his own, a few hexes at a time, drawn toward pieces. Nobody controls him, he can't be attacked or recruited, and he never steps into a Tavern, a keep or a Roadside Tavern. When he ends next to a piece, or a piece moves <b>next to him</b>, that piece rolls a <b>d20</b> (each piece only once).", added: "4.4" },
-        { title: "Venom Claim (1-10)", body: "The piece doesn't die: it turns <b>hostile</b>, takes on a green venom sheen and fights for The Na'Coby, walking at the nearest army. To call it home, <b>attack it</b> with one of your pieces: roll a d20 first, and on <b>11-20</b> it comes back to you at <b>half HP</b>. Otherwise your attack goes ahead as normal.", tip: "Heroes resist the claim, but the venom halves their HP.", added: "4.4" },
-        { title: "Na'Coby's Gift (11-20)", body: "The piece gains <b>+2 Attack</b> and <b>First Strike</b> for good: when it's attacked and can strike back, its counter lands <b>before</b> the blow, and if that counter drops the attacker, the blow never lands.", added: "4.4" },
-        { title: "Warrior Black Momba (older tables)", body: "Saved games and online rooms from before 4.4 still have Momba. He roams near the center in obsidian and emerald, and he is always <b>a little stronger than the strongest piece on the table</b>. He strikes anything that stands next to him.", added: "4.0" },
-        { title: "Win him over", body: "Land the killing blow and Momba <b>kneels and joins your army</b> at full health, still a step above your best piece. If he falls later, open your <b>Tavern</b>: the Train tab offers <b>Respawn Warrior Black Momba</b> for <b>100 gold</b>.", added: "4.0" },
-        { title: "The middle of the table", body: "The <b>Moss Troll</b> and <b>Black Momba</b> now start on either side of the center, with Ben between them. The computer only hunts Momba with a strong hero.", added: "4.0" },
+        { title: "The Moss Troll (Center)", body: "A towering <b>Moss Troll</b> (32 HP, AC 13) sleeps right on <b>The Mother Lode</b> (+15 gold each turn) in the exact center of the map. It hits hard in melee, resists <b>Blunt</b> (−25%), and is weak to <b>Fire</b> (+25%).", tip: "Bring a Fire mage or flank with melee and archers before rushing the center.", added: "5.5" },
+        { title: "The Troll's Boon", body: "Land the killing blow on the Moss Troll to claim its <b>45 gold bounty</b>, <b>90 hero XP</b>, and <b>The Troll's Boon</b> — pick one lasting blessing for your whole army (<b>Defense, Health, Attack, or Crit</b>) that stays active for the rest of the match.", added: "5.5" },
+        { title: "Ben Hameen", body: "Ben is <b>invisible</b>. He starts near the middle of the table and wanders a hex or two every round. You never see him; you only find him.", added: "4.0" },
+        { title: "Ben's Encounter", body: "Move a piece <b>next to Ben</b> (or onto his hex) and an Encounter starts: roll a <b>d20</b>. On <b>1-10</b> that piece vanishes. On <b>11-20</b> you choose a blessing for your whole army: <b>Defense, Health, Attack or Crit</b>, which stacks with the Troll's Boon.", tip: "After an Encounter Ben slips away to somewhere quiet, so the same piece can't meet him twice in a row.", added: "4.0" },
+        { title: "Older tables (pre-5.5)", body: "Saved games and online rooms created before 5.5 keep their original center rules so in-progress matches are never disrupted.", added: "5.5" },
       ],
     },
     {

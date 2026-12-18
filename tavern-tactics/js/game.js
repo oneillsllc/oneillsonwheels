@@ -1167,7 +1167,7 @@
   function newGame(diff, o) {
     const skm = !!(o && o.sk);
     idSeq = 1; setDims(skm ? 11 : 13, skm ? 15 : 21);
-    G = { v: 1, rv: 21, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G = { v: 1, rv: 22, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     if (skm) { G.sk = 1; G.cap = SK.cap; }
     G.fac = { p: FAC[o && o.fac] ? o.fac : myFac(), e: FAC[o && o.foeFac] ? o.foeFac : (o && o.online ? "?" : aiFac()) };
     if (!(o && o.online)) { const cp = clanPref(false), ce = clanPref(true); if (cp || ce) { G.clan = {}; if (cp) G.clan.p = cp; if (ce) G.clan.e = ce; } }
@@ -1220,7 +1220,7 @@
     const skm = !!(o && o.sk);
     idSeq = 1; setDims(skm ? 15 : 17, skm ? 15 : 21);
     const diff = (typeof net4 !== "undefined" && net4 && net4.diff) || "adventurer";
-    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 21, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 22, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     { const s31 = typeof netSes === "function" ? netSes() : null; if (s31 && s31.m31) { G.m31 = 1; const bl = typeof net4 !== "undefined" && net4 && net4.sides ? net4.sides.filter((sd, k) => net4.bots && net4.bots[k]) : []; const pb = ["e", "f"].filter((x) => bl.includes(x)); G.solo = pb.length === 1 ? pb[0] : "e"; } }
     if (skm) { G.sk = 1; G.cap = SK.cap; }
     { const ses0 = typeof netSes === "function" ? netSes() : null, host = (ses0 && ses0.side) || "p"; G.fac = {}; G.hcls = {}; for (const sd of G.order) { G.fac[sd] = isBot(sd) ? randFac() : sd === host ? myFac() : "?"; G.hcls[sd] = isBot(sd) ? randCls() : sd === host ? myCls() : "?"; } }
@@ -2897,8 +2897,8 @@
       foes.sort((a, b) => a.hp - b.hp);
       await attack(c, foes[0], { quick: true });
     }
-    if (rv16() && !G.over) await mombaRoam();
-    if (rv19() && !G.over) await nacRoam();
+    if (rv16() && !rv22() && !G.over) await mombaRoam();
+    if (rv19() && !rv22() && !G.over) await nacRoam();
   }
   async function enemyPhase() {
     startTurn("e");
@@ -3792,7 +3792,7 @@
   function ensureGameArt() {
     if (gameArtLoaded) return;
     gameArtLoaded = true;
-    Art.load({ tavern: "img/tavern-mini.webp?v=u49", flag: "img/oneills-flag-logo.webp?v=u49", smithy: "img/smithy-mini.webp?v=u49", cellar: "img/cellar-mini.webp?v=u49", momba: "img/momba-mini.webp?v=u49", ntav: "img/roadside-tavern-mini.webp?v=u49" });
+    Art.load({ tavern: "img/tavern-mini.webp?v=u50", flag: "img/oneills-flag-logo.webp?v=u50", smithy: "img/smithy-mini.webp?v=u50", cellar: "img/cellar-mini.webp?v=u50", momba: "img/momba-mini.webp?v=u50", ntav: "img/roadside-tavern-mini.webp?v=u50" });
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
@@ -5399,6 +5399,8 @@
   const rvOW = () => !!(G && (G.lc ? G.rv >= 19 : G.rv >= 20));
   // 5.3: Up-Front Mage Element Specialization (OT² rules v21; Last Call stays v19; old saves untouched)
   const rv21 = () => !!(G && !G.lc && G.rv >= 21);
+  // 5.5: Center Moss Troll returns, The Na'Coby removed (OT² rules v22; Last Call stays v19; old saves untouched)
+  const rv22 = () => !!(G && !G.lc && G.rv >= 22);
   const MAGE_ELEMS = ["fire", "frost", "light", "holy", "shadow"];
   const ELEM_COL = { fire: "#f4c868", frost: "#8ce6ff", light: "#d6c4ff", holy: "#fff4cf", shadow: "#b88cf0" };
   const ELEM_RGB = { fire: "255,214,120", frost: "136,236,255", light: "214,196,255", holy: "255,244,196", shadow: "184,140,240" };
@@ -5489,6 +5491,7 @@
   }
   // he roams every round on his own: a few hexes, random but drawn toward pieces; never into a Tavern, a keep or a Roadside Tavern
   async function nacRoam() {
+    if (rv22()) return;
     const N = nacU(); if (!N || G.over || (G.replaying && !G.recording)) return;
     const pcs = G.units.filter((u) => u.side !== "n" && !isBld(u) && !isCamp(u) && !SUMT[u.type] && !u.captive);
     const keepNear = (t) => G.units.some((u) => isBld(u) && (u.type === "heart" || u.type === "keep") && hexDist(u, t) <= 1);
@@ -5508,7 +5511,7 @@
     if (u && !G.over && G.units.includes(u) && u.side !== "n") await nacEncounter(u);
   }
   async function nacCheck(u) {
-    if (!rv19() || G.over || !u || u.side === "n" || isBld(u) || isCamp(u) || SUMT[u.type] || u.captive || !G.units.includes(u)) return;
+    if (!rv19() || rv22() || G.over || !u || u.side === "n" || isBld(u) || isCamp(u) || SUMT[u.type] || u.captive || !G.units.includes(u)) return;
     if (G.replaying && !G.recording) return; // a replay plays the recorded encounter instead
     const N = nacU(); if (!N || hexDist(u, N) > 1 || u.nacM) return;
     await nacEncounter(u);
@@ -5563,6 +5566,7 @@
   }
   // a claimed piece walks at the nearest army and fights for The Na'Coby
   async function nacClaimedAct(c) {
+    if (rv22()) return;
     const foes = G.units.filter((d) => d.side !== "n" && !isBld(d) && !d.tw && !hidFrom(d, "n") && hexDist(c, d) <= 7);
     if (!foes.length) return;
     foes.sort((p, q) => hexDist(p, c) - hexDist(q, c) || p.id - q.id);
@@ -5765,6 +5769,13 @@
   function placeV4() {
     if (!rv16()) return;
     const mc = Math.floor(COLS / 2), mr = Math.floor(ROWS / 2);
+    if (rv22()) {
+      // 5.5 (rules v22): The Na'Coby is removed; the Moss Troll stays right on the center Mother Lode.
+      if (rv19()) placeTaverns();
+      const bt = freeAround(mc + 2, mr, 3);
+      G.ben = bt ? { c: bt.c, r: bt.r } : { c: mc, r: mr };
+      return;
+    }
     const tr = G.units.find((u) => u.type === "troll" && u.side === "n");
     if (tr) { tr.c = -9; tr.r = -9; const t = freeAround(mc - 2, mr, 3); if (t) { tr.c = t.c; tr.r = t.r; } else G.units.splice(G.units.indexOf(tr), 1); }
     const t2 = freeAround(mc + 2, mr, 3);
@@ -5968,12 +5979,12 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u49", smithy: "img/smithy-mini.webp?v=u49", larder: "img/cellar-mini.webp?v=u49" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u50", smithy: "img/smithy-mini.webp?v=u50", larder: "img/cellar-mini.webp?v=u50" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================
   const rv17 = () => !!(G && G.rv >= 17);
-  const LC_SAVE = "onyx-lastcall-v1", LC_OPT = "onyx-lc-opts", LCV = "u49";
+  const LC_SAVE = "onyx-lastcall-v1", LC_OPT = "onyx-lc-opts", LCV = "u50";
   const isLC = () => !!(G && G.lc);
   const LCC = ["soldier", "medic", "mechanic", "scavenger", "hunter", "firefighter", "preacher", "chef"];
   const LCZ = { walker: 1, runner: 1, zbrute: 1, spitter: 1, screamer: 1 };
@@ -7621,7 +7632,7 @@
 
   // Test hooks only when ?test=1 is on the URL (not in normal play).
   if (/[?&]test=1(?:&|$)/.test(location.search) || (function () { try { return sessionStorage.getItem("onyx-test") === "1"; } catch (e) { return false; } })()) {
-    window.__onyxOW = { rvOW, rv21, canOverwatch, armOverwatch, owCanTrigger, setHeroElem, myHeroElem, dtOf, train, setTrainElem: (e) => { if (MAGE_ELEMS.includes(e)) trainMageElem = e; } };
+    window.__onyxOW = { rvOW, rv21, rv22, canOverwatch, armOverwatch, owCanTrigger, setHeroElem, myHeroElem, dtOf, train, setTrainElem: (e) => { if (MAGE_ELEMS.includes(e)) trainMageElem = e; } };
   window.__onyx = {
       get G() { return G; }, endTurn, start, nextUnit, heart, kill, endGame, center, toScreen, reach, unitAt, cam,
       lc: { select: (u) => selectUnit(u), setTab: (t) => { panelTab = t; updateUI(); }, LCC2, LCK, SVU, lcAmputate, lcResearch, lcLOS, lcMotion, motionOf: (a, d) => motionOf(a, d), lcSniff, lcFloorIt, floorPaths, lcTraits, lcFenceZap, lcAllyRecruit, lcDogFor, lcFace, habReady: (u, A) => habReady(u, A), habTargets: (u, id) => habTargets(u, id), habSpots: (u, A) => habSpots(u, A), heroMoves: (u) => heroMoves(u), train: (s, t) => train(s, t), reach: (u) => reach(u), st: (u) => st(u), canTarget: (a, d) => canTarget(a, d), lcRender, lcClassDetail, fbList: (u) => fbList(u), lcNew,lcStart, lcOpts, lcLoad, lcHasSave, lcSpawn, lcHordePhase, lcAfterStart, lcBite, lcTurnZ, lcScavenge, lcWx, lcFlow, lcArt, lcBuy, lcResults, lcRandomMap, get G() { return G; }, endTurn: () => endTurn(), endGame: (w) => endGame(w), useAbility: (u, id, t) => useAbility(u, id, t), attack: (a, d, o) => attack(a, d, o), kill: (d, a) => kill(d, a), renderPanel: () => renderPanel(), save: () => save(), heart, makeUnit, openStats },
