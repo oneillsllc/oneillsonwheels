@@ -3683,8 +3683,8 @@
   function zFit() { const d = dockSpace(); return Math.max(0.12, Math.min((view.w - d.right - 16) / WW, (view.h - 56 - d.bot - 16) / WH, fitZ())); }
   const isPortrait = () => view.w < 700;
   // 4.3: pieces stand a size smaller on their hexes (PK) and the default view zooms in to match, so the board reads bigger and roomier
-  const PK = 0.66; // 5.1: pieces sit smaller inside bigger, roomier hexes
-  const pieceK = (u) => (u.type === "heart" ? 0.72 : PK);
+  const PK = 0.75; // 5.4: heroically scaled painted miniatures on the hand-painted world map
+  const pieceK = (u) => (u.type === "heart" ? 0.78 : PK);
   function zDef() { return clamp(zFit() * (isPortrait() ? 2.8 : 2.1) / PK, 0.5, 2.8); } // 5.1: the cap rises so bigger hexes really show bigger
   function zMin() { return Math.min(zFit() * 0.92, fitZ() * 0.98); }
   function zMax() { return clamp(zDef() * 2.1, 1.9, 3.6); }
@@ -4006,22 +4006,25 @@
     const tm = u.side === "n" || u.peace ? "n" : u.side === "q" ? "q" : team(u.side), C = RIMC[tm] || RIMC.n;
     const r = (G.lc ? R * 0.62 : (u.type === "hero" || u.type === "troll" ? 26 : 21) + 4), ry = r * (G.lc ? 0.5 : 0.6), cy = y + 1.5;
     ctx.save();
-    ctx.lineWidth = 5; ctx.strokeStyle = "rgba(4,8,6,0.55)"; ctx.beginPath(); ctx.ellipse(x, cy, r, ry, 0, 0, 7); ctx.stroke();
-    ctx.lineWidth = 2.6; ctx.strokeStyle = "rgba(" + C[0] + ",0.95)"; ctx.beginPath(); ctx.ellipse(x, cy, r, ry, 0, 0, 7); ctx.stroke();
+    ctx.lineWidth = 3.6; ctx.strokeStyle = "rgba(4,10,6,0.52)"; ctx.beginPath(); ctx.ellipse(x, cy, r, ry, 0, 0, 7); ctx.stroke();
+    ctx.lineWidth = 1.9; ctx.strokeStyle = "rgba(" + C[0] + ",0.88)"; ctx.beginPath(); ctx.ellipse(x, cy, r, ry, 0, 0, 7); ctx.stroke();
+    ctx.lineWidth = 0.7; ctx.strokeStyle = "rgba(255,244,207,0.42)"; ctx.beginPath(); ctx.ellipse(x, cy, r - 1.3, ry - 0.8, 0, 0, 7); ctx.stroke();
     const f = FACEM[u.id] || (natFace(u) || 1);
     const fx = x + f * r, fy = cy;
-    ctx.fillStyle = "rgba(4,8,6,0.7)"; ctx.beginPath(); ctx.moveTo(fx + f * 8, fy); ctx.lineTo(fx - f * 3, fy - 6.5); ctx.lineTo(fx - f * 3, fy + 6.5); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "rgba(" + C[1] + ",1)"; ctx.beginPath(); ctx.moveTo(fx + f * 6, fy); ctx.lineTo(fx - f * 1.5, fy - 4.5); ctx.lineTo(fx - f * 1.5, fy + 4.5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "rgba(4,10,6,0.65)"; ctx.beginPath(); ctx.moveTo(fx + f * 6.5, fy); ctx.lineTo(fx - f * 2.5, fy - 5); ctx.lineTo(fx - f * 2.5, fy + 5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "rgba(" + C[1] + ",0.95)"; ctx.beginPath(); ctx.moveTo(fx + f * 5, fy); ctx.lineTo(fx - f * 1.2, fy - 3.5); ctx.lineTo(fx - f * 1.2, fy + 3.5); ctx.closePath(); ctx.fill();
     ctx.restore();
   }
   function groundRing(x, y, r, us, pulse, a0, a1) {
-    const rx = r + 6, ry = (r + 6) * 0.6, cy = y + 1;
+    // 5.4: engraved antique-gold & luminous emerald tabletop medallion ring (crisp, never clutters minis)
+    const rx = r + 4.5, ry = (r + 4.5) * 0.58, cy = y + 1.5;
     if (us === "ready") {
-      ctx.lineWidth = 6; ctx.strokeStyle = "rgba(8,16,10,0.6)"; ctx.beginPath(); ctx.ellipse(x, cy, rx, ry, 0, a0, a1); ctx.stroke();
-      ctx.lineWidth = 3.4; ctx.strokeStyle = `rgba(255,232,160,${0.82 + 0.18 * pulse})`; ctx.beginPath(); ctx.ellipse(x, cy, rx, ry, 0, a0, a1); ctx.stroke();
+      ctx.lineWidth = 3.6; ctx.strokeStyle = "rgba(6,14,9,0.58)"; ctx.beginPath(); ctx.ellipse(x, cy, rx, ry, 0, a0, a1); ctx.stroke();
+      ctx.lineWidth = 2.0; ctx.strokeStyle = `rgba(232,196,112,${0.78 + 0.18 * pulse})`; ctx.beginPath(); ctx.ellipse(x, cy, rx, ry, 0, a0, a1); ctx.stroke();
+      ctx.lineWidth = 0.7; ctx.strokeStyle = `rgba(255,246,214,${0.45 + 0.25 * pulse})`; ctx.beginPath(); ctx.ellipse(x, cy, rx - 1.4, ry - 0.85, 0, a0, a1); ctx.stroke();
     } else {
-      ctx.lineWidth = 4; ctx.strokeStyle = "rgba(8,16,10,0.45)"; ctx.beginPath(); ctx.ellipse(x, cy, rx, ry, 0, a0, a1); ctx.stroke();
-      ctx.lineWidth = 2.2; ctx.strokeStyle = "rgba(246,220,150,0.85)"; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.ellipse(x, cy, rx, ry, 0, a0, a1); ctx.stroke(); ctx.setLineDash([]);
+      ctx.lineWidth = 3.0; ctx.strokeStyle = "rgba(6,14,9,0.45)"; ctx.beginPath(); ctx.ellipse(x, cy, rx, ry, 0, a0, a1); ctx.stroke();
+      ctx.lineWidth = 1.6; ctx.strokeStyle = "rgba(159,218,168,0.82)"; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.ellipse(x, cy, rx, ry, 0, a0, a1); ctx.stroke(); ctx.setLineDash([]);
     }
   }
   function propAt(c, r, which, cx) {
@@ -4273,7 +4276,7 @@
       const half = spr ? spr.width / TS / 2 : r;
       const us = isMine(u) && G.side === me() && !G.over ? uState(u) : null;
       if (us === "ready" && !G.busy) {
-        stampGlow(x, y - 2, r * 2.4, r * 2.4 * KZ, [[0, "rgba(255,226,140,1)"], [1, "rgba(255,226,140,0)"]], 0.7 / 2.4, 0.5 + 0.35 * pulse);
+        stampGlow(x, y - 2, r * 2.0, r * 2.0 * KZ, [[0, "rgba(240,206,118,1)"], [1, "rgba(240,206,118,0)"]], 0.65 / 2.0, 0.24 + 0.14 * pulse);
       }
       if (!spr && us && !G.busy && (us === "ready" || us === "part")) groundRing(x, y, r, us, pulse, 0, 7);
       if (spr) ctx.drawImage(spr, x - half, y - half - 2, half * 2, half * 2);
@@ -5929,12 +5932,12 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u46", smithy: "img/smithy-mini.webp?v=u46", larder: "img/cellar-mini.webp?v=u46" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u47", smithy: "img/smithy-mini.webp?v=u47", larder: "img/cellar-mini.webp?v=u47" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================
   const rv17 = () => !!(G && G.rv >= 17);
-  const LC_SAVE = "onyx-lastcall-v1", LC_OPT = "onyx-lc-opts", LCV = "u46";
+  const LC_SAVE = "onyx-lastcall-v1", LC_OPT = "onyx-lc-opts", LCV = "u47";
   const isLC = () => !!(G && G.lc);
   const LCC = ["soldier", "medic", "mechanic", "scavenger", "hunter", "firefighter", "preacher", "chef"];
   const LCZ = { walker: 1, runner: 1, zbrute: 1, spitter: 1, screamer: 1 };
@@ -7537,7 +7540,7 @@
         el.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") el.blur(); });
       });
     }
-    await Art.load({ logo: "../assets/img/logo-sm.webp", knot: "../assets/img/knot.png", tavern: "img/tavern-mini.webp?v=u46", flag: "img/oneills-flag-logo.webp?v=u46", smithy: "img/smithy-mini.webp?v=u46", cellar: "img/cellar-mini.webp?v=u46", momba: "img/momba-mini.webp?v=u46", ntav: "img/roadside-tavern-mini.webp?v=u46" });
+    await Art.load({ logo: "../assets/img/logo-sm.webp", knot: "../assets/img/knot.png", tavern: "img/tavern-mini.webp?v=u47", flag: "img/oneills-flag-logo.webp?v=u47", smithy: "img/smithy-mini.webp?v=u47", cellar: "img/cellar-mini.webp?v=u47", momba: "img/momba-mini.webp?v=u47", ntav: "img/roadside-tavern-mini.webp?v=u47" });
     if (document.fonts && document.fonts.load) { try { await Promise.all([document.fonts.load("600 20px Cinzel"), document.fonts.load('700 20px "Cinzel Decorative"'), document.fonts.load('500 20px "Cormorant Garamond"')]); } catch (e) {} }
     resize();
     Dice.idle($("#title-die"));

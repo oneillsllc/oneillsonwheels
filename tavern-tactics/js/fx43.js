@@ -14,11 +14,10 @@
     const c = o.ctx, r = o.R - 0.8;
     c.save(); c.beginPath();
     for (const h of o.tiles) { const P6 = T3.pts(h.x, h.y, r); c.moveTo(P6[0][0], P6[0][1]); for (let i = 1; i < 6; i++) c.lineTo(P6[i][0], P6[i][1]); c.closePath(); }
-    // 5.1: a crisp hand-set antique-gold border with a dark seam under it and a thin lit lip, so each hex reads as its own tile
+    // 5.4: delicate recessed antique-gold etched hairlines so hand-painted terrain breathes while every hex stays crisp
     c.lineJoin = "round";
-    c.lineWidth = 3.4; c.strokeStyle = o.lc ? "rgba(0,0,0,0.34)" : "rgba(8,16,8,0.34)"; c.stroke();
-    c.lineWidth = 1.5; c.strokeStyle = o.lc ? "rgba(206,214,190,0.30)" : "rgba(222,184,96,0.46)"; c.stroke();
-    c.save(); c.translate(-0.5, -0.7); c.lineWidth = 0.6; c.strokeStyle = o.lc ? "rgba(236,244,230,0.22)" : "rgba(255,240,190,0.34)"; c.stroke(); c.restore();
+    c.lineWidth = 1.7; c.strokeStyle = o.lc ? "rgba(4,8,6,0.20)" : "rgba(8,16,8,0.18)"; c.stroke();
+    c.lineWidth = 0.85; c.strokeStyle = o.lc ? "rgba(206,218,192,0.22)" : "rgba(232,198,118,0.25)"; c.stroke();
     c.restore();
   };
   X.water = function (o) {
@@ -94,16 +93,16 @@
     if (!o.full || !o.lamps || !o.lamps.length) return;
     const c = o.ctx, t = o.now / 1000;
     c.save();
-    c.globalCompositeOperation = "lighter";
+    // 5.4: warm antique-gold lantern glow (source-over, never clips painted Tavern porches to white)
+    c.globalCompositeOperation = "source-over";
     for (const L of o.lamps) {
-      const flick = 0.9 + 0.1 * Math.sin(t * 5.2 + L.ph) * Math.cos(t * 3.1 + L.ph * 1.7);
-      const rad = L.r * (o.night ? 1.55 : o.lc ? 1.35 : 1.18) * (0.95 + 0.05 * flick);
-      const a = L.a * (o.night ? 1.65 : o.lc ? 1.45 : 1.05) * flick;
-      c.globalAlpha = Math.min(0.96, a);
-      c.drawImage(spr(L.col || "255,234,152", 0.68, true), L.x - rad, L.y - rad * 0.78, rad * 2, rad * 1.56);
-      // luminous antique-gold hearth core spilling onto surrounding hexes
-      c.globalAlpha = Math.min(1, a * 0.88);
-      c.drawImage(spr("255,244,192", 0.82, false), L.x - rad * 0.34, L.y - rad * 0.28, rad * 0.68, rad * 0.56);
+      const flick = 0.92 + 0.08 * Math.sin(t * 5.2 + L.ph) * Math.cos(t * 3.1 + L.ph * 1.7);
+      const rad = L.r * (o.night ? 1.32 : o.lc ? 1.12 : 1.05) * (0.96 + 0.04 * flick);
+      const a = L.a * (o.night ? 0.85 : o.lc ? 0.62 : 0.55) * flick;
+      c.globalAlpha = Math.min(0.36, a);
+      c.drawImage(spr(L.col || "255,204,102", 0.52, true), L.x - rad, L.y - rad * 0.74, rad * 2, rad * 1.48);
+      c.globalAlpha = Math.min(0.26, a * 0.65);
+      c.drawImage(spr("255,218,128", 0.58, false), L.x - rad * 0.26, L.y - rad * 0.21, rad * 0.52, rad * 0.42);
     }
     c.restore();
   };

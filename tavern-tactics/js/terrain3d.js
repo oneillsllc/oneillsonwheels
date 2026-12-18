@@ -52,10 +52,67 @@
   // 4.3: Last Call repaints the same diorama as a drowned parish: cracked asphalt, overgrown lots, black bayou water,
   // wrecked cars, levees and cypress swamp. Pure presentation; the terrain letters and their rules are unchanged.
   let LCT = false;
+
+  // 5.4: hand-painted seamless world-space terrain textures (0% red, pre-baked WebP)
+  const TILE_VER = "u47";
+  const TILE_OT2 = { ".": "ot2-meadow", f: "ot2-forest", w: "ot2-water", d: "ot2-water", m: "ot2-marsh", h: "ot2-hills", x: "ot2-stone", r: "ot2-stone", g: "ot2-stone", G: "ot2-stone", p: "ot2-farm" };
+  const TILE_LC  = { ".": "lc-street",  f: "lc-lot",     w: "lc-bayou",  d: "lc-bayou",  m: "lc-swamp",  h: "lc-levee",  x: "lc-levee",  r: "lc-lot",    g: "lc-lot",    G: "lc-lot",    p: "lc-lot" };
+  const TILE_IM = {}, TILE_BUSY = {};
+  let tileFire = 0;
+  function fireTileReady() {
+    if (tileFire) return;
+    tileFire = setTimeout(() => {
+      tileFire = 0;
+      for (const k in TEX) delete TEX[k];
+      try { window.dispatchEvent(new Event("onyx-terrain")); } catch (e) { /* old browser */ }
+    }, 30);
+  }
+  function loadTileSet(names) {
+    if (typeof Image === "undefined") return;
+    for (const n of new Set(Object.values(names))) {
+      if (TILE_IM[n] || TILE_BUSY[n]) continue;
+      TILE_BUSY[n] = true;
+      const im = new Image(); im.decoding = "async";
+      im.onload = () => { TILE_IM[n] = im; fireTileReady(); };
+      im.onerror = () => { TILE_BUSY[n] = false; };
+      im.src = "img/tiles/" + n + ".webp?v=" + TILE_VER;
+    }
+  }
+  function tileImgFor(t) {
+    const map = LCT ? TILE_LC : TILE_OT2;
+    return TILE_IM[map[t] || map["."]] || null;
+  }
+  T3.tilesReady = () => {
+    const map = LCT ? TILE_LC : TILE_OT2;
+    return Object.values(map).every((n) => !!TILE_IM[n]);
+  };
+  loadTileSet(TILE_OT2);
+  const PAT_CACHE = new WeakMap();
+  function tilePattern(ctx, im) {
+    let m = PAT_CACHE.get(ctx);
+    if (!m) { m = new Map(); PAT_CACHE.set(ctx, m); }
+    let p = m.get(im);
+    if (!p) { p = ctx.createPattern(im, "repeat"); m.set(im, p); }
+    return p;
+  }
+  function fillWorldTile(ctx, im, cx, cy, r, R) {
+    const pat = tilePattern(ctx, im);
+    if (!pat) return false;
+    // Scale 384px tile to ~5.0*R world px so brushwork is rich & continuous across adjacent hexes
+    const ps = (R * 5.0) / (im.naturalWidth || 384);
+    ctx.save();
+    ctx.scale(ps, ps * K);
+    ctx.fillStyle = pat;
+    const pad = r * 1.35;
+    ctx.fillRect((cx - pad) / ps, (cy - pad) / (ps * K), (pad * 2) / ps, (pad * 2) / (ps * K));
+    ctx.restore();
+    return true;
+  }
+
   T3.setTheme = function (th) {
     const lc = th === "lc"; if (lc === LCT) return false;
     LCT = lc; for (const C of [TEX, PROP, CAMP, MIST]) for (const k in C) delete C[k];
-    if (lc) loadLcAtlas();
+    if (lc) { loadLcAtlas(); loadTileSet(TILE_LC); } else loadTileSet(TILE_OT2);
     return true;
   };
   T3.theme = () => (LCT ? "lc" : "");
@@ -197,98 +254,99 @@
     // crisp edges where faces meet
     ctx.strokeStyle = "rgba(0,0,0,0.45)"; ctx.lineWidth = 0.8;
     ctx.beginPath(); ctx.moveTo(P[2][0], P[2][1]); ctx.lineTo(P[2][0], P[2][1] + depth); ctx.stroke();
-    // top
+    // top (5.4: continuous world-space hand-painted battle-mat terrain)
+    const pImg = tileImgFor(t);
     ctx.save(); path(ctx, P); ctx.clip();
-    ctx.save(); ctx.translate(cx, cy); ctx.scale(1, K); ctx.drawImage(groundTex(t === "h" ? "." : t, (T.c * 7 + T.r * 13) % 4, R, sc), -R, -R, R * 2, R * 2); ctx.restore();
-    if (el < 0) basin(ctx, T, cx, cy, r, -el);
+    if (pImg) {
+      // For sunken water/ford, draw surrounding shoreline bank first, then painted water basin
+      const bankImg = (t === "w" || t === "d") ? tileImgFor(LCT ? "h" : "r") || pImg : pImg;
+      fillWorldTile(ctx, bankImg, cx, cy, r, R);
+    } else {
+      ctx.save(); ctx.translate(cx, cy); ctx.scale(1, K); ctx.drawImage(groundTex(t === "h" ? "." : t, (T.c * 7 + T.r * 13) % 4, R, sc), -R, -R, R * 2, R * 2); ctx.restore();
+    }
+    if (el < 0) basin(ctx, T, cx, cy, r, -el, R);
     // shadows thrown by taller neighbours behind/left of this block
     for (const s of sh || []) {
       const ox = s.d * 0.55, oy = s.d * 0.45;
-      for (const [a, w] of [[0.16, 1.08], [0.2, 0.98]]) { ctx.fillStyle = `rgba(4,8,6,${a})`; path(ctx, pts(cx + s.dx + ox, cy + s.dy + oy, r * w)); ctx.fill(); }
+      for (const [a, w] of [[0.14, 1.06], [0.18, 0.96]]) { ctx.fillStyle = `rgba(4,8,6,${a})`; path(ctx, pts(cx + s.dx + ox, cy + s.dy + oy, r * w)); ctx.fill(); }
     }
-    // 5.2: rich warm top-left sunlight & cool bottom-right shade across every hex
+    // 5.4: subtle warm top-left sunlight & cool shade that preserves painterly brushwork
     const lg = ctx.createLinearGradient(cx - r, cy - r * K, cx + r, cy + r * K);
-    lg.addColorStop(0, "rgba(255,244,198," + (mat ? 0.17 : 0.24) + ")"); lg.addColorStop(0.48, "rgba(0,0,0,0)"); lg.addColorStop(1, "rgba(2,10,18," + (mat ? 0.22 : 0.34) + ")");
+    lg.addColorStop(0, "rgba(255,244,198," + (mat ? 0.08 : 0.16) + ")"); lg.addColorStop(0.5, "rgba(0,0,0,0)"); lg.addColorStop(1, "rgba(2,10,16," + (mat ? 0.10 : 0.24) + ")");
     ctx.fillStyle = lg; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
-    // sculpted inner tabletop rim AO so each hex feels like a beveled inlaid tile
-    const vg = ctx.createRadialGradient(cx - r * 0.08, cy - r * 0.08, r * 0.52, cx, cy, r * 1.04);
-    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, mat ? "rgba(4,10,6,0.22)" : "rgba(2,8,4,0.38)");
-    ctx.save(); ctx.translate(cx, cy); ctx.scale(1, K); ctx.translate(-cx, -cy); ctx.fillStyle = vg; ctx.fillRect(cx - r * 1.1, cy - r * 1.1, r * 2.2, r * 2.2); ctx.restore();
-    ctx.restore();
-    // 5.2: genuine beveled 3D-painted tabletop edge on every hex (warm top-left highlight, deep emerald/stone bottom-right rim)
-    ctx.lineCap = "round";
-    for (let i = 0; i < 6; i++) {
-      const A = P[i], B = P[(i + 1) % 6], mx = (A[0] + B[0]) / 2 - cx, my = (A[1] + B[1]) / 2 - cy, kk = (-(mx) * 0.72 - (my / K) * 0.68) / r;
-      const am = mat ? 0.85 : 1.15;
-      ctx.strokeStyle = kk > 0 ? "rgba(255,244,207," + Math.min(0.68, (0.12 + 0.36 * kk) * am) + ")" : "rgba(4,12,8," + Math.min(0.76, (0.18 - 0.4 * kk) * am) + ")";
-      ctx.lineWidth = mat ? 1.6 : 2.0;
-      ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke();
+    // subtle carved rim AO on elevated/special hexes only (flat mat flows continuously!)
+    if (!mat || !pImg) {
+      const vg = ctx.createRadialGradient(cx - r * 0.08, cy - r * 0.08, r * 0.58, cx, cy, r * 1.04);
+      vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, mat ? "rgba(4,10,6,0.16)" : "rgba(2,8,4,0.32)");
+      ctx.save(); ctx.translate(cx, cy); ctx.scale(1, K); ctx.translate(-cx, -cy); ctx.fillStyle = vg; ctx.fillRect(cx - r * 1.1, cy - r * 1.1, r * 2.2, r * 2.2); ctx.restore();
     }
-    if (mat) { ctx.strokeStyle = "rgba(20,30,16,0.16)"; ctx.lineWidth = 0.9; path(ctx, pts(cx, cy, R - 0.2)); ctx.stroke(); } // faint grid line so hexes still count
-    ctx.strokeStyle = LIP[t] || "#6e9a4e"; ctx.globalAlpha = 0.55; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(P[3][0], P[3][1] + 0.8); ctx.lineTo(P[2][0], P[2][1] + 0.8); ctx.lineTo(P[1][0], P[1][1] + 0.8); ctx.stroke(); ctx.globalAlpha = 1;
-    // low ground cover drawn upright on the top
+    ctx.restore();
+    // 5.4: crisp carved bevel on elevated/sunken blocks; whisper-soft antique-gold seam on flat world-map tiles
+    ctx.lineCap = "round";
+    if (!mat) {
+      for (let i = 0; i < 6; i++) {
+        const A = P[i], B = P[(i + 1) % 6], mx = (A[0] + B[0]) / 2 - cx, my = (A[1] + B[1]) / 2 - cy, kk = (-(mx) * 0.72 - (my / K) * 0.68) / r;
+        ctx.strokeStyle = kk > 0 ? "rgba(246,226,166," + Math.min(0.62, 0.14 + 0.36 * kk) + ")" : "rgba(4,12,8," + Math.min(0.72, 0.22 - 0.38 * kk) + ")";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke();
+      }
+      ctx.strokeStyle = LIP[t] || "#6e9a4e"; ctx.globalAlpha = 0.52; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(P[3][0], P[3][1] + 0.8); ctx.lineTo(P[2][0], P[2][1] + 0.8); ctx.lineTo(P[1][0], P[1][1] + 0.8); ctx.stroke(); ctx.globalAlpha = 1;
+    } else if (!pImg) {
+      ctx.strokeStyle = "rgba(20,30,16,0.16)"; ctx.lineWidth = 0.9; path(ctx, pts(cx, cy, R - 0.2)); ctx.stroke();
+    }
+    // subtle upright ground tufts only as sparse accents (painted textures already carry rich foliage)
     reseed(T.c * 131 + T.r * 977 + t.charCodeAt(0));
-    if (t === "." || t === "f") tufts(ctx, cx, cy, r, LCT ? (t === "f" ? 8 : 6) : t === "f" ? 10 : 22, t);
+    if (!pImg && (t === "." || t === "f")) tufts(ctx, cx, cy, r, LCT ? (t === "f" ? 6 : 4) : t === "f" ? 8 : 16, t);
     if (t === "m") reeds(ctx, cx, cy, r);
   }
-  function basin(ctx, T, cx, cy, r, d) {
-    // the bank: muddy stone ring, then the water sits d px lower; the far bank shows as a cut face
-    const ford = T.t === "d";
-    ctx.save(); path(ctx, pts(cx, cy + d, r * 0.84)); ctx.clip();
-    const g = ctx.createLinearGradient(cx, cy - r * K, cx, cy + r * K);
-    if (LCT) { g.addColorStop(0, ford ? "#1f3a30" : "#07150f"); g.addColorStop(0.55, ford ? "#2a4a3a" : "#0d241a"); g.addColorStop(1, ford ? "#3b5a44" : "#1a3626"); } else if (ford) { g.addColorStop(0, "#2f6b66"); g.addColorStop(1, "#4b8a7a"); } else { g.addColorStop(0, "#08332f"); g.addColorStop(0.55, "#0b4a40"); g.addColorStop(1, "#1a6a58"); }
-    ctx.fillStyle = g; ctx.fillRect(cx - r, cy - r, r * 2, r * 2 + d);
-    // shoals: sandy shallows and submerged pebbles fading into the deep resin centre
-    const sh = ctx.createRadialGradient(cx, cy + d, r * 0.35, cx, cy + d, r * 0.86); sh.addColorStop(0, "rgba(0,0,0,0)"); sh.addColorStop(0.7, ford ? "rgba(150,150,110,0.2)" : "rgba(96,120,82,0.28)"); sh.addColorStop(1, ford ? "rgba(170,160,120,0.4)" : "rgba(128,134,96,0.5)");
-    ctx.save(); ctx.translate(cx, cy + d); ctx.scale(1, K); ctx.translate(-cx, -cy - d); ctx.fillStyle = sh; ctx.fillRect(cx - r, cy + d - r, r * 2, r * 2); ctx.restore();
-    for (let i = 0; i < 26; i++) { const a = rnd() * 6.283, rr = r * (0.5 + rnd() * 0.3), px = cx + Math.cos(a) * rr, py = cy + d + Math.sin(a) * rr * K, w = 1 + rnd() * 1.8; ctx.fillStyle = `rgba(${rnd() < 0.5 ? "150,160,130" : "60,74,58"},${0.35 + rnd() * 0.25})`; ctx.beginPath(); ctx.ellipse(px, py, w, w * 0.6, rnd(), 0, 7); ctx.fill(); }
-    const dg = ctx.createRadialGradient(cx + r * 0.05, cy + d + r * 0.05, 1, cx, cy + d, r * 0.75); dg.addColorStop(0, ford ? "rgba(160,170,130,0.35)" : "rgba(2,16,22,0.55)"); dg.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.save(); ctx.translate(cx, cy + d); ctx.scale(1, K); ctx.translate(-cx, -cy - d); ctx.fillStyle = dg; ctx.fillRect(cx - r, cy + d - r, r * 2, r * 2); ctx.restore();
-    // the far bank's shadow on the water
-    const sg = ctx.createLinearGradient(cx, cy + d - r * K * 0.84, cx, cy + d - r * K * 0.84 + d * 1.6 + 4); sg.addColorStop(0, "rgba(0,0,0,0.55)"); sg.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = sg; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
-    // glossy resin: a broad soft specular sheen and a bright glint, upper left
-    const sp = ctx.createRadialGradient(cx - r * 0.3, cy + d - r * K * 0.25, 1, cx - r * 0.3, cy + d - r * K * 0.25, r * 0.55); sp.addColorStop(0, "rgba(230,248,236,0.2)"); sp.addColorStop(1, "rgba(230,248,236,0)");
-    ctx.save(); ctx.translate(cx - r * 0.3, cy + d - r * K * 0.25); ctx.scale(1.6, 0.5); ctx.translate(-(cx - r * 0.3), -(cy + d - r * K * 0.25)); ctx.fillStyle = sp; ctx.beginPath(); ctx.arc(cx - r * 0.3, cy + d - r * K * 0.25, r * 0.55, 0, 7); ctx.fill(); ctx.restore();
-    ctx.fillStyle = "rgba(255,255,244,0.55)"; ctx.beginPath(); ctx.ellipse(cx - r * 0.38, cy + d - r * K * 0.3, r * 0.1, r * 0.025, -0.15, 0, 7); ctx.fill();
-    // reflected sky streaks
-    ctx.strokeStyle = "rgba(210,235,225,0.18)"; ctx.lineWidth = 1;
-    for (let i = 0; i < 4; i++) { const yy = cy + d - r * K * 0.35 + i * r * K * 0.24; ctx.beginPath(); ctx.moveTo(cx - r * 0.5 + rnd() * 5, yy); ctx.quadraticCurveTo(cx, yy - 1.8, cx + r * 0.5 - rnd() * 5, yy); ctx.stroke(); }
-    if (ford) {
-      // 5.2: organic weathered mossy stepping stones (replaces flat white ovals) with subtle ripple rings
-      const stones = [[-0.44, -0.06, 0.12], [-0.21, 0.11, 0.105], [0.02, -0.08, 0.125], [0.24, 0.09, 0.11], [0.45, -0.04, 0.10]];
-      for (const [ox, oy, sr] of stones) {
-        const px = cx + ox * r, py = cy + d + oy * r * K, s = r * sr;
-        ctx.strokeStyle = LCT ? "rgba(140,186,162,0.28)" : "rgba(210,242,232,0.34)"; ctx.lineWidth = 0.9;
-        ctx.beginPath(); ctx.ellipse(px, py + 0.8, s * 1.35, s * 0.82, 0, 0, 7); ctx.stroke();
-        ctx.fillStyle = "rgba(4,12,8,0.55)"; ctx.beginPath(); ctx.ellipse(px + 1.4, py + 2.0, s * 1.05, s * 0.66, 0.12, 0, 7); ctx.fill();
-        const st = ctx.createLinearGradient(px - s, py - s, px + s, py + s);
-        st.addColorStop(0, LCT ? "#6a7262" : "#9c9884"); st.addColorStop(0.55, LCT ? "#41493c" : "#646252"); st.addColorStop(1, LCT ? "#1f2820" : "#38382e");
-        ctx.fillStyle = st; ctx.beginPath();
-        for (let q = 0; q < 7; q++) { const a = q / 7 * 6.283 + ox, rad = s * (0.82 + ((q * 19) % 5) * 0.07); const sx = px + Math.cos(a) * rad, sy = py + Math.sin(a) * rad * 0.64; q ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); }
-        ctx.closePath(); ctx.fill();
-        ctx.fillStyle = LCT ? "rgba(74,114,58,0.58)" : "rgba(92,132,68,0.48)";
-        ctx.beginPath(); ctx.ellipse(px - s * 0.25, py - s * 0.12, s * 0.45, s * 0.24, -0.3, 0, 7); ctx.fill();
-      }
+  function basin(ctx, T, cx, cy, r, d, R) {
+    const ford = T.t === "d", marsh = T.t === "m";
+    const wImg = tileImgFor(T.t);
+    const rr = marsh ? r * 0.94 : r * 0.88, dd = marsh ? d * 0.45 : d * 0.72;
+    const WP = pts(cx, cy + dd, rr);
+    // sunken bank cut face along the upper rim
+    ctx.save(); path(ctx, WP); ctx.clip();
+    if (wImg) {
+      fillWorldTile(ctx, wImg, cx, cy + dd, rr, R || r);
+      // subtle water depth & sunlit sheen without hiding painted ripples/lily pads
+      const dg = ctx.createRadialGradient(cx, cy + dd, rr * 0.15, cx, cy + dd, rr * 0.95);
+      dg.addColorStop(0, ford ? "rgba(180,210,175,0.14)" : "rgba(4,20,18,0.16)");
+      dg.addColorStop(1, LCT ? "rgba(6,16,12,0.42)" : "rgba(8,32,26,0.34)");
+      ctx.save(); ctx.translate(cx, cy + dd); ctx.scale(1, K); ctx.translate(-cx, -cy - dd); ctx.fillStyle = dg; ctx.fillRect(cx - r, cy + dd - r, r * 2, r * 2); ctx.restore();
     } else {
-      // 5.2: rich lily-pad clusters + ivory-gold lotus buds + shoreline moss/reeds
-      const nPads = LCT ? 6 : 3;
-      for (let i = 0; i < nPads; i++) {
-        const a = rnd() * 6.283, rr = r * (0.2 + rnd() * 0.48), lx = cx + Math.cos(a) * rr, ly = cy + d + Math.sin(a) * rr * K, ps = r * (0.075 + rnd() * 0.055), notch = rnd() * 5.2;
-        ctx.fillStyle = "rgba(2,10,6,0.42)"; ctx.beginPath(); ctx.ellipse(lx + 1, ly + 1.4, ps, ps * 0.62, 0, 0, 7); ctx.fill();
-        ctx.fillStyle = i % 2 ? "#356c40" : "#4b864a"; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.ellipse(lx, ly, ps, ps * 0.62, 0, notch + 0.35, notch + 5.95); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = "rgba(148,196,118,0.45)"; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx - Math.cos(notch) * ps * 0.6, ly - Math.sin(notch) * ps * 0.38); ctx.stroke();
-        if (i === 0 || (LCT && i === 3)) { ctx.fillStyle = "#f2e8c4"; ctx.beginPath(); ctx.arc(lx + ps * 0.2, ly - ps * 0.1, 1.5, 0, 7); ctx.fill(); ctx.fillStyle = "#e6c366"; ctx.beginPath(); ctx.arc(lx + ps * 0.2, ly - ps * 0.1, 0.7, 0, 7); ctx.fill(); }
-      }
-      for (let i = 0; i < (LCT ? 14 : 8); i++) {
-        const a = rnd() * 6.283, rx = cx + Math.cos(a) * r * 0.78, ry = cy + d + Math.sin(a) * r * 0.78 * K;
-        ctx.fillStyle = LCT ? "rgba(58,92,44,0.68)" : "rgba(66,110,54,0.55)"; ctx.beginPath(); ctx.ellipse(rx, ry, 2.2 + rnd() * 2.4, 1.3 + rnd() * 1.1, a, 0, 7); ctx.fill();
+      const g = ctx.createLinearGradient(cx, cy - r * K, cx, cy + r * K);
+      if (LCT) { g.addColorStop(0, ford ? "#1f3a30" : "#07150f"); g.addColorStop(1, ford ? "#3b5a44" : "#1a3626"); }
+      else if (ford) { g.addColorStop(0, "#2f6b66"); g.addColorStop(1, "#4b8a7a"); }
+      else { g.addColorStop(0, "#08332f"); g.addColorStop(0.55, "#0b4a40"); g.addColorStop(1, "#1a6a58"); }
+      ctx.fillStyle = g; ctx.fillRect(cx - r, cy - r, r * 2, r * 2 + d);
+    }
+    // far bank shadow cast onto water surface
+    const sg = ctx.createLinearGradient(cx, cy + dd - rr * K, cx, cy + dd - rr * K + dd * 2.1 + 5);
+    sg.addColorStop(0, "rgba(0,0,0,0.48)"); sg.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = sg; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+    // soft specular water sheen
+    const sp = ctx.createRadialGradient(cx - r * 0.28, cy + dd - r * K * 0.22, 1, cx - r * 0.28, cy + dd - r * K * 0.22, r * 0.48);
+    sp.addColorStop(0, LCT ? "rgba(218,236,216,0.14)" : "rgba(255,248,214,0.18)"); sp.addColorStop(1, "rgba(255,248,214,0)");
+    ctx.fillStyle = sp; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+    if (ford) {
+      // weathered mossy stepping stones across the ford
+      const stones = [[-0.42, -0.05, 0.11], [-0.20, 0.10, 0.10], [0.02, -0.07, 0.115], [0.23, 0.08, 0.105], [0.43, -0.03, 0.095]];
+      for (const [ox, oy, sr] of stones) {
+        const px = cx + ox * r, py = cy + dd + oy * r * K, s = r * sr;
+        ctx.strokeStyle = LCT ? "rgba(150,192,168,0.28)" : "rgba(214,244,232,0.34)"; ctx.lineWidth = 0.85;
+        ctx.beginPath(); ctx.ellipse(px, py + 0.5, s * 1.24, s * 0.78 * K, 0, 0, 7); ctx.stroke();
+        ctx.fillStyle = "rgba(4,12,10,0.45)"; ctx.beginPath(); ctx.ellipse(px + 1, py + 1.4, s, s * 0.65 * K, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = LCT ? "#747c70" : "#9ba088"; ctx.beginPath(); ctx.ellipse(px, py, s, s * 0.65 * K, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = "rgba(244,238,210,0.42)"; ctx.beginPath(); ctx.ellipse(px - s * 0.22, py - s * 0.14 * K, s * 0.45, s * 0.25 * K, 0, 0, 7); ctx.fill();
       }
     }
-    if (LCT && !ford) for (let i = 0; i < 46; i++) { const a = rnd() * 6.283, rr = r * Math.sqrt(rnd()) * 0.8; ctx.fillStyle = rnd() < 0.6 ? "rgba(88,132,52,0.52)" : "rgba(134,168,74,0.42)"; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * rr, cy + d + Math.sin(a) * rr * K, 0.6 + rnd() * 1.15, 0, 7); ctx.fill(); } // bayou duckweed
     ctx.restore();
-    ctx.strokeStyle = "rgba(200,236,220,0.28)"; ctx.lineWidth = 0.8; path(ctx, pts(cx, cy + d, r * 0.84)); ctx.stroke();
-    // pebbles along the waterline
-    for (let i = 0; i < 22; i++) { const a = rnd() * 6.283, px = cx + Math.cos(a) * r * 0.84, py = cy + d + Math.sin(a) * r * 0.84 * K; if (Math.sin(a) > 0.3) continue; ctx.fillStyle = rnd() < 0.5 ? "rgba(200,192,160,0.75)" : "rgba(70,62,44,0.75)"; ctx.beginPath(); ctx.ellipse(px, py, 1 + rnd() * 1.2, 0.8 + rnd() * 0.6, 0, 0, 7); ctx.fill(); }
+    // sculpted shoreline bevel rim
+    ctx.save();
+    path(ctx, WP);
+    ctx.strokeStyle = LCT ? "rgba(18,26,18,0.62)" : "rgba(12,26,18,0.52)"; ctx.lineWidth = 2.0; ctx.stroke();
+    ctx.strokeStyle = LCT ? "rgba(166,196,170,0.22)" : "rgba(226,244,224,0.28)"; ctx.lineWidth = 0.8; ctx.stroke();
+    ctx.restore();
   }
   T3.waterSpots = (x, y, R, t) => ({ x, y: y + (-(EL[t] || 0)), r: (R - 1.3) * 0.84 });
   function tufts(ctx, cx, cy, r, n, t) {
@@ -467,13 +525,13 @@
     const im = new Image(); im.decoding = "async";
     im.onload = () => { LATL.img = im; LATL.ok = true; for (const k in PROP) delete PROP[k]; try { window.dispatchEvent(new Event("onyx-terrain")); } catch (e) { /* old browser */ } };
     im.onerror = () => { LATL.busy = false; };
-    im.src = "img/lc-terrain-props.webp?v=u46";
+    im.src = "img/lc-terrain-props.webp?v=u47";
   }
   (function loadAtlas() {
     if (typeof Image === "undefined") return;
     const im = new Image();
     im.onload = () => { ATL.img = im; ATL.ok = true; for (const k in PROP) delete PROP[k]; for (const k in CAMP) delete CAMP[k]; try { window.dispatchEvent(new Event("onyx-terrain")); } catch (e) { /* old browser */ } };
-    im.src = "img/terrain-props.webp?v=u46";
+    im.src = "img/terrain-props.webp?v=u47";
   })();
   // placements in R units: n = atlas piece, x/y = where its base sits (y already foreshortened), w = width; foot = bottom of the painted base
   const HILLFOOT = 14;
@@ -563,6 +621,7 @@
 
   // macro flocking: moss, clover, dry grass and bare earth drifts that run across hex seams
   function matPatches(ctx, h, R, sc) {
+    const paintedReady = !!tileImgFor(h.t);
     reseed(h.c * 7919 + h.r * 104729 + 3);
     ctx.save(); path(ctx, pts(h.x, h.y, R + 0.7)); ctx.clip();
     const cols = LCT ? [[70, 74, 64], [54, 72, 44], [92, 86, 66], [40, 52, 36], [104, 106, 92]] : [[64, 104, 44], [146, 150, 82], [104, 82, 50], [52, 92, 52], [126, 156, 70]], cy0 = h.y;
@@ -573,12 +632,12 @@
       if (s2 < 0.3) continue;
       const px = (gx + 0.5) * SX + (s0 - 0.5) * R * 0.8, py = (gy + 0.5) * SY + (s1 - 0.5) * R * 0.5, rr = R * (0.55 + s1 * 0.6);
       if (Math.abs(px - h.x) > R + rr * 1.3 || Math.abs(py - cy0) > R + rr) continue;
-      const col = cols[Math.floor(s2 * 97) % cols.length], a = 0.2;
+      const col = cols[Math.floor(s2 * 97) % cols.length], a = paintedReady ? 0.065 : 0.2;
       const g = ctx.createRadialGradient(px, py, 0, px, py, rr); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(0.6, `rgba(${col},${a * 0.5})`); g.addColorStop(1, `rgba(${col},0)`);
       ctx.save(); ctx.translate(px, py); ctx.scale(1.25, K * 0.9); ctx.translate(-px, -py); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, rr, 0, 7); ctx.fill(); ctx.restore();
     }
-    // clover sprigs and dry stalks scattered over the seams
-    for (let i = 0; i < (LCT ? 10 : 26); i++) {
+    // clover sprigs and dry stalks scattered over the seams (skipped when hand-painted tiles are active)
+    if (!paintedReady) for (let i = 0; i < (LCT ? 10 : 26); i++) {
       const a = rnd() * 6.283, d = Math.sqrt(rnd()) * R * 1.05, px = h.x + Math.cos(a) * d, py = h.y + Math.sin(a) * d * K, kind = rnd();
       if (kind < 0.35) { ctx.fillStyle = rnd() < 0.5 ? "rgba(98,150,70,0.55)" : "rgba(60,104,48,0.55)"; for (let j = 0; j < 3; j++) { ctx.beginPath(); ctx.arc(px + Math.cos(j * 2.1) * 1.2, py + Math.sin(j * 2.1) * 0.8, 1.1, 0, 7); ctx.fill(); } }
       else if (kind < 0.6) { ctx.strokeStyle = "rgba(198,180,112,0.5)"; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + (rnd() - 0.5) * 3, py - 2 - rnd() * 2.5); ctx.stroke(); }
@@ -591,12 +650,13 @@
     const curve = (P) => { ctx.moveTo(P[0][0], P[0][1]); for (let i = 1; i < P.length - 1; i++) { const mx = (P[i][0] + P[i + 1][0]) / 2, my = (P[i][1] + P[i + 1][1]) / 2; ctx.quadraticCurveTo(P[i][0], P[i][1], mx, my); } const e = P[P.length - 1]; ctx.lineTo(e[0], e[1]); };
     ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
     const all = () => { ctx.beginPath(); for (const P of L) if (P.length > 1) curve(P); };
-    if (LCT) { // the parish roads: dark broken blacktop with a faded amber centre line
-      for (const [col, w] of [["rgba(6,8,6,0.3)", 0.5], ["rgba(46,48,46,0.92)", 0.38], ["rgba(76,78,74,0.3)", 0.3]]) { all(); ctx.strokeStyle = col; ctx.lineWidth = R * w; ctx.stroke(); }
-      all(); ctx.setLineDash([R * 0.16, R * 0.2]); ctx.strokeStyle = "rgba(214,184,100,0.55)"; ctx.lineWidth = R * 0.03; ctx.stroke(); ctx.setLineDash([]);
+    if (LCT) { // 5.4: clean weathered Louisiana blacktop ribbon with faded antique-amber dashes
+      for (const [col, w] of [["rgba(10,16,10,0.24)", 0.46], ["rgba(38,42,38,0.82)", 0.34], ["rgba(68,72,66,0.26)", 0.24]]) { all(); ctx.strokeStyle = col; ctx.lineWidth = R * w; ctx.stroke(); }
+      all(); ctx.setLineDash([R * 0.17, R * 0.21]); ctx.strokeStyle = "rgba(222,190,104,0.52)"; ctx.lineWidth = R * 0.028; ctx.stroke(); ctx.setLineDash([]);
       ctx.restore(); return;
     }
-    for (const [col, w] of [["rgba(40,30,16,0.16)", 0.42], ["rgba(112,88,54,0.42)", 0.27], ["rgba(170,142,96,0.2)", 0.1]]) { all(); ctx.strokeStyle = col; ctx.lineWidth = R * w; ctx.stroke(); }
+    // 5.4: warm hand-painted packed-earth & cobblestone road with soft grass edge
+    for (const [col, w] of [["rgba(28,38,20,0.22)", 0.36], ["rgba(118,96,60,0.44)", 0.24], ["rgba(182,156,108,0.24)", 0.11]]) { all(); ctx.strokeStyle = col; ctx.lineWidth = R * w; ctx.stroke(); }
     // cobbles and wheel ruts sampled along each ribbon
     for (let li = 0; li < L.length; li++) {
       const P = L[li]; reseed(li * 131 + P.length * 17 + Math.round(P[0][0]));

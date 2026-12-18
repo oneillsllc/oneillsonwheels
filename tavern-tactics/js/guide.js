@@ -23,6 +23,17 @@
 
   const PATCH_NOTES = [
     {
+      id: "u47", version: "5.4", date: "2026-12-17", title: "OT² 5.4: Hand-Painted World Map & Deluxe Tabletop Overhaul", tag: "Art",
+      bullets: [
+        "<b>Hand-painted seamless world-map terrain:</b> replaced flat procedural canvas noise with 12 custom-painted WebP battle-mat textures (sunlit emerald meadow, mossy woodland, crystalline water, misty marsh, highland hills, carved flagstones, golden wheat fields, plus Louisiana blacktop, bayou water, cypress swamp, levee & overgrown lots in Last Call) blended seamlessly across adjacent hexes.",
+        "<b>Carved shoreline & cliff bevels + refined antique-gold grid:</b> elevated hills, mines and levees now read as carved tabletop blocks with delicate etched antique-gold hex hairlines so the painted world map breathes.",
+        "<b>Clean Tavern lantern lighting:</b> eliminated the blown-out white glare on Last Call's O'Neill's Tavern porch — warm antique-gold lantern light keeps painted buildings razor-sharp.",
+        "<b>Heroic miniatures & engraved medallion rings:</b> units stand slightly larger and crisper on phones with refined antique-gold & emerald medallion rings instead of thick bright halos.",
+        "<b>Deluxe tactical RPG HUD & sleek glass toasts:</b> layered brushed-emerald and antique-gold framing, compact semi-translucent log toasts, and tighter mobile dock padding so more of the painted map shines on phones.",
+      ],
+      lesson: "board",
+    },
+    {
       id: "u46", version: "5.3.1", date: "2026-12-17", title: "OT² 5.3.1: Smooth Sound & Smoother Play on Phones", tag: "Fix",
       bullets: [
         "<b>Fixed choppy, stuttering sound on Android phones:</b> the audio engine now asks the phone for a safe playback buffer instead of the smallest possible one, so music and sound effects stop crackling when the screen is busy.",
@@ -499,7 +510,7 @@
       ],
     },
     {
-      id: "board", icon: "fit", title: "Larger Board, Zoom & Controls", blurb: "Wheel, pinch, drag, keys, controller and animations.", added: "u46",
+      id: "board", icon: "fit", title: "Larger Board, Zoom & Controls", blurb: "Wheel, pinch, drag, keys, controller and hand-painted board.", added: "u47",
       steps: [
         { title: "A roomier table (5.1)", added: "u43", body: "In 5.1 the hexes are drawn <b>larger and less squashed</b>, and pieces sit a little smaller on them, so the table feels spread out and easy to read. Nothing about movement, range or game length changed.", tip: "Pinch or use the + and − buttons to zoom; the Whole board button shows everything at once. On phones the bottom panel is shorter and scrolls." },
         { title: "A bigger tabletop", body: "The board opens <b>up close around your Tavern</b>. You don't need to see it all at once: zoom out to the whole board, then back in to the miniatures.", added: "u29" },
@@ -510,6 +521,7 @@
         { title: "Hits you can feel", body: "<b>Crits and kills</b> freeze the frame for a beat and give the table a small shake. Numbers float over the hex: <b>-8</b> damage, <b>CRIT -14!</b>, <b>+6</b> heal, <b>+25g</b> plunder, <b>MISS</b>, <b>BLOCKED</b>. Gold coins fly on plunder, a green shimmer marks heals and buffs.", added: "u34" },
         { title: "4.3: a roomier, richer board", body: "Pieces now stand a size smaller inside their hex, so nothing overlaps; the board opens closer and you can pinch or use <b>−</b> to see more. Every piece has a <b>team-coloured rim</b> (emerald for you, lilac for foes, teal for allies) and a <b>gold chevron</b> on it pointing the way it faces. Water ripples, fireflies come out at night, and in battle scenes each damage type has its own strike (slash, pierce, blunt shockwave, fire, frost, lightning, holy, shadow, acid).", tip: "Last Call has its own ruined-parish terrain: streets, bayou, cypress swamp, levees and wrecked cars.", added: "u39" },
         { title: "Graphics: Full / Reduced", body: "Open the <b>pause menu</b> (or <b>Sound &amp; Music</b>) and tap <b>Graphics</b> (it used to be called Board animations) to switch <b>Full</b> or <b>Reduced</b>. Reduced also drops the 4.3 drifting particles and rippling water. It stops the bobbing, hopping, hit-stop, shake and sparks; floating numbers still appear, held still. It is saved on this device and starts Reduced if your device asks for reduced motion.", tip: "Prone to motion sickness or on an older phone? Choose Reduced.", added: "u34" },
+        { title: "Hand-painted world map (5.4)", added: "u47", body: "Every hex on both the <b>OT² Fantasy</b> and <b>Last Call Bayou</b> boards now uses seamless hand-painted battle-mat artwork with delicate antique-gold hex hairlines, carved cliff and shoreline bevels, and engraved tabletop medallion rings under ready miniatures.", tip: "All 5.3.1 phone audio and frame-rate optimizations stay active — use <b>Settings → Graphics: Reduced</b> anytime if an older device needs extra headroom." },
         { title: "Smooth sound on phones (5.3.1)", added: "u46", body: "If music or sound effects ever sound <b>choppy or crackly</b> on a phone, 5.3.1 fixes the usual cause: the game now uses a safer audio buffer, prepares music further ahead, uses a lighter reverb on phones and keeps loud battle hits from clipping. Phones also draw the board a little lighter so frames finish in time and the sound stays steady.", tip: "Still choppy on an older phone? Set <b>Graphics: Reduced</b> in the pause menu or Sound &amp; Music for the lightest load." },
         { title: "Sound & Music: the soundtrack", body: "Open <b>Sound &amp; Music</b> from the title screen or the pause menu to set the <b>Music</b> and <b>Effects</b> volume separately, or tick <b>Mute everything</b>. Your settings are saved on this device, and sound starts after your first tap.<br>The music follows the game: the title theme on the menus, a calm board loop early in a match, your faction's theme from turn 12, and battle music during battle scenes, then a victory or defeat stinger. <b>Last Call</b> has its own eerie setup theme, a sparse bayou day, and a night theme that grows heavier with each night, plus rescue and overrun stingers. Themes crossfade smoothly.", added: "u38" },
       ],

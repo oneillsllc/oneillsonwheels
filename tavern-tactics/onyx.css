@@ -189,7 +189,7 @@ body.their-turn #panel { opacity: .85; }
 #title::before { content: ""; position: absolute; inset: 0; background: url("../assets/img/texture.jpg") center/700px; opacity: .5; mix-blend-mode: soft-light; pointer-events: none; }
 .title-wrap { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; max-width: 520px; width: 100%; margin: auto; }
 /* epic tavern hero: a gilt-framed painting of the O'Neills tavern flying the logo flag, with the same dusk scene glowing softly behind the title */
-#title::after { content: ""; position: absolute; inset: 0; background: url("img/tavern-hero-640.webp?v=u46") center 30%/cover no-repeat; filter: blur(26px) saturate(1.15) brightness(.42); opacity: .55; pointer-events: none; z-index: -1; }
+#title::after { content: ""; position: absolute; inset: 0; background: url("img/tavern-hero-640.webp?v=u47") center 30%/cover no-repeat; filter: blur(26px) saturate(1.15) brightness(.42); opacity: .55; pointer-events: none; z-index: -1; }
 #title { isolation: isolate; }
 #title::before { z-index: -1; }
 .t-hero { position: relative; margin: 0; width: min(340px, 86vw, 40vh); aspect-ratio: 1; border-radius: 14px; padding: 5px; background: linear-gradient(145deg, #f6dc98, #b98b3a 30%, #7a5a22 55%, #e3c272 80%, #9a7232); box-shadow: 0 0 0 1px rgba(20,14,4,.9), 0 14px 34px rgba(0,0,0,.85), 0 0 46px rgba(47,138,85,.35); animation: heroGlow 6s ease-in-out infinite; }
@@ -901,3 +901,43 @@ body.in-game #fx43light:not(.off) { display: block; }
 .epill.e-light.on { background: linear-gradient(180deg, #e8dcff, #9e82de); }
 .epill.e-holy.on { background: linear-gradient(180deg, #fff8dc, #e4c66c); }
 .epill.e-shadow.on { background: linear-gradient(180deg, #d4b6f8, #885cc0); color: #fff8e6; }
+
+
+/* ---------- 5.4 Deluxe Tabletop RPG HUD, Compact Glass Toasts & Phone Polish ---------- */
+#hud {
+  background: var(--tex43), linear-gradient(180deg, rgba(16,34,24,.97), rgba(10,22,15,.95));
+  border-bottom: 1px solid rgba(210,172,92,.62);
+  box-shadow: 0 1px 0 rgba(0,0,0,.75), inset 0 -1px 0 rgba(255,244,207,.16), inset 0 1px 0 rgba(255,244,207,.12), 0 8px 22px rgba(0,0,0,.6);
+}
+#dock {
+  background: var(--tex43), linear-gradient(180deg, rgba(18,36,25,.97), rgba(10,21,15,.99));
+  border-top: 1px solid rgba(210,172,92,.62);
+  box-shadow: 0 -1px 0 rgba(0,0,0,.75), inset 0 1px 0 rgba(255,244,207,.18), inset 0 3px 0 -2px rgba(210,172,92,.36), 0 -10px 26px rgba(0,0,0,.58);
+}
+.btn {
+  border-color: rgba(210,172,92,.68);
+  background: linear-gradient(180deg, rgba(255,244,207,.10), rgba(255,244,207,0) 44%), linear-gradient(180deg, #2b573b, #162b1e);
+  box-shadow: inset 0 1px 0 rgba(255,244,207,.24), inset 0 -1px 0 rgba(0,0,0,.45), 0 3px 10px rgba(0,0,0,.52);
+}
+.btn.gold {
+  border-color: #f6e2a2;
+  background: linear-gradient(180deg, #fff6d6, #f0d48e 22%, #cfa652 60%, #967230);
+  box-shadow: inset 0 1px 0 rgba(255,252,235,.65), inset 0 -1px 0 rgba(70,48,14,.55), 0 3px 12px rgba(0,0,0,.55);
+}
+#log { left: 10px; right: 56px; bottom: calc(var(--dock-h, 170px) + 8px); gap: 4px; }
+#log .line {
+  font-size: .82rem; line-height: 1.22; padding: 4px 10px; max-width: min(86%, 320px);
+  border-radius: 7px;
+  background: linear-gradient(180deg, rgba(13,29,20,.82), rgba(7,16,11,.84));
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(210,172,92,.34);
+  border-left: 2.5px solid var(--gold);
+  box-shadow: 0 4px 14px rgba(0,0,0,.48);
+}
+@media (max-width: 640px) {
+  #dock { max-height: min(38svh, calc(var(--vv-h, 100dvh) - var(--hud-h, 52px) - var(--seat-h, 0px) - 6px)); }
+  #panel { padding: 7px 10px 6px; font-size: .92rem; line-height: 1.28; }
+  #panel h2, #panel h3, .p-head { font-size: .86rem; margin-bottom: 2px; }
+  #dock .dock-act, #dock .bar { padding: 6px 8px calc(8px + var(--safe-b, 0px)); gap: 6px; }
+  #log .line { font-size: .78rem; padding: 3px 8px; max-width: min(84%, 285px); }
+}
