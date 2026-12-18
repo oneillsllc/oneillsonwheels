@@ -5,7 +5,7 @@
   const Art = window.OnyxArt;
   const T3 = (window.OnyxT3 = {});
   const SQ3 = Math.sqrt(3);
-  const K = (T3.K = 0.78); // vertical foreshortening of the tabletop (4.3: a touch more top-down so rows breathe)
+  const K = (T3.K = 0.9); // 5.1: less squashed, rows breathe // vertical foreshortening of the tabletop (4.3: a touch more top-down so rows breathe)
   const SLAB = (T3.SLAB = 9); // thickness of every terrain block above the onyx slab
   // tile top height above the meadow level, in board px (negative = sunken)
   const EL = (T3.EL = { ".": 0, p: 0, f: 0, m: -3, d: -5, w: -8, r: 2, g: 4, G: 5, h: 24, x: 16 });

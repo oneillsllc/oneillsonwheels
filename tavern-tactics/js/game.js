@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   const Art = window.OnyxArt, Dice = window.OnyxDice, Snd = window.OnyxAudio;
-  const SQ3 = Math.sqrt(3), R = 40, MG = 74;
+  const SQ3 = Math.sqrt(3), R = 52, MG = 74; // 5.1: larger hexes
   // 2.5D tabletop: the board is seen at a tilt (KZ squashes depth) and every terrain block has a height (js/terrain3d.js)
   const T3 = window.OnyxT3, KZ = T3 ? T3.K : 1, TOPZ = T3 ? T3.TOP : 0, SLABZ = T3 ? T3.SLAB : 0;
   if (window.OnyxFigs && T3) window.OnyxFigs.tiltY = 0.62;
@@ -3623,9 +3623,9 @@
   function zFit() { const d = dockSpace(); return Math.max(0.12, Math.min((view.w - d.right - 16) / WW, (view.h - 56 - d.bot - 16) / WH, fitZ())); }
   const isPortrait = () => view.w < 700;
   // 4.3: pieces stand a size smaller on their hexes (PK) and the default view zooms in to match, so the board reads bigger and roomier
-  const PK = 0.8;
-  const pieceK = (u) => (u.type === "heart" ? 0.84 : PK);
-  function zDef() { return clamp(zFit() * (isPortrait() ? 2.8 : 2.1) / PK, 0.5, 2.2); }
+  const PK = 0.66; // 5.1: pieces sit smaller inside bigger, roomier hexes
+  const pieceK = (u) => (u.type === "heart" ? 0.72 : PK);
+  function zDef() { return clamp(zFit() * (isPortrait() ? 2.8 : 2.1) / PK, 0.5, 2.8); } // 5.1: the cap rises so bigger hexes really show bigger
   function zMin() { return Math.min(zFit() * 0.92, fitZ() * 0.98); }
   function zMax() { return clamp(zDef() * 2.1, 1.9, 3.6); }
   function clampCam() {
