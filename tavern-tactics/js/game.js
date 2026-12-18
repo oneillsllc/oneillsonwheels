@@ -3792,7 +3792,7 @@
   function ensureGameArt() {
     if (gameArtLoaded) return;
     gameArtLoaded = true;
-    Art.load({ tavern: "img/tavern-mini.webp?v=u48", flag: "img/oneills-flag-logo.webp?v=u48", smithy: "img/smithy-mini.webp?v=u48", cellar: "img/cellar-mini.webp?v=u48", momba: "img/momba-mini.webp?v=u48", ntav: "img/roadside-tavern-mini.webp?v=u48" });
+    Art.load({ tavern: "img/tavern-mini.webp?v=u49", flag: "img/oneills-flag-logo.webp?v=u49", smithy: "img/smithy-mini.webp?v=u49", cellar: "img/cellar-mini.webp?v=u49", momba: "img/momba-mini.webp?v=u49", ntav: "img/roadside-tavern-mini.webp?v=u49" });
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
@@ -4168,6 +4168,7 @@
   }
   function frame(now) {
     requestAnimationFrame(frame);
+    if (window.OnyxBattle && window.OnyxBattle.active) return; // 5.4.2: pause world-map draws during battle scenes
     if (!G || !boardImg || !document.body.classList.contains("in-game") && !document.querySelector("#menu.open")) return;
     frames++;
     if (R3()) { if (camAnim) camAnim(now); return; }
@@ -5967,12 +5968,12 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u48", smithy: "img/smithy-mini.webp?v=u48", larder: "img/cellar-mini.webp?v=u48" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u49", smithy: "img/smithy-mini.webp?v=u49", larder: "img/cellar-mini.webp?v=u49" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================
   const rv17 = () => !!(G && G.rv >= 17);
-  const LC_SAVE = "onyx-lastcall-v1", LC_OPT = "onyx-lc-opts", LCV = "u48";
+  const LC_SAVE = "onyx-lastcall-v1", LC_OPT = "onyx-lc-opts", LCV = "u49";
   const isLC = () => !!(G && G.lc);
   const LCC = ["soldier", "medic", "mechanic", "scavenger", "hunter", "firefighter", "preacher", "chef"];
   const LCZ = { walker: 1, runner: 1, zbrute: 1, spitter: 1, screamer: 1 };

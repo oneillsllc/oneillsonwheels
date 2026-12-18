@@ -23,6 +23,16 @@
 
   const PATCH_NOTES = [
     {
+      id: "u49", version: "5.4.2", date: "2026-12-18", title: "OT² 5.4.2: Silky-Smooth Battle Sequences on Phones", tag: "Fix",
+      bullets: [
+        "<b>Paused background board during battles:</b> the world-map renderer now pauses cleanly while a battle action sequence is on screen and resumes the instant it closes, freeing full mobile CPU/GPU power for the fight.",
+        "<b>Pre-baked sprites, HUD plates, glows &amp; backdrops:</b> unit stances (including turned figures and dash afterimages), ground shadows, HUD nameplates, vignettes, and soft particle glows are now pre-baked into cached sprites instead of rebuilt with gradients and blurs every frame.",
+        "<b>Snappier hit-stop &amp; mobile compositor polish:</b> tuned impact hit-stop beats to stay punchy without feeling like a freeze, clamped frame jumps on battle open, and promoted the battle canvas cleanly on Android Chrome.",
+        "All 5.3 battle intensity (slashes, shockwaves, muzzle flashes, green ichor, crit letterbox &amp; zoom), 5.4 hand-painted terrain, 5.4.1 fast loads, and 5.3.1 smooth audio stay 100% intact. Rules stay OT² v21 / Last Call v19.",
+      ],
+      lesson: "board",
+    },
+    {
       id: "u48", version: "5.4.1", date: "2026-12-18", title: "OT² 5.4.1: Faster Load Times & Smoother Mobile Play", tag: "Fix",
       bullets: [
         "<b>Dramatically faster startup &amp; board launch:</b> eliminated a heavy software blur pass while building the onyx table slab, cached the static slab, and stopped blocking the title screen on in-game sprites and external online scripts (Supabase realtime now loads only when you join an online room).",
@@ -520,7 +530,7 @@
       ],
     },
     {
-      id: "board", icon: "fit", title: "Larger Board, Zoom & Controls", blurb: "Wheel, pinch, drag, keys, controller and fast hand-painted board.", added: "u48",
+      id: "board", icon: "fit", title: "Larger Board, Zoom & Controls", blurb: "Wheel, pinch, drag, keys, controller and fast hand-painted board.", added: "u49",
       steps: [
         { title: "A roomier table (5.1)", added: "u43", body: "In 5.1 the hexes are drawn <b>larger and less squashed</b>, and pieces sit a little smaller on them, so the table feels spread out and easy to read. Nothing about movement, range or game length changed.", tip: "Pinch or use the + and − buttons to zoom; the Whole board button shows everything at once. On phones the bottom panel is shorter and scrolls." },
         { title: "A bigger tabletop", body: "The board opens <b>up close around your Tavern</b>. You don't need to see it all at once: zoom out to the whole board, then back in to the miniatures.", added: "u29" },
@@ -531,6 +541,7 @@
         { title: "Hits you can feel", body: "<b>Crits and kills</b> freeze the frame for a beat and give the table a small shake. Numbers float over the hex: <b>-8</b> damage, <b>CRIT -14!</b>, <b>+6</b> heal, <b>+25g</b> plunder, <b>MISS</b>, <b>BLOCKED</b>. Gold coins fly on plunder, a green shimmer marks heals and buffs.", added: "u34" },
         { title: "4.3: a roomier, richer board", body: "Pieces now stand a size smaller inside their hex, so nothing overlaps; the board opens closer and you can pinch or use <b>−</b> to see more. Every piece has a <b>team-coloured rim</b> (emerald for you, lilac for foes, teal for allies) and a <b>gold chevron</b> on it pointing the way it faces. Water ripples, fireflies come out at night, and in battle scenes each damage type has its own strike (slash, pierce, blunt shockwave, fire, frost, lightning, holy, shadow, acid).", tip: "Last Call has its own ruined-parish terrain: streets, bayou, cypress swamp, levees and wrecked cars.", added: "u39" },
         { title: "Graphics: Full / Reduced", body: "Open the <b>pause menu</b> (or <b>Sound &amp; Music</b>) and tap <b>Graphics</b> (it used to be called Board animations) to switch <b>Full</b> or <b>Reduced</b>. Reduced also drops the 4.3 drifting particles and rippling water. It stops the bobbing, hopping, hit-stop, shake and sparks; floating numbers still appear, held still. It is saved on this device and starts Reduced if your device asks for reduced motion.", tip: "Prone to motion sickness or on an older phone? Choose Reduced.", added: "u34" },
+        { title: "Silky-smooth battle sequences on phones (5.4.2)", added: "u49", body: "In <b>5.4.2</b>, the world map pauses cleanly underneath while a battle sequence plays, and fighter stances, dash afterimages, HUD plates, and glow effects are pre-baked so clashes run smoothly on phones without losing any of the slashes, shockwaves, or crit zoom.", tip: "Tap anywhere during a battle scene to skip straight to the result, or adjust scene speed in the pause menu." },
         { title: "Fast loads & smooth mobile play (5.4.1)", added: "u48", body: "In <b>5.4.1</b>, the title screen opens right away, terrain art and battle backdrops load on demand for whichever mode you pick (<b>OT²</b> or <b>Last Call</b>), and the board only redraws what is inside your screen with lighter phone effects — cutting startup waits and making panning and unit taps feel instant.", tip: "All 5.4 painted art and 5.3.1 smooth audio stay active. On very old phones, <b>Settings → Graphics: Reduced</b> still gives extra headroom." },
       { title: "Hand-painted world map (5.4)", added: "u47", body: "Every hex on both the <b>OT² Fantasy</b> and <b>Last Call Bayou</b> boards now uses seamless hand-painted battle-mat artwork with delicate antique-gold hex hairlines, carved cliff and shoreline bevels, and engraved tabletop medallion rings under ready miniatures.", tip: "All 5.3.1 phone audio and frame-rate optimizations stay active — use <b>Settings → Graphics: Reduced</b> anytime if an older device needs extra headroom." },
         { title: "Smooth sound on phones (5.3.1)", added: "u46", body: "If music or sound effects ever sound <b>choppy or crackly</b> on a phone, 5.3.1 fixes the usual cause: the game now uses a safer audio buffer, prepares music further ahead, uses a lighter reverb on phones and keeps loud battle hits from clipping. Phones also draw the board a little lighter so frames finish in time and the sound stays steady.", tip: "Still choppy on an older phone? Set <b>Graphics: Reduced</b> in the pause menu or Sound &amp; Music for the lightest load." },
