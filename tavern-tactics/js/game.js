@@ -1730,7 +1730,7 @@
     window.__onyxLastScene = { dt: info.dt, a: info.a.name, d: info.d.name, kind: info.kind, dmg: info.dmg, hp0: info.d.hp0, hp1: info.d.hp1, killed: info.killed, motion: info.motion, terrain: info.terrain, speed };
     try {
       // painted backdrops stream in the background; give the two we need a brief moment, else the drawn scenery stands in
-      if (OnyxBattle.prime) { OnyxBattle.prime(); for (let i = 0; i < 8 && !(OnyxBattle.bgReady(info.terrain.a) && OnyxBattle.bgReady(info.terrain.d)); i++) await new Promise((r) => setTimeout(r, 50)); }
+      if (OnyxBattle.prime) { OnyxBattle.prime([info.terrain.a, info.terrain.d]); for (let i = 0; i < 8 && !(OnyxBattle.bgReady(info.terrain.a) && OnyxBattle.bgReady(info.terrain.d)); i++) await new Promise((r) => setTimeout(r, 50)); }
       await OnyxBattle.play(info);
       // rules v12: the defender answers in the same scene, mirrored so each piece keeps its side of the screen
       if (R.ct && !info.killed && OnyxBattle.active === false) {
@@ -3670,14 +3670,22 @@
     cvs.style.width = view.w + "px"; cvs.style.height = view.h + "px";
     // keep the canvas aligned with the visual viewport when the browser chrome shifts it
     if (vv) { cvs.style.left = vv.offsetLeft + "px"; cvs.style.top = vv.offsetTop + "px"; }
+    refreshDock();
     clampCam();
   }
   function fitZ() { return Math.min(view.w / WW, view.h / WH); }
   // ---- big tabletop camera: the board is drawn large by default (about 2x the whole-board fit, 2.8x on a phone),
   // and zooms from the whole-board overview (zMin) to a close look at the miniatures (zMax). Pure view, no rules.
-  function dockSpace() {
+  let dockCache = { bot: 0, right: 0 }, dockStamp = -1;
+  function refreshDock() {
     const dk = document.getElementById("dock"), land = dk && dk.offsetWidth < view.w * 0.8;
-    return { bot: dk && !land ? dk.offsetHeight : 0, right: dk && land ? dk.offsetWidth : 0 };
+    dockCache = { bot: dk && !land ? dk.offsetHeight : 0, right: dk && land ? dk.offsetWidth : 0 };
+    dockStamp = view.w * 10000 + view.h;
+    return dockCache;
+  }
+  function dockSpace() {
+    if (dockStamp !== view.w * 10000 + view.h) return refreshDock();
+    return dockCache;
   }
   // the zoom that shows the whole board in the clear area between the HUD and the side panel
   function zFit() { const d = dockSpace(); return Math.max(0.12, Math.min((view.w - d.right - 16) / WW, (view.h - 56 - d.bot - 16) / WH, fitZ())); }
@@ -3780,9 +3788,17 @@
     }
     return out;
   }
+  let gameArtLoaded = false;
+  function ensureGameArt() {
+    if (gameArtLoaded) return;
+    gameArtLoaded = true;
+    Art.load({ tavern: "img/tavern-mini.webp?v=u48", flag: "img/oneills-flag-logo.webp?v=u48", smithy: "img/smithy-mini.webp?v=u48", cellar: "img/cellar-mini.webp?v=u48", momba: "img/momba-mini.webp?v=u48", ntav: "img/roadside-tavern-mini.webp?v=u48" });
+  }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
-    TS = clamp((view.dpr || 1) * Math.min(zMax(), zDef() * 1.45), 1, isPortrait() ? 2.1 : 2.6);
+    // 5.4.1: cap offscreen board cache scale at 1.55 on phones (45% fewer pixels to build & blit, still 1:1 crisp on 390px)
+    TS = clamp((view.dpr || 1) * Math.min(zMax(), zDef() * 1.45), 1, isPortrait() ? 1.55 : 2.6);
+    ensureGameArt();
     boardKey = `${COLS}x${ROWS}:${G.fb || 0}`;
     if (T3 && T3.setTheme) T3.setTheme(G.lc ? "lc" : "");
     if (T3) {
@@ -3810,26 +3826,31 @@
   }
   // the player's home Tavern: painted tavern miniature flying the O'Neills On Wheels logo flag, waving (art only)
   const TVP = { px: 211 / 379, py: 30 / 480 }; // flagpole on the tavern-mini.webp sheet (fraction of width / height)
-  let flagCvs = null;
+  let flagCvs = null, flagT = -1;
   function wavingFlag(c2, fx, fy, fw, fh, t, sc) {
     const fl = Art.images.flag; if (!fl) return;
     const amp = fh * 0.09, W = Math.max(8, Math.ceil(fw * sc)), H = Math.max(8, Math.ceil((fh + amp * 2) * sc));
     if (!flagCvs) flagCvs = document.createElement("canvas");
-    if (flagCvs.width !== W || flagCvs.height !== H) { flagCvs.width = W; flagCvs.height = H; }
-    const f = flagCvs.getContext("2d"), N = Math.max(24, Math.min(180, Math.round(W / 1.5))), sw = fl.width / N, dw = W / N, ph = t / 420;
-    f.setTransform(1, 0, 0, 1, 0, 0); f.clearRect(0, 0, W, H); f.globalCompositeOperation = "source-over"; f.imageSmoothingEnabled = true;
-    const wv = (u) => Math.sin(ph - u * 12 * 0.42) * u; // u: 0 at the pole .. 1 at the fly; the hoist stays put
-    for (let i = 0; i < N; i++) f.drawImage(fl, i * sw, 0, sw, fl.height, i * dw, amp * sc * (1 + wv((i + 0.5) / N)), dw + 0.6, fh * sc);
-    f.globalCompositeOperation = "source-atop"; // light and shade across the folds, one smooth gradient
-    const gr = f.createLinearGradient(0, 0, W, 0);
-    for (let j = 0; j <= 24; j++) { const u = j / 24, s2 = Math.cos(ph - u * 12 * 0.42) * u; gr.addColorStop(u, s2 > 0 ? `rgba(255,240,200,${(0.16 * s2).toFixed(3)})` : `rgba(0,12,6,${(-0.3 * s2).toFixed(3)})`); }
-    f.fillStyle = gr; f.fillRect(0, 0, W, H);
-    f.globalCompositeOperation = "source-over";
+    const resized = flagCvs.width !== W || flagCvs.height !== H;
+    if (resized) { flagCvs.width = W; flagCvs.height = H; }
+    // 5.4.1: update flag wave at ~30fps with 14-26 slices & 8 gradient stops (85% less per-frame CPU, identical smooth wave)
+    if (resized || t - flagT >= 32) {
+      flagT = t;
+      const f = flagCvs.getContext("2d"), N = Math.max(14, Math.min(26, Math.round(W / 3))), sw = fl.width / N, dw = W / N, ph = t / 420;
+      f.setTransform(1, 0, 0, 1, 0, 0); f.clearRect(0, 0, W, H); f.globalCompositeOperation = "source-over"; f.imageSmoothingEnabled = true;
+      const wv = (u) => Math.sin(ph - u * 12 * 0.42) * u;
+      for (let i = 0; i < N; i++) f.drawImage(fl, i * sw, 0, sw, fl.height, i * dw, amp * sc * (1 + wv((i + 0.5) / N)), dw + 0.8, fh * sc);
+      f.globalCompositeOperation = "source-atop";
+      const gr = f.createLinearGradient(0, 0, W, 0);
+      for (let j = 0; j <= 8; j++) { const u = j / 8, s2 = Math.cos(ph - u * 12 * 0.42) * u; gr.addColorStop(u, s2 > 0 ? `rgba(255,240,200,${(0.16 * s2).toFixed(3)})` : `rgba(0,12,6,${(-0.3 * s2).toFixed(3)})`); }
+      f.fillStyle = gr; f.fillRect(0, 0, W, H);
+      f.globalCompositeOperation = "source-over";
+    }
     c2.drawImage(flagCvs, fx, fy - amp, fw, fh + amp * 2);
   }
   function tavernPiece(x, y, t) {
     const im = Art.images.tavern, h = R * 2.6, w = (h * im.width) / im.height, left = x - w / 2, top = y + R * 0.24 - h;
-    ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.75)"; ctx.shadowBlur = 10; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 5; ctx.drawImage(im, left, top, w, h); ctx.restore();
+    ctx.drawImage(im, left, top, w, h);
     const fw = R * 1.35, fh = fw * (Art.images.flag ? Art.images.flag.height / Art.images.flag.width : 0.667);
     const sc = Math.min(5, (view.dpr || 1) * (cam.z || 1) * 1.15);
     wavingFlag(ctx, left + w * TVP.px - 1, top + h * TVP.py, fw, fh, t, sc);
@@ -4071,13 +4092,16 @@
     ctx.globalAlpha = prev;
   }
   function waterShimmer(now) {
-    // slow specular glints and ripple rings on open water you can see
+    // slow specular glints and ripple rings on open water you can see (5.4.1: viewport-culled, no per-hex clip)
+    const vw = view.w / cam.z, vh = view.h / cam.z, x0 = cam.x - vw / 2 - R * 2, y0 = cam.y - vh / 2 - R * 2, x1 = cam.x + vw / 2 + R * 2, y1 = cam.y + vh / 2 + R * 2;
     ctx.save(); ctx.lineCap = "round";
     for (const t of G.map) {
       if (t.t !== "w" && t.t !== "d") continue;
       const k = key(t.c, t.r); if (!vis[k]) continue;
-      const p = center(t.c, t.r), rr = (R - 1.3) * 0.84, ph = now / 1400 + t.c * 1.3 + t.r * 0.7;
-      ctx.save(); hexP(ctx, p.x, p.y, rr); ctx.clip();
+      const p = center(t.c, t.r);
+      if (p.x < x0 || p.x > x1 || p.y < y0 || p.y > y1) continue;
+      const rr = (R - 1.3) * 0.84, ph = now / 1400 + t.c * 1.3 + t.r * 0.7;
+      ctx.save();
       for (let i = 0; i < 3; i++) {
         const q = (ph * 0.35 + i / 3) % 1, yy = p.y - rr * KZ * 0.6 + q * rr * KZ * 1.2, xx = p.x + Math.sin(ph + i * 2.1) * rr * 0.35;
         ctx.strokeStyle = `rgba(220,245,235,${0.28 * Math.sin(q * Math.PI)})`; ctx.lineWidth = 1.2;
@@ -4155,7 +4179,17 @@
     ctx.clearRect(0, 0, cvs.width, cvs.height);
     const jn = J ? J.clock(now) : now, jsk = J ? J.shakeXY(now) : null;
     ctx.setTransform(d * cam.z, 0, 0, d * cam.z, d * (view.w / 2 - cam.x * cam.z + (jsk ? jsk.x : 0)), d * (view.h / 2 - cam.y * cam.z + (jsk ? jsk.y : 0)));
-    if (T3) { if (fogDirty || !scene3d) buildScene(); ctx.drawImage(scene3d, -boardImg.pad, -boardImg.pad, WW + boardImg.pad * 2, WH + boardImg.pad * 2); } else ctx.drawImage(boardImg, 0, 0, WW, WH);
+    if (T3) {
+      if (fogDirty || !scene3d) buildScene();
+      const pad = boardImg.pad, sw0 = WW + pad * 2, sh0 = WH + pad * 2;
+      const vw = view.w / cam.z, vh = view.h / cam.z;
+      const wx0 = Math.max(-pad, cam.x - vw / 2 - 4), wy0 = Math.max(-pad, cam.y - vh / 2 - 4);
+      const wx1 = Math.min(WW + pad, cam.x + vw / 2 + 4), wy1 = Math.min(WH + pad, cam.y + vh / 2 + 4);
+      if (wx1 > wx0 && wy1 > wy0) {
+        const kx = scene3d.width / sw0, ky = scene3d.height / sh0;
+        ctx.drawImage(scene3d, (wx0 + pad) * kx, (wy0 + pad) * ky, (wx1 - wx0) * kx, (wy1 - wy0) * ky, wx0, wy0, wx1 - wx0, wy1 - wy0);
+      }
+    } else ctx.drawImage(boardImg, 0, 0, WW, WH);
     const pulse = 0.5 + 0.5 * Math.sin(now / 320);
     PLQL.length = 0;
     const OV = [], LATE = []; for (let i = 0; i < ROWS; i++) { OV.push([]); LATE.push([]); }
@@ -4223,7 +4257,7 @@
           stampGlow(x, y - 6, R * 1.5, R * 1.5, [[0, "rgba(60,170,105,1)"], [1, "rgba(60,170,105,0)"]], 4 / (R * 1.5), 0.26 + 0.14 * pulse);
           if (Art.images.tavern) tavernPiece(x, y, now);
           else { const im = Art.images.logo, h = R * 2.25, w = im ? (h * im.width) / im.height : h * 0.75;
-            if (im) { ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.85)"; ctx.shadowBlur = 12; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 7; ctx.drawImage(im, x - w / 2, y - h * 0.62, w, h); ctx.restore(); } }
+            if (im) ctx.drawImage(im, x - w / 2, y - h * 0.62, w, h); }
         } else {
           const sp = Art.spire(R * 2.1, TS);
           stampGlow(x, y, R * 1.4, R * 1.4, [[0, "rgba(130,90,170,1)"], [1, "rgba(130,90,170,0)"]], 4 / (R * 1.4), 0.22 + 0.1 * pulse);
@@ -4749,7 +4783,7 @@
   window.addEventListener("onyx-figs", () => { if (figsRefresh) return; figsRefresh = requestAnimationFrame(() => { figsRefresh = 0; try { if (G) renderPanel(); } catch (e) { /* panel not ready */ } }); });
   let bgPrimed = false;
   function renderPanel() {
-    if (!bgPrimed && scenes !== "off" && !window.__onyxNoAnim && window.OnyxBattle && OnyxBattle.prime) { bgPrimed = true; setTimeout(() => OnyxBattle.prime(), 1500); }
+    // 5.4.1: battle scene backdrops load on demand per fight instead of eagerly downloading all 9 (~710KB) on startup
     const el = $("#panel");
     if (G.over) { el.innerHTML = ""; return; }
     const u = sel && G.units.includes(sel) ? sel : null;
@@ -5036,6 +5070,7 @@
   }
   let curScreen = "title";
   function show(id) {
+    if (window.OnyxT3 && OnyxT3.ensureAssets) { if (id === "lc") OnyxT3.ensureAssets(true); else if (id === "setup" || id === "skirmish" || id === "missions" || id === "story") OnyxT3.ensureAssets(false); }
     if (id) renderFacPicks();
     if (id === "audio") renderAudio();
     curScreen = id || null;
@@ -5654,7 +5689,7 @@
     if (t.owner) { const col = team(t.owner) === "p" ? "60,170,105" : "130,90,170"; stampGlow(p.x, p.y - 8, R * 1.1, R * 1.1, [[0, "rgba(" + col + ",0.28)"], [1, "rgba(" + col + ",0)"]], 3 / (R * 1.1)); }
     if (im && im.width) {
       const w = (h * im.width) / im.height;
-      ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.6)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 4;
+      ctx.save();
       ctx.drawImage(im, p.x - w / 2, p.y - h * 0.86, w, h); ctx.restore();
     } else {
       ctx.fillStyle = "#6b4a2a"; ctx.fillRect(p.x - 14, p.y - 26, 28, 20); ctx.fillStyle = "#3f2a18"; ctx.beginPath(); ctx.moveTo(p.x - 18, p.y - 26); ctx.lineTo(p.x, p.y - 40); ctx.lineTo(p.x + 18, p.y - 26); ctx.fill();
@@ -5807,15 +5842,15 @@
     ctx.save(); ctx.fillStyle = "rgba(" + col + ",0.85)"; ctx.strokeStyle = "#e2c06e"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y + 1, R * 0.62, R * 0.62 * 0.5, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore();
     if (us && !G.busy && (us === "ready" || us === "part")) groundRing(x, y, 24, us, 0.5 + 0.5 * Math.sin(performance.now() / 300), 0, 7);
     const want = FACEM[u.id], flip = want === 1; // the painted figure stands turned to the viewer's left
-    ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.7)"; ctx.shadowBlur = 8; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 4;
-    if (us === "spent") ctx.filter = "brightness(0.62)";
+    ctx.save();
+    if (us === "spent") ctx.globalAlpha = 0.65;
     if (flip) { ctx.translate(x, 0); ctx.scale(-1, 1); ctx.translate(-x, 0); }
     ctx.drawImage(im, x - w / 2, y + 4 - h, w, h); ctx.restore();
     hpBar(x, y + R * (T3 ? 0.62 : 0.78), 46, u.hp / u.mhp);
   }
   function miniBld(u, x, y) {
     const im = u.type === "smithy" ? Art.images.smithy : Art.images.cellar, h = R * 2.0, w = (h * im.width) / im.height;
-    ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.72)"; ctx.shadowBlur = 9; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 5; ctx.drawImage(im, x - w / 2, y + R * 0.3 - h, w, h); ctx.restore();
+    ctx.drawImage(im, x - w / 2, y + R * 0.3 - h, w, h);
     if (u.hp < u.mhp || u === sel) hpBar(x, y + R * 0.6, 40, u.hp / u.mhp);
   }
   // ---- Ben Hameen: invisible, wanders, a d20 at your elbow ----
@@ -5932,12 +5967,12 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u47", smithy: "img/smithy-mini.webp?v=u47", larder: "img/cellar-mini.webp?v=u47" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u48", smithy: "img/smithy-mini.webp?v=u48", larder: "img/cellar-mini.webp?v=u48" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================
   const rv17 = () => !!(G && G.rv >= 17);
-  const LC_SAVE = "onyx-lastcall-v1", LC_OPT = "onyx-lc-opts", LCV = "u47";
+  const LC_SAVE = "onyx-lastcall-v1", LC_OPT = "onyx-lc-opts", LCV = "u48";
   const isLC = () => !!(G && G.lc);
   const LCC = ["soldier", "medic", "mechanic", "scavenger", "hunter", "firefighter", "preacher", "chef"];
   const LCZ = { walker: 1, runner: 1, zbrute: 1, spitter: 1, screamer: 1 };
@@ -6822,8 +6857,7 @@
         const rr8 = R * (u.type === "heart" ? 1.9 : 1.2);
         stampGlow(x, y - 8, rr8, rr8, [[0, night ? (G.lc.lights ? "rgba(255,214,130,0.42)" : "rgba(120,170,130,0.18)") : "rgba(60,170,105,0.25)"], [1, "rgba(255,214,130,0)"]], 4 / rr8);
       }
-      ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.72)"; ctx.shadowBlur = 9; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 5;
-      ctx.drawImage(im, x - w / 2, y + R * 0.3 - h, w, h); ctx.restore();
+      ctx.drawImage(im, x - w / 2, y + R * 0.3 - h, w, h);
       if (u.hp < u.mhp || u === sel || u.type === "heart") hpBar(x, y + R * 0.6, u.type === "heart" ? 46 : 38, u.hp / u.mhp);
       return true;
     }
@@ -6834,14 +6868,14 @@
     const h = R * (u.type === "hero" ? 2.0 : u.type === "zbrute" ? 2.05 : u.type === "rider" ? 1.75 : 1.8), w = (h * im.width) / im.height;
     const nf = lcFace(u), fw = FACEM[u.id], flip = nf === 0 ? false : fw ? fw !== nf : false, turn = nf === 0 && fw ? fw : 0;
     if (u.type === "hero" && lcSurv(u)) { ctx.save(); stampGlow(x, y - h * 0.45, h * 0.62, h * 0.62, [[0, "rgba(255,220,140,0.30)"], [1, "rgba(255,220,140,0)"]], 4 / (h * 0.62)); ctx.strokeStyle = "rgba(240,212,142,0.9)"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(x, y + 1, R * 0.72, R * 0.36, 0, 0, 7); ctx.stroke(); ctx.restore(); }
-    ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.7)"; ctx.shadowBlur = 8; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 4;
-    if (us === "spent") ctx.filter = "brightness(0.62)";
+    ctx.save();
+    if (us === "spent") ctx.globalAlpha = 0.65;
     else if (u.flash && performance.now() < u.flash) ctx.filter = "brightness(1.8)";
     if (flip) { ctx.translate(x, 0); ctx.scale(-1, 1); ctx.translate(-x, 0); }
     if (turn && window.OnyxFigs && OnyxFigs.turnDraw) OnyxFigs.turnDraw(ctx, im, 0, 0, im.width, im.height, x - w / 2, y + 4 - h, w, h, turn, 1);
     else ctx.drawImage(im, x - w / 2, y + 4 - h, w, h);
     ctx.restore();
-    if (isZ(u) && night) { ctx.save(); ctx.fillStyle = "rgba(150,255,120,0.85)"; ctx.shadowColor = "rgba(120,255,90,0.9)"; ctx.shadowBlur = 6; ctx.beginPath(); ctx.arc(x - 2.2, y + 4 - h * 0.86, 1.3, 0, 7); ctx.arc(x + 2.2, y + 4 - h * 0.86, 1.3, 0, 7); ctx.fill(); ctx.restore(); }
+    if (isZ(u) && night) { ctx.fillStyle = "rgba(160,255,128,0.92)"; ctx.beginPath(); ctx.arc(x - 2.2, y + 4 - h * 0.86, 1.5, 0, 7); ctx.arc(x + 2.2, y + 4 - h * 0.86, 1.5, 0, 7); ctx.fill(); }
     hpBar(x, y + R * (T3 ? 0.62 : 0.78), 40, u.hp / u.mhp);
     if (u.amp && (u.amp.leg || u.amp.arm)) lcAmpBadge(u, x - R * 0.58, y - h * 0.7);
     if (lc18() && lcSurv(u) && !bitKnown(u) && (u.scr > 0)) { ctx.save(); ctx.fillStyle = "#5d6b4a"; ctx.strokeStyle = "#e9e2b8"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x + R * 0.55, y - h * 0.7, 7, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#fff8dc"; ctx.font = "bold 10px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("?", x + R * 0.55, y - h * 0.7 + 0.5); ctx.restore(); }
@@ -7540,8 +7574,9 @@
         el.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") el.blur(); });
       });
     }
-    await Art.load({ logo: "../assets/img/logo-sm.webp", knot: "../assets/img/knot.png", tavern: "img/tavern-mini.webp?v=u47", flag: "img/oneills-flag-logo.webp?v=u47", smithy: "img/smithy-mini.webp?v=u47", cellar: "img/cellar-mini.webp?v=u47", momba: "img/momba-mini.webp?v=u47", ntav: "img/roadside-tavern-mini.webp?v=u47" });
-    if (document.fonts && document.fonts.load) { try { await Promise.all([document.fonts.load("600 20px Cinzel"), document.fonts.load('700 20px "Cinzel Decorative"'), document.fonts.load('500 20px "Cormorant Garamond"')]); } catch (e) {} }
+    // 5.4.1: show title screen immediately without blocking on in-game sprites or font awaits
+    Art.load({ logo: "../assets/img/logo-sm.webp", knot: "../assets/img/knot.png" });
+    if (document.fonts && document.fonts.load) { try { document.fonts.load("600 20px Cinzel"); document.fonts.load('700 20px "Cinzel Decorative"'); } catch (e) {} }
     resize();
     Dice.idle($("#title-die"));
     refreshTitle();

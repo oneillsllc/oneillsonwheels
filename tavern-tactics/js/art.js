@@ -33,37 +33,41 @@
   Art.hexPath = hexPath;
 
   // ---------- onyx slab ----------
-  function onyx(ctx, w, h) {
-    const g = ctx.createLinearGradient(0, 0, w, h);
+  // 5.4.1: pre-bake the onyx veins once into a 512x512 sprite instead of running 14 full-board blur(6px) passes (~10s on mobile!)
+  let ONYX_TEX = null;
+  function onyxTex() {
+    if (ONYX_TEX) return ONYX_TEX;
+    const S = 512, c = mk(S, S), x = c.getContext("2d");
+    const g = x.createLinearGradient(0, 0, S, S);
     g.addColorStop(0, "#0b0d0c"); g.addColorStop(0.5, "#060707"); g.addColorStop(1, "#0a0c0b");
-    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-    // banded veins, the way real onyx carries them
-    ctx.save();
-    ctx.lineCap = "round";
-    for (let i = 0; i < 46; i++) {
-      const x0 = rnd() * w * 1.4 - w * 0.2, y0 = rnd() * h;
-      ctx.beginPath(); ctx.moveTo(x0, y0);
-      let x = x0, y = y0;
+    x.fillStyle = g; x.fillRect(0, 0, S, S);
+    x.save();
+    x.lineCap = "round";
+    for (let i = 0; i < 40; i++) {
+      const x0 = rnd() * S * 1.4 - S * 0.2, y0 = rnd() * S;
+      x.beginPath(); x.moveTo(x0, y0);
+      let px = x0, py = y0;
       const segs = 4 + ((rnd() * 4) | 0);
       for (let s = 0; s < segs; s++) {
-        const nx = x + (rnd() * 0.5 + 0.2) * w * 0.4, ny = y + (rnd() - 0.45) * h * 0.18;
-        ctx.bezierCurveTo(x + (nx - x) * 0.3, y + (rnd() - 0.5) * 120, x + (nx - x) * 0.7, ny + (rnd() - 0.5) * 120, nx, ny);
-        x = nx; y = ny;
+        const nx = px + (rnd() * 0.5 + 0.2) * S * 0.4, ny = py + (rnd() - 0.45) * S * 0.18;
+        x.bezierCurveTo(px + (nx - px) * 0.3, py + (rnd() - 0.5) * 48, px + (nx - px) * 0.7, ny + (rnd() - 0.5) * 48, nx, ny);
+        px = nx; py = ny;
       }
       const fine = rnd() < 0.7;
-      ctx.strokeStyle = fine ? `rgba(200,210,195,${0.025 + rnd() * 0.05})` : `rgba(40,70,52,${0.08 + rnd() * 0.1})`;
-      ctx.lineWidth = fine ? 0.6 + rnd() * 1.4 : 6 + rnd() * 22;
-      ctx.filter = fine ? "none" : "blur(6px)";
-      ctx.stroke();
+      x.strokeStyle = fine ? `rgba(200,210,195,${0.025 + rnd() * 0.05})` : `rgba(40,70,52,${0.08 + rnd() * 0.1})`;
+      x.lineWidth = fine ? 0.5 + rnd() * 1.0 : 4 + rnd() * 10;
+      x.stroke();
     }
-    ctx.filter = "none";
-    ctx.restore();
-    ctx.save(); ctx.globalAlpha = 0.08; ctx.globalCompositeOperation = "overlay";
-    ctx.drawImage(noise(), 0, 0, w, h); ctx.restore();
-    // polish
-    const s = ctx.createLinearGradient(0, 0, w * 0.6, h);
+    x.restore();
+    x.save(); x.globalAlpha = 0.08; x.globalCompositeOperation = "overlay";
+    x.drawImage(noise(), 0, 0, S, S); x.restore();
+    const s = x.createLinearGradient(0, 0, S * 0.6, S);
     s.addColorStop(0, "rgba(255,255,240,0.07)"); s.addColorStop(0.35, "rgba(255,255,240,0.0)"); s.addColorStop(0.62, "rgba(255,255,240,0.025)"); s.addColorStop(0.7, "rgba(255,255,240,0)");
-    ctx.fillStyle = s; ctx.fillRect(0, 0, w, h);
+    x.fillStyle = s; x.fillRect(0, 0, S, S);
+    return (ONYX_TEX = c);
+  }
+  function onyx(ctx, w, h) {
+    ctx.drawImage(onyxTex(), 0, 0, w, h);
   }
 
   // ---------- braided gold inlay along a rounded-rect ----------
@@ -85,7 +89,7 @@
     const pts = rectPathPoints(x, y, w, h, step);
     const strand = (phase) => pts.map(([px, py, nx, ny, d]) => { const o = Math.sin((d / period) * Math.PI * 2 + phase) * amp; return [px + nx * o, py + ny * o, d]; });
     const A = strand(0), B = strand(Math.PI);
-    const seg = (S, from, to) => { ctx.beginPath(); let st = false; for (const p of S) { if (p[2] < from || p[2] > to) continue; st ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); st = true; } };
+    const seg = (S, from, to) => { ctx.beginPath(); const i0 = Math.max(0, Math.floor(from / step)), i1 = Math.min(S.length - 1, Math.ceil(to / step)); let st = false; for (let i = i0; i <= i1; i++) { const p = S[i]; if (p[2] < from || p[2] > to) continue; st ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); st = true; } };
     const paint = (S, from, to) => {
       seg(S, from, to); ctx.strokeStyle = "#1b1407"; ctx.lineWidth = amp * 0.95; ctx.stroke();
       seg(S, from, to); ctx.strokeStyle = "#9a7735"; ctx.lineWidth = amp * 0.7; ctx.stroke();
@@ -100,7 +104,10 @@
     for (let d = half * 0.5, k = 0; d < L; d += half, k++) { if (k % 2 === 0) paint(B, d - half * 0.48, d + half * 0.48); }
   }
 
+  const SLAB_CACHE = {};
   Art.board = function (W, H, scale, M, hexes, R) {
+    const emptyKey = (!hexes || !hexes.length) ? `${W}|${H}|${scale}|${Art.images.knot ? 1 : 0}` : "";
+    if (emptyKey && SLAB_CACHE[emptyKey]) return SLAB_CACHE[emptyKey];
     Art.reseed(4242);
     const c = mk(W * scale, H * scale), ctx = c.getContext("2d");
     ctx.scale(scale, scale);
@@ -144,6 +151,7 @@
     // terrain tiles
     // tiles are pre-rendered once per type and variant, then stamped (fast on big boards)
     for (const hx of hexes) { const sp = tileSprite(hx.t, (hx.c * 7 + hx.r * 13) % 4, R, scale); ctx.drawImage(sp, hx.x - sp.half, hx.y - sp.half, sp.half * 2, sp.half * 2); }
+    if (emptyKey) SLAB_CACHE[emptyKey] = c;
     return c;
   };
 

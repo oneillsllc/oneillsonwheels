@@ -65,6 +65,22 @@
   Net.finish = (code, token, seq, state, events, winner) => rpc(nm("finish"), { p_code: code, p_token: token, p_seq: seq, p_state: state, p_events: events || [], p_winner: winner });
   Net.cancel = (code, token) => rpc(is4() ? "onyx4_cancel" : "onyx_cancel", { p_code: code, p_token: token });
 
+  // 5.4.1: load Supabase realtime SDK only when entering an online room (never blocks solo/Last Call startup)
+  let sbLoadP = null;
+  function loadSupabaseSdk() {
+    if (window.supabase && window.supabase.createClient) return Promise.resolve(window.supabase);
+    if (sbLoadP) return sbLoadP;
+    sbLoadP = new Promise((res) => {
+      const s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.86.2/dist/umd/supabase.js";
+      s.async = true;
+      s.onload = () => res(window.supabase || null);
+      s.onerror = () => res(null);
+      document.head.appendChild(s);
+    });
+    return sbLoadP;
+  }
+
   Net.listen = function (code, onTick) {
     let stopped = false, pollT = null, ch = null, sb = null;
     const topic = "onyx-" + String(code || "").toUpperCase();
@@ -74,16 +90,18 @@
       if (!stopped) pollT = setTimeout(poll, 2500);
     }
     pollT = setTimeout(poll, 2000);
-    try {
-      const lib = window.supabase;
-      const CR = lib && (lib.createClient || (lib.default && lib.default.createClient));
-      if (CR) {
-        sb = CR(URL, KEY, { auth: { persistSession: false, autoRefreshToken: false } });
-        ch = sb.channel(topic, { config: { private: false, broadcast: { ack: false } } });
-        ch.on("broadcast", { event: "tick" }, (msg) => { if (!stopped) onTick((msg && msg.payload) || { kind: "tick" }); });
-        ch.subscribe();
-      }
-    } catch (e) {}
+    loadSupabaseSdk().then((lib) => {
+      if (stopped || !lib) return;
+      try {
+        const CR = lib.createClient || (lib.default && lib.default.createClient);
+        if (CR) {
+          sb = CR(URL, KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+          ch = sb.channel(topic, { config: { private: false, broadcast: { ack: false } } });
+          ch.on("broadcast", { event: "tick" }, (msg) => { if (!stopped) onTick((msg && msg.payload) || { kind: "tick" }); });
+          ch.subscribe();
+        }
+      } catch (e) {}
+    });
     return function stop() {
       stopped = true;
       if (pollT) clearTimeout(pollT);

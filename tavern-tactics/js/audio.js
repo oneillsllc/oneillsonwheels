@@ -87,7 +87,9 @@
     if (A.unlocked) return;
     A.unlocked = true;
     ensure();
-    A.loadSamples();
+    // 5.4.1: defer 925KB sample bank fetch slightly so the first tap never competes with board/UI transition,
+    // and skip downloading audio banks while muted until sound is turned on.
+    if (!st.mute) setTimeout(() => { if (!st.mute) A.loadSamples(); }, 600);
     if (A.track) startTrack(A.track);
     ["pointerdown", "keydown", "touchend"].forEach((e) => window.removeEventListener(e, unlock, true));
   }

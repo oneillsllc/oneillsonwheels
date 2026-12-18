@@ -54,7 +54,7 @@
   let LCT = false;
 
   // 5.4: hand-painted seamless world-space terrain textures (0% red, pre-baked WebP)
-  const TILE_VER = "u47";
+  const TILE_VER = "u48";
   const TILE_OT2 = { ".": "ot2-meadow", f: "ot2-forest", w: "ot2-water", d: "ot2-water", m: "ot2-marsh", h: "ot2-hills", x: "ot2-stone", r: "ot2-stone", g: "ot2-stone", G: "ot2-stone", p: "ot2-farm" };
   const TILE_LC  = { ".": "lc-street",  f: "lc-lot",     w: "lc-bayou",  d: "lc-bayou",  m: "lc-swamp",  h: "lc-levee",  x: "lc-levee",  r: "lc-lot",    g: "lc-lot",    G: "lc-lot",    p: "lc-lot" };
   const TILE_IM = {}, TILE_BUSY = {};
@@ -65,7 +65,7 @@
       tileFire = 0;
       for (const k in TEX) delete TEX[k];
       try { window.dispatchEvent(new Event("onyx-terrain")); } catch (e) { /* old browser */ }
-    }, 30);
+    }, 80);
   }
   function loadTileSet(names) {
     if (typeof Image === "undefined") return;
@@ -86,7 +86,7 @@
     const map = LCT ? TILE_LC : TILE_OT2;
     return Object.values(map).every((n) => !!TILE_IM[n]);
   };
-  loadTileSet(TILE_OT2);
+  // 5.4.1: lazy-load only the active mode's terrain tiles & props when entering a board (not on the title screen)
   const PAT_CACHE = new WeakMap();
   function tilePattern(ctx, im) {
     let m = PAT_CACHE.get(ctx);
@@ -112,7 +112,7 @@
   T3.setTheme = function (th) {
     const lc = th === "lc"; if (lc === LCT) return false;
     LCT = lc; for (const C of [TEX, PROP, CAMP, MIST]) for (const k in C) delete C[k];
-    if (lc) { loadLcAtlas(); loadTileSet(TILE_LC); } else loadTileSet(TILE_OT2);
+    T3.ensureAssets(lc);
     return true;
   };
   T3.theme = () => (LCT ? "lc" : "");
@@ -523,16 +523,22 @@
   function loadLcAtlas() {
     if (LATL.busy || typeof Image === "undefined") return; LATL.busy = true;
     const im = new Image(); im.decoding = "async";
-    im.onload = () => { LATL.img = im; LATL.ok = true; for (const k in PROP) delete PROP[k]; try { window.dispatchEvent(new Event("onyx-terrain")); } catch (e) { /* old browser */ } };
+    im.onload = () => { LATL.img = im; LATL.ok = true; for (const k in PROP) delete PROP[k]; fireTileReady(); };
     im.onerror = () => { LATL.busy = false; };
-    im.src = "img/lc-terrain-props.webp?v=u47";
+    im.src = "img/lc-terrain-props.webp?v=u48";
   }
-  (function loadAtlas() {
-    if (typeof Image === "undefined") return;
-    const im = new Image();
-    im.onload = () => { ATL.img = im; ATL.ok = true; for (const k in PROP) delete PROP[k]; for (const k in CAMP) delete CAMP[k]; try { window.dispatchEvent(new Event("onyx-terrain")); } catch (e) { /* old browser */ } };
-    im.src = "img/terrain-props.webp?v=u47";
-  })();
+  let atlBusy = false;
+  function loadOt2Atlas() {
+    if (atlBusy || ATL.ok || typeof Image === "undefined") return; atlBusy = true;
+    const im = new Image(); im.decoding = "async";
+    im.onload = () => { ATL.img = im; ATL.ok = true; for (const k in PROP) delete PROP[k]; for (const k in CAMP) delete CAMP[k]; fireTileReady(); };
+    im.onerror = () => { atlBusy = false; };
+    im.src = "img/terrain-props.webp?v=u48";
+  }
+  T3.ensureAssets = function (lc) {
+    if (lc) { loadLcAtlas(); loadTileSet(TILE_LC); }
+    else { loadOt2Atlas(); loadTileSet(TILE_OT2); }
+  };
   // placements in R units: n = atlas piece, x/y = where its base sits (y already foreshortened), w = width; foot = bottom of the painted base
   const HILLFOOT = 14;
   function painted(t, v) {
@@ -590,7 +596,7 @@
     const k = t + v + R + "|" + sc + (ATL.ok ? "a" : "") + (LCT ? (LATL.ok ? "L" : "l") : ""); if (k in PROP) return PROP[k];
     const r = R - 1.3; let back = null, front = null;
     const mkS = () => (t === "h" ? propCanvas(R, sc, 3.2, 3.6, 0.68) : propCanvas(R, sc));
-    const pp = ATL.ok && painted(t, v);
+    const pp = (LCT ? LATL.ok : ATL.ok) && painted(t, v);
     if (pp) {
       const lay = (L) => { const [c, x] = mkS(); for (const q of L) stamp(x, q.n, c.ox + q.x * R, c.oy + q.y * R, q.w * R); return c; };
       back = lay(pp.back); if (pp.gold) { const ctx = back.getContext("2d"); ctx.save(); ctx.scale(sc, sc); goldGlints(ctx, back.ox, back.oy, r); ctx.restore(); }
@@ -608,7 +614,7 @@
   };
   // ground shadows thrown by props (baked into the board so pieces stand on top of them)
   function propShadows(ctx, t, v, x, y, R) {
-    const r = R - 1.3, pp = ATL.ok && painted(t, v);
+    const r = R - 1.3, pp = (LCT ? LATL.ok : ATL.ok) && painted(t, v);
     if (pp) { // soft contact shadow under each painted base, thrown to the lower right
       for (const q of [...pp.back, ...pp.front]) { const w = q.w * R, n = q.n.startsWith("L:") ? LATL.idx[q.n.slice(2)] : ATL.idx[q.n]; if (!n) continue; const h = w * n[3] / n[2]; groundShadow(ctx, x + q.x * R + w * 0.16, y + q.y * R - h * 0.08, w * (t === "f" ? 0.62 : 0.66), w * 0.22, t === "f" ? 0.5 : 0.55); }
       return;
@@ -675,11 +681,15 @@
   // B = { W, H, sc, M, R, hexes:[{t,c,r,x,y}], nb(c,r) -> neighbour list [{c,r}] , tileAt(c,r) }
   // returns { img, pad, bodies: { key -> sprite } } ; bodies = elevated blocks to re-stamp over pieces behind them
   T3.board = function (B) {
+    T3.ensureAssets(LCT);
     const { W, H, sc, R, hexes } = B, pad = 40;
     const c = mk((W + pad * 2) * sc, (H + pad * 2) * sc), ctx = c.getContext("2d");
     ctx.scale(sc, sc); ctx.translate(pad, pad);
-    // the slab rests on the table: soft contact shadow, then a carved front face under the playing surface
-    ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.75)"; ctx.shadowBlur = 26; ctx.shadowOffsetX = 8; ctx.shadowOffsetY = 16; ctx.fillStyle = "#050605"; ctx.beginPath(); ctx.roundRect(4, 4, W - 8, H - 8 + 14, 34); ctx.fill(); ctx.restore();
+    // 5.4.1: layered soft contact shadow (avoids full-board software shadowBlur Gaussian pass on mobile)
+    for (const [ex, a] of [[18, 0.14], [12, 0.22], [6, 0.32], [0, 0.55]]) {
+      ctx.fillStyle = `rgba(0,0,0,${a})`;
+      ctx.beginPath(); ctx.roundRect(4 + 8 - ex, 4 + 16 - ex, W - 8 + ex * 2, H - 8 + 14 + ex * 2, 34 + ex * 0.5); ctx.fill();
+    }
     const fg = ctx.createLinearGradient(0, H - 30, 0, H + 12); fg.addColorStop(0, "#0d100e"); fg.addColorStop(0.6, "#060807"); fg.addColorStop(1, "#020302");
     ctx.fillStyle = fg; ctx.beginPath(); ctx.roundRect(4, 4 + 14, W - 8, H - 8, 34); ctx.fill();
     ctx.strokeStyle = "rgba(154,119,53,0.75)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(34, H + 2); ctx.lineTo(W - 34, H + 2); ctx.stroke();
