@@ -345,7 +345,7 @@
         const drift = ease(seg(t, 0, T.out)) - 0.5; // -0.5 .. 0.5
         if (crit) { const z = seg(t, T.imp - 300, T.imp - 40) - seg(t, T.imp + 260, T.imp + 700); zoom = 1 + 0.16 * eOut(clamp(z, 0, 1)); }
         else { const z = seg(t, T.in, T.wind) - seg(t, T.imp + 200, T.end); zoom = 1 + 0.07 * ease(clamp(z, 0, 1)); } // 4.3: a gentle push-in
-        if (hit && t > T.imp && t < T.imp + 280) { const k = (1 - (t - T.imp) / 280) * (JU && !JU.on() ? 0 : crit ? 10 : info.killed ? 7 : 5); shx = Math.sin(t / 15) * k; shy = Math.cos(t / 21) * k * 0.6; }
+        if (hit && t > T.imp && t < T.imp + 280) { const k = (1 - (t - T.imp) / 280) * (JU && !JU.on() ? 0 : crit ? 13 : info.killed ? 9 : 6.5); /* 5.1: a punchier hit */ shx = Math.sin(t / 15) * k; shy = Math.cos(t / 21) * k * 0.6; }
         if ((M === "siege" || M === "cart") && t > T.imp && t < T.imp + 320) { shy += Math.sin(t / 14) * 7 * (1 - (t - T.imp) / 320); }
         const fx = crit ? (DX * 0.7 + AX * 0.3) : t < T.imp ? lerpN((DX + AX) / 2, AX + 60, seg(t, T.in, T.wind) * (1 - seg(t, T.wind, T.imp))) : (DX + AX) / 2, fy = GY - 60;
         const cam = (par) => { const ex = kScale * (fx - fx * zoom + shx * par - drift * 26 * par), ey = kScale * (fy - fy * zoom + shy * par); if (MIR) c.setTransform(-kScale * zoom, 0, 0, kScale * zoom, kScale * W - ex, ey); else c.setTransform(kScale * zoom, 0, 0, kScale * zoom, ex, ey); };
