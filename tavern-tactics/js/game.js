@@ -1167,7 +1167,7 @@
   function newGame(diff, o) {
     const skm = !!(o && o.sk);
     idSeq = 1; setDims(skm ? 11 : 13, skm ? 15 : 21);
-    G = { v: 1, rv: 20, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G = { v: 1, rv: 21, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     if (skm) { G.sk = 1; G.cap = SK.cap; }
     G.fac = { p: FAC[o && o.fac] ? o.fac : myFac(), e: FAC[o && o.foeFac] ? o.foeFac : (o && o.online ? "?" : aiFac()) };
     if (!(o && o.online)) { const cp = clanPref(false), ce = clanPref(true); if (cp || ce) { G.clan = {}; if (cp) G.clan.p = cp; if (ce) G.clan.e = ce; } }
@@ -1189,9 +1189,9 @@
     }
     G.explored = new Array(COLS * ROWS).fill(0);
     const T = heart("p"), S = heart("e");
-    G.P.p.hero = makeUnit("p", "hero", T.c, T.r - 1);
+    G.P.p.hero = makeUnit("p", "hero", T.c, T.r - 1); if (rv21() && clsOf("p") === "mage") G.P.p.hero.elem = myHeroElem();
     makeUnit("p", "shield", T.c - 1, T.r - 1); makeUnit("p", "shield", T.c + 1, T.r); makeUnit("p", "bow", T.c - 1, T.r);
-    G.P.e.hero = makeUnit("e", "hero", S.c, S.r + 1);
+    G.P.e.hero = makeUnit("e", "hero", S.c, S.r + 1); if (rv21() && clsOf("e") === "mage") G.P.e.hero.elem = aiPickElem("e");
     makeUnit("e", "shield", S.c + 1, S.r + 1); makeUnit("e", "shield", S.c - 1, S.r); makeUnit("e", "bow", S.c + 1, S.r);
     if (diff === "legend") makeUnit("e", "bow", S.c, S.r + 2);
     for (const sd of ["p", "e"]) { const sp = spawnSpot(sd); if (sp) makeUnit(sd, "forager", sp.c, sp.r); }
@@ -1220,7 +1220,7 @@
     const skm = !!(o && o.sk);
     idSeq = 1; setDims(skm ? 15 : 17, skm ? 15 : 21);
     const diff = (typeof net4 !== "undefined" && net4 && net4.diff) || "adventurer";
-    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 20, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 21, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     { const s31 = typeof netSes === "function" ? netSes() : null; if (s31 && s31.m31) { G.m31 = 1; const bl = typeof net4 !== "undefined" && net4 && net4.sides ? net4.sides.filter((sd, k) => net4.bots && net4.bots[k]) : []; const pb = ["e", "f"].filter((x) => bl.includes(x)); G.solo = pb.length === 1 ? pb[0] : "e"; } }
     if (skm) { G.sk = 1; G.cap = SK.cap; }
     { const ses0 = typeof netSes === "function" ? netSes() : null, host = (ses0 && ses0.side) || "p"; G.fac = {}; G.hcls = {}; for (const sd of G.order) { G.fac[sd] = isBot(sd) ? randFac() : sd === host ? myFac() : "?"; G.hcls[sd] = isBot(sd) ? randCls() : sd === host ? myCls() : "?"; } }
@@ -1241,10 +1241,10 @@
     for (const sd of G.order) {
       const T = heart(sd);
       if (team(sd) === "p") {
-        G.P[sd].hero = makeUnit(sd, "hero", T.c, T.r - 1);
+        G.P[sd].hero = makeUnit(sd, "hero", T.c, T.r - 1); if (rv21() && clsOf(sd) === "mage") G.P[sd].hero.elem = isBot(sd) ? aiPickElem(sd) : myHeroElem();
         makeUnit(sd, "shield", T.c - 1, T.r - 1); makeUnit(sd, "shield", T.c + 1, T.r); makeUnit(sd, "bow", T.c - 1, T.r);
       } else {
-        G.P[sd].hero = makeUnit(sd, "hero", T.c, T.r + 1);
+        G.P[sd].hero = makeUnit(sd, "hero", T.c, T.r + 1); if (rv21() && clsOf(sd) === "mage") G.P[sd].hero.elem = isBot(sd) ? aiPickElem(sd) : myHeroElem();
         makeUnit(sd, "shield", T.c + 1, T.r + 1); makeUnit(sd, "shield", T.c - 1, T.r); makeUnit(sd, "bow", T.c + 1, T.r);
       }
     }
@@ -1614,11 +1614,16 @@
       const kind = motionOf(a, d), shot = { x0: A.x, y0: A.y - 16, x1: D.x, y1: D.y - 14, t: 0, side: a.side, kind };
       FX.shots.push(shot);
       if (kind === "gun") Snd.play("gun"); else if (kind === "acid") Snd.play("acid"); else if (kind === "arrow" || kind === "bolt") Snd.play("arrow");
-      await tween(kind === "gun" ? 150 : kind === "lob" ? 420 : kind === "acid" ? 320 : 260, (t) => (shot.t = t));
+      await tween(kind === "gun" ? 140 : kind === "lob" ? 400 : kind === "acid" ? 300 : 240, (t) => (shot.t = t));
       FX.shots.splice(FX.shots.indexOf(shot), 1);
-      if (kind === "lob") { Snd.play("boom"); ring(d.c, d.r, "#f6e7b4"); ring(d.c, d.r, "#d2ac5c"); if (J && J.shake) J.shake(5); }
+      const iCol = (rv21() && a.elem && ELEM_COL[a.elem]) ? ELEM_COL[a.elem] : kind === "acid" ? "#96ec6e" : "#f6e7b4";
+      ring(d.c, d.r, iCol); ring(d.c, d.r, "#d2ac5c");
+      if (J && J.shake) J.shake(kind === "lob" ? 6 : 3.5);
+      if (kind === "lob") Snd.play("boom");
     } else {
-      await tween(200, (t) => { const k = Math.sin(t * Math.PI) * 0.38; a.ax = A.x + (D.x - A.x) * k; a.ay = A.y + (D.y - A.y) * k; });
+      await tween(190, (t) => { const k = Math.sin(t * Math.PI) * 0.48; a.ax = A.x + (D.x - A.x) * k; a.ay = A.y + (D.y - A.y) * k; });
+      ring(d.c, d.r, "#fff2c2"); ring(d.c, d.r, "#d2ac5c");
+      if (J && J.shake) J.shake(4);
       a.ax = a.ay = undefined;
     }
   }
@@ -2572,6 +2577,7 @@
     P.gold -= cost[0]; P.prov -= cost[1]; gOut(side, cost[0]); { const s16 = stOf(side); if (s16) s16.raised++; }
     inn.last = Object.assign({}, inn.last || {}, { [side]: G.turn });
     const u = makeUnit(side, type, spot.c, spot.r, { moved: true, acted: true });
+    if (rv21() && type === "mage") u.elem = (elem && MAGE_ELEMS.includes(elem)) ? elem : (side === me() ? trainMageElem : aiPickElem(side));
     rec({ type: "hire", side, cid: inn.id, typ: type, c: spot.c, r: spot.r });
     if (sideFriend(side) || seen(spot.c, spot.r)) { ring(spot.c, spot.r, "#d2ac5c"); log(`${sideFriend(side) ? "You hire" : `${heroName(side)} hires`} a <b>${nameFor(UT[type], side)}</b> at the Sellsword Inn.`, sideFriend(side) ? "good" : "warn"); Snd.play("hire"); }
     if (side === me()) G.stats.hired = (G.stats.hired || 0) + 1;
@@ -2630,7 +2636,7 @@
     if (!unitAt(Rt, mid) && TER[tileAt(Rt, mid).t].cost < 9) addCamp("hamlet", Rt, mid);
   }
   function canAfford(side, cost) { const P = G.P[side]; return P.gold >= cost[0] && P.prov >= cost[1]; }
-  function train(side, type, at) {
+  function train(side, type, at, elem) {
     const b = ub(side, type), P = G.P[side];
     if (!canAfford(side, b.cost)) return null;
     if (!reqOk(side, b)) return null;
@@ -2642,7 +2648,7 @@
     if (rv19() && P.gt) vetUp(u);
     if (G.lc && type === "sv_k9") lcDogFor(u);
     { const s16 = stOf(side); if (s16) s16.raised++; }
-    rec({ type: "train", side, typ: type, c: spot.c, r: spot.r, id: u.id, at: at ? at.id : undefined });
+    rec({ type: "train", side, typ: type, c: spot.c, r: spot.r, id: u.id, at: at ? at.id : undefined, elem: u.elem || undefined });
     if (side === me()) { G.stats.trained++; Snd.play("train"); ring(spot.c, spot.r, "#d2ac5c"); log(`A <b>${uname(u)}</b> joins from the ${at ? "Barracks" : "tavern"}. Ready next turn.`); computeVis(); }
     return u;
   }
@@ -4287,23 +4293,44 @@
         ctx.fillStyle = "#f0d48e"; ctx.font = "600 9px Cinzel, Georgia, serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(u.cg + u.cp, px, py + 0.5);
       }
       if (u.stun > 0) for (let i = 0; i < 3; i++) { const a = now / 300 + (i * Math.PI * 2) / 3; ctx.fillStyle = "#f0d48e"; ctx.beginPath(); ctx.arc(x + Math.cos(a) * 13, y - r - 4 + Math.sin(a) * 4, 2.2, 0, 7); ctx.fill(); }
-      // 5.2: Hero shimmering antique-gold aura & crest glint so Heroes immediately read as elites
+      // 5.3: unmistakable Hero antique-gold halo ring + rising golden motes
       if (u.type === "hero" && !isBld(u)) {
-        const ha = 0.34 + 0.24 * pulse;
+        const ha = 0.56 + 0.32 * pulse;
         ctx.save();
-        ctx.strokeStyle = `rgba(244,212,126,${ha})`; ctx.lineWidth = 1.8;
-        ctx.beginPath(); ctx.ellipse(x, y + 1, r * 1.18, r * 1.18 * KZ, 0, 0, 7); ctx.stroke();
-        const ga = (now / 1400 + u.id) % 6.283;
-        const gx = x + Math.cos(ga) * r * 1.16, gy = y + 1 + Math.sin(ga) * r * 1.16 * KZ;
-        ctx.fillStyle = "rgba(255,248,214,0.85)"; ctx.beginPath(); ctx.arc(gx, gy, 1.9, 0, 7); ctx.fill();
+        ctx.strokeStyle = `rgba(250,220,132,${ha})`; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.ellipse(x, y + 1, r * 1.24, r * 1.24 * KZ, 0, 0, 7); ctx.stroke();
+        ctx.strokeStyle = `rgba(255,248,214,${ha * 0.65})`; ctx.lineWidth = 1.1;
+        ctx.beginPath(); ctx.ellipse(x, y + 1, r * 1.35, r * 1.35 * KZ, 0, 0, 7); ctx.stroke();
+        if (!J || J.on()) {
+          for (let mi = 0; mi < 4; mi++) {
+            const ph = ((now / 1300 + mi * 0.25 + u.id * 0.17) % 1);
+            const mx = x + Math.cos(ph * 4.2 + mi * 1.8) * r * 0.85, my = y + 2 - ph * (r * 1.85);
+            ctx.fillStyle = `rgba(255,244,196,${Math.sin(ph * Math.PI) * 0.9})`;
+            ctx.beginPath(); ctx.arc(mx, my, 1.8, 0, 7); ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
+      // 5.3: specialized Mage elemental pip & subtle staff/base aura in chosen element's color (0% red)
+      if (rv21() && u.elem && ELEM_COL[u.elem]) {
+        const ec = ELEM_COL[u.elem];
+        ctx.save();
+        ctx.strokeStyle = ec; ctx.globalAlpha = 0.52 + 0.24 * pulse; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.ellipse(x, y + 1, r * 1.12, r * 1.12 * KZ, 0, 0, 7); ctx.stroke();
+        ctx.globalAlpha = 1;
+        const ex = x - r * 0.8, ey = y - r * 0.8;
+        ctx.fillStyle = "#0b1a12"; ctx.beginPath(); ctx.arc(ex, ey, 6.2, 0, 7); ctx.fill();
+        ctx.strokeStyle = ec; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = ec; ctx.beginPath(); ctx.arc(ex, ey, 2.8, 0, 7); ctx.fill();
         ctx.restore();
       }
       // 5.2: XCOM 2-style Overwatch shimmering watch-ring & crisp antique-gold/emerald crosshair-eye badge
       if (u.ow) {
         ctx.save();
-        ctx.strokeStyle = `rgba(240,212,142,${0.55 + 0.35 * pulse})`; ctx.lineWidth = 2.2;
-        ctx.setLineDash([5, 4]);
-        ctx.beginPath(); ctx.ellipse(x, y + 1, r * 1.24, r * 1.24 * KZ, 0, 0, 7); ctx.stroke();
+        const owRot = (now / 950) % 6.283;
+        ctx.strokeStyle = `rgba(136,238,172,${0.62 + 0.32 * pulse})`; ctx.lineWidth = 2.4;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath(); ctx.ellipse(x, y + 1, r * 1.28, r * 1.28 * KZ, 0, owRot, owRot + 6.283); ctx.stroke();
         ctx.setLineDash([]);
         const ox = x + r * 0.82, oy = y - r * 0.82;
         ctx.fillStyle = "#0d2217"; ctx.beginPath(); ctx.arc(ox, oy, 8.8, 0, 7); ctx.fill();
@@ -4825,7 +4852,11 @@
   }
   function trainCards(list, pre, at) {
     const P = G.P[me()], spot = at ? barracksSpot(at) : true;
-    let h = `<div class="cards${rv5() && facOf(me()) ? " tr5" : ""}">`, grp = "";
+    let h = "";
+    if (rv21() && list.includes("mage")) {
+      h += `<div class="elem-pick in-panel" role="group" aria-label="Recruit mage element"><span class="elem-lbl">Mage Element (locked on hire):</span><div class="elem-pills">${MAGE_ELEMS.map((k) => `<button type="button" class="epill e-${k}${trainMageElem === k ? " on" : ""}" data-act="melem-${k}" aria-pressed="${trainMageElem === k}">${DTN[k]}</button>`).join("")}</div></div>`;
+    }
+    h += `<div class="cards${rv5() && facOf(me()) ? " tr5" : ""}">`; let grp = "";
     for (const t of list) {
       const b = ub(me(), t), locked = !reqOk(me(), b);
       if (rv5() && facOf(me())) { const g = b.req === "hall" ? "Great Hall" : b.req === "smithy" ? (isLC() ? "Workshop" : "Smithy") : b.req === "watch" ? "Watchtower" : "Basics"; if (g !== grp) { grp = g; h += `<p class="c-group">${g}${g === "Basics" ? "" : reqOk(me(), b) ? " · open" : " · locked"}</p>`; } }
@@ -4892,6 +4923,7 @@
     if (a === "hall") { lockUndo("You opened the Great Hall since then."); upgradeHall(me()); updateUI(); if (isOnline()) netSave(); return; }
     if (a.startsWith("supsel-")) { supSel = a.slice(7); renderPanel(); return; }
     if (a.startsWith("supdt-")) { supDT = a.slice(6); renderPanel(); return; }
+    if (a.startsWith("melem-")) { const ek = a.slice(6); if (MAGE_ELEMS.includes(ek)) trainMageElem = ek; renderPanel(); return; }
     if (a.startsWith("sup-")) { lockUndo("You bought a Smithy upgrade since then."); buySup(me(), supSel, a.slice(4), supDT); updateUI(); if (isOnline()) netSave(); return; }
     if (a.startsWith("lcbuy-")) { lcBuy(me(), a.slice(6)); updateUI(); return; }
     if (a === "momba-respawn") { lockUndo("You called Black Momba back since then."); mombaRespawn(me()); updateUI(); if (isOnline()) netSave(); return; }
@@ -4964,7 +4996,7 @@
         const on = cur === c;
         if (c === "random") return `<button type="button" class="fac cls rnd${on ? " on" : ""}" data-go="cls-ai-random" aria-pressed="${on}"><span class="fac-ban">?</span><b>Random</b></button>`;
         return `<button type="button" class="fac cls${on ? " on" : ""}" data-go="cls-${ai ? "ai-" : ""}${c}" aria-pressed="${on}"><img class="fac-ban cls-ic" src="${clsURL(c)}" alt=""><b>${HCL[c].name}</b>${ai ? "" : `<span>${f ? HCL[c].title[f] : ""}</span>`}</button>`;
-      }).join("")}</div>` + (ai ? "" : `<p class="fac-detail"><b>${FAC[f].name} ${HCL[cur].name}: ${HCL[cur].title[f]}.</b> ${clsTag(cur, f)}. <i>${clsStats(cur, f)}.</i><span class="fac-sw"><b>Moves:</b> ${HCL[cur].moves.map((m) => `L${m.lv} ${m.name}`).join(" · ")}</span></p>`);
+      }).join("")}</div>` + (!ai && cur === "mage" ? `<div class="elem-pick" role="group" aria-label="Mage element"><span class="elem-lbl">Attuned Element (locked for match):</span><div class="elem-pills">${MAGE_ELEMS.map((k) => `<button type="button" class="epill e-${k}${myHeroElem() === k ? " on" : ""}" data-go="helem-${k}" aria-pressed="${myHeroElem() === k}">${DTN[k]}</button>`).join("")}</div></div>` : "") + (ai ? "" : `<p class="fac-detail"><b>${FAC[f].name} ${HCL[cur].name}: ${HCL[cur].title[f]}.</b> ${clsTag(cur, f)}. <i>${clsStats(cur, f)}.</i><span class="fac-sw"><b>Moves:</b> ${HCL[cur].moves.map((m) => `L${m.lv} ${m.name}`).join(" · ")}</span></p>`);
     });
   }
   function setCls(v, ai) { try { localStorage.setItem(ai ? CKEY_AI : CKEY, v); } catch (e) {} renderFacPicks(); }
@@ -5010,6 +5042,7 @@
     else if (go.startsWith("fac-")) setFac(go.slice(4), false);
     if (go.startsWith("cls-ai-")) setCls(go.slice(7), true);
     else if (go.startsWith("cls-")) setCls(go.slice(4), false);
+    if (go.startsWith("helem-")) setHeroElem(go.slice(6));
     if (go === "online") { renderStyle(); show("online"); renderRanked(); { const o = rkGet(); if (o.on && o.name && !rkMe) rkProfile(null).then(() => renderRanked()); } }
     if (go === "host") hostMatch();
     if (go === "online4" || go === "online31") { mode31 = go === "online31"; renderStyle(); set31Text(); show("online4"); }
@@ -5200,7 +5233,7 @@
     if (curDT && a === curDTu) return curDT;
     { const x = lcDT(a); if (x) return x; }
     const c = a.type === "hero" ? clsOf(a.side) : null;
-    if (a.type === "mage" || c === "mage") return DT_MAGE[facOf(a.side)] || "fire";
+    if (a.type === "mage" || c === "mage") return (rv21() && a.elem && DTMAG[a.elem]) ? a.elem : (DT_MAGE[facOf(a.side)] || "fire");
     if (c) return DT_HERO[c] || "slash";
     if (a.type === "bow" && facOf(a.side) === "orcs") return "slash"; // thrown axes
     return DT_U[a.type] || (UT[a.type] && UT[a.type].magic ? "fire" : "slash");
@@ -5301,6 +5334,26 @@
   const rv19 = () => !!(G && G.rv >= 19 && !G.lc);
   // 5.2: XCOM 2-style Overwatch (OT² rules v20, Last Call rules v19; old saves remain untouched)
   const rvOW = () => !!(G && (G.lc ? G.rv >= 19 : G.rv >= 20));
+  // 5.3: Up-Front Mage Element Specialization (OT² rules v21; Last Call stays v19; old saves untouched)
+  const rv21 = () => !!(G && !G.lc && G.rv >= 21);
+  const MAGE_ELEMS = ["fire", "frost", "light", "holy", "shadow"];
+  const ELEM_COL = { fire: "#f4c868", frost: "#8ce6ff", light: "#d6c4ff", holy: "#fff4cf", shadow: "#b88cf0" };
+  const ELEM_RGB = { fire: "255,214,120", frost: "136,236,255", light: "214,196,255", holy: "255,244,196", shadow: "184,140,240" };
+  const EKEY = "onyx-hero-elem";
+  let trainMageElem = "fire";
+  function myHeroElem() { try { const v = localStorage.getItem(EKEY); if (MAGE_ELEMS.includes(v)) return v; } catch (e) {} return "fire"; }
+  function setHeroElem(v) { if (!MAGE_ELEMS.includes(v)) return; try { localStorage.setItem(EKEY, v); } catch (e) {} renderFacPicks(); }
+  function aiPickElem(side) {
+    // smartly counter opponent faction weakness when possible, otherwise vary casters
+    const foeSide = order().find((s) => team(s) !== team(side));
+    const foeFac = foeSide ? facOf(foeSide) : null;
+    const rf = foeFac && RES_F[foeFac] ? RES_F[foeFac] : null;
+    const weak = rf ? MAGE_ELEMS.filter((k) => rf[k] > 0) : [];
+    if (weak.length && Math.random() < 0.72) return weak[(Math.random() * weak.length) | 0];
+    const ok = rf ? MAGE_ELEMS.filter((k) => !(rf[k] < 0)) : MAGE_ELEMS;
+    const pool = ok.length ? ok : MAGE_ELEMS;
+    return pool[(Math.random() * pool.length) | 0];
+  }
   function canOverwatch(u) {
     if (!rvOW() || !u || u.acted || u.stun || u.ow || isBld(u) || isCamp(u) || u.side === "n" || u.peace) return false;
     const S = st(u); if (!S || !S.atk || S.atk <= 0) return false;
@@ -5853,12 +5906,12 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u44", smithy: "img/smithy-mini.webp?v=u44", larder: "img/cellar-mini.webp?v=u44" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u45", smithy: "img/smithy-mini.webp?v=u45", larder: "img/cellar-mini.webp?v=u45" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================
   const rv17 = () => !!(G && G.rv >= 17);
-  const LC_SAVE = "onyx-lastcall-v1", LC_OPT = "onyx-lc-opts", LCV = "u44";
+  const LC_SAVE = "onyx-lastcall-v1", LC_OPT = "onyx-lc-opts", LCV = "u45";
   const isLC = () => !!(G && G.lc);
   const LCC = ["soldier", "medic", "mechanic", "scavenger", "hunter", "firefighter", "preacher", "chef"];
   const LCZ = { walker: 1, runner: 1, zbrute: 1, spitter: 1, screamer: 1 };
@@ -7393,7 +7446,7 @@
       if (!a || !d) return;
       a.acted = true;
       await attack(a, d, { adv: ev.adv, extra: ev.extra, stun: ev.stun, pen: ev.pen, pin: ev.pin, ow: !!ev.ow, noCtr: !!ev.ow, ...(ev.x15 || {}), rec: ev });
-    } else if (ev.type === "ow") { const u = byId(ev.id); if (u) { focus(u.c, u.r); armOverwatch(u, true); await paceWait(); } } else if (ev.type === "train") { train(ev.side, ev.typ, ev.at ? byId(ev.at) : null); await paceWait(); }
+    } else if (ev.type === "ow") { const u = byId(ev.id); if (u) { focus(u.c, u.r); armOverwatch(u, true); await paceWait(); } } else if (ev.type === "train") { train(ev.side, ev.typ, ev.at ? byId(ev.at) : null, ev.elem); await paceWait(); }
     else if (ev.type === "boon") { applyBoon(ev.side, ev.k); await paceWait(); }
     else if (ev.type === "sup") { buySup(ev.side, ev.typ, ev.k, ev.dt); await paceWait(); }
     else if (ev.type === "momba") { if (!unitAt(ev.c, ev.r)) { const u = makeUnit(ev.side, "momba", ev.c, ev.r, { moved: true, acted: true }); mombaScale(u); u.hp = u.mhp; if (G.P[ev.side]) G.P[ev.side].mb = 0; focus(ev.c, ev.r); ring(ev.c, ev.r, "#f0d48e"); } await paceWait(); }
@@ -7462,7 +7515,7 @@
         el.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") el.blur(); });
       });
     }
-    await Art.load({ logo: "../assets/img/logo-sm.webp", knot: "../assets/img/knot.png", tavern: "img/tavern-mini.webp?v=u44", flag: "img/oneills-flag-logo.webp?v=u44", smithy: "img/smithy-mini.webp?v=u44", cellar: "img/cellar-mini.webp?v=u44", momba: "img/momba-mini.webp?v=u44", ntav: "img/roadside-tavern-mini.webp?v=u44" });
+    await Art.load({ logo: "../assets/img/logo-sm.webp", knot: "../assets/img/knot.png", tavern: "img/tavern-mini.webp?v=u45", flag: "img/oneills-flag-logo.webp?v=u45", smithy: "img/smithy-mini.webp?v=u45", cellar: "img/cellar-mini.webp?v=u45", momba: "img/momba-mini.webp?v=u45", ntav: "img/roadside-tavern-mini.webp?v=u45" });
     if (document.fonts && document.fonts.load) { try { await Promise.all([document.fonts.load("600 20px Cinzel"), document.fonts.load('700 20px "Cinzel Decorative"'), document.fonts.load('500 20px "Cormorant Garamond"')]); } catch (e) {} }
     resize();
     Dice.idle($("#title-die"));
@@ -7507,7 +7560,7 @@
 
   // Test hooks only when ?test=1 is on the URL (not in normal play).
   if (/[?&]test=1(?:&|$)/.test(location.search) || (function () { try { return sessionStorage.getItem("onyx-test") === "1"; } catch (e) { return false; } })()) {
-    window.__onyxOW = { rvOW, canOverwatch, armOverwatch, owCanTrigger };
+    window.__onyxOW = { rvOW, rv21, canOverwatch, armOverwatch, owCanTrigger, setHeroElem, myHeroElem, dtOf, train, setTrainElem: (e) => { if (MAGE_ELEMS.includes(e)) trainMageElem = e; } };
   window.__onyx = {
       get G() { return G; }, endTurn, start, nextUnit, heart, kill, endGame, center, toScreen, reach, unitAt, cam,
       lc: { select: (u) => selectUnit(u), setTab: (t) => { panelTab = t; updateUI(); }, LCC2, LCK, SVU, lcAmputate, lcResearch, lcLOS, lcMotion, motionOf: (a, d) => motionOf(a, d), lcSniff, lcFloorIt, floorPaths, lcTraits, lcFenceZap, lcAllyRecruit, lcDogFor, lcFace, habReady: (u, A) => habReady(u, A), habTargets: (u, id) => habTargets(u, id), habSpots: (u, A) => habSpots(u, A), heroMoves: (u) => heroMoves(u), train: (s, t) => train(s, t), reach: (u) => reach(u), st: (u) => st(u), canTarget: (a, d) => canTarget(a, d), lcRender, lcClassDetail, fbList: (u) => fbList(u), lcNew,lcStart, lcOpts, lcLoad, lcHasSave, lcSpawn, lcHordePhase, lcAfterStart, lcBite, lcTurnZ, lcScavenge, lcWx, lcFlow, lcArt, lcBuy, lcResults, lcRandomMap, get G() { return G; }, endTurn: () => endTurn(), endGame: (w) => endGame(w), useAbility: (u, id, t) => useAbility(u, id, t), attack: (a, d, o) => attack(a, d, o), kill: (d, a) => kill(d, a), renderPanel: () => renderPanel(), save: () => save(), heart, makeUnit, openStats },

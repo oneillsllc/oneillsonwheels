@@ -208,7 +208,7 @@
     }
     // 5.2: rich warm top-left sunlight & cool bottom-right shade across every hex
     const lg = ctx.createLinearGradient(cx - r, cy - r * K, cx + r, cy + r * K);
-    lg.addColorStop(0, "rgba(255,240,192," + (mat ? 0.12 : 0.18) + ")"); lg.addColorStop(0.48, "rgba(0,0,0,0)"); lg.addColorStop(1, "rgba(4,14,22," + (mat ? 0.15 : 0.26) + ")");
+    lg.addColorStop(0, "rgba(255,244,198," + (mat ? 0.17 : 0.24) + ")"); lg.addColorStop(0.48, "rgba(0,0,0,0)"); lg.addColorStop(1, "rgba(2,10,18," + (mat ? 0.22 : 0.34) + ")");
     ctx.fillStyle = lg; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
     // sculpted inner tabletop rim AO so each hex feels like a beveled inlaid tile
     const vg = ctx.createRadialGradient(cx - r * 0.08, cy - r * 0.08, r * 0.52, cx, cy, r * 1.04);
@@ -467,13 +467,13 @@
     const im = new Image(); im.decoding = "async";
     im.onload = () => { LATL.img = im; LATL.ok = true; for (const k in PROP) delete PROP[k]; try { window.dispatchEvent(new Event("onyx-terrain")); } catch (e) { /* old browser */ } };
     im.onerror = () => { LATL.busy = false; };
-    im.src = "img/lc-terrain-props.webp?v=u44";
+    im.src = "img/lc-terrain-props.webp?v=u45";
   }
   (function loadAtlas() {
     if (typeof Image === "undefined") return;
     const im = new Image();
     im.onload = () => { ATL.img = im; ATL.ok = true; for (const k in PROP) delete PROP[k]; for (const k in CAMP) delete CAMP[k]; try { window.dispatchEvent(new Event("onyx-terrain")); } catch (e) { /* old browser */ } };
-    im.src = "img/terrain-props.webp?v=u44";
+    im.src = "img/terrain-props.webp?v=u45";
   })();
   // placements in R units: n = atlas piece, x/y = where its base sits (y already foreshortened), w = width; foot = bottom of the painted base
   const HILLFOOT = 14;

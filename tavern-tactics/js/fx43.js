@@ -97,13 +97,13 @@
     c.globalCompositeOperation = "lighter";
     for (const L of o.lamps) {
       const flick = 0.9 + 0.1 * Math.sin(t * 5.2 + L.ph) * Math.cos(t * 3.1 + L.ph * 1.7);
-      const rad = L.r * (o.night ? 1.38 : o.lc ? 1.18 : 1.0) * (0.96 + 0.04 * flick);
-      const a = L.a * (o.night ? 1.45 : o.lc ? 1.15 : 0.72) * flick;
-      c.globalAlpha = Math.min(0.88, a);
-      c.drawImage(spr(L.col || "255,232,148", 0.52, true), L.x - rad, L.y - rad * 0.78, rad * 2, rad * 1.56);
-      // tight hot amber core at windows/lantern
-      c.globalAlpha = Math.min(0.95, a * 0.75);
-      c.drawImage(spr("255,238,176", 0.65, false), L.x - rad * 0.28, L.y - rad * 0.24, rad * 0.56, rad * 0.48);
+      const rad = L.r * (o.night ? 1.55 : o.lc ? 1.35 : 1.18) * (0.95 + 0.05 * flick);
+      const a = L.a * (o.night ? 1.65 : o.lc ? 1.45 : 1.05) * flick;
+      c.globalAlpha = Math.min(0.96, a);
+      c.drawImage(spr(L.col || "255,234,152", 0.68, true), L.x - rad, L.y - rad * 0.78, rad * 2, rad * 1.56);
+      // luminous antique-gold hearth core spilling onto surrounding hexes
+      c.globalAlpha = Math.min(1, a * 0.88);
+      c.drawImage(spr("255,244,192", 0.82, false), L.x - rad * 0.34, L.y - rad * 0.28, rad * 0.68, rad * 0.56);
     }
     c.restore();
   };

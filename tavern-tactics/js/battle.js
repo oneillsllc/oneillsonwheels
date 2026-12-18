@@ -78,7 +78,7 @@
   B.base = "img/scenes/";
   function bgImg(t) {
     const n = LCB ? BG_LC[t] || "lc-street" : BG[t] || "meadow";
-    if (!BGI[n] && !window.__onyxNoArt) { const im = new Image(); im.decoding = "async"; BGI[n] = { im, ok: false }; im.onload = () => { BGI[n].ok = true; }; im.onerror = () => { BGI[n].fail = true; }; im.src = B.base + n + ".webp?v=u44"; }
+    if (!BGI[n] && !window.__onyxNoArt) { const im = new Image(); im.decoding = "async"; BGI[n] = { im, ok: false }; im.onload = () => { BGI[n].ok = true; }; im.onerror = () => { BGI[n].fail = true; }; im.src = B.base + n + ".webp?v=u45"; }
     return BGI[n] && BGI[n].ok ? BGI[n].im : null;
   }
   B.prime = (ts) => { (ts || Object.keys(LCB ? BG_LC : BG)).forEach(bgImg); };
@@ -321,14 +321,17 @@
       const motes = Array.from({ length: scene.night ? 14 : 18 }, (_, i) => { const R = rng(i * 7 + 3); return [R() * W, 150 + R() * 200, 0.6 + R() * 1.4, R() * 6.28]; });
       const mist = scene.fog || scene.night ? Array.from({ length: 6 }, (_, i) => { const R = rng(i * 13 + 1); return [R() * W, 200 + R() * 130, 120 + R() * 140, R()]; }) : null;
       const hx0 = DX - 30, hy0 = GY - 100;
-      const sparks = hit ? mkBurst(17, crit ? 30 : 18, hx0, hy0, T.imp, { v: crit ? 9 : 7, r: 2.2, life: 460, streak: true, a0: -Math.PI * 1.1, spread: Math.PI * 1.4 }) : [];
+      const sparks = hit ? mkBurst(17, crit ? 54 : 34, hx0, hy0, T.imp, { v: crit ? 13 : 9.5, r: 2.8, life: 540, streak: true, a0: -Math.PI * 1.15, spread: Math.PI * 1.65 }) : [];
+      const chargeP = mkBurst(19, 14, AX + 18, GY - 92, T.wind - 220, { v: 3.4, r: 2.6, life: 260, a0: -Math.PI * 0.9, spread: Math.PI * 0.8, jx: 40, jy: 50, stagger: 90 });
+      const ichorHit = hit && info.d.ichor ? mkBurst(23, crit ? 38 : 24, hx0 + 10, hy0, T.imp, { v: crit ? 9 : 6.5, r: 3.6, life: 680, a0: -Math.PI * 1.1, spread: Math.PI * 1.5, jx: 18, jy: 22 }) : [];
+      const gunSmoke = M === "gun" ? mkBurst(25, 14, AX + 74, GY - 144, GUN0, { v: 3.2, r: 13, life: 620, a0: -Math.PI * 0.5, spread: Math.PI * 0.9, grow: 1.5, al: 0.42 }) : [];
       const dust = mkBurst(29, 10, DX + 10, GY + 2, T.imp + 40, { v: 2.2, r: 9, life: 700, a0: -Math.PI, spread: Math.PI, jx: 60, grow: 1, al: 0.35 });
       const dustA = mkBurst(31, 7, AX - 10, GY + 2, T.wind, { v: 1.6, r: 8, life: 600, a0: -Math.PI, spread: Math.PI, jx: 40, grow: 1, al: 0.3 });
       const embers = M === "spell" ? mkBurst(37, 22, DX - 20, GY - 90, T.imp, { v: 4, r: 2.2, life: 800, a0: -Math.PI, spread: Math.PI * 2, jx: 30, jy: 30, stagger: 120 }) : [];
       const fallDust = info.killed ? mkBurst(43, 12, DX, GY + 4, T.fall + 300, { v: 2.6, r: 10, life: 800, a0: -Math.PI, spread: Math.PI, jx: 80, grow: 1, al: 0.35 }) : [];
       // 4.3: the fallen dissolve upward into gold dust (or green ichor for the dead and the monstrous); damage-type particles
       const JL = window.OnyxJuice && window.OnyxJuice.on && !window.OnyxJuice.on();
-      const motesD = info.killed ? mkBurst(47, JL ? 14 : 40, DX, GY - 70, T.fall, { v: 2.2, r: 2.4, life: 1000, a0: -Math.PI * 0.95, spread: Math.PI * 0.9, jx: 50, jy: 70, stagger: 380 }) : [];
+      const motesD = info.killed ? mkBurst(47, JL ? 18 : 58, DX, GY - 78, T.fall, { v: 3.4, r: 3.2, life: 1120, a0: -Math.PI * 1.05, spread: Math.PI * 1.15, jx: 68, jy: 84, stagger: 320 }) : [];
       const dtP = hit && info.dt ? mkDtP(info.dt, JL ? 6 : info.dt === "fire" ? 18 : 12) : [];
       const psparks = hit && info.parry ? mkBurst(53, 28, hx0 - 30, hy0 - 6, T.imp, { v: 10, r: 1.8, life: 420, streak: true, a0: -Math.PI * 1.25, spread: Math.PI * 1.5 }) : [];
       const sCol = M === "spell" ? (info.glow || "255,214,140") : M === "acid" ? "150,236,110" : "255,226,150";
@@ -347,14 +350,17 @@
         let t = warp((now - t0) * spd);
         if (window.__onyxImpHold != null) { const tl = T.imp + window.__onyxImpHold; if (t >= tl) { t = tl; window.__onyxShotHeld = 1; } } // test hook: hold just after the blow
         if (window.__onyxShotHold && ranged) { const tl = T.imp - window.__onyxShotHold; if (t >= tl) { t = tl; window.__onyxShotHeld = 1; } }
-        if (!stopped && t >= T.imp && hit && (crit || info.killed) && JU && JU.on()) { stopped = true; stopUntil = now + (crit && info.killed ? 90 : crit ? 80 : 68); JU.stats.stops++; t = warp((now - t0) * spd); }
+        if (!stopped && t >= T.imp && hit && JU && JU.on()) { stopped = true; stopUntil = now + (crit || info.killed ? 155 : 90); JU.stats.stops++; t = warp((now - t0) * spd); }
         const c = cx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
-        // camera: a slow drift (parallax), crit zoom toward the defender, impact shake
+        // 5.3: dynamic camera zoom-in (1.24x on crit/kill, 1.11x on hit) + heavy directional impact shake
         let zoom = 1, shx = 0, shy = 0;
-        const drift = ease(seg(t, 0, T.out)) - 0.5; // -0.5 .. 0.5
-        if (crit) { const z = seg(t, T.imp - 300, T.imp - 40) - seg(t, T.imp + 260, T.imp + 700); zoom = 1 + 0.16 * eOut(clamp(z, 0, 1)); }
-        else { const z = seg(t, T.in, T.wind) - seg(t, T.imp + 200, T.end); zoom = 1 + 0.07 * ease(clamp(z, 0, 1)); } // 4.3: a gentle push-in
-        if (hit && t > T.imp && t < T.imp + 280) { const k = (1 - (t - T.imp) / 280) * (JU && !JU.on() ? 0 : crit ? 13 : info.killed ? 9 : 6.5); /* 5.1: a punchier hit */ shx = Math.sin(t / 15) * k; shy = Math.cos(t / 21) * k * 0.6; }
+        const drift = ease(seg(t, 0, T.out)) - 0.5;
+        if (crit || info.killed) { const z = seg(t, T.imp - 260, T.imp - 20) - seg(t, T.imp + 340, T.imp + 820); zoom = 1 + 0.24 * eOut(clamp(z, 0, 1)); }
+        else { const z = seg(t, T.in, T.wind) - seg(t, T.imp + 220, T.end); zoom = 1 + 0.11 * ease(clamp(z, 0, 1)); }
+        if (hit && t > T.imp && t < T.imp + 360) {
+          const k = (1 - (t - T.imp) / 360) * (JU && !JU.on() ? 0 : (crit || info.killed) ? 20 : 11.5);
+          shx = Math.sin(t / 11) * k + k * 0.35; shy = Math.cos(t / 16) * k * 0.72;
+        }
         if ((M === "siege" || M === "cart") && t > T.imp && t < T.imp + 320) { shy += Math.sin(t / 14) * 7 * (1 - (t - T.imp) / 320); }
         const fx = crit ? (DX * 0.7 + AX * 0.3) : t < T.imp ? lerpN((DX + AX) / 2, AX + 60, seg(t, T.in, T.wind) * (1 - seg(t, T.wind, T.imp))) : (DX + AX) / 2, fy = GY - 60;
         const cam = (par) => { const ex = kScale * (fx - fx * zoom + shx * par - drift * 26 * par), ey = kScale * (fy - fy * zoom + shy * par); if (MIR) c.setTransform(-kScale * zoom, 0, 0, kScale * zoom, kScale * W - ex, ey); else c.setTransform(kScale * zoom, 0, 0, kScale * zoom, ex, ey); };
@@ -385,7 +391,7 @@
         // defender reaction: a flinch on a hit, a side-step on a miss
         let dx = DX, dy = GY, drot = 0, dal = 1, white = false, dsx = 1, dsy = 1;
         if (hit && t >= T.imp && t < T.imp + 70) white = true;
-        if (hit) { const k = seg(t, T.imp, T.imp + 340); dx += (crit ? 26 : 18) * Math.sin(k * Math.PI) * (1 - k * 0.3); if (k > 0 && k < 0.5) { dsx = 1 - 0.08 * Math.sin(k * 2 * Math.PI); dsy = 1 + 0.05 * Math.sin(k * 2 * Math.PI); } }
+        if (hit) { const k = seg(t, T.imp, T.imp + 380); dx += (crit || info.killed ? 42 : 26) * Math.sin(k * Math.PI) * (1 - k * 0.25); drot += (crit ? 0.16 : 0.09) * Math.sin(k * Math.PI); if (k > 0 && k < 0.55) { dsx = 1 - 0.12 * Math.sin(k * 1.8 * Math.PI); dsy = 1 + 0.08 * Math.sin(k * 1.8 * Math.PI); } }
         if (!hit) dx += 44 * Math.sin(seg(t, T.imp - 120, T.imp + 320) * Math.PI);
         if (info.killed && t > T.fall) { const k = seg(t, T.fall, T.fall + 480); drot = 0.5 * ease(k); dy += 18 * ease(k); dal = 1 - ease(k); }
         // sound cues
@@ -396,16 +402,45 @@
         if (M === "lob" && t >= T.imp) once("blast", () => info.sfx && info.sfx("boom"));
         if (t >= T.imp) once("impact", () => { if (!info.sfx) return; if (hit && info.parry) { info.sfx("parry"); return; } info.sfx(hit ? (M === "siege" || M === "cart" ? "boom" : crit ? "crit" : "hit") : "miss"); });
         if (info.killed && t >= T.fall) once("fall", () => info.sfx && info.sfx("land"));
-        // dust under the attacker's feet as it pushes off
-        if (M === "melee" || M === "charge") burst(c, dustA, t, scene.night ? "90,96,100" : "176,160,128", -0.2);
+        // 5.3: dramatic dark backdrop dim during crit/kill impact so blazing gold & elemental VFX pop off the screen
+        if (hit && (crit || info.killed) && t >= T.imp - 40 && t < T.imp + 420) {
+          const dk = t < T.imp ? seg(t, T.imp - 40, T.imp) : 1 - seg(t, T.imp + 140, T.imp + 420);
+          c.save(); c.fillStyle = "rgba(2,8,6," + (0.48 * dk) + ")"; c.fillRect(-200, -100, W + 400, H + 200); c.restore();
+        }
+        // 5.3: wind-up elemental charge aura & rising sparks before launch
+        if (t >= T.wind - 220 && t < T.wind + 80) {
+          const wk = seg(t, T.wind - 220, T.wind), wa = t < T.wind ? wk : 1 - seg(t, T.wind, T.wind + 80);
+          const wCol = info.dt === "frost" ? "130,234,255" : info.dt === "shadow" ? "196,144,255" : info.dt === "acid" ? "150,242,110" : "255,228,142";
+          glowC(c, ax + 12, ay - 96, 48 + 54 * wk, wCol, 0.72 * wa);
+          burst(c, chargeP, t, wCol, -0.7, true);
+        }
+        // dust under attacker's feet & defender skid dust
+        if (M === "melee" || M === "charge") burst(c, dustA, t, scene.night ? "96,104,108" : "188,172,138", -0.2);
+        if (hit) burst(c, dust, t, scene.night ? "96,104,108" : "188,172,138", -0.22);
+        // 5.3: 3 fading dash afterimage ghost silhouettes behind lunging melee/charge/swoop attackers
+        if ((!ranged || M === "swoop") && go > 0.08 && go < 0.98) {
+          const dDist = M === "melee" ? (DX - AX - 125) : M === "charge" ? (DX - AX - 105) : (DX - AX - 115);
+          for (let gi = 3; gi >= 1; gi--) {
+            const ggo = Math.max(0, go - gi * 0.14);
+            const gx = AX + dDist * eIn(ggo);
+            const gy = M === "swoop" ? GY - Math.sin(ggo * Math.PI) * 110 : GY;
+            drawUnit(c, info.a, gx, gy + bobA, { white: true, flip: info.a.face === -1, turn: info.a.face ? 0 : 1, alpha: 0.28 - gi * 0.06, sx: asx, sy: asy });
+          }
+        }
         // 4.0/4.2: both pieces face each other: side-on art is mirrored, front-facing art is turned toward its foe
         drawUnit(c, info.d, dx, dy + bobD * dal, { white, flip: info.d.face === 1, turn: info.d.face ? 0 : -1, rot: drot, alpha: dal, sx: dsx, sy: dsy * brD });
         drawUnit(c, info.a, ax, ay + bobA, { flip: info.a.face === -1, turn: info.a.face ? 0 : 1, rot: arot, sx: asx, sy: asy * brA });
         if (!window.__onyxSceneFace || window.__onyxSceneFace.k !== info) (window.__onyxSceneLog = (window.__onyxSceneLog || []).slice(-5)).push(window.__onyxSceneFace = { k: info, mirror: !!info.mirror, a: { name: info.a.name, face: info.a.face, flip: info.a.face === -1, turn: info.a.face ? 0 : 1 }, d: { name: info.d.name, face: info.d.face, flip: info.d.face === 1, turn: info.d.face ? 0 : -1 } });
         // projectiles with a fading trail, spell orbs with embers
         if (M === "gun" && t >= GUN0 - 40 && t < T.imp + 40) {
-          // muzzle flash at the shooter, then a fast ivory-gold tracer to the target
+          // 5.3: huge blazing amber muzzle cone + smoke plume + fast bright brass tracer + ejecting spinning shell casing
+          burst(c, gunSmoke, t, "196,204,196", -0.35);
           const sx = AX + 64, sy = GY - 145, ex = DX - 24, ey = GY - 128;
+          const sk = seg(t, GUN0, GUN0 + 380);
+          if (sk > 0 && sk < 1) {
+            const shx0 = sx - 18 - sk * 42, shy0 = sy - 10 - Math.sin(sk * Math.PI) * 34 + sk * sk * 46;
+            c.save(); c.translate(shx0, shy0); c.rotate(sk * 11); c.fillStyle = "#f4d276"; c.fillRect(-4, -1.6, 8, 3.2); c.restore();
+          }
           const fk = seg(t, GUN0 - 40, GUN0 + 50);
           if (fk > 0 && fk < 1) { const a = 1 - fk; glowC(c, sx + 6, sy, 46 * (0.5 + fk), "255,236,170", 0.9 * a); c.save(); c.fillStyle = "rgba(255,248,220," + (0.95 * a) + ")"; c.beginPath(); c.moveTo(sx, sy - 5); c.lineTo(sx + 34 * (0.6 + fk), sy); c.lineTo(sx, sy + 5); c.closePath(); c.fill(); c.beginPath(); c.moveTo(sx + 4, sy); c.lineTo(sx + 14, sy - 16 * a); c.lineTo(sx + 10, sy); c.lineTo(sx + 14, sy + 16 * a); c.closePath(); c.fill(); c.restore(); }
           const k = seg(t, GUN0, T.imp);
@@ -428,8 +463,32 @@
           if (k < 1) { c.save(); glowC(c, hx0 - 20, hy0, 30 + 70 * k, sCol, 0.5 * (1 - k)); glowC(c, hx0 - 24, hy0, 12 + 18 * k, "255,236,180", 0.5 * (1 - k)); c.restore(); }
           if (M === "melee" || M === "charge" || M === "swoop") { slash(c, DX - 26, GY - 100, 58, -2.3, 0.6, (t - T.imp) / 320, crit ? 9 : 6); if (crit) slash(c, DX - 18, GY - 94, 46, -0.6, 1.4, (t - T.imp - 50) / 320, 6); }
           burst(c, sparks, t, "255,226,150", 1.4, true);
-          // 5.2: crisp gold-amber impact shockwave ring + zombie green ichor burst (0% red)
-          { const rk = (t - T.imp) / 320; if (rk >= 0 && rk < 1) { c.save(); c.strokeStyle = info.d.ichor ? "rgba(150,236,110," + (0.75 * (1 - rk)) + ")" : "rgba(255,232,166," + (0.75 * (1 - rk)) + ")"; c.lineWidth = 3.2 * (1 - rk); c.beginPath(); c.ellipse(hx0, hy0, 18 + 68 * rk, 12 + 44 * rk, 0, 0, 7); c.stroke(); c.restore(); } }
+          // 5.3: massive sweeping crescent slash smear + double shockwave rings + vivid green ichor spray for zombies (0% red)
+          if (ichorHit.length) burst(c, ichorHit, t, "134,244,108", 1.15);
+          {
+            const rk = (t - T.imp) / 380;
+            if (rk >= 0 && rk < 1) {
+              const eCol = info.d.ichor ? "140,244,112" : info.dt === "frost" ? "132,236,255" : info.dt === "shadow" ? "198,148,255" : "255,234,158";
+              c.save(); c.globalCompositeOperation = "lighter";
+              // outer + inner shockwave rings
+              c.strokeStyle = "rgba(" + eCol + "," + (0.9 * (1 - rk)) + ")"; c.lineWidth = (crit ? 6.5 : 4.5) * (1 - rk);
+              c.beginPath(); c.ellipse(hx0, hy0, 24 + (crit ? 135 : 92) * eOut(rk), 16 + (crit ? 90 : 62) * eOut(rk), -0.15, 0, 7); c.stroke();
+              c.strokeStyle = "rgba(255,252,236," + (0.85 * (1 - rk)) + ")"; c.lineWidth = 2.6 * (1 - rk);
+              c.beginPath(); c.ellipse(hx0, hy0, 14 + (crit ? 82 : 56) * eOut(rk), 10 + (crit ? 54 : 38) * eOut(rk), 0.15, 0, 7); c.stroke();
+              // sweeping multi-layered crescent slash smear on melee/slash/crit strikes
+              if (!ranged || crit) {
+                const sa = Math.max(0, 1 - rk * 1.45);
+                if (sa > 0) {
+                  c.translate(hx0 - 8, hy0 - 6); c.rotate(-0.42 + rk * 0.35);
+                  c.strokeStyle = "rgba(" + eCol + "," + (0.85 * sa) + ")"; c.lineWidth = (crit ? 22 : 15) * sa; c.lineCap = "round";
+                  c.beginPath(); c.arc(0, 0, crit ? 94 : 74, -1.15, 0.95); c.stroke();
+                  c.strokeStyle = "rgba(255,254,242," + (0.95 * sa) + ")"; c.lineWidth = (crit ? 9 : 6) * sa;
+                  c.beginPath(); c.arc(0, 0, crit ? 94 : 74, -1.0, 0.85); c.stroke();
+                }
+              }
+              c.restore();
+            }
+          }
           if (psparks.length) { burst(c, psparks, t, "222,236,244", 1.1, true); const k2 = (t - T.imp) / 260; if (k2 < 1) { glowC(c, hx0 - 30, hy0 - 6, 20 + 46 * k2, "214,232,244", 0.6 * (1 - k2)); c.save(); c.strokeStyle = `rgba(236,244,250,${0.9 * (1 - k2)})`; c.lineWidth = 3; c.lineCap = "round"; c.beginPath(); c.moveTo(hx0 - 58, hy0 - 34); c.lineTo(hx0 - 2, hy0 + 22); c.moveTo(hx0 - 2, hy0 - 34); c.lineTo(hx0 - 58, hy0 + 22); c.stroke(); c.restore(); } }
           if (M === "spell") burst(c, embers, t, info.glow || "255,214,140", -0.6, true);
           if (M === "acid") { burst(c, acidS, t, "150,236,110", 1.2); const k3 = (t - T.imp) / 420; if (k3 < 1) glowC(c, hx0, hy0 + 10, 30 + 50 * k3, "140,230,100", 0.55 * (1 - k3)); }
@@ -460,7 +519,7 @@
           const k = seg(t, T.imp, T.imp + 900), y = GY - 212 - 26 * eOut(k);
           const txt = hit ? String(info.dmg) : info.kind === "fumble" ? "Fumble" : "Miss";
           c.save(); unflip(DX); c.globalAlpha = 1 - seg(t, T.imp + 700, T.imp + 900) * 0.6; c.textAlign = "center"; c.textBaseline = "middle";
-          const pop = 1 - seg(t, T.imp, T.imp + 180), fs = hit ? (crit ? 60 : 48) * (1 + 0.35 * pop * pop) : 36;
+          const pop = 1 - seg(t, T.imp, T.imp + 220), fs = hit ? (crit ? 72 : 54) * (1 + 0.65 * pop * pop) : 38;
           c.font = `700 ${fs}px Cinzel, Georgia, serif`; c.lineWidth = 8; c.strokeStyle = "rgba(6,12,8,0.92)"; c.lineJoin = "round"; c.strokeText(txt, DX, y);
           const tg = c.createLinearGradient(0, y - fs / 2, 0, y + fs / 2); if (hit) { tg.addColorStop(0, "#fff6d6"); tg.addColorStop(1, crit ? "#f0c060" : "#e2b866"); } else { tg.addColorStop(0, "#f6efdc"); tg.addColorStop(1, "#cfc4a8"); }
           c.fillStyle = tg; c.fillText(txt, DX, y);
@@ -490,6 +549,18 @@
         }
         if (crit && t >= T.imp) { const k = seg(t, T.imp, T.imp + 120); c.save(); c.globalAlpha = Math.min(1, k * 1.5); c.textAlign = "center"; const cx = W < 700 ? (MIR ? W * 0.7 : W * 0.3) : W / 2, cy = W < 700 ? 62 : 74, fs = (W < 700 ? 30 : 36) * (1 + 0.2 * (1 - k)); c.font = `700 ${fs}px Cinzel, Georgia, serif`; c.lineWidth = 7; c.lineJoin = "round"; c.strokeStyle = "rgba(6,12,8,0.9)"; c.strokeText("Critical!", cx, cy); const g = c.createLinearGradient(0, 50, 0, 80); g.addColorStop(0, "#fff4cf"); g.addColorStop(1, "#e0b45a"); c.fillStyle = g; c.fillText("Critical!", cx, cy); c.restore(); }
         if (info.parry && hit && t >= T.imp) { const k = seg(t, T.imp, T.imp + 140); c.save(); c.globalAlpha = Math.min(1, k * 1.6) * (1 - seg(t, T.imp + 900, T.imp + 1200)); c.textAlign = "center"; const cx = MIR ? W * 0.28 : W * 0.72, cy = W < 700 ? 108 : 126, fs = (W < 700 ? 30 : 34) * (1 + 0.25 * (1 - k)); c.font = `700 ${fs}px Cinzel, Georgia, serif`; c.lineWidth = 7; c.lineJoin = "round"; c.strokeStyle = "rgba(6,12,8,0.9)"; c.strokeText("Parry!", cx, cy); const g = c.createLinearGradient(0, cy - 20, 0, cy + 8); g.addColorStop(0, "#f4fbff"); g.addColorStop(1, "#9fb6c4"); c.fillStyle = g; c.fillText("Parry!", cx, cy); c.restore(); }
+        // 5.3: cinematic dark letterbox bars sliding in on Critical Hits & Killing Blows
+        if (hit && (crit || info.killed) && t >= T.imp - 160 && t < T.end) {
+          const lk = t < T.imp ? eOut(seg(t, T.imp - 160, T.imp)) : 1 - ease(seg(t, T.end - 260, T.end));
+          const bh = Math.round((W < 700 ? 34 : 38) * lk);
+          if (bh > 0) {
+            c.save(); c.fillStyle = "rgba(4,8,6,0.92)";
+            c.fillRect(0, 0, W, bh); c.fillRect(0, H - bh, W, bh);
+            c.fillStyle = "rgba(240,212,142,0.55)";
+            c.fillRect(0, bh - 1.5, W, 1.5); c.fillRect(0, H - bh, W, 1.5);
+            c.restore();
+          }
+        }
         // 5.2: dramatic vignette & ornate antique-gold corner brackets framing the battleground
         c.save();
         const vig = c.createRadialGradient(W * 0.5, H * 0.45, W * 0.28, W * 0.5, H * 0.5, W * 0.72);

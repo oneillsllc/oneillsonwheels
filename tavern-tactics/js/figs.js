@@ -363,7 +363,7 @@
     a.img.decoding = "async";
     a.img.onload = () => { a.ok = true; for (const k in cache) delete cache[k]; F.rev++; try { window.dispatchEvent(new Event("onyx-figs")); } catch (e) { /* old browsers */ } };
     a.img.onerror = () => { a.fail = true; };
-    a.img.src = F.base + (fac === "summons" ? "hero-summons" : fac.startsWith("h_") ? "heroes-" + fac.slice(2) : fac) + ".webp?v=u44";
+    a.img.src = F.base + (fac === "summons" ? "hero-summons" : fac.startsWith("h_") ? "heroes-" + fac.slice(2) : fac) + ".webp?v=u45";
     return a;
   };
   F.ready = (fac) => !!(AT[fac] && AT[fac].ok);
@@ -427,14 +427,14 @@
     tx.drawImage(layer, 0, 0); tx.globalCompositeOperation = "source-in"; tx.fillStyle = layer.art ? "rgba(4,8,6,0.96)" : "rgba(6,10,8,0.94)"; tx.fillRect(0, 0, t.width, t.height);
     for (const [ox, oy] of [[-d, 0], [d, 0], [0, -d], [0, d], [-d * 0.72, -d * 0.72], [d * 0.72, d * 0.72], [d * 0.72, -d * 0.72], [-d * 0.72, d * 0.72]]) x.drawImage(t, ox, oy);
     // 5.2: crisp warm antique-gold upper-left rim light so units pop vibrantly off painted hexes
-    const h = mk(layer.width, layer.height), hx2 = h.getContext("2d"); hx2.drawImage(layer, 0, 0); hx2.globalCompositeOperation = "source-in"; hx2.fillStyle = layer.art ? "rgba(255,240,188,0.88)" : "rgba(255,242,196,0.52)"; hx2.fillRect(0, 0, h.width, h.height);
-    x.drawImage(h, -d * 0.85, -d * 0.95);
+    // 5.3: bold antique-gold upper-left rim-light + crisp contrast pop so units jump off the terrain on a 390px phone
+    const h = mk(layer.width, layer.height), hx2 = h.getContext("2d"); hx2.drawImage(layer, 0, 0); hx2.globalCompositeOperation = "source-in"; hx2.fillStyle = layer.art ? "rgba(255,246,204,0.98)" : "rgba(255,244,198,0.68)"; hx2.fillRect(0, 0, h.width, h.height);
+    x.drawImage(h, -d * 1.15, -d * 1.15);
     x.drawImage(layer, 0, 0);
-    // subtle top-left warm key-light & bottom-right depth shading pass on art sprites so they read sculptural, not flat
     if (layer.art) {
       x.save(); x.globalCompositeOperation = "source-atop";
       const lg = x.createLinearGradient(0, 0, c.width, c.height);
-      lg.addColorStop(0, "rgba(255,246,214,0.18)"); lg.addColorStop(0.45, "rgba(255,246,214,0)"); lg.addColorStop(1, "rgba(4,10,16,0.24)");
+      lg.addColorStop(0, "rgba(255,248,218,0.28)"); lg.addColorStop(0.42, "rgba(255,248,218,0)"); lg.addColorStop(1, "rgba(2,8,14,0.30)");
       x.fillStyle = lg; x.fillRect(0, 0, c.width, c.height);
       x.restore();
     }

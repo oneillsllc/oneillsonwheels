@@ -23,6 +23,16 @@
 
   const PATCH_NOTES = [
     {
+      id: "u45", version: "5.3", date: "2026-12-17", title: "OT² 5.3: High-Intensity Battle Sequences, Bold Board Visuals & Mage Elements", tag: "Feature",
+      bullets: [
+        "<b>High-intensity battle choreography:</b> wind-up charge auras, melee dash afterimages, true hit-stop freeze-frames on impact, sweeping crescent slash smears, double shockwave rings, ejecting brass shell casings & vivid green ichor bursts in Last Call, heavy screen shake, kinetic slam damage numbers, cinematic letterbox zoom on Crits/Kills, and 50+ mote death dissolves (0% red).",
+        "<b>Bold board visuals & action juice:</b> punchier rim-lit unit contrast, unmistakable shimmering Hero halos with rising golden motes, rotating Overwatch target reticles, luminous Tavern & Keep firelight pools, and on-board impact shockwaves & micro-shake.",
+        "<b>Mage Element Specialization (OT² rules v21):</b> choose your element (<b>Fire, Frost, Lightning, Holy, or Shadow</b>) up front when creating a Mage Hero in setup or recruiting a Mage at the Tavern/Barracks. Your chosen element locks onto that mage for the match, driving Weaknesses (+25%), Resistances (−25%), odds preview, and elemental VFX.",
+        "Rules bump to v21 in OT² (Last Call stays v19). Old v18/v19/v20 saves and rooms remain 100% compatible.",
+      ],
+      lesson: "mage-elements",
+    },
+    {
       id: "u44", version: "5.2", date: "2026-12-17", title: "OT² 5.2: Deep Classic-2D Visual Overhaul & XCOM 2-Style Overwatch", tag: "Feature",
       bullets: [
         "<b>Overwatch (OT² rules v20 / Last Call v19):</b> spend a unit's Action to arm <b>Overwatch</b> until your next turn. When an enemy moves into attack range and line of sight, your unit immediately fires a reaction attack at <b>−2</b> (and can stop them mid-move!). Last Call ranged units need 1 Ammo to arm and spend it only if Overwatch fires.",
@@ -387,6 +397,13 @@
   ];
 
   const TUTORIAL_LESSONS = [
+    {
+      id: "mage-elements", icon: "act-staff", title: "Mage Elements & High-Impact Combat", blurb: "Specialize mages up front to exploit enemy weaknesses", added: "u45",
+      steps: [
+        { title: "Choose your Mage's element up front (5.3)", added: "u45", body: "In OT² (rules v21), whenever you pick a <b>Mage Hero</b> in match setup or recruit a <b>Mage</b> at your Tavern or Barracks, choose one of five elements up front: <b>Fire, Frost, Lightning, Holy, or Shadow</b>.", tip: "That mage is locked into your chosen element for the entire match — counter your foe's faction weaknesses for +25% damage!" },
+        { title: "High-intensity battles & board pop", added: "u45", body: "Every clash now features wind-up energy charges, dash afterimages, heavy hit-stop impacts, sweeping slash & elemental bursts, and cinematic letterbox zooms on Crits and Killing Blows — plus luminous Tavern firelight and Hero halos on the board.", tip: "You can still switch to Graphics: Reduced in the pause menu at any time for maximum battery life on older phones." },
+      ],
+    },
     {
       id: "overwatch", icon: "act-bow", title: "Overwatch & 5.2 Visuals", blurb: "Set ambushes with reaction shots and see what's new on the table", added: "u44",
       steps: [
