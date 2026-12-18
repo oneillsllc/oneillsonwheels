@@ -23,6 +23,17 @@
 
   const PATCH_NOTES = [
     {
+      id: "u51", version: "6.0", date: "2026-12-18", title: "OT² 6.0: Story Campaign — O'Neill's Tavern Hub", tag: "Campaign",
+      bullets: [
+        "<b>O'Neill's Tavern Hub:</b> Rebuilt the Story Campaign around an interactive, hand-painted Tavern Hub between missions for every faction, complete with Campaign Gold, Tavern Renown ranks, star medals, and a post-battle Tavern Return Debrief.",
+        "<b>Notice Board:</b> Track all 4 faction chapters with par turns, 1–3 star medals (Victory, Quick Clear, Low Casualties), gold previews, and instant chapter replays.",
+        "<b>Chef O'Neill's Hearth &amp; Bar:</b> Order 1 pre-mission meal or round before marching out — Hearty Tavern Stew (+3 Max HP), Spiced Road Ale (+1 Move Turn 1), Iron Rations (+25 Gold &amp; +8 Provisions), Lucky Pint (+1 to hit on first attack), or Arcane Cider (+20 Hero XP &amp; +1 Attack Turn 1).",
+        "<b>Smithy Bench (Permanent Campaign Upgrades):</b> Spend Campaign Gold on 5 multi-rank upgrades — Tempered Steel, Reinforced Shields, Veteran Quarters, Quartermaster's Ledger, and Tavern Banner — strictly isolated to Story Campaign chapters.",
+        "<b>Hero's Table &amp; Tavern Regulars:</b> Pick your Campaign Hero's class (and Mage Element), carry Hero XP across chapters, and hear chapter-reactive tips from O'Neill's regulars. Existing Story progress migrates automatically with retroactive starter gold!",
+      ],
+      lesson: "tavern-hub",
+    },
+    {
       id: "u50", version: "5.5", date: "2026-12-18", title: "OT² 5.5: The Moss Troll Returns to the Center", tag: "Rules",
       bullets: [
         "<b>The Na'Coby removed (OT² rules v22):</b> The Na'Coby no longer spawns or roams on new OT² tables — no more venom claims, unkillable wanderers, or surprise conversions.",
@@ -632,6 +643,15 @@
         { title: "Amputation", body: "A <b>Surgeon</b> next to someone with a found bite can <b>Amputate</b>. The dice tray rolls a d20: <b>1-10</b> the leg comes off (-2 move for life, a peg-leg badge), <b>11-20</b> the arm comes off (-1, or -2 on 16+, attack and to-hit for life, a sling badge). Either way the bite is gone for good.", added: "4.2" },
         { title: "The vaccine", body: "Build a <b>Field Lab</b> from O'Neill's Tavern's Build tab (within 2 of O'Neill's Tavern, one only). A <b>Scientist</b> who starts your turn next to it does 1 research (a Scientist hero does 2) for 2 fuel and 3 food. Reach <b>10</b> and the vaccine wins the game. While a Scientist lives, cure kits cost 15 scrap.", added: "4.2" },
         { title: "Turrets, fences and plots", body: "A Mechanic's <b>sentry turret</b> stays until destroyed: 1 per Mechanic troop (2 for a Mechanic hero), with a 6-turn cooldown. <b>Electric Fences</b> shock every zombie next to them at the end of your turn and burn 1 fuel between them each night turn. <b>Farm Plots</b> grow 3 food a turn, 2 more with a Farmer next to them.", added: "4.2" },
+      ],
+    },
+    {
+      id: "tavern-hub", icon: "heart", title: "Story Campaign: Tavern Hub", blurb: "Campaign Gold, Meals, Smithy upgrades & Hero's Table.", added: "u51",
+      steps: [
+        { title: "Your base between battles", added: "u51", body: "In <b>OT² 6.0</b>, every Story Campaign mission launches from <b>O'Neill's Tavern Hub</b>. Switch between the 4 faction campaigns at the top — each keeps its own Campaign Gold, Tavern Renown, Hero progression, and upgrades." },
+        { title: "Notice Board &amp; star medals", added: "u51", body: "Pick your next chapter on the <b>Notice Board</b>. Winning earns <b>Campaign Gold</b>, Hero XP, Renown, and up to <b>3 stars</b> (Victory, clearing within Par turns, and zero hero deaths). Even a defeat awards a <b>+20g regroup stipend</b> back at O'Neill's so you can power up and strike back." },
+        { title: "Chef O'Neill's Hearth &amp; Bar", added: "u51", body: "Order <b>1 Tavern Meal</b> before marching out (consumed when the chapter starts; swap or refund freely beforehand): <b>Hearty Tavern Stew</b> (+3 Max HP), <b>Spiced Road Ale</b> (+1 Move Turn 1), <b>Iron Rations</b> (+25 Gold &amp; +8 Provisions), <b>Lucky Pint</b> (+1 to hit on every unit's first attack), or <b>Arcane Cider</b> (+20 Hero XP &amp; +1 Attack Turn 1)." },
+        { title: "Smithy Bench &amp; Hero's Table", added: "u51", body: "Invest Campaign Gold at the <b>Smithy Bench</b> for permanent Story-only warband upgrades (Tempered Steel, Reinforced Shields, Veteran Quarters, Quartermaster's Ledger, and Tavern Banner). Visit the <b>Hero's Table</b> to pick your Hero's class &amp; Mage element, check carried-over Hero XP, and hear tips from Tavern Regulars.", tip: "Campaign upgrades and meals only apply inside Story chapters — Skirmish, Online, Ranked, and Last Call stay 100% pure." },
       ],
     },
   ];

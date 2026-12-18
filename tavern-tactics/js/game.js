@@ -1066,6 +1066,7 @@
     if (b.bld && !b.camp && facOf(side) === "humans") hp0 = type === "heart" ? hp0 + (rv6() ? V6.humHeart : 10) : Math.round(hp0 * (G.rv >= 7 ? 1 : rv6() ? V6.humBld : 1.25));
     if (b.bld && !b.camp && type !== "heart" && isDw(side)) hp0 = Math.round(hp0 * 1.2);
     if (rv12() && !b.bld && side !== "n" && G.P[side] && hasBoon(side, "hp")) hp0 += 4;
+    if (G && G.story && G.story.hub && side === "p" && !b.bld && G.story.hub.quarters) hp0 += G.story.hub.quarters * 2;
     const u = Object.assign({ id: idSeq++, side, type, c, r, hp: hp0, mhp: hp0, moved: false, acted: false, movedDist: 0, stun: 0, cd: {}, buff: {}, items: [], xp: 0, lv: 1 }, extra || {});
     G.units.push(u);
     return u;
@@ -1104,6 +1105,13 @@
       sight = wxSight(u, sight);
       if (W.w === "rain" && f === "orcs" && !b.fly && G.map.length) { const tt = tileAt(u.c, u.r); if (tt && tt.t === ".") mv = Math.max(1, mv - 1); }
     }
+    if (G && G.story && G.story.hub && u.side === "p" && !b.bld) {
+      const hb = G.story.hub;
+      if (hb.steel) atk += hb.steel;
+      if (hb.shields) ac += hb.shields;
+      if (u._hubPint) atk += 1;
+      if (u.buff && u.buff.hubAtk) atk += u.buff.hubAtk;
+    }
     if (G.lc) return lcSt(u, { atk, dmg, ac, mv, rng, sight });
     return { atk, dmg, ac, mv, rng, sight };
   }
@@ -1112,8 +1120,9 @@
   function supplyUsed(side) { return G.units.filter((u) => u.side === side).reduce((a, u) => a + (ub(side, u.type).sup || 0), 0); }
   function supplyCap(side) { return supplyCap0(side) + (facOf(side) === "undead" ? 3 : facOf(side) === "goblins" && rv14() ? 4 : 0); }
   function supplyCap0(side) {
-    if (G.mission && side === "p" && mdef().supCap) return Math.min(mdef().supCap, baseSup() + larderSup() * G.units.filter((u) => u.side === side && u.type === "larder").length);
-    if ((side === "p" || isOnline()) && !isBot(side)) return Math.min(supMax(), baseSup() + larderSup() * G.units.filter((u) => u.side === side && u.type === "larder").length);
+    const hubSup = (G && G.story && G.story.hub && side === "p") ? (G.story.hub.quarters || 0) : 0;
+    if (G.mission && side === "p" && mdef().supCap) return Math.min(mdef().supCap, baseSup() + larderSup() * G.units.filter((u) => u.side === side && u.type === "larder").length) + hubSup;
+    if ((side === "p" || isOnline()) && !isBot(side)) return Math.min(supMax(), baseSup() + larderSup() * G.units.filter((u) => u.side === side && u.type === "larder").length) + hubSup;
     const D = dcfg();
     const x = rv2() ? 3 : 0, SM = rv12() ? D.supMax12 || D.supMax : D.supMax;
     return sk() ? Math.min(SM + x, 9 + x + 2 * Math.floor(G.turn / 2)) : Math.min(SM + x, 6 + x + 2 * Math.floor(G.turn / 3));
@@ -1132,6 +1141,7 @@
     if (hasUp(side, "kitchen")) p += 2;
     if (facOf(side) === "orcs") g -= G.rv >= 7 ? 0 : rv6() ? V6.orcGold : 2;
     p += 3 * G.units.filter((u) => u.side === side && u.type === "larder").length;
+    if (G && G.story && G.story.hub && side === "p" && G.story.hub.ledger) p += G.story.hub.ledger * 2;
     if (rv4()) for (const c of G.units) if (c.type === "hamlet" && c.ally === side) { g += 4; p += 3; }
     if ((side === "e" && !isOnline()) || isBot(side)) { const k = dcfg().inc; g = Math.round(g * k); p = Math.round(p * k); }
     return { g, p };
@@ -1263,10 +1273,10 @@
   function newMission(id, so) {
     const D = MDEF[id], rows = so && so.flip ? D.map.map((x) => x.split("").reverse().join("")) : D.map;
     idSeq = 1; setDims(rows[0].length, rows.length);
-    G = { v: 1, rv: 15, wx: wxSeed(), wxo: wxOpts(), fac: { p: so ? so.fac : myFac(), e: so ? so.foe : "undead" }, hcls: { p: myCls(), e: randCls() }, cols: COLS, rows: ROWS, diff: so ? so.diff : D.diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [],
+    G = { v: 1, rv: 15, wx: wxSeed(), wxo: wxOpts(), fac: { p: so ? so.fac : myFac(), e: so ? so.foe : "undead" }, hcls: { p: (so && so.hub && HCL[so.hub.heroCls]) ? so.hub.heroCls : myCls(), e: randCls() }, cols: COLS, rows: ROWS, diff: so ? so.diff : D.diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [],
       quests: [{ id: "mission", name: D.name, desc: D.obj, reward: "Victory", done: false }], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() },
       rumor: Math.floor(Math.random() * RUMORS.length), mission: { id, held: 0, fell: false } };
-    if (so) { G.story = { f: so.fac, i: so.i }; G.quests[0].name = so.title; G.quests[0].desc = foeText(D.obj); }
+    if (so) { G.story = { f: so.fac, i: so.i, hub: so.hub || null }; G.quests[0].name = so.title; G.quests[0].desc = foeText(D.obj); }
     G.P.p = { gold: D.gold || 70, prov: 20, forge: false, hall: false, heroDown: 0, hero: null };
     G.P.e = { gold: DIFF[G.diff].start, prov: 20, forge: false, hall: false, heroDown: 0, hero: null };
     const anchors = {}, camps = [];
@@ -1296,8 +1306,33 @@
     const place = (side, type, anchor) => { const sp = freeNear(anchor, 4, front(side)); return sp ? makeUnit(side, type, sp.c, sp.r) : null; };
     const pA = anchors.T || anchors.P, eA = anchors.S || anchors.E || (G.map.find((t) => t.spawn) || { c: 0, r: 0 });
     const pForce = D.goal === "notavern" ? ["shield", "shield", "shield", "bow", "bow", "mage", "cook"] : ["shield", "shield", "bow", "forager"].concat(D.goal === "survive" ? ["shield", "bow"] : []);
+    if (so && so.hub && so.hub.banner && so.i >= 1) {
+      pForce.push("shield");
+      if (so.hub.banner >= 2) pForce.push("bow");
+    }
     G.P.p.hero = place("p", "hero", pA);
     for (const t of pForce) place("p", t, pA);
+    if (so && so.hub) {
+      const hb = so.hub;
+      if (hb.ledger) G.P.p.gold += hb.ledger * 4;
+      const h = G.P.p.hero;
+      if (h && clsOf("p") === "mage" && hb.mageElem && MAGE_ELEMS.includes(hb.mageElem)) h.elem = hb.mageElem;
+      let startXp = hb.startXp || 0;
+      if (hb.meal === "cider") { startXp += 20; if (h) h.buff.hubAtk = 1; }
+      if (h && startXp > 0) {
+        h.xp += startXp;
+        while (h.lv < 5 && h.xp >= LEVELS[h.lv]) { h.lv++; h.mhp += 6; h.hp = h.mhp; }
+      }
+      if (hb.meal === "rations") { G.P.p.gold += 25; G.P.p.prov += 8; }
+      if (hb.meal === "stew" || hb.meal === "ale" || hb.meal === "pint") {
+        for (const u of G.units) {
+          if (u.side !== "p" || UT[u.type].bld) continue;
+          if (hb.meal === "stew") { u.mhp += 3; u.hp += 3; }
+          if (hb.meal === "ale") u.buff.mv = (u.buff.mv || 0) + 1;
+          if (hb.meal === "pint") u._hubPint = true;
+        }
+      }
+    }
     if (D.raid) {
       const sp = G.map.filter((t) => t.spawn)[0];
       G.P.e.hero = place("e", "hero", sp);
@@ -1377,16 +1412,10 @@
   function sprogSet(f, n) { try { const p = sprog(); p[f] = Math.max(p[f] || 0, n); localStorage.setItem(SKEY, JSON.stringify(p)); } catch (e) {} }
   let storyFac = null;
   function renderStory() {
-    const el = $("#scards"), tabs = $("#stabs"); if (!el || !tabs) return;
     const p = sprog(); if (!STORY[storyFac]) storyFac = STORY[myFac()] ? myFac() : "humans";
-    tabs.innerHTML = Object.keys(STORY).map((f) => `<button class="stab${f === storyFac ? " on" : ""}" data-go="sf-${f}"><b>${FAC[f].name}</b><small>${p[f] || 0}/${STORY[f].ch.length}</small></button>`).join("");
-    const S = STORY[storyFac], done = p[storyFac] || 0;
-    $("#s-name").textContent = S.name; $("#s-blurb").textContent = S.blurb;
-    el.innerHTML = S.ch.map((c, i) => { const open = i <= done, M = MDEF[c.m];
-      return `<button class="mcard${open ? "" : " locked"}${i < done ? " done" : ""}" data-go="sc-${i}" ${open ? "" : "disabled"}>
-        <span class="m-top"><span class="m-num">${i + 1}</span><b class="m-name">${c.title}</b>${i < done ? '<span class="m-stars">Done</span>' : ""}</span>
-        <span class="m-tag">${M.name} · ${DIFF[c.diff].name} · against ${FAC[c.foe].name}</span>
-        <span class="m-obj">${open ? foeText(M.obj, c.foe) : "Finish the chapter before it to unlock this one."}</span></button>`; }).join("");
+    if (window.OnyxHub && window.OnyxHub.render) {
+      window.OnyxHub.render({ STORY, FAC, MDEF, DIFF, HCL, HCLS, MAGE_ELEMS, DTN, foeText, storyFac, prog: p, myCls, myHeroElem, playSfx: (s) => Snd.play(s) });
+    }
   }
   function playScene(lines, title) {
     return new Promise((res) => {
@@ -1403,13 +1432,21 @@
   }
   async function startStory(f, i) {
     const c = STORY[f] && STORY[f].ch[i]; if (!c) return;
-    show(null); await playScene(c.pre, `Chapter ${i + 1} · ${c.title}`);
-    stopWatch(); newMission(c.m, { fac: f, foe: c.foe, diff: c.diff, flip: !!c.flip, i, title: c.title }); show(null); await boot(false);
+    const p = sprog();
+    const hub = window.OnyxHub ? window.OnyxHub.prepareLaunch(f, i, { done: p[f] || 0, defCls: myCls(), defElem: myHeroElem() }) : null;
+    show(null); await playScene(c.pre, 'Chapter ' + (i + 1) + ' · ' + c.title);
+    stopWatch(); newMission(c.m, { fac: f, foe: c.foe, diff: c.diff, flip: !!c.flip, i, title: c.title, hub }); show(null); await boot(false);
+    if (hub && window.OnyxHub) {
+      const buffs = window.OnyxHub.buffSummaryList(hub);
+      if (buffs.length) log('<b>O\'Neill\'s Tavern buffs:</b> ' + buffs.join(' · ') + '.', 'good');
+    }
   }
   async function storyAfter() {
     if (!G || !G.story) return;
     const f = G.story.f, i = G.story.i, c = STORY[f].ch[i];
-    await playScene(c.post, i === STORY[f].ch.length - 1 ? `${STORY[f].name} · The End` : `Chapter ${i + 1} · ${c.title}`);
+    if (G.winner === "p") {
+      await playScene(c.post, i === STORY[f].ch.length - 1 ? (STORY[f].name + ' · The End') : ('Chapter ' + (i + 1) + ' · ' + c.title));
+    }
     storyFac = f; renderStory(); show("story");
   }
   async function missionEnd(win, why) {
@@ -1868,6 +1905,7 @@
   async function attack0(a, d, o) {
     o = o || {};
     const C = atkCalc(a, d, o), S = strike(a, d, o, C, o.rec || null);
+    if (a && a._hubPint) delete a._hubPint;
     { const A0 = center(a.c, a.r), D0 = center(d.c, d.r); faceTo(a, A0.x, D0.x); faceTo(d, D0.x, A0.x); }
     if (a.hid) a.hid = 0; // striking gives a hidden rogue away
     const notes = C.notes, { bonus, ac } = C, { r1, r2, roll, crit, fumble, hit, auto } = S;
@@ -3026,12 +3064,24 @@
     if (G.mission) {
       const D = mdef(), stars = iWon ? 1 + (G.turn <= D.par ? 1 : 0) + (G.turn <= D.par && !G.mission.fell ? 1 : 0) : 0;
       if (iWon && !G.story) mprogSet(D.id, stars);
-      if (iWon && G.story) sprogSet(G.story.f, G.story.i + 1);
-      { const sb = $("#btn-story"); if (sb) { sb.hidden = !(G.story && iWon); } if (mbtn) mbtn.hidden = !!G.story; }
+      let hubRew = null;
+      if (G.story) {
+        if (iWon) sprogSet(G.story.f, G.story.i + 1);
+        if (window.OnyxHub && window.OnyxHub.recordResult) {
+          const chList = STORY[G.story.f].ch;
+          hubRew = window.OnyxHub.recordResult(G.story.f, G.story.i, {
+            win: iWon, turns: G.turn, par: D.par, stars,
+            chTitle: chList[G.story.i].title, totalCh: chList.length,
+            nextTitle: chList[G.story.i + 1] ? chList[G.story.i + 1].title : null
+          }, { done: sprog()[G.story.f] || 0, defCls: myCls(), defElem: myHeroElem() });
+        }
+      }
+      { const sb = $("#btn-story"); if (sb) { sb.hidden = !G.story; sb.textContent = iWon ? "Continue to Tavern Hub" : "Return to O'Neill's Tavern"; } if (mbtn) mbtn.hidden = !!G.story; }
       $("#result-title").textContent = iWon ? "Mission Complete" : "Mission Failed";
-      $("#result-sub").textContent = iWon ? `${foeText(D.win)} ${"★".repeat(stars)}${"☆".repeat(3 - stars)}` : (G.mission.why || foeText(D.lose));
+      $("#result-sub").textContent = iWon ? (foeText(D.win) + " " + "★".repeat(stars) + "☆".repeat(3 - stars)) : (G.mission.why || foeText(D.lose));
       const hero = G.P[me()] && G.P[me()].hero;
-      $("#result-stats").innerHTML = `<li><b>${D.name}</b></li><li><b>${G.turn}</b> turns (par ${D.par})</li><li><b>${s.kills}</b> foes defeated</li><li><b>${s.hired || 0}</b> hired</li><li>Hero level <b>${hero ? hero.lv : 1}</b></li><li>${iWon ? `<b>${stars}</b> of 3 stars` : "Try again"}</li>`;
+      const rewLi = hubRew ? ("<li><b>+" + hubRew.gold + "g</b> Campaign Gold" + (hubRew.win ? (" · +" + hubRew.xp + " XP") : " (regroup)") + "</li>") : "";
+      $("#result-stats").innerHTML = "<li><b>" + D.name + "</b></li><li><b>" + G.turn + "</b> turns (par " + D.par + ")</li><li><b>" + s.kills + "</b> foes defeated</li><li><b>" + (s.hired || 0) + "</b> hired</li><li>Hero level <b>" + (hero ? hero.lv : 1) + "</b></li><li>" + (iWon ? ("<b>" + stars + "</b> of 3 stars") : "Try again") + "</li>" + rewLi;
       $("#result").classList.toggle("win", iWon);
       show("result"); updateUI(); return;
     }
@@ -3792,7 +3842,7 @@
   function ensureGameArt() {
     if (gameArtLoaded) return;
     gameArtLoaded = true;
-    Art.load({ tavern: "img/tavern-mini.webp?v=u50", flag: "img/oneills-flag-logo.webp?v=u50", smithy: "img/smithy-mini.webp?v=u50", cellar: "img/cellar-mini.webp?v=u50", momba: "img/momba-mini.webp?v=u50", ntav: "img/roadside-tavern-mini.webp?v=u50" });
+    Art.load({ tavern: "img/tavern-mini.webp?v=u51", flag: "img/oneills-flag-logo.webp?v=u51", smithy: "img/smithy-mini.webp?v=u51", cellar: "img/cellar-mini.webp?v=u51", momba: "img/momba-mini.webp?v=u51", ntav: "img/roadside-tavern-mini.webp?v=u51" });
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
@@ -5296,7 +5346,7 @@
     if (curDT && a === curDTu) return curDT;
     { const x = lcDT(a); if (x) return x; }
     const c = a.type === "hero" ? clsOf(a.side) : null;
-    if (a.type === "mage" || c === "mage") return (rv21() && a.elem && DTMAG[a.elem]) ? a.elem : (DT_MAGE[facOf(a.side)] || "fire");
+    if (a.type === "mage" || c === "mage") return ((rv21() || (G && G.story)) && a.elem && DTMAG[a.elem]) ? a.elem : (DT_MAGE[facOf(a.side)] || "fire");
     if (c) return DT_HERO[c] || "slash";
     if (a.type === "bow" && facOf(a.side) === "orcs") return "slash"; // thrown axes
     return DT_U[a.type] || (UT[a.type] && UT[a.type].magic ? "fire" : "slash");
@@ -5979,12 +6029,12 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u50", smithy: "img/smithy-mini.webp?v=u50", larder: "img/cellar-mini.webp?v=u50" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u51", smithy: "img/smithy-mini.webp?v=u51", larder: "img/cellar-mini.webp?v=u51" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================
   const rv17 = () => !!(G && G.rv >= 17);
-  const LC_SAVE = "onyx-lastcall-v1", LC_OPT = "onyx-lc-opts", LCV = "u50";
+  const LC_SAVE = "onyx-lastcall-v1", LC_OPT = "onyx-lc-opts", LCV = "u51";
   const isLC = () => !!(G && G.lc);
   const LCC = ["soldier", "medic", "mechanic", "scavenger", "hunter", "firefighter", "preacher", "chef"];
   const LCZ = { walker: 1, runner: 1, zbrute: 1, spitter: 1, screamer: 1 };

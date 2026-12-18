@@ -54,7 +54,7 @@
   let LCT = false;
 
   // 5.4: hand-painted seamless world-space terrain textures (0% red, pre-baked WebP)
-  const TILE_VER = "u50";
+  const TILE_VER = "u51";
   const TILE_OT2 = { ".": "ot2-meadow", f: "ot2-forest", w: "ot2-water", d: "ot2-water", m: "ot2-marsh", h: "ot2-hills", x: "ot2-stone", r: "ot2-stone", g: "ot2-stone", G: "ot2-stone", p: "ot2-farm" };
   const TILE_LC  = { ".": "lc-street",  f: "lc-lot",     w: "lc-bayou",  d: "lc-bayou",  m: "lc-swamp",  h: "lc-levee",  x: "lc-levee",  r: "lc-lot",    g: "lc-lot",    G: "lc-lot",    p: "lc-lot" };
   const TILE_IM = {}, TILE_BUSY = {};
@@ -525,7 +525,7 @@
     const im = new Image(); im.decoding = "async";
     im.onload = () => { LATL.img = im; LATL.ok = true; for (const k in PROP) delete PROP[k]; fireTileReady(); };
     im.onerror = () => { LATL.busy = false; };
-    im.src = "img/lc-terrain-props.webp?v=u50";
+    im.src = "img/lc-terrain-props.webp?v=u51";
   }
   let atlBusy = false;
   function loadOt2Atlas() {
@@ -533,7 +533,7 @@
     const im = new Image(); im.decoding = "async";
     im.onload = () => { ATL.img = im; ATL.ok = true; for (const k in PROP) delete PROP[k]; for (const k in CAMP) delete CAMP[k]; fireTileReady(); };
     im.onerror = () => { atlBusy = false; };
-    im.src = "img/terrain-props.webp?v=u50";
+    im.src = "img/terrain-props.webp?v=u51";
   }
   T3.ensureAssets = function (lc) {
     if (lc) { loadLcAtlas(); loadTileSet(TILE_LC); }
