@@ -1414,7 +1414,7 @@
   function renderStory() {
     const p = sprog(); if (!STORY[storyFac]) storyFac = STORY[myFac()] ? myFac() : "humans";
     if (window.OnyxHub && window.OnyxHub.render) {
-      window.OnyxHub.render({ STORY, FAC, MDEF, DIFF, HCL, HCLS, MAGE_ELEMS, DTN, foeText, storyFac, prog: p, myCls, myHeroElem, playSfx: (s) => Snd.play(s) });
+      window.OnyxHub.render({ slSaved: slAnySaved(), STORY, FAC, MDEF, DIFF, HCL, HCLS, MAGE_ELEMS, DTN, foeText, storyFac, prog: p, myCls, myHeroElem, playSfx: (s) => Snd.play(s) });
     }
   }
   function playScene(lines, title) {
@@ -3842,7 +3842,7 @@
   function ensureGameArt() {
     if (gameArtLoaded) return;
     gameArtLoaded = true;
-    Art.load({ tavern: "img/tavern-mini.webp?v=u53", flag: "img/oneills-flag-logo.webp?v=u53", smithy: "img/smithy-mini.webp?v=u53", cellar: "img/cellar-mini.webp?v=u53", momba: "img/momba-mini.webp?v=u53", ntav: "img/roadside-tavern-mini.webp?v=u53" });
+    Art.load({ tavern: "img/tavern-mini.webp?v=u54", flag: "img/oneills-flag-logo.webp?v=u54", smithy: "img/smithy-mini.webp?v=u54", cellar: "img/cellar-mini.webp?v=u54", momba: "img/momba-mini.webp?v=u54", ntav: "img/roadside-tavern-mini.webp?v=u54" });
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
@@ -6069,7 +6069,7 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u53", smithy: "img/smithy-mini.webp?v=u53", larder: "img/cellar-mini.webp?v=u53" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u54", smithy: "img/smithy-mini.webp?v=u54", larder: "img/cellar-mini.webp?v=u54" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================
@@ -7745,4 +7745,228 @@
       zoomAt, zoomBy, camFit, camTable, fitToggle, panBy, initialCam,
     };
   }
+
+  // ================= OT² 6.1 (u54): Manual Save & Load slots (localStorage "onyx-saves-v1") =================
+  const SL = window.OnyxSlots || null;
+  const slEsc = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const facName = (k) => (k && FAC[k] && FAC[k].name) || (k === "survivors" ? "Survivors" : k ? String(k) : "");
+  function slModeOf(g) {
+    if (!g) return "skirmish";
+    if (g.lc) return "bayou";
+    if (g.story) return "story";
+    if (g.mission) return "mission";
+    if (g.pass || g.mode === "hot" || g.mode === "pass") return "pass";
+    return "skirmish";
+  }
+  const SL_MODE_NAME = { bayou: "Last Call", story: "Story", mission: "Mission", pass: "Pass & Play", skirmish: "Skirmish" };
+  function slLabel(g) {
+    const m = slModeOf(g);
+    if (m === "bayou") { const lm = g.lc && g.lc.mode; return "Last Call · " + (lm === "hot" ? "Pass & Play" : lm === "ai" ? "You + AI ally" : "Solo") + (g.lc && g.lc.night ? " · Night " + g.lc.night : ""); }
+    if (m === "story") {
+      const f = g.story.f, i = +g.story.i || 0, c = STORY[f] && STORY[f].ch[i];
+      return "Story · " + (facName(f) || f) + " Ch. " + (i + 1) + (c ? " · " + c.title : "");
+    }
+    if (m === "mission") { const D = MDEF[g.mission.id]; return "Mission · " + ((D && D.name) || g.mission.id); }
+    const a = g.fac && facName(g.fac.p), b = g.fac && facName(g.fac.e);
+    const kind = g.sk ? "Skirmish" : "Versus Computer";
+    if (m === "pass") return "Pass & Play" + (a && b ? " · " + a + " vs " + b : "");
+    return kind + (a && b ? " · " + a + " vs " + b : "");
+  }
+  // Same serialization pipeline as save(): shallow copy of G with busy cleared, plus heroObjs so hero
+  // references can be re-linked to the live unit objects on load. JSON round-trip drops anything non-serializable.
+  function slSnapshot(g) {
+    const s = Object.assign({}, g, { busy: false });
+    s.heroObjs = g.lc ? { p: g.P.p && g.P.p.hero, q: g.P.q ? g.P.q.hero : null } : { p: g.P.p && g.P.p.hero, e: g.P.e ? g.P.e.hero : null };
+    return JSON.parse(JSON.stringify(s));
+  }
+  function slApply(s0) {
+    const s = JSON.parse(JSON.stringify(s0));
+    if (!s || s.v !== 1 || !Array.isArray(s.units) || !s.map || !s.P || !s.P.p) throw new Error("bad save");
+    G = s;
+    setDims(G.cols || (G.lc ? 13 : 11), G.rows || 17);
+    const sides = G.lc ? ["p", "q"] : ["p", "e"];
+    const ids = G.units.map((u) => u.id);
+    for (const sd of sides) {
+      if (!G.P[sd]) continue;
+      const ho = s.heroObjs && s.heroObjs[sd];
+      if (ho) { const live = G.units.find((u) => u.id === ho.id); G.P[sd].hero = live || ho; }
+      if (G.P[sd].hero && G.P[sd].hero.id != null) ids.push(G.P[sd].hero.id);
+    }
+    delete G.heroObjs;
+    idSeq = Math.max(1, ...ids.filter((x) => typeof x === "number")) + 1;
+    G.busy = false;
+    undoReset();
+    return true;
+  }
+  function slAutoRead(key, lc) {
+    try {
+      const s = JSON.parse(localStorage.getItem(key));
+      if (!s || s.v !== 1 || s.over || (lc ? !s.lc : !!s.lc)) return null;
+      return s;
+    } catch (e) { return null; }
+  }
+  function slAutos() {
+    const out = [];
+    const a = slAutoRead(SAVE_KEY, false); if (a) out.push({ key: "auto", lc: false, data: a });
+    const b = slAutoRead(LC_SAVE, true); if (b) out.push({ key: "auto-lc", lc: true, data: b });
+    return out;
+  }
+  const slAnySaved = () => slAutos().length > 0 || !!(SL && SL.count() > 0);
+  function slWhen(ts) {
+    if (!ts) return "";
+    try { return new Date(ts).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); } catch (e) { return ""; }
+  }
+  let slToastT = null;
+  function slToast(msg) {
+    let t = document.getElementById("sl-toast");
+    if (!t) { t = document.createElement("div"); t.id = "sl-toast"; t.setAttribute("role", "status"); t.setAttribute("aria-live", "polite"); document.body.appendChild(t); }
+    t.textContent = msg; t.classList.add("show");
+    clearTimeout(slToastT); slToastT = setTimeout(() => t.classList.remove("show"), 2400);
+  }
+  let slView = "load", slFrom = null, slConfirm = null;
+  function slModal() {
+    let m = document.getElementById("saveload");
+    if (m) return m;
+    m = document.createElement("div");
+    m.id = "saveload"; m.className = "modal"; m.hidden = true;
+    m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true"); m.setAttribute("aria-labelledby", "sl-title");
+    m.innerHTML = '<div class="modal-card sl-card"><div class="sl-head"><h3 id="sl-title">Save / Load Game</h3><div class="sl-tabs" role="tablist"><button type="button" class="sl-tab" data-sl="tab-save" role="tab">Save</button><button type="button" class="sl-tab" data-sl="tab-load" role="tab">Load</button></div></div><p class="sl-note" id="sl-note"></p><div id="sl-list"></div><p class="sl-msg" id="sl-msg" hidden></p><button type="button" class="btn gold sl-close" data-sl="close">Close</button></div>';
+    document.body.appendChild(m);
+    m.addEventListener("click", (e) => { if (e.target === m) { slClose(); return; } const b = e.target.closest("[data-sl]"); if (b) slAct(b.getAttribute("data-sl")); });
+    return m;
+  }
+  function slMsg(txt) { const el = document.getElementById("sl-msg"); if (!el) return; el.textContent = txt || ""; el.hidden = !txt; }
+  function slInGame() { return !!(G && document.body.classList.contains("in-game")); }
+  function slCanSave() {
+    if (!slInGame()) return { ok: false, why: "Start or continue a game, then tap Save during play." };
+    if (isOnline()) return { ok: false, why: "Online rooms save themselves to the live room, so manual slots are for local games. You can still load a local saved game below." };
+    if (G.over) return { ok: false, why: "This game is over. Load an earlier save, or start a new game." };
+    return { ok: true };
+  }
+  function slRender() {
+    const m = slModal();
+    const canSave = slCanSave();
+    if (slView === "save" && !canSave.ok && !slInGame()) slView = "load";
+    m.querySelectorAll(".sl-tab").forEach((t) => { const on = t.getAttribute("data-sl") === "tab-" + slView; t.classList.toggle("on", on); t.setAttribute("aria-selected", on ? "true" : "false"); });
+    document.getElementById("sl-title").textContent = slView === "save" ? "Save Game" : "Load Game";
+    const note = document.getElementById("sl-note");
+    const rows = [];
+    const slots = SL ? SL.list() : [1, 2, 3, 4].map((n) => ({ slot: n, empty: true }));
+    if (slView === "save") {
+      note.textContent = canSave.ok ? "Pick a slot. Your game also keeps auto-saving at the start of every turn." : canSave.why;
+      if (canSave.ok) rows.push('<div class="sl-cur"><span class="sl-badge">' + slEsc(SL_MODE_NAME[slModeOf(G)]) + '</span><b>' + slEsc(slLabel(G)) + '</b><small>Turn ' + slEsc(G.turn) + ' · current game</small></div>');
+      for (const s of slots) {
+        const conf = slConfirm === "save-" + s.slot;
+        let info = s.empty ? '<b class="sl-empty">Empty slot</b>' : s.bad ? '<b class="sl-empty">Unreadable save</b>' : '<span class="sl-badge">' + slEsc(SL_MODE_NAME[s.mode] || "Saved") + '</span><b>' + slEsc(s.label) + '</b><small>Turn ' + slEsc(s.turn) + ' · ' + slEsc(slWhen(s.savedAt)) + '</small>';
+        let btn = "";
+        if (canSave.ok) {
+          if (conf) btn = '<button type="button" class="btn gold sl-b" data-sl="save-' + s.slot + '-yes">Overwrite</button><button type="button" class="btn sl-b" data-sl="cancel">Keep</button>';
+          else btn = '<button type="button" class="btn gold sl-b" data-sl="save-' + s.slot + '">' + (s.empty ? "Save Here" : "Overwrite") + '</button>';
+        }
+        rows.push('<div class="sl-row' + (s.empty ? " empty" : "") + '"><span class="sl-n">Slot ' + s.slot + '</span><div class="sl-info">' + info + '</div><div class="sl-acts">' + btn + '</div></div>');
+      }
+    } else {
+      note.textContent = slInGame() && isOnline() ? "You're in an online room. Loading a local game leaves the room (rejoin it later from the title screen)." : "Pick a saved game to continue. The Autosave is your latest automatic save.";
+      for (const a of slAutos()) {
+        const d = a.data;
+        rows.push('<div class="sl-row auto"><span class="sl-n">Autosave</span><div class="sl-info"><span class="sl-badge">' + slEsc(SL_MODE_NAME[slModeOf(d)]) + '</span><b>' + slEsc(slLabel(d)) + '</b><small>Turn ' + slEsc(d.turn) + '</small></div><div class="sl-acts"><button type="button" class="btn gold sl-b" data-sl="load-' + a.key + '">Load</button></div></div>');
+      }
+      for (const s of slots) {
+        const conf = slConfirm === "clear-" + s.slot;
+        let info = s.empty ? '<b class="sl-empty">Empty slot</b>' : s.bad ? '<b class="sl-empty">This save can\'t be read</b>' : '<span class="sl-badge">' + slEsc(SL_MODE_NAME[s.mode] || "Saved") + '</span><b>' + slEsc(s.label) + '</b><small>Turn ' + slEsc(s.turn) + ' · ' + slEsc(slWhen(s.savedAt)) + '</small>';
+        let btn = "";
+        if (!s.empty) {
+          if (conf) btn = '<button type="button" class="btn sl-b sl-clear" data-sl="clear-' + s.slot + '-yes">Clear it</button><button type="button" class="btn sl-b" data-sl="cancel">Keep</button>';
+          else btn = (s.bad ? "" : '<button type="button" class="btn gold sl-b" data-sl="load-' + s.slot + '">Load</button>') + '<button type="button" class="btn sl-b sl-clear" data-sl="clear-' + s.slot + '">Clear</button>';
+        }
+        rows.push('<div class="sl-row' + (s.empty ? " empty" : "") + '"><span class="sl-n">Slot ' + s.slot + '</span><div class="sl-info">' + info + '</div><div class="sl-acts">' + btn + '</div></div>');
+      }
+      if (!slAutos().length && slots.every((s) => s.empty)) rows.push('<p class="sl-none">No saved games yet. During a game, tap <b>Save</b> to keep one here.</p>');
+    }
+    document.getElementById("sl-list").innerHTML = rows.join("");
+  }
+  function slOpen(view) {
+    slFrom = curScreen; slConfirm = null; slView = view === "save" ? "save" : "load";
+    const m = slModal(); slMsg(""); slRender(); m.hidden = false;
+  }
+  function slClose() { const m = document.getElementById("saveload"); if (m) m.hidden = true; slConfirm = null; }
+  function slSaveTo(n) {
+    const can = slCanSave();
+    if (!can.ok) { slMsg(can.why); return; }
+    if (G.busy) { slMsg("Hold on a moment: the table is still resolving an action. Tap Save again in a second."); return; }
+    let data;
+    try { data = slSnapshot(G); } catch (e) { slMsg("Sorry, this game couldn't be saved right now."); return; }
+    const r = SL.put(n, { mode: slModeOf(G), label: slLabel(G), turn: G.turn, rv: G.rv }, data);
+    if (!r.ok) {
+      slMsg(r.error === "quota" ? "Your device's game storage is full. Clear an older slot, then save again." : "Sorry, this game couldn't be saved on this device.");
+      return;
+    }
+    slConfirm = null; slRender(); slMsg("");
+    slToast((r.overwrote ? "Saved to Slot " : "Saved to Slot ") + n);
+    slRefreshButtons();
+  }
+  async function slLoadFrom(which) {
+    let data = null, lc = false;
+    if (which === "auto" || which === "auto-lc") {
+      lc = which === "auto-lc";
+      data = slAutoRead(lc ? LC_SAVE : SAVE_KEY, lc);
+      if (!data) { slRender(); slMsg("That autosave is no longer available."); return; }
+    } else {
+      const r = SL.get(which);
+      if (!r.ok) { slRender(); slMsg(r.error === "corrupt" ? "Sorry, that saved game is damaged and can't be loaded. You can Clear it and save again." : "That slot is empty."); return; }
+      data = r.data; lc = !!data.lc;
+    }
+    try {
+      stopWatch();
+      slApply(data);
+    } catch (e) { slMsg("Sorry, that saved game is damaged and can't be loaded."); return; }
+    slClose();
+    try { if (window.OnyxBattle && OnyxBattle.active && OnyxBattle.close) OnyxBattle.close(); } catch (e) {}
+    for (const id of ["stats", "boon", "endwarn", "cpv"]) { const el = document.getElementById(id); if (el) el.hidden = true; }
+    try {
+      if (G.lc) await lcArt();
+      show(null);
+      boardKey = "";
+      await boot(true);
+      if (!G.lc) save(); else save();
+      slToast("Loaded · " + slLabel(G));
+    } catch (e) { console.error(e); }
+    slRefreshButtons();
+  }
+  function slAct(a) {
+    try { Snd.play("click"); } catch (e) {}
+    if (a === "close") { slClose(); return; }
+    if (a === "cancel") { slConfirm = null; slMsg(""); slRender(); return; }
+    if (a === "tab-save" || a === "tab-load") { slView = a.slice(4); slConfirm = null; slMsg(""); slRender(); return; }
+    let mm;
+    if ((mm = /^save-([1-4])$/.exec(a))) {
+      const n = +mm[1], s = SL.list()[n - 1];
+      if (s && !s.empty && slConfirm !== "save-" + n) { slConfirm = "save-" + n; slMsg("Slot " + n + " already has a saved game. Overwrite it?"); slRender(); return; }
+      slSaveTo(n); return;
+    }
+    if ((mm = /^save-([1-4])-yes$/.exec(a))) { slSaveTo(+mm[1]); return; }
+    if ((mm = /^clear-([1-4])$/.exec(a))) { slConfirm = "clear-" + mm[1]; slMsg("Clear Slot " + mm[1] + "? This removes that saved game."); slRender(); return; }
+    if ((mm = /^clear-([1-4])-yes$/.exec(a))) { SL.clear(+mm[1]); slConfirm = null; slRender(); slMsg(""); slToast("Cleared Slot " + mm[1]); slRefreshButtons(); return; }
+    if ((mm = /^load-(auto|auto-lc|[1-4])$/.exec(a))) { slLoadFrom(mm[1]); return; }
+  }
+  function slRefreshButtons() {
+    const n = (SL ? SL.count() : 0) + slAutos().length;
+    document.querySelectorAll(".sl-open-load").forEach((b) => {
+      const badge = b.querySelector(".sl-count");
+      if (badge) { badge.textContent = n ? String(n) : ""; badge.hidden = !n; }
+    });
+    const tl = document.getElementById("btn-loadgame"), ll = document.getElementById("lc-loadgame");
+    if (tl) tl.hidden = false;
+    if (ll) ll.hidden = false;
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-slopen]");
+    if (!b) return;
+    try { Snd.play("click"); } catch (err) {}
+    slOpen(b.getAttribute("data-slopen"));
+  });
+  document.addEventListener("keydown", (e) => { const m = document.getElementById("saveload"); if (m && !m.hidden && e.key === "Escape") { e.preventDefault(); e.stopPropagation(); slClose(); } }, true);
+  slRefreshButtons();
+  const _slRefreshTitle = refreshTitle;
+  refreshTitle = function () { _slRefreshTitle(); slRefreshButtons(); };
 })();

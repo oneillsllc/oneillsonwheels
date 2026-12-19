@@ -23,6 +23,16 @@
 
   const PATCH_NOTES = [
     {
+      id: "u54", version: "6.1", date: "2026-12-19", title: "OT² 6.1: Save & Load Buttons for Every Game", tag: "Feature",
+      bullets: [
+        "<b>Save &amp; Load in every game:</b> gold <b>Save</b> and <b>Load</b> buttons now sit just under the top bar during play in Skirmish, Versus Computer, Story Campaign, Missions and Last Call (also in the pause menu).",
+        "<b>4 save slots + Autosave:</b> <b>Save</b> lets you pick Slot 1–4 (it asks before overwriting). <b>Load</b> lists your <b>Autosave</b> plus all 4 slots, each showing the mode, chapter or match, turn and time saved, with <b>Load</b> and <b>Clear</b>.",
+        "<b>Load from anywhere:</b> a <b>Load Game</b> button on the title screen and the Last Call screen (with a count of saved games), and a <b>Load</b> button in the Tavern Hub header when a save exists. Loading switches cleanly between Fantasy and Last Call.",
+        "Online rooms keep saving to the live room. Older saves, online rooms and rules are untouched (OT² v22 / Last Call v19).",
+      ],
+      lesson: "save-load", step: 0,
+    },
+    {
       id: "u53", version: "6.0.2", date: "2026-12-19", title: "OT² 6.0.2: Mire Gold Mines & Campaign Objective Beacons", tag: "Campaign",
       bullets: [
         "<b>Gold near the Moonwell:</b> Mire of Lost Lanterns (Elves Chapter 1, <b>Lanterns in the Mire</b>) now has <b>2 gold mines right beside your home base</b>, 2–3 hexes from the Moonwell on dry ground, so your Forager can start gathering gold on turn 1 instead of trekking through the marsh.",
@@ -670,6 +680,15 @@
         { title: "Chef O'Neill's Hearth &amp; Bar", added: "u51", body: "Order <b>1 Tavern Meal</b> before starting the chapter (consumed when the chapter starts; swap or refund freely beforehand): <b>Hearty Tavern Stew</b> (+3 Max HP), <b>Spiced Road Ale</b> (+1 Move Turn 1), <b>Iron Rations</b> (+25 Gold &amp; +8 Provisions), <b>Lucky Pint</b> (+1 to hit on every unit's first attack), or <b>Arcane Cider</b> (+20 Hero XP &amp; +1 Attack Turn 1)." },
         { title: "Smithy Bench &amp; Hero's Table", added: "u51", body: "Invest Campaign Gold at the <b>Smithy Bench</b> for permanent Story-only warband upgrades (Tempered Steel, Reinforced Shields, Veteran Quarters, Quartermaster's Ledger, and Tavern Banner). Visit the <b>Hero's Table</b> to pick your Hero's class &amp; Mage element, check carried-over Hero XP, and hear tips from Tavern Regulars.", tip: "Campaign upgrades and meals only apply inside Story chapters — Skirmish, Online, Ranked, and Last Call stay 100% pure." },
         { title: "Reading mission targets: Objective Beacons", added: "u53", body: "Every Story chapter and Mission shows its goal with a pulsing antique-gold <b>Objective Beacon</b>: a gold ring, a small gold diamond lantern and a tag that glows <b>even through the fog of war</b>. In rescue chapters follow the <b>WREN</b> beacon to her cage, then bring her to the <b>RETURN</b> beacon on your Tavern / Moonwell. Escort chapters mark the <b>WAYSTONE</b>, hold chapters mark the center <b>BEACON</b>, and slay chapters mark the <b>TROLL KING</b>. The quest text at the top of the board always repeats the goal.", tip: "On Lanterns in the Mire, two gold mines now sit right beside your Moonwell — send your Forager there first." },
+      ],
+    },
+    {
+      id: "save-load", icon: "hall", title: "Manual Save & Load Slots", blurb: "Save any game to 4 slots and load it from anywhere.", added: "u54",
+      steps: [
+        { title: "Save your game", added: "u54", body: "During any local game (Skirmish, Versus Computer, Story Campaign, Missions or Last Call) tap the gold <b>Save</b> button just under the top bar, or open the pause menu and tap <b>Save Game</b>. Then tap <b>Save Here</b> on one of the <b>4 slots</b>. If a slot already holds a game, it asks before you <b>Overwrite</b> it. A small gold note confirms <b>Saved to Slot N</b>.", tip: "Your game still auto-saves at the start of every turn, so slots are for keeping extra games or a favourite moment." },
+        { title: "Load a saved game", added: "u54", body: "Tap <b>Load</b> (or <b>Load Game</b>) to open the same window in Load mode. The <b>Autosave</b> is listed first, then Slots 1–4. Each one shows its mode (Story, Mission, Skirmish, Last Call), the chapter or match name, the turn and when it was saved. Tap <b>Load</b> to jump straight back in, even if you are in a different mode, such as Last Call.", tip: "<b>Clear</b> removes a slot you no longer need; it asks once before clearing." },
+        { title: "Load from the title screen and Tavern Hub", added: "u54", body: "The <b>title screen</b> and the <b>Last Call</b> screen both have a <b>Load Game</b> button with a small gold count of your saved games. In the <b>Tavern Hub</b>, a <b>Load</b> button appears in the header next to <b>Title</b> whenever a saved game exists, so you can jump back into a mid-chapter save." },
+        { title: "Online rooms", added: "u54", body: "Online matches save themselves to the live room, so manual slots are for local games. In an online room, <b>Save</b> explains this, and <b>Load</b> can still switch you to a local saved game." },
       ],
     },
   ];
