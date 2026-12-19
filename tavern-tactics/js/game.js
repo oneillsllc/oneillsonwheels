@@ -543,8 +543,8 @@
       "m..r..w.m.f..H.",
       ".g.mm..m..mm...",
       "..m..f..p..m.g.",
-      "mf..m.....f..m.",
-      "x..m...T..m..mx",
+      "mf..mg....f..m.",
+      "x..m...T.gm..mx",
       "xx.f.......f.xx",
     ] },
     { id: "maze", name: "The Thornwood Maze", tag: "Forest maze · 13 × 19", diff: "adventurer", par: 20, goal: "notavern", gold: 110,
@@ -3842,7 +3842,7 @@
   function ensureGameArt() {
     if (gameArtLoaded) return;
     gameArtLoaded = true;
-    Art.load({ tavern: "img/tavern-mini.webp?v=u52", flag: "img/oneills-flag-logo.webp?v=u52", smithy: "img/smithy-mini.webp?v=u52", cellar: "img/cellar-mini.webp?v=u52", momba: "img/momba-mini.webp?v=u52", ntav: "img/roadside-tavern-mini.webp?v=u52" });
+    Art.load({ tavern: "img/tavern-mini.webp?v=u53", flag: "img/oneills-flag-logo.webp?v=u53", smithy: "img/smithy-mini.webp?v=u53", cellar: "img/cellar-mini.webp?v=u53", momba: "img/momba-mini.webp?v=u53", ntav: "img/roadside-tavern-mini.webp?v=u53" });
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
@@ -4485,6 +4485,46 @@
       ctx.imageSmoothingEnabled = true; ctx.drawImage(fogCvs, 0, 0, WW, WH);
     }
     for (const q of PLQL) namePlaque(q[0], q[1], q[2], q[3]);
+    // 6.0.2: Campaign Objective Beacons: pulsing antique-gold markers that show mission targets through the fog of war (0% red).
+    if (G.mission && !G.over && mdef()) {
+      const D = mdef(), B = [];
+      if (D.goal === "rescue") {
+        const w = G.units.find((u) => u.captive);
+        if (w && w.side === "n") B.push([w.c, w.r, "WREN", true]);
+        else if (w && w.side === "p") { const T = heart("p"); if (T) B.push([T.c, T.r, "RETURN", true]); }
+      } else if (D.goal === "escort") { const o = G.map.find((t) => t.obj); if (o) B.push([o.c, o.r, "WAYSTONE", true]); }
+      else if (D.goal === "hold") {
+        const objs = G.map.filter((t) => t.obj);
+        if (objs.length) { const o = objs.slice().sort((a, b) => hexDist(a, { c: (COLS - 1) / 2, r: (ROWS - 1) / 2 }) - hexDist(b, { c: (COLS - 1) / 2, r: (ROWS - 1) / 2 }))[0]; if (!vis[key(o.c, o.r)]) B.push([o.c, o.r, "BEACON", false]); }
+      } else if (D.goal === "slay") { const k = G.units.find((u) => u.type === "trollking"); if (k) B.push([k.c, k.r, "TROLL KING", true]); }
+      if (B.length) {
+        const ky = T3 ? 0.62 : 1;
+        ctx.save();
+        for (const [bc, br, lab, strong] of B) {
+          const p = center(bc, br), base = strong ? R * 0.95 : R * 0.8;
+          // expanding pulse ring + steady ring
+          const ex = (now / 1400) % 1;
+          ctx.lineWidth = 2.2; ctx.strokeStyle = `rgba(240,212,142,${(strong ? 0.75 : 0.5) * (1 - ex)})`;
+          ctx.beginPath(); ctx.ellipse(p.x, p.y, base + ex * R * 0.7, (base + ex * R * 0.7) * ky, 0, 0, 7); ctx.stroke();
+          ctx.lineWidth = 5; ctx.strokeStyle = "rgba(6,20,14,0.7)";
+          ctx.beginPath(); ctx.ellipse(p.x, p.y, base, base * ky, 0, 0, 7); ctx.stroke();
+          ctx.lineWidth = strong ? 3 : 2.2; ctx.strokeStyle = `rgba(240,212,142,${(strong ? 0.75 : 0.55) + 0.25 * pulse})`;
+          ctx.beginPath(); ctx.ellipse(p.x, p.y, base, base * ky, 0, 0, 7); ctx.stroke();
+          // small gold diamond (lantern) bobbing above the hex
+          const dy = p.y - base * ky - 12 - 3 * pulse, ds = strong ? 8 : 6;
+          ctx.fillStyle = "rgba(6,20,14,0.85)"; ctx.beginPath(); ctx.moveTo(p.x, dy - ds - 2); ctx.lineTo(p.x + ds * 0.75 + 2, dy); ctx.lineTo(p.x, dy + ds + 2); ctx.lineTo(p.x - ds * 0.75 - 2, dy); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = pulse > 0.5 ? "#f0d48e" : "#d9b566"; ctx.beginPath(); ctx.moveTo(p.x, dy - ds); ctx.lineTo(p.x + ds * 0.75, dy); ctx.lineTo(p.x, dy + ds); ctx.lineTo(p.x - ds * 0.75, dy); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "#fff4cf"; ctx.beginPath(); ctx.arc(p.x, dy, ds * 0.25, 0, 7); ctx.fill();
+          // emerald-dark pill with gold border and gold text
+          ctx.font = "700 11px Cinzel, Georgia, serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          const tw = ctx.measureText(lab).width, pw = tw + 14, ph = 16, py = dy - ds - 6 - ph / 2, r2 = ph / 2;
+          ctx.beginPath(); ctx.moveTo(p.x - pw / 2 + r2, py - r2); ctx.lineTo(p.x + pw / 2 - r2, py - r2); ctx.arc(p.x + pw / 2 - r2, py, r2, -Math.PI / 2, Math.PI / 2); ctx.lineTo(p.x - pw / 2 + r2, py + r2); ctx.arc(p.x - pw / 2 + r2, py, r2, Math.PI / 2, Math.PI * 1.5); ctx.closePath();
+          ctx.fillStyle = "rgba(11,38,24,0.92)"; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = "#d9b566"; ctx.stroke();
+          ctx.fillStyle = "#f6dc98"; ctx.fillText(lab, p.x, py + 0.5);
+        }
+        ctx.restore();
+      }
+    }
     if (rv7()) wxDraw(now);
     if (T3) hearthLight(now);
     if (window.OnyxFX43 && T3) fx43(now, d);
@@ -6029,7 +6069,7 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u52", smithy: "img/smithy-mini.webp?v=u52", larder: "img/cellar-mini.webp?v=u52" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u53", smithy: "img/smithy-mini.webp?v=u53", larder: "img/cellar-mini.webp?v=u53" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================

@@ -23,6 +23,15 @@
 
   const PATCH_NOTES = [
     {
+      id: "u53", version: "6.0.2", date: "2026-12-19", title: "OT² 6.0.2: Mire Gold Mines & Campaign Objective Beacons", tag: "Campaign",
+      bullets: [
+        "<b>Gold near the Moonwell:</b> Mire of Lost Lanterns (Elves Chapter 1, <b>Lanterns in the Mire</b>) now has <b>2 gold mines right beside your home base</b>, 2–3 hexes from the Moonwell on dry ground, so your Forager can start gathering gold on turn 1 instead of trekking through the marsh.",
+        "<b>Campaign Objective Beacons:</b> mission targets now shine through the fog of war with a pulsing antique-gold ring, a small gold diamond lantern and a gold-lettered tag: <b>WREN</b> on her cage, then <b>RETURN</b> on your Tavern / Moonwell once she is free; <b>WAYSTONE</b> for the Supply Cart; <b>BEACON</b> on the center hill in hold missions; and <b>TROLL KING</b> on the Moss Troll King.",
+        "Saved games, online rooms and rules are untouched (OT² v22 / Last Call v19).",
+      ],
+      lesson: "tavern-hub", step: 4,
+    },
+    {
       id: "u52", version: "6.0.1", date: "2026-12-18", title: "OT² 6.0.1: Start Chapter — Tavern Hub Quick-Start", tag: "Polish",
       bullets: [
         "<b>Start Chapter:</b> The Notice Board's <b>March Out</b> button is now clearly labeled <b>Start Chapter</b> (cleared chapters still say <b>Replay Chapter</b>).",
@@ -660,6 +669,7 @@
         { title: "Notice Board &amp; star medals", added: "u51", body: "Tap the gold <b>Start Chapter N</b> button at the top of the Tavern Hub (it works from any station), or pick a chapter on the <b>Notice Board</b> and tap <b>Start Chapter</b>. Winning earns <b>Campaign Gold</b>, Hero XP, Renown, and up to <b>3 stars</b> (Victory, clearing within Par turns, and zero hero deaths). Even a defeat awards a <b>+20g regroup stipend</b> back at O'Neill's so you can power up and strike back." },
         { title: "Chef O'Neill's Hearth &amp; Bar", added: "u51", body: "Order <b>1 Tavern Meal</b> before starting the chapter (consumed when the chapter starts; swap or refund freely beforehand): <b>Hearty Tavern Stew</b> (+3 Max HP), <b>Spiced Road Ale</b> (+1 Move Turn 1), <b>Iron Rations</b> (+25 Gold &amp; +8 Provisions), <b>Lucky Pint</b> (+1 to hit on every unit's first attack), or <b>Arcane Cider</b> (+20 Hero XP &amp; +1 Attack Turn 1)." },
         { title: "Smithy Bench &amp; Hero's Table", added: "u51", body: "Invest Campaign Gold at the <b>Smithy Bench</b> for permanent Story-only warband upgrades (Tempered Steel, Reinforced Shields, Veteran Quarters, Quartermaster's Ledger, and Tavern Banner). Visit the <b>Hero's Table</b> to pick your Hero's class &amp; Mage element, check carried-over Hero XP, and hear tips from Tavern Regulars.", tip: "Campaign upgrades and meals only apply inside Story chapters — Skirmish, Online, Ranked, and Last Call stay 100% pure." },
+        { title: "Reading mission targets: Objective Beacons", added: "u53", body: "Every Story chapter and Mission shows its goal with a pulsing antique-gold <b>Objective Beacon</b>: a gold ring, a small gold diamond lantern and a tag that glows <b>even through the fog of war</b>. In rescue chapters follow the <b>WREN</b> beacon to her cage, then bring her to the <b>RETURN</b> beacon on your Tavern / Moonwell. Escort chapters mark the <b>WAYSTONE</b>, hold chapters mark the center <b>BEACON</b>, and slay chapters mark the <b>TROLL KING</b>. The quest text at the top of the board always repeats the goal.", tip: "On Lanterns in the Mire, two gold mines now sit right beside your Moonwell — send your Forager there first." },
       ],
     },
   ];
