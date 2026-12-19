@@ -354,7 +354,7 @@
     const rankTitle = renownRank(st.renown);
     const bannerRank = (st.upgrades && st.upgrades.banner) || 0;
     const totalUpRanks = UPGRADES.reduce(function (a, u) { return a + ((st.upgrades && st.upgrades[u.id]) || 0); }, 0);
-    const bgUrl = "img/tavern-hub.webp?v=u51";
+    const bgUrl = "img/tavern-hub.webp?v=u52";
 
     const facTabsHtml = Object.keys(STORY).map(function (f) {
       const fDone = prog[f] || 0;
@@ -398,7 +398,7 @@
           : (open ? '<span class="thub-next-pill">Next Chapter</span>' : '<span class="thub-lock-pill">Locked</span>');
         const metaExtra = cs && cs.bestTurns ? (" · Best " + cs.bestTurns + "t (par " + M.par + ")") : (" · Par " + M.par + " turns");
         const btnHtml = open
-          ? '<button type="button" class="btn gold thub-march" data-go="sc-' + i + '">' + (cleared ? "Replay Chapter" : "March Out") + "</button>"
+          ? '<button type="button" class="btn gold thub-march" data-go="sc-' + i + '">' + (cleared ? "Replay Chapter" : "Start Chapter") + "</button>"
           : '<button type="button" class="btn ghost thub-march" disabled>Locked</button>';
         return '<div class="thub-ch' + (open ? "" : " locked") + (cleared ? " done" : "") + '">' +
           '<div class="thub-ch-head"><span class="thub-ch-num">Ch. ' + (i + 1) + '</span><b class="thub-ch-title">' + esc(c.title) + "</b>" + starHtml + "</div>" +
@@ -408,7 +408,7 @@
       }).join("");
       const mealPill = activeMeal
         ? '<div class="thub-meal-ready">' + activeMeal.icon + " <b>" + esc(activeMeal.name) + "</b> packed for battle</div>"
-        : '<button type="button" class="thub-nudge" data-hub="tab:hearth">♨ Grab a Meal before marching →</button>';
+        : '<button type="button" class="thub-nudge" data-hub="tab:hearth">♨ Grab a Meal before you start →</button>';
       bodyHtml = '<div class="thub-sec-head"><div><h3>' + esc(S.name) + "</h3><p>" + esc(S.blurb) + "</p></div>" + mealPill + '</div><div class="thub-ch-grid">' + cards + "</div>";
     } else if (activeStation === "hearth") {
       const mealCards = MEALS.map(function (m) {
@@ -422,7 +422,7 @@
           '<div class="thub-card-top"><span class="thub-card-ic">' + m.icon + '</span><div class="thub-card-ttl"><b>' + esc(m.name) + '</b><span class="thub-card-sub">' + esc(m.short) + '</span></div><span class="thub-cost">◈ ' + m.cost + "g</span></div>" +
           '<p class="thub-card-desc">' + esc(m.desc) + '</p><div class="thub-card-act">' + actHtml + "</div></div>";
       }).join("");
-      bodyHtml = '<div class="thub-sec-head"><div><h3>Chef O\'Neill\'s Hearth &amp; Bar</h3><p>Order <b>1 pre-mission meal or round</b> before marching out. Consumed when the chapter begins — swap or refund anytime before launch.</p></div></div><div class="thub-grid">' + mealCards + "</div>";
+      bodyHtml = '<div class="thub-sec-head"><div><h3>Chef O\'Neill\'s Hearth &amp; Bar</h3><p>Order <b>1 pre-mission meal or round</b> before you start the chapter. Consumed when the chapter begins — swap or refund anytime before launch.</p></div></div><div class="thub-grid">' + mealCards + "</div>";
     } else if (activeStation === "smithy") {
       const upCards = UPGRADES.map(function (u) {
         const rk = (st.upgrades && st.upgrades[u.id]) || 0;
@@ -468,10 +468,20 @@
       bodyHtml = '<div class="thub-table-wrap"><div class="thub-hero-panel"><div class="thub-hero-top"><div><span class="thub-hero-kicker">' + esc(FAC[storyFac].name) + " Campaign Hero</span><h3>" + esc(hTitle) + " <small>(" + esc(hClsObj.name) + ')</small></h3></div><div class="thub-lv-badge">Lv. ' + hlv.lv + '</div></div><div class="thub-xp-bar" title="' + hlv.xp + " / " + hlv.nextCap + ' Campaign XP"><div class="thub-xp-fill" style="width:' + hlv.pct + '%"></div><span>' + (hlv.lv >= 5 ? "Max Level (420 XP)" : (hlv.xp + " / " + hlv.nextCap + " Campaign XP")) + '</span></div><p class="thub-hero-moves"><b>Class Moves:</b> ' + esc(movesStr) + '</p><p class="thub-hero-cap">Starting Hero XP carries across chapters (scaled by chapter cap so early missions stay crisp and finales feel heroic).</p><div class="thub-cls-grid">' + clsBtns + "</div>" + elemHtml + '<div class="thub-buff-box"><b>Active Tavern Bonuses for Next Battle:</b>' + buffHtml + '</div></div><div class="thub-reg-panel"><span class="thub-reg-kicker">Tavern Regulars · Chapter ' + Math.min(S.ch.length, done + 1) + ' Chatter</span><div class="thub-reg-card"><div class="thub-reg-who"><b>' + esc(reg.who) + "</b> <span>" + esc(reg.role) + "</span></div><blockquote>“" + esc(reg.line) + '”</blockquote></div><div class="thub-reg-stats"><div><small>Renown Rank</small><b>' + esc(rankTitle) + "</b></div><div><small>Renown Points</small><b>" + st.renown + "</b></div><div><small>Chapters Cleared</small><b>" + done + " / " + S.ch.length + "</b></div></div></div></div>";
     }
 
+    // OT² 6.0.1: top quick-start — next unlocked chapter, or replay the last chapter when all are cleared.
+    const allCleared = done >= S.ch.length;
+    const qsIdx = allCleared ? S.ch.length - 1 : Math.max(0, Math.min(done, S.ch.length - 1));
+    const qsLabel = (allCleared ? "Replay Chapter " : "Start Chapter ") + (qsIdx + 1);
+    const qsTitle = S.ch[qsIdx] ? S.ch[qsIdx].title : "";
+    const quickHtml = '<button type="button" class="btn gold thub-quick" data-go="sc-' + qsIdx + '" aria-label="' + esc(qsLabel + (qsTitle ? ": " + qsTitle : "")) + '">' +
+      '<span class="thub-quick-main"><span class="thub-quick-ic" aria-hidden="true">▶</span>' + esc(qsLabel) + '</span>' +
+      (qsTitle ? '<span class="thub-quick-sub">' + esc(qsTitle) + "</span>" : "") + "</button>";
+
     const heroSub = st.heroCls === "mage" ? esc(MAGE_ELEM_LABELS[st.mageElem] || "Fire") : esc(FAC[storyFac].name);
     root.innerHTML =
       '<div class="thub-banner" style="background-image: linear-gradient(180deg, rgba(6,16,11,.22) 0%, rgba(6,16,11,.76) 66%, rgba(7,19,13,.98) 100%), url(\'' + bgUrl + '\')">' +
       '<div class="thub-banner-top"><div><span class="thub-eyebrow">O\'Neill\'s Tavern · Campaign Hub</span><h2>' + esc(S.name) + '</h2></div><button type="button" class="btn ghost thub-back" data-go="title">Title</button></div>' +
+      quickHtml +
       '<div class="thub-res-bar">' +
       '<div class="thub-pill gold"><span>◈</span><b>' + st.gold + "g</b><small>Gold</small></div>" +
       '<div class="thub-pill"><span>⚜</span><b>' + esc(rankTitle) + "</b><small>" + st.renown + " Renown</small></div>" +

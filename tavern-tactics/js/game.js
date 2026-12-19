@@ -3842,7 +3842,7 @@
   function ensureGameArt() {
     if (gameArtLoaded) return;
     gameArtLoaded = true;
-    Art.load({ tavern: "img/tavern-mini.webp?v=u51", flag: "img/oneills-flag-logo.webp?v=u51", smithy: "img/smithy-mini.webp?v=u51", cellar: "img/cellar-mini.webp?v=u51", momba: "img/momba-mini.webp?v=u51", ntav: "img/roadside-tavern-mini.webp?v=u51" });
+    Art.load({ tavern: "img/tavern-mini.webp?v=u52", flag: "img/oneills-flag-logo.webp?v=u52", smithy: "img/smithy-mini.webp?v=u52", cellar: "img/cellar-mini.webp?v=u52", momba: "img/momba-mini.webp?v=u52", ntav: "img/roadside-tavern-mini.webp?v=u52" });
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
@@ -6029,7 +6029,7 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u51", smithy: "img/smithy-mini.webp?v=u51", larder: "img/cellar-mini.webp?v=u51" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u52", smithy: "img/smithy-mini.webp?v=u52", larder: "img/cellar-mini.webp?v=u52" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================
