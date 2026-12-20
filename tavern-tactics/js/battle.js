@@ -79,7 +79,7 @@
   B.base = "img/scenes/";
   function bgImg(t) {
     const n = LCB ? BG_LC[t] || "lc-street" : BG[t] || "meadow";
-    if (!BGI[n] && !window.__onyxNoArt) { const im = new Image(); im.decoding = "async"; BGI[n] = { im, ok: false }; im.onload = () => { BGI[n].ok = true; }; im.onerror = () => { BGI[n].fail = true; }; im.src = B.base + n + ".webp?v=u54"; }
+    if (!BGI[n] && !window.__onyxNoArt) { const im = new Image(); im.decoding = "async"; BGI[n] = { im, ok: false }; im.onload = () => { BGI[n].ok = true; }; im.onerror = () => { BGI[n].fail = true; }; im.src = B.base + n + ".webp?v=u55"; }
     return BGI[n] && BGI[n].ok ? BGI[n].im : null;
   }
   B.prime = (ts) => { (ts || Object.keys(LCB ? BG_LC : BG)).forEach(bgImg); };

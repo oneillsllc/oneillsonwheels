@@ -549,7 +549,7 @@
     ] },
     { id: "maze", name: "The Thornwood Maze", tag: "Forest maze · 13 × 19", diff: "adventurer", par: 20, goal: "notavern", gold: 110,
       intro: "The Tavern is three days behind you. The Barrow Spire hides deep in the Thornwood, and there is nobody left to send.",
-      obj: "Topple the Barrow Spire with the band you brought. You have no Tavern: hire sellswords at the inn. If the Warden falls, it's over.",
+      obj: "Topple the Barrow Spire with the band you brought. Neither side can train or build—hire sellswords at the inn. If the Warden falls, it's over.",
       win: "The Spire splinters among the thorns. The band walks home singing.", lose: "The Warden falls in the Thornwood.",
       map: [
       "xxfff.S.fffxx",
@@ -1338,7 +1338,9 @@
       G.P.e.hero = place("e", "hero", sp);
     } else {
       G.P.e.hero = place("e", "hero", eA);
-      for (const t of ["shield", "shield", "bow", "forager"].concat(G.diff === "legend" ? ["bow"] : [])) place("e", t, eA);
+      // 6.1.1: no-Tavern raid chapters (The Thornwood Maze) face a fixed enemy garrison: no Forager, so every foe you drop stays down.
+      const eForce = D.goal === "notavern" ? ["shield", "shield", "bow", "bow", "mage"].concat(G.diff === "legend" ? ["shield"] : []) : ["shield", "shield", "bow", "forager"].concat(G.diff === "legend" ? ["bow"] : []);
+      for (const t of eForce) place("e", t, eA);
     }
     if (D.goal === "escort") { const cart = G.units.find((u) => u.type === "cart"); if (cart) G.mission.cart = cart.id; }
   }
@@ -3175,6 +3177,9 @@
   }
 
   // ---------------- the rival AI ----------------
+  // 6.1.1: on no-Tavern raid chapters (goal "notavern", The Thornwood Maze) the enemy side gets no reinforcements:
+  // no training, building, hall / tavern upgrades or tavern mercs, so its garrison is fixed.
+  const raidFixed = (side) => !!(G && G.mission && mdef() && mdef().goal === "notavern" && team(side) === "e");
   async function aiPlay(side) {
     if (rv16()) aiV4(side);
     if (rv6()) return aiPlayK(side);
@@ -3215,11 +3220,12 @@
     // save coin for the camp when the walker is close
     let reserve = 0;
     if (campGoal && campUnit && hexDist(campUnit, campGoal) <= 6) reserve = campGoal.type === "inn" ? 70 : CAMP[campGoal.type].tribute[0] + 20;
-    if (side === "p" || isBot(side)) autoBuild(side); else aiTavern(side);
-    aiTav44(side);
+    const fixedGarrison = raidFixed(side);
+    if (!fixedGarrison) { if (side === "p" || isBot(side)) autoBuild(side); else aiTavern(side); }
+    if (!fixedGarrison) aiTav44(side);
     // rules v19: once the army is big enough, the computer saves up for the Grand Tavern
     if (rv19()) { const P = G.P[side], n = G.units.filter((u) => u.side === side && !isBld(u) && u.type !== "hero").length; if (P.hall && !P.gt && G.turn >= (sk() ? 6 : 10) && n >= 8 && P.gold >= 70) reserve = Math.max(reserve, GTAV.cost[0]); }
-    aiBuy(side, reserve);
+    if (!fixedGarrison) aiBuy(side, reserve);
     const D = dcfg();
     const army = G.units.filter((u) => u.side === side && !isBld(u) && u.type !== "hero" && u.type !== "forager" && u.type !== "cook");
     const wave = isBot(side) || side === "e";
@@ -3506,6 +3512,7 @@
   // workers: gather, haul home, and now and then raise a farm, a wall or a watchtower
   function aiForagerBuild(u, ctx) {
     const { side, myHeart, foeHeart, threats } = ctx, P = G.P[side];
+    if (raidFixed(side)) return false; // 6.1.1: fixed garrison on no-Tavern raid chapters
     const spots = fbSpots(u).filter((t) => hexDist(t, myHeart) >= 2);
     const nOf = (ty) => G.units.filter((x) => x.side === side && x.type === ty).length;
     const dh = hexDist(u, myHeart);
@@ -3842,7 +3849,7 @@
   function ensureGameArt() {
     if (gameArtLoaded) return;
     gameArtLoaded = true;
-    Art.load({ tavern: "img/tavern-mini.webp?v=u54", flag: "img/oneills-flag-logo.webp?v=u54", smithy: "img/smithy-mini.webp?v=u54", cellar: "img/cellar-mini.webp?v=u54", momba: "img/momba-mini.webp?v=u54", ntav: "img/roadside-tavern-mini.webp?v=u54" });
+    Art.load({ tavern: "img/tavern-mini.webp?v=u55", flag: "img/oneills-flag-logo.webp?v=u55", smithy: "img/smithy-mini.webp?v=u55", cellar: "img/cellar-mini.webp?v=u55", momba: "img/momba-mini.webp?v=u55", ntav: "img/roadside-tavern-mini.webp?v=u55" });
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
@@ -4497,6 +4504,7 @@
         const objs = G.map.filter((t) => t.obj);
         if (objs.length) { const o = objs.slice().sort((a, b) => hexDist(a, { c: (COLS - 1) / 2, r: (ROWS - 1) / 2 }) - hexDist(b, { c: (COLS - 1) / 2, r: (ROWS - 1) / 2 }))[0]; if (!vis[key(o.c, o.r)]) B.push([o.c, o.r, "BEACON", false]); }
       } else if (D.goal === "slay") { const k = G.units.find((u) => u.type === "trollking"); if (k) B.push([k.c, k.r, "TROLL KING", true]); }
+      else if (D.goal === "notavern") { const s = heart("e"); if (s) B.push([s.c, s.r, "SPIRE", true]); } // 6.1.1
       if (B.length) {
         const ky = T3 ? 0.62 : 1;
         ctx.save();
@@ -6069,7 +6077,7 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u54", smithy: "img/smithy-mini.webp?v=u54", larder: "img/cellar-mini.webp?v=u54" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u55", smithy: "img/smithy-mini.webp?v=u55", larder: "img/cellar-mini.webp?v=u55" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================

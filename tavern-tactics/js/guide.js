@@ -23,6 +23,16 @@
 
   const PATCH_NOTES = [
     {
+      id: "u55", version: "6.1.1", date: "2026-12-19", title: "OT² 6.1.1: A Fair Fight in the Thornwood Maze", tag: "Campaign",
+      bullets: [
+        "<b>Fixed enemy garrison on The Thornwood Maze:</b> in no-Tavern raid chapters (<b>The Thornwood Closes</b> and the other Thornwood Maze chapters), the enemy no longer trains troops, builds towers or upgrades its hall. They start with a set garrison of 6 (7 on Legend) beside the Barrow Spire, so every foe you drop stays down.",
+        "<b>SPIRE Objective Beacon:</b> the Barrow Spire now shows the pulsing antique-gold <b>SPIRE</b> beacon, visible through the fog of war.",
+        "Updated objective text: neither side can train or build, so hire sellswords at the inn.",
+        "Older saves, online rooms and rules are untouched (OT² v22 / Last Call v19).",
+      ],
+      lesson: "tavern-hub", step: 3,
+    },
+    {
       id: "u54", version: "6.1", date: "2026-12-19", title: "OT² 6.1: Save & Load Buttons for Every Game", tag: "Feature",
       bullets: [
         "<b>Save &amp; Load in every game:</b> gold <b>Save</b> and <b>Load</b> buttons now sit just under the top bar during play in Skirmish, Versus Computer, Story Campaign, Missions and Last Call (also in the pause menu).",
@@ -679,7 +689,8 @@
         { title: "Notice Board &amp; star medals", added: "u51", body: "Tap the gold <b>Start Chapter N</b> button at the top of the Tavern Hub (it works from any station), or pick a chapter on the <b>Notice Board</b> and tap <b>Start Chapter</b>. Winning earns <b>Campaign Gold</b>, Hero XP, Renown, and up to <b>3 stars</b> (Victory, clearing within Par turns, and zero hero deaths). Even a defeat awards a <b>+20g regroup stipend</b> back at O'Neill's so you can power up and strike back." },
         { title: "Chef O'Neill's Hearth &amp; Bar", added: "u51", body: "Order <b>1 Tavern Meal</b> before starting the chapter (consumed when the chapter starts; swap or refund freely beforehand): <b>Hearty Tavern Stew</b> (+3 Max HP), <b>Spiced Road Ale</b> (+1 Move Turn 1), <b>Iron Rations</b> (+25 Gold &amp; +8 Provisions), <b>Lucky Pint</b> (+1 to hit on every unit's first attack), or <b>Arcane Cider</b> (+20 Hero XP &amp; +1 Attack Turn 1)." },
         { title: "Smithy Bench &amp; Hero's Table", added: "u51", body: "Invest Campaign Gold at the <b>Smithy Bench</b> for permanent Story-only warband upgrades (Tempered Steel, Reinforced Shields, Veteran Quarters, Quartermaster's Ledger, and Tavern Banner). Visit the <b>Hero's Table</b> to pick your Hero's class &amp; Mage element, check carried-over Hero XP, and hear tips from Tavern Regulars.", tip: "Campaign upgrades and meals only apply inside Story chapters — Skirmish, Online, Ranked, and Last Call stay 100% pure." },
-        { title: "Reading mission targets: Objective Beacons", added: "u53", body: "Every Story chapter and Mission shows its goal with a pulsing antique-gold <b>Objective Beacon</b>: a gold ring, a small gold diamond lantern and a tag that glows <b>even through the fog of war</b>. In rescue chapters follow the <b>WREN</b> beacon to her cage, then bring her to the <b>RETURN</b> beacon on your Tavern / Moonwell. Escort chapters mark the <b>WAYSTONE</b>, hold chapters mark the center <b>BEACON</b>, and slay chapters mark the <b>TROLL KING</b>. The quest text at the top of the board always repeats the goal.", tip: "On Lanterns in the Mire, two gold mines now sit right beside your Moonwell — send your Forager there first." },
+        { title: "Reading mission targets: Objective Beacons", added: "u53", body: "Every Story chapter and Mission shows its goal with a pulsing antique-gold <b>Objective Beacon</b>: a gold ring, a small gold diamond lantern and a tag that glows <b>even through the fog of war</b>. In rescue chapters follow the <b>WREN</b> beacon to her cage, then bring her to the <b>RETURN</b> beacon on your Tavern / Moonwell. Escort chapters mark the <b>WAYSTONE</b>, hold chapters mark the center <b>BEACON</b>, and slay chapters mark the <b>TROLL KING</b>. Since <b>6.1.1</b>, no-Tavern raid chapters such as <b>The Thornwood Maze</b> mark the enemy Barrow Spire with a <b>SPIRE</b> beacon. The quest text at the top of the board always repeats the goal.", tip: "On Lanterns in the Mire, two gold mines now sit right beside your Moonwell — send your Forager there first." },
+        { title: "No-Tavern raids: a fixed enemy garrison", added: "u55", body: "In no-Tavern raid chapters like <b>The Thornwood Maze</b> (<b>The Thornwood Closes</b>), you bring a band with no Tavern of your own, so neither side trains or builds. Since <b>6.1.1</b> the enemy keeps a <b>fixed garrison</b> around the Barrow Spire and cannot train troops, raise towers or upgrade its hall, so every foe you drop stays down. Top up your band by hiring sellswords at the Sellsword Inn, follow the gold <b>SPIRE</b> beacon to the Spire, and keep your Warden alive.", tip: "Clear the garrison one fight at a time; they will not be replaced." },
       ],
     },
     {
