@@ -1108,6 +1108,13 @@
     if (G && G.story && G.story.hub && u.side === "p" && !b.bld) {
       const hb = G.story.hub;
       if (hb.steel) atk += hb.steel;
+      // 6.2: chapter-3 Smithy blueprint (Story-only)
+      if (hb.starsteel) {
+        const tg = hb.bpTargets;
+        if (Array.isArray(tg)) { if (tg.includes(u.type)) atk += 1; }
+        else if (tg === "atk") atk += 1;
+        else if (tg === "ac") ac += 1;
+      }
       if (hb.shields) ac += hb.shields;
       if (u._hubPint) atk += 1;
       if (u.buff && u.buff.hubAtk) atk += u.buff.hubAtk;
@@ -1117,7 +1124,7 @@
   }
   const reachU = (u) => !!(UT[u.type] && UT[u.type].reach);
   function effRange(u) { const s = st(u); const t = tileAt(u.c, u.r); return s.rng + (s.rng > 1 && !reachU(u) && t.t === "h" ? 1 : 0); }
-  function supplyUsed(side) { return G.units.filter((u) => u.side === side).reduce((a, u) => a + (ub(side, u.type).sup || 0), 0); }
+  function supplyUsed(side) { return G.units.filter((u) => u.side === side).reduce((a, u) => a + (u.nosup ? 0 : (ub(side, u.type).sup || 0)), 0); } // 6.2: Wren (nosup) costs 0 supply
   function supplyCap(side) { return supplyCap0(side) + (facOf(side) === "undead" ? 3 : facOf(side) === "goblins" && rv14() ? 4 : 0); }
   function supplyCap0(side) {
     const hubSup = (G && G.story && G.story.hub && side === "p") ? (G.story.hub.quarters || 0) : 0;
@@ -1312,9 +1319,15 @@
     }
     G.P.p.hero = place("p", "hero", pA);
     for (const t of pForce) place("p", t, pA);
+    // 6.2: Wren the Ranger joins your Elves in Story Chapters 2–4 after Chapter 1 is cleared (0 supply).
+    if (so && so.hub && so.hub.wren && so.fac === "elves" && so.i >= 1 && !G.units.some((u) => u.wrenAlly)) {
+      const wr = place("p", "ranger", pA);
+      if (wr) { wr.nm = "Wren the Ranger"; wr.wrenAlly = true; wr.nosup = true; wr.mhp = wr.hp = 14; }
+    }
     if (so && so.hub) {
       const hb = so.hub;
       if (hb.ledger) G.P.p.gold += hb.ledger * 4;
+      if (hb.allyGold) G.P.p.gold += hb.allyGold; // 6.2: Ch. 1 tavern ally bonus (Humans / Orcs / Undead, Ch. 2–4)
       const h = G.P.p.hero;
       if (h && clsOf("p") === "mage" && hb.mageElem && MAGE_ELEMS.includes(hb.mageElem)) h.elem = hb.mageElem;
       let startXp = hb.startXp || 0;
@@ -1324,11 +1337,12 @@
         while (h.lv < 5 && h.xp >= LEVELS[h.lv]) { h.lv++; h.mhp += 6; h.hp = h.mhp; }
       }
       if (hb.meal === "rations") { G.P.p.gold += 25; G.P.p.prov += 8; }
-      if (hb.meal === "stew" || hb.meal === "ale" || hb.meal === "pint") {
+      if (hb.meal === "stew" || hb.meal === "ale" || hb.meal === "pint" || hb.meal === "sig") {
         for (const u of G.units) {
           if (u.side !== "p" || UT[u.type].bld) continue;
-          if (hb.meal === "stew") { u.mhp += 3; u.hp += 3; }
+          if (hb.meal === "stew" || hb.meal === "sig") { u.mhp += 3; u.hp += 3; }
           if (hb.meal === "ale") u.buff.mv = (u.buff.mv || 0) + 1;
+          if (hb.meal === "sig") u._hubT1mv = true; // 6.2 signature dish: +1 Move on Turn 1 (re-applied after startTurn clears buffs)
           if (hb.meal === "pint") u._hubPint = true;
         }
       }
@@ -2844,6 +2858,7 @@
     for (const u of G.units) {
       if (u.side !== side) continue;
       u.moved = false; u.acted = false; u.movedDist = 0; u.buff = {}; if (u.gat) u.gat = false; if (u.ow) delete u.ow;
+      if (u._hubT1mv && G.story && G.turn === 1) u.buff.mv = (u.buff.mv || 0) + 1; // 6.2 signature dish
       for (const k in u.cd) if (u.cd[k] > 0) u.cd[k]--;
       if (u.stun > 0) { u.stun--; u.moved = u.acted = true; }
       if (u.pin > 0) { u.pin--; u.moved = true; }
@@ -3849,7 +3864,7 @@
   function ensureGameArt() {
     if (gameArtLoaded) return;
     gameArtLoaded = true;
-    Art.load({ tavern: "img/tavern-mini.webp?v=u55", flag: "img/oneills-flag-logo.webp?v=u55", smithy: "img/smithy-mini.webp?v=u55", cellar: "img/cellar-mini.webp?v=u55", momba: "img/momba-mini.webp?v=u55", ntav: "img/roadside-tavern-mini.webp?v=u55" });
+    Art.load({ tavern: "img/tavern-mini.webp?v=u56", flag: "img/oneills-flag-logo.webp?v=u56", smithy: "img/smithy-mini.webp?v=u56", cellar: "img/cellar-mini.webp?v=u56", momba: "img/momba-mini.webp?v=u56", ntav: "img/roadside-tavern-mini.webp?v=u56" });
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
@@ -6077,7 +6092,7 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u55", smithy: "img/smithy-mini.webp?v=u55", larder: "img/cellar-mini.webp?v=u55" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u56", smithy: "img/smithy-mini.webp?v=u56", larder: "img/cellar-mini.webp?v=u56" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================

@@ -189,7 +189,7 @@ body.their-turn #panel { opacity: .85; }
 #title::before { content: ""; position: absolute; inset: 0; background: url("../assets/img/texture.jpg") center/700px; opacity: .5; mix-blend-mode: soft-light; pointer-events: none; }
 .title-wrap { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; max-width: 520px; width: 100%; margin: auto; }
 /* epic tavern hero: a gilt-framed painting of the O'Neills tavern flying the logo flag, with the same dusk scene glowing softly behind the title */
-#title::after { content: ""; position: absolute; inset: 0; background: url("img/tavern-hero-640.webp?v=u55") center 30%/cover no-repeat; filter: blur(26px) saturate(1.15) brightness(.42); opacity: .55; pointer-events: none; z-index: -1; }
+#title::after { content: ""; position: absolute; inset: 0; background: url("img/tavern-hero-640.webp?v=u56") center 30%/cover no-repeat; filter: blur(26px) saturate(1.15) brightness(.42); opacity: .55; pointer-events: none; z-index: -1; }
 #title { isolation: isolate; }
 #title::before { z-index: -1; }
 .t-hero { position: relative; margin: 0; width: min(340px, 86vw, 40vh); aspect-ratio: 1; border-radius: 14px; padding: 5px; background: linear-gradient(145deg, #f6dc98, #b98b3a 30%, #7a5a22 55%, #e3c272 80%, #9a7232); box-shadow: 0 0 0 1px rgba(20,14,4,.9), 0 14px 34px rgba(0,0,0,.85), 0 0 46px rgba(47,138,85,.35); animation: heroGlow 6s ease-in-out infinite; }
@@ -1286,3 +1286,27 @@ body.in-game #fx43light:not(.off) { display: block; }
 .thub-banner-acts { display: flex; gap: 8px; flex: 0 0 auto; align-items: flex-start; }
 .thub-load { flex: 0 0 auto; width: auto !important; min-width: 0 !important; margin: 0 !important; padding: 7px 16px !important; font-size: 0.82rem !important; }
 @media (max-width: 420px) { .sl-row { grid-template-columns: minmax(0, 1fr) auto; } .sl-n { grid-column: 1 / -1; } }
+/* OT² 6.2 — Living Tavern Hub: Trophy Shelf, Rescued Allies & Chapter Unlocks (emerald & antique gold only) */
+.thub-living { margin: 0 0 14px; padding: 10px 10px 11px; border-radius: 12px; border: 1px solid rgba(217,181,102,.55); background: linear-gradient(180deg, rgba(24,71,55,.72), rgba(8,24,17,.88)); box-shadow: inset 0 0 0 1px rgba(240,212,142,.08); }
+.thub-living-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; color: #f0d48e; font-family: var(--cin); letter-spacing: .04em; }
+.thub-living-head b { font-size: .98rem; }
+.thub-living-head span { color: #d9c99a; font-size: .78rem; }
+.thub-champ { margin-left: auto; padding: 2px 9px; border-radius: 10px; font-size: .74rem; font-weight: 700; color: #184737; background: linear-gradient(180deg, #f0d48e, #d9b566); }
+.thub-trophy-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.thub-trophy { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; min-width: 0; padding: 7px 4px 6px; border-radius: 9px; border: 1px dashed rgba(217,181,102,.35); background: rgba(6,18,12,.55); color: #a99f80; }
+.thub-trophy.got { border: 1px solid #d9b566; color: #f2ead6; background: linear-gradient(180deg, rgba(36,96,72,.85), rgba(14,40,28,.9)); box-shadow: 0 0 10px rgba(217,181,102,.18); }
+.thub-trophy-ic { font-size: 1.25rem; line-height: 1.2; color: #d9b566; }
+.thub-trophy b { font-size: .74rem; line-height: 1.2; overflow-wrap: anywhere; }
+.thub-trophy.got b { color: #f0d48e; }
+.thub-trophy small { font-size: .64rem; line-height: 1.25; opacity: .9; overflow-wrap: anywhere; }
+.thub-guest { margin-top: 9px; padding: 9px 10px; border-radius: 10px; border: 1px solid rgba(240,212,142,.6); background: linear-gradient(180deg, rgba(20,58,44,.9), rgba(9,26,18,.95)); }
+.thub-guest-top { display: flex; align-items: center; gap: 9px; }
+.thub-guest-ic { font-size: 1.5rem; }
+.thub-guest-top b { display: block; color: #f0d48e; font-size: .98rem; }
+.thub-guest-top small { display: block; color: #cdbf95; font-size: .74rem; }
+.thub-guest blockquote { margin: 6px 0; color: #f2ead6; font-style: italic; font-size: .88rem; line-height: 1.35; }
+.thub-ally-badge { display: inline-block; margin: 2px 0 7px; padding: 3px 10px; border-radius: 11px; font-size: .78rem; font-weight: 700; color: #184737; background: linear-gradient(180deg, #f0d48e, #d9b566); }
+.thub-claim { width: 100% !important; }
+.thub-card.thub-sig { border-color: #d9b566; }
+.thub-card.thub-sig.locked { opacity: .82; border-style: dashed; }
+@media (max-width: 420px) { .thub-trophy-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } .thub-trophy b { font-size: .78rem; } .thub-trophy small { font-size: .68rem; } }

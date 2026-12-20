@@ -106,6 +106,68 @@
     ]
   };
 
+  // ---- OT² 6.2: Living Tavern Hub — Chapter Trophies, Rescued Allies & Chapter Unlocks (Story-only) ----
+  const TROPHIES = {
+    elves: [
+      { icon: "🏮", name: "Wren's Mire Lantern", perk: "Wren joins the Tavern & deploys with you in Ch. 2–4 (0 supply)" },
+      { icon: "🌳", name: "Thornwood Heartwood", perk: "Unlocks the Moonberry Venison Hearth dish" },
+      { icon: "📯", name: "Hearthhill Signal Horn", perk: "Unlocks the Elven Starsteel Smithy blueprint" },
+      { icon: "♛", name: "Crown of the Moss King", perk: "Campaign Champion crest & +50g Victory Purse on replays" }
+    ],
+    humans: [
+      { icon: "🧀", name: "The Brewer's Cheese Wheel", perk: "Brewer's Cart Guild joins the bar · +15 starting gold in Ch. 2–4" },
+      { icon: "🏮", name: "Hearthhill Beacon Lantern", perk: "Unlocks the Beacon-Fire Hearth Roast Hearth dish" },
+      { icon: "🛶", name: "Lantern Isle Oar", perk: "Unlocks the Isle-Tempered Plate Smithy blueprint" },
+      { icon: "♛", name: "Troll King's Hoard Key", perk: "Campaign Champion crest & +50g Victory Purse on replays" }
+    ],
+    orcs: [
+      { icon: "🍖", name: "Hearthhill Ham Skewer", perk: "Camp Cook joins the bar · +15 starting gold in Ch. 2–4" },
+      { icon: "🛢", name: "Captured Cheese Cask", perk: "Unlocks the Cask-Aged Cheese Fondue Hearth dish" },
+      { icon: "🪓", name: "Thornwood Trophy Axe", perk: "Unlocks the Thornwood Whetstone Smithy blueprint" },
+      { icon: "♛", name: "Lantern Isle Anchor", perk: "Campaign Champion crest & +50g Victory Purse on replays" }
+    ],
+    undead: [
+      { icon: "⚱", name: "Hollow Court Chalice", perk: "Bone Sommelier joins the bar · +15 starting gold in Ch. 2–4" },
+      { icon: "💀", name: "Mire Lantern Skull", perk: "Unlocks the Grave-Lantern Bone Broth Hearth dish" },
+      { icon: "🌱", name: "Thornwood Root Staff", perk: "Unlocks the Grave-Root Lacquer Smithy blueprint" },
+      { icon: "♛", name: "Sovereign's Bone Crown", perk: "Campaign Champion crest & +50g Victory Purse on replays" }
+    ]
+  };
+  const GUESTS = {
+    elves: { who: "Wren the Ranger", role: "Mire Scout · Joined after Ch. 1", icon: "🏹",
+      line: "Told you I owed the bar three rounds. Keep my lantern lit—I'll watch the tree line for you.",
+      claim: "Claim Wren's Three Rounds (+35g & Free Meal)", badge: "★ Wren the Ranger deploys with you (0 supply)" },
+    humans: { who: "Brewer's Cart Guild", role: "Brewers · Joined after Ch. 1", icon: "🍺",
+      line: "You pulled our cheese cart out of the Millrace — the Guild drinks here now, and we'll bankroll your next march.",
+      claim: "Claim Round (+35g)", badge: "★ Brewer's Cart Guild: +15 starting gold in Ch. 2–4" },
+    orcs: { who: "Camp Cook", role: "Horde Cook · Joined after Ch. 1", icon: "🍖",
+      line: "Ham skewer for the champion! The Camp Cook keeps the fire going — and a fat purse for the next feast.",
+      claim: "Claim Round (+35g)", badge: "★ Camp Cook: +15 starting gold in Ch. 2–4" },
+    undead: { who: "Bone Sommelier", role: "Hollow Court · Joined after Ch. 1", icon: "🍷",
+      line: "A fine vintage, aged in the crypt. The Bone Sommelier pours for the Court — and tips generously.",
+      claim: "Claim Round (+35g)", badge: "★ Bone Sommelier: +15 starting gold in Ch. 2–4" }
+  };
+  const SIG_MEALS = {
+    elves: { name: "Moonberry Venison", icon: "🍖", desc: "Wren's own Thornwood recipe: moonberries and smoked venison." },
+    humans: { name: "Beacon-Fire Hearth Roast", icon: "🔥", desc: "Slow-roasted over the Hearthhill beacon coals." },
+    orcs: { name: "Cask-Aged Cheese Fondue", icon: "🧀", desc: "Melted from the captured cheese cask." },
+    undead: { name: "Grave-Lantern Bone Broth", icon: "🍲", desc: "Simmered by mire-lantern light." }
+  };
+  const BLUEPRINTS = {
+    elves: { name: "Elven Starsteel", icon: "✦", cost: 70, short: "+1 Attack for all bows & Hero",
+      desc: "Starsteel arrowheads folded under the Hearthhill horn's call: +1 Attack for all your bows and your Hero in Story chapters.", targets: ["bow", "hero"] },
+    humans: { name: "Isle-Tempered Plate", icon: "⛨", cost: 70, short: "+1 Armor for all your units",
+      desc: "Plate quenched in Lantern Isle's lake water: +1 Armor for all your units in Story chapters.", targets: "ac" },
+    orcs: { name: "Thornwood Whetstone", icon: "🪓", cost: 70, short: "+1 Attack for all your units",
+      desc: "Honed on the Thornwood Trophy Axe's stone: +1 Attack for all your units in Story chapters.", targets: "atk" },
+    undead: { name: "Grave-Root Lacquer", icon: "✦", cost: 70, short: "+1 Armor for all your units",
+      desc: "Lacquer drawn from Thornwood roots: +1 Armor for all your units in Story chapters.", targets: "ac" }
+  };
+  const SIG_COST = 35;
+  function trophiesFor(fac) { return TROPHIES[fac] || TROPHIES.humans; }
+  function sigMeal(fac) { const m = SIG_MEALS[fac] || SIG_MEALS.humans; return { id: "sig", name: m.name, icon: m.icon, cost: SIG_COST, short: "+3 Max HP & +1 Move on Turn 1", desc: m.desc + " +3 Max HP to your Hero and every starting troop, and +1 Movement on Turn 1.", sig: true }; }
+  function blueprint(fac) { return BLUEPRINTS[fac] || BLUEPRINTS.humans; }
+
   let activeStation = "board";
   let _ctx = null;
 
@@ -126,6 +188,7 @@
     const chStats = {};
     for (let i = 0; i < n; i++) chStats[i] = { wins: 1, stars: 1, bestTurns: null };
     return {
+      claimedRounds: {},
       gold: 40 + n * 45,
       renown: n * 35,
       heroCls: defCls || "warrior",
@@ -149,6 +212,7 @@
     } else {
       const s = all[fac];
       if (!s.upgrades) s.upgrades = { steel: 0, shields: 0, quarters: 0, ledger: 0, banner: 0 };
+      if (!s.claimedRounds || typeof s.claimedRounds !== "object") s.claimedRounds = {}; // 6.2 backfill
       if (!s.chStats) s.chStats = {};
       if (typeof s.gold !== "number") s.gold = 40;
       if (typeof s.renown !== "number") s.renown = 0;
@@ -195,11 +259,12 @@
     return { lv: lv, xp: x, curFloor: curFloor, nextCap: nextCap, pct: pct };
   }
 
-  function mealById(id) { return MEALS.find(function (m) { return m.id === id; }) || null; }
+  function mealById(id, fac) { if (id === "sig") return sigMeal(fac || (_ctx && _ctx.storyFac) || "humans"); return MEALS.find(function (m) { return m.id === id; }) || null; }
   function upgradeById(id) { return UPGRADES.find(function (u) { return u.id === id; }) || null; }
 
   function prepareLaunch(fac, chIdx, opts) {
     let snap = null;
+    const doneN = opts && typeof opts.done === "number" ? opts.done : 0;
     updateState(fac, function (s) {
       const cap = CH_XP_CAP[Math.min(CH_XP_CAP.length - 1, Math.max(0, chIdx))] || 420;
       snap = {
@@ -213,7 +278,14 @@
         quarters: (s.upgrades && s.upgrades.quarters) || 0,
         ledger: (s.upgrades && s.upgrades.ledger) || 0,
         banner: (s.upgrades && s.upgrades.banner) || 0,
-        meal: s.meal || null
+        meal: s.meal || null,
+        // 6.2: chapter unlocks, read from saved progress (opts.done) so players who already cleared chapters get them.
+        done: doneN,
+        wren: fac === "elves" && chIdx >= 1 && doneN >= 1,
+        allyGold: fac !== "elves" && chIdx >= 1 && doneN >= 1 ? 15 : 0,
+        starsteel: !!(s.blueprints && s.blueprints.bp),
+        bpTargets: blueprint(fac).targets,
+        champ: doneN >= 4
       };
       s.meal = null;
       s.lastSummary = null;
@@ -230,11 +302,12 @@
         const firstClear = !prev || !prev.wins;
         const stars = Math.max(1, Math.min(3, info.stars || 1));
         const rawGold = (50 + chIdx * 20) + (firstClear ? 25 : 0) + (stars * 10);
+        const purse = chIdx === 3 && !firstClear ? 50 : 0; // 6.2 Champion Victory Purse on Chapter 4 replays
         const gold = Math.round(rawGold * (1 + 0.2 * bannerRank));
         const xpGain = 45 + chIdx * 20;
         const renownGain = 30 + chIdx * 15 + stars * 10;
 
-        s.gold += gold;
+        s.gold += gold + purse;
         s.renown += renownGain;
         s.heroXp = Math.min(420, (s.heroXp || 0) + xpGain);
 
@@ -248,7 +321,8 @@
           win: true, chIdx: chIdx, chTitle: info.chTitle || ('Chapter ' + (chIdx + 1)),
           gold: gold, xp: xpGain, renown: renownGain, stars: stars, turns: info.turns,
           firstClear: firstClear, unlockedNext: unlockedNext, nextTitle: nextTitle,
-          bannerBonus: bannerRank > 0 ? Math.round(bannerRank * 20) : 0
+          bannerBonus: bannerRank > 0 ? Math.round(bannerRank * 20) : 0,
+          purse: purse
         };
         reward = s.lastSummary;
       } else {
@@ -272,8 +346,12 @@
     if (hub.quarters) list.push("Veteran Quarters (+" + (hub.quarters * 2) + " HP, +" + hub.quarters + " Sup)");
     if (hub.ledger) list.push("Quartermaster's Ledger (+" + (hub.ledger * 4) + "g, +" + (hub.ledger * 2) + " Prov/t)");
     if (hub.banner && hub.chIdx >= 1) list.push("Tavern Banner (+" + hub.banner + " troop" + (hub.banner > 1 ? "s" : "") + ")");
-    const m = hub.meal ? mealById(hub.meal) : null;
+    const m = hub.meal ? mealById(hub.meal, hub.fac) : null;
     if (m) list.push(m.name + " (" + m.short + ")");
+    if (hub.wren) list.push("Wren the Ranger deploys with you (0 supply)");
+    if (hub.allyGold) list.push((GUESTS[hub.fac] || GUESTS.humans).who + " (+" + hub.allyGold + " Start Gold)");
+    if (hub.starsteel) list.push(blueprint(hub.fac).name + " (" + blueprint(hub.fac).short + ")");
+    if (hub.champ) list.push("Campaign Champion crest");
     return list;
   }
 
@@ -291,12 +369,14 @@
   }
 
   function orderMeal(fac, mealId) {
-    const m = mealById(mealId); if (!m || !_ctx) return;
+    const m = mealById(mealId, fac); if (!m || !_ctx) return;
+    if (m.sig && (_ctx.done || 0) < 2) return;
     let ok = false;
     updateState(fac, function (s) {
-      if (s.meal === mealId) { s.gold += m.cost; s.meal = null; ok = true; return; }
-      const prev = s.meal ? mealById(s.meal) : null;
-      const refund = prev ? prev.cost : 0;
+      if (s.meal === mealId) { s.gold += (s.freeMeal === mealId ? 0 : m.cost); s.freeMeal = null; s.meal = null; ok = true; return; }
+      const prev = s.meal ? mealById(s.meal, fac) : null;
+      const refund = prev ? (s.freeMeal === prev.id ? 0 : prev.cost) : 0;
+      s.freeMeal = null;
       if (s.gold + refund < m.cost) return;
       s.gold = s.gold + refund - m.cost;
       s.meal = mealId;
@@ -316,6 +396,64 @@
       s.gold -= cost; s.upgrades[upId] = cur + 1; ok = true;
     }, { done: _ctx.done, defCls: _ctx.myCls(), defElem: _ctx.myHeroElem() });
     playSfx(ok ? "level" : "err"); render(_ctx);
+  }
+
+  function buyBlueprint(fac) {
+    if (!_ctx || (_ctx.done || 0) < 3) return;
+    const bp = blueprint(fac);
+    let ok = false;
+    updateState(fac, function (s) {
+      if (!s.blueprints) s.blueprints = {};
+      if (s.blueprints.bp || s.gold < bp.cost) return;
+      s.gold -= bp.cost; s.blueprints.bp = 1; ok = true;
+    }, { done: _ctx.done, defCls: _ctx.myCls(), defElem: _ctx.myHeroElem() });
+    playSfx(ok ? "level" : "err"); render(_ctx);
+  }
+
+  // 6.2: one-time celebratory round for clearing Chapter 1 (retroactive for players who already cleared it).
+  function claimRound(fac) {
+    if (!_ctx || (_ctx.done || 0) < 1) return;
+    let ok = false;
+    const key = fac + "_0";
+    updateState(fac, function (s) {
+      if (!s.claimedRounds || typeof s.claimedRounds !== "object") s.claimedRounds = {};
+      if (s.claimedRounds[key]) return;
+      s.claimedRounds[key] = true;
+      s.gold += 35;
+      if (fac === "elves") {
+        // Free Meal: pack Hearty Tavern Stew if nothing is ordered; otherwise its 25g value in gold.
+        if (!s.meal) { s.meal = "stew"; s.freeMeal = "stew"; } else s.gold += 25;
+      }
+      ok = true;
+    }, { done: _ctx.done, defCls: _ctx.myCls(), defElem: _ctx.myHeroElem() });
+    playSfx(ok ? "coin" : "err"); render(_ctx);
+  }
+
+  function livingHtml(fac, done, st) {
+    const tr = trophiesFor(fac);
+    const slots = tr.map(function (t, i) {
+      const got = i < done;
+      return '<div class="thub-trophy' + (got ? " got" : "") + '" title="' + esc(got ? t.name + " — " + t.perk : "Clear Chapter " + (i + 1) + " to mount this trophy") + '">' +
+        '<span class="thub-trophy-ic" aria-hidden="true">' + (got ? t.icon : "◇") + '</span>' +
+        '<b>' + (got ? esc(t.name) : "Ch. " + (i + 1) + " Trophy") + '</b>' +
+        '<small>' + (got ? esc(t.perk) : "Clear Chapter " + (i + 1)) + '</small></div>';
+    }).join("");
+    const champ = done >= 4 ? '<span class="thub-champ">♛ Campaign Champion</span>' : "";
+    let guest = "";
+    if (done >= 1 && GUESTS[fac]) {
+      const g = GUESTS[fac];
+      const claimed = !!(st.claimedRounds && st.claimedRounds[fac + "_0"]);
+      const btn = claimed
+        ? '<span class="thub-ordered-tag">✓ Celebratory round claimed</span>'
+        : '<button type="button" class="btn gold thub-sm thub-claim" data-hub="claim">' + esc(g.claim) + "</button>";
+      guest = '<div class="thub-guest"><div class="thub-guest-top"><span class="thub-guest-ic" aria-hidden="true">' + g.icon + '</span><div><b>' + esc(g.who) + '</b><small>' + esc(g.role) + '</small></div></div>' +
+        '<blockquote>“' + esc(g.line) + '”</blockquote>' +
+        '<div class="thub-ally-badge">' + esc(g.badge) + '</div>' +
+        '<div class="thub-card-act">' + btn + '</div></div>';
+    }
+    return '<section class="thub-living" aria-label="Trophy Shelf and Tavern guests">' +
+      '<div class="thub-living-head"><b>🏆 Trophy Shelf</b><span>' + Math.min(4, done) + "/4 mounted</span>" + champ + '</div>' +
+      '<div class="thub-trophy-row">' + slots + '</div>' + guest + '</section>';
   }
 
   function pickHeroClass(fac, cls) {
@@ -354,7 +492,7 @@
     const rankTitle = renownRank(st.renown);
     const bannerRank = (st.upgrades && st.upgrades.banner) || 0;
     const totalUpRanks = UPGRADES.reduce(function (a, u) { return a + ((st.upgrades && st.upgrades[u.id]) || 0); }, 0);
-    const bgUrl = "img/tavern-hub.webp?v=u55";
+    const bgUrl = "img/tavern-hub.webp?v=u56";
 
     const facTabsHtml = Object.keys(STORY).map(function (f) {
       const fDone = prog[f] || 0;
@@ -409,9 +547,9 @@
       const mealPill = activeMeal
         ? '<div class="thub-meal-ready">' + activeMeal.icon + " <b>" + esc(activeMeal.name) + "</b> packed for battle</div>"
         : '<button type="button" class="thub-nudge" data-hub="tab:hearth">♨ Grab a Meal before you start →</button>';
-      bodyHtml = '<div class="thub-sec-head"><div><h3>' + esc(S.name) + "</h3><p>" + esc(S.blurb) + "</p></div>" + mealPill + '</div><div class="thub-ch-grid">' + cards + "</div>";
+      bodyHtml = '<div class="thub-sec-head"><div><h3>' + esc(S.name) + "</h3><p>" + esc(S.blurb) + "</p></div>" + mealPill + '</div>' + livingHtml(storyFac, done, st) + '<div class="thub-ch-grid">' + cards + "</div>";
     } else if (activeStation === "hearth") {
-      const mealCards = MEALS.map(function (m) {
+      let mealCards = MEALS.map(function (m) {
         const ordered = st.meal === m.id;
         const prevCost = activeMeal ? activeMeal.cost : 0;
         const canAfford = ordered || (st.gold + prevCost >= m.cost);
@@ -422,9 +560,23 @@
           '<div class="thub-card-top"><span class="thub-card-ic">' + m.icon + '</span><div class="thub-card-ttl"><b>' + esc(m.name) + '</b><span class="thub-card-sub">' + esc(m.short) + '</span></div><span class="thub-cost">◈ ' + m.cost + "g</span></div>" +
           '<p class="thub-card-desc">' + esc(m.desc) + '</p><div class="thub-card-act">' + actHtml + "</div></div>";
       }).join("");
+      if (done >= 2) {
+        const m = sigMeal(storyFac);
+        const ordered = st.meal === m.id;
+        const prevCost = activeMeal ? activeMeal.cost : 0;
+        const canAfford = ordered || (st.gold + prevCost >= m.cost);
+        const actHtml = ordered
+          ? '<span class="thub-ordered-tag">✓ Ordered for next battle</span><button type="button" class="btn ghost thub-sm" data-hub="meal:sig">Refund</button>'
+          : '<button type="button" class="btn gold thub-sm" data-hub="meal:sig"' + (canAfford ? "" : " disabled") + ">" + (activeMeal ? "Swap Meal" : "Order Round") + "</button>";
+        mealCards += '<div class="thub-card thub-sig' + (ordered ? " ordered" : "") + '">' +
+          '<div class="thub-card-top"><span class="thub-card-ic">' + m.icon + '</span><div class="thub-card-ttl"><b>' + esc(m.name) + '</b><span class="thub-card-sub">' + esc(m.short) + ' · Signature</span></div><span class="thub-cost">◈ ' + m.cost + "g</span></div>" +
+          '<p class="thub-card-desc">' + esc(m.desc) + ' <i>Unlocked by the ' + esc(trophiesFor(storyFac)[1].name) + ' (Ch. 2).</i></p><div class="thub-card-act">' + actHtml + "</div></div>";
+      } else {
+        mealCards += '<div class="thub-card thub-sig locked"><div class="thub-card-top"><span class="thub-card-ic">◇</span><div class="thub-card-ttl"><b>Signature Dish</b><span class="thub-card-sub">Locked · Clear Chapter 2</span></div></div><p class="thub-card-desc">Clear Chapter 2 to mount the <b>' + esc(trophiesFor(storyFac)[1].name) + '</b> and unlock <b>' + esc(sigMeal(storyFac).name) + '</b> (+3 Max HP &amp; +1 Move on Turn 1).</p></div>';
+      }
       bodyHtml = '<div class="thub-sec-head"><div><h3>Chef O\'Neill\'s Hearth &amp; Bar</h3><p>Order <b>1 pre-mission meal or round</b> before you start the chapter. Consumed when the chapter begins — swap or refund anytime before launch.</p></div></div><div class="thub-grid">' + mealCards + "</div>";
     } else if (activeStation === "smithy") {
-      const upCards = UPGRADES.map(function (u) {
+      let upCards = UPGRADES.map(function (u) {
         const rk = (st.upgrades && st.upgrades[u.id]) || 0;
         const maxed = rk >= u.max;
         const cost = maxed ? 0 : u.costs[rk];
@@ -438,6 +590,17 @@
           '<div class="thub-card-top"><span class="thub-card-ic">' + u.icon + '</span><div class="thub-card-ttl"><b>' + esc(u.name) + '</b><span class="thub-card-sub">' + esc(u.short) + '</span></div><div class="thub-pips" aria-label="Rank ' + rk + " of " + u.max + '">' + pips + "<small>" + rk + "/" + u.max + "</small></div></div>" +
           '<p class="thub-card-desc">' + esc(u.desc) + '</p><div class="thub-card-act">' + actHtml + "</div></div>";
       }).join("");
+      {
+        const bp = blueprint(storyFac);
+        const owned = !!(st.blueprints && st.blueprints.bp);
+        if (done >= 3) {
+          const actHtml = owned ? '<span class="thub-ordered-tag">★ Forged · Active in Story chapters</span>'
+            : '<span class="thub-cost">◈ ' + bp.cost + 'g</span><button type="button" class="btn gold thub-sm" data-hub="bp"' + (st.gold >= bp.cost ? "" : " disabled") + ">Forge Blueprint</button>";
+          upCards += '<div class="thub-card thub-sig' + (owned ? " maxed" : "") + '"><div class="thub-card-top"><span class="thub-card-ic">' + bp.icon + '</span><div class="thub-card-ttl"><b>' + esc(bp.name) + '</b><span class="thub-card-sub">' + esc(bp.short) + ' · Blueprint</span></div></div><p class="thub-card-desc">' + esc(bp.desc) + '</p><div class="thub-card-act">' + actHtml + '</div></div>';
+        } else {
+          upCards += '<div class="thub-card thub-sig locked"><div class="thub-card-top"><span class="thub-card-ic">◇</span><div class="thub-card-ttl"><b>Smithy Blueprint</b><span class="thub-card-sub">Locked · Clear Chapter 3</span></div></div><p class="thub-card-desc">Clear Chapter 3 to mount the <b>' + esc(trophiesFor(storyFac)[2].name) + '</b> and unlock <b>' + esc(bp.name) + '</b> (' + esc(bp.short) + ').</p></div>';
+        }
+      }
       bodyHtml = '<div class="thub-sec-head"><div><h3>The Smithy Bench</h3><p>Permanent warband upgrades for your <b>' + esc(FAC[storyFac].name) + '</b> Story Campaign. Never affects Skirmish, Online, or Last Call.</p></div></div><div class="thub-grid">' + upCards + "</div>";
     } else if (activeStation === "table") {
       const clsBtns = HCLS.map(function (k) {
@@ -465,7 +628,7 @@
       const buffHtml = activeBuffs.length
         ? '<div class="thub-buff-tags">' + activeBuffs.map(function (b) { return "<span>" + esc(b) + "</span>"; }).join("") + "</div>"
         : '<span class="thub-muted">None yet — visit the Hearth or Smithy Bench!</span>';
-      bodyHtml = '<div class="thub-table-wrap"><div class="thub-hero-panel"><div class="thub-hero-top"><div><span class="thub-hero-kicker">' + esc(FAC[storyFac].name) + " Campaign Hero</span><h3>" + esc(hTitle) + " <small>(" + esc(hClsObj.name) + ')</small></h3></div><div class="thub-lv-badge">Lv. ' + hlv.lv + '</div></div><div class="thub-xp-bar" title="' + hlv.xp + " / " + hlv.nextCap + ' Campaign XP"><div class="thub-xp-fill" style="width:' + hlv.pct + '%"></div><span>' + (hlv.lv >= 5 ? "Max Level (420 XP)" : (hlv.xp + " / " + hlv.nextCap + " Campaign XP")) + '</span></div><p class="thub-hero-moves"><b>Class Moves:</b> ' + esc(movesStr) + '</p><p class="thub-hero-cap">Starting Hero XP carries across chapters (scaled by chapter cap so early missions stay crisp and finales feel heroic).</p><div class="thub-cls-grid">' + clsBtns + "</div>" + elemHtml + '<div class="thub-buff-box"><b>Active Tavern Bonuses for Next Battle:</b>' + buffHtml + '</div></div><div class="thub-reg-panel"><span class="thub-reg-kicker">Tavern Regulars · Chapter ' + Math.min(S.ch.length, done + 1) + ' Chatter</span><div class="thub-reg-card"><div class="thub-reg-who"><b>' + esc(reg.who) + "</b> <span>" + esc(reg.role) + "</span></div><blockquote>“" + esc(reg.line) + '”</blockquote></div><div class="thub-reg-stats"><div><small>Renown Rank</small><b>' + esc(rankTitle) + "</b></div><div><small>Renown Points</small><b>" + st.renown + "</b></div><div><small>Chapters Cleared</small><b>" + done + " / " + S.ch.length + "</b></div></div></div></div>";
+      bodyHtml = livingHtml(storyFac, done, st) + '<div class="thub-table-wrap"><div class="thub-hero-panel"><div class="thub-hero-top"><div><span class="thub-hero-kicker">' + esc(FAC[storyFac].name) + " Campaign Hero</span><h3>" + esc(hTitle) + " <small>(" + esc(hClsObj.name) + ')</small></h3></div><div class="thub-lv-badge">Lv. ' + hlv.lv + '</div></div><div class="thub-xp-bar" title="' + hlv.xp + " / " + hlv.nextCap + ' Campaign XP"><div class="thub-xp-fill" style="width:' + hlv.pct + '%"></div><span>' + (hlv.lv >= 5 ? "Max Level (420 XP)" : (hlv.xp + " / " + hlv.nextCap + " Campaign XP")) + '</span></div><p class="thub-hero-moves"><b>Class Moves:</b> ' + esc(movesStr) + '</p><p class="thub-hero-cap">Starting Hero XP carries across chapters (scaled by chapter cap so early missions stay crisp and finales feel heroic).</p><div class="thub-cls-grid">' + clsBtns + "</div>" + elemHtml + '<div class="thub-buff-box"><b>Active Tavern Bonuses for Next Battle:</b>' + buffHtml + '</div></div><div class="thub-reg-panel"><span class="thub-reg-kicker">Tavern Regulars · Chapter ' + Math.min(S.ch.length, done + 1) + ' Chatter</span><div class="thub-reg-card"><div class="thub-reg-who"><b>' + esc(reg.who) + "</b> <span>" + esc(reg.role) + "</span></div><blockquote>“" + esc(reg.line) + '”</blockquote></div><div class="thub-reg-stats"><div><small>Renown Rank</small><b>' + esc(rankTitle) + "</b></div><div><small>Renown Points</small><b>" + st.renown + "</b></div><div><small>Chapters Cleared</small><b>" + done + " / " + S.ch.length + "</b></div></div></div></div>";
     }
 
     // OT² 6.0.1: top quick-start — next unlocked chapter, or replay the last chapter when all are cleared.
@@ -501,6 +664,8 @@
       if (act.startsWith("tab:")) { setStation(act.slice(4)); return; }
       if (act.startsWith("meal:")) { orderMeal(storyFac, act.slice(5)); return; }
       if (act.startsWith("up:")) { buyUpgrade(storyFac, act.slice(3)); return; }
+      if (act === "claim") { claimRound(storyFac); return; }
+      if (act === "bp") { buyBlueprint(storyFac); return; }
       if (act.startsWith("cls:")) { pickHeroClass(storyFac, act.slice(4)); return; }
       if (act.startsWith("elem:")) { pickMageElem(storyFac, act.slice(5)); return; }
     };
@@ -508,6 +673,8 @@
 
   window.OnyxHub = {
     UPGRADES: UPGRADES, MEALS: MEALS, RENOWN_RANKS: RENOWN_RANKS,
+    TROPHIES: TROPHIES, GUESTS: GUESTS, SIG_MEALS: SIG_MEALS, BLUEPRINTS: BLUEPRINTS,
+    claimRound: claimRound, buyBlueprint: buyBlueprint,
     getState: getState, renownRank: renownRank, heroLevel: heroLevel,
     prepareLaunch: prepareLaunch, recordResult: recordResult,
     buffSummaryList: buffSummaryList, setStation: setStation,
