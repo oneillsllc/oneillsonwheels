@@ -18,6 +18,21 @@
   // skirmish tables (rules v4): 11 x 15 for solo and 1v1, 15 x 15 for 2v2. Row 7 is the middle.
   const SKH = ["xx..f.f..xx", "x.p..h..g.x", "..g..T...p.", ".f..h.h..f.", "h..r...c..h", "..w.f.g..w.", ".g.c..f.w.r", ".gx.cGc.xg."];
   const SKH4 = ["xxx.f...", "x.g...h.", "..p.T...", "...f..g.", ".h...p..", "f..r...c", "..w.f.g.", "..x.c.xG"].map((l) => l + l.slice(0, 7).split("").reverse().join(""));
+  // 6.3 (v23): Grand Realm (19 x 23) — 12 half-rows, row 11 is the middle; top half mirrors bottom.
+  const GRANDH = [
+    "xxx..f.......f..xxx",
+    "x.p...g..h..g...p.x",
+    "..g......T......p..",
+    "....f...h.h...f....",
+    ".h..p..r...r..g..h.",
+    "f..g..f..c..f..p..f",
+    "..w.f...h.h...f.w..",
+    ".g...r...g...r...g.",
+    "..f..c..f.f..c..f..",
+    "h.p...h..r..h...p.h",
+    ".g..w..f...f..w..g.",
+    "..x..c...G...c..x..",
+  ];
   const $ = (s) => document.querySelector(s);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const rand = (n) => 1 + Math.floor(Math.random() * n);
@@ -79,6 +94,11 @@
     wight: { hp: 10, ac: 11, atk: 3, dmg: [1, 6, 0], rng: 1, sight: 1, xp: 30, bounty: 10, glyph: "wisp", names: { n: "Bog Wight" } },
     wolf: { hp: 14, ac: 12, atk: 4, dmg: [1, 6, 1], rng: 1, sight: 1, xp: 40, bounty: 15, glyph: "claw", names: { n: "Barrow Wolf" } },
     troll: { hp: 32, ac: 13, atk: 5, dmg: [1, 10, 3], rng: 1, sight: 1, xp: 90, bounty: 45, glyph: "troll", names: { n: "Moss Troll" } },
+    // 6.3 (v23): 4 new non-building Neutral NPCs
+    guardian: { hp: 28, ac: 15, atk: 5, dmg: [1, 10, 2], mv: 0, rng: 1, sight: 2, xp: 75, bounty: 30, glyph: "shield", names: { n: "Relic Guardian" }, desc: "An ancient sentinel guarding a held Relic. Slay it to drop its Relic onto the hex." },
+    peddler: { hp: 99, ac: 30, atk: 0, mv: 0, rng: 0, sight: 2, glyph: "heart", names: { n: "Wandering Peddler" }, desc: "A peaceful road merchant selling held weapons and charms to any adjacent non-building unit." },
+    alchemist: { hp: 99, ac: 30, atk: 0, mv: 0, rng: 0, sight: 2, glyph: "cook", names: { n: "Hedge Alchemist" }, desc: "A peaceful apothecary offering permanent tonics (Haste Draught, Trollblood Vial) and Healing Salves to any adjacent unit." },
+    sage: { hp: 99, ac: 30, atk: 0, mv: 0, rng: 0, sight: 3, glyph: "mage", names: { n: "Wayfarer Sage" }, desc: "A peaceful mystic. Step adjacent and claim a free blessing once per side: +60 Hero XP, 6-hex fog reveal and +2 Armor for 2 turns." },
     // rules v4: sellswords for hire, camp guards, neutral camps and mission pieces
     sellsword: { hp: 18, ac: 14, atk: 4, dmg: [1, 8, 2], mv: 4, rng: 1, sight: 3, sup: 1, hire: [50, 0], xp: 35, bounty: 10, glyph: "sword", names: { p: "Sellsword" }, desc: "A blade for hire from the Sellsword Inn. Move 4 and a d8 sword." },
     axeman: { hp: 24, ac: 15, atk: 4, dmg: [1, 10, 2], mv: 3, rng: 1, sight: 3, sup: 2, hire: [70, 6], xp: 45, bounty: 14, glyph: "axe", names: { p: "Dwarf Axeman" }, desc: "Hired from the Sellsword Inn. 24 HP, Armor 15 and a d10 axe." },
@@ -689,7 +709,7 @@
     return h;
   }
   function rowStr(r) {
-    const H = G && G.sk ? (COLS === 15 ? SKH4 : SKH) : G && G.rv >= 2 ? (COLS === 17 ? HALF42 : HALF2) : (COLS === 15 ? HALF4 : HALF);
+    const H = G && G.grand ? GRANDH : G && G.sk ? (COLS === 15 ? SKH4 : SKH) : G && G.rv >= 2 ? (COLS === 17 ? HALF42 : HALF2) : (COLS === 15 ? HALF4 : HALF);
     const n = H.length * 2 - 1, mid = H.length - 1;
     return r >= mid ? H[n - 1 - r] : H[r].split("").reverse().join("").replace(/T/g, "S");
   }
@@ -1041,9 +1061,9 @@
   function uname(u) { return u.nac && G && G.rv >= 19 ? NACN : u.nm || (u.type === "hero" && rv5() ? heroName(u.side) : nameFor(UT[u.type], u.side)); }
   function glyphOf(u) { const f = u.side !== "n" ? facOf(u.side) : null, fm = f && FAC[f].mods[u.type]; if (fm && fm.glyph) return fm.glyph; if (u.type === "hero" && facOf(u.side) === "humans") return "hero"; const g = UT[u.type].glyph; return typeof g === "object" ? (g[u.side] || g[team(u.side)]) : g; }
   // ---- painted miniatures (js/figs.js): what a piece looks like. Purely visual.
-  const FIGK = { swolf: 1, sgolem: 1, cturret: 1, polearm: 1, barracks: 1, bastion: 1, venom: 1, obelisk: 1, coil: 1, keep: 1, thorn: 1, drum: 1, spire: 1, hero: 1, shield: 1, bow: 1, mage: 1, rider: 1, flyer: 1, cook: 1, forager: 1, brute: 1, siege: 1, skel: 1, wight: 1, wolf: 1, troll: 1, trollking: 1, sellsword: 1, axeman: 1, ranger: 1, slinger: 1, cart: 1 };
+  const FIGK = { swolf: 1, sgolem: 1, cturret: 1, polearm: 1, barracks: 1, bastion: 1, venom: 1, obelisk: 1, coil: 1, keep: 1, thorn: 1, drum: 1, spire: 1, hero: 1, shield: 1, bow: 1, mage: 1, rider: 1, flyer: 1, cook: 1, forager: 1, brute: 1, siege: 1, skel: 1, wight: 1, wolf: 1, troll: 1, trollking: 1, guardian: 1, peddler: 1, alchemist: 1, sage: 1, sellsword: 1, axeman: 1, ranger: 1, slinger: 1, cart: 1 };
   const MERC_ART = { bouncer: "axeman", duelist: "sellsword", marksman: "ranger" };
-  const FIGN = { bouncer: 1, duelist: 1, marksman: 1, swolf: 1, sgolem: 1, cturret: 1, sellsword: 1, axeman: 1, ranger: 1, slinger: 1, cart: 1, wight: 1, wolf: 1, troll: 1, trollking: 1, momba: 1 };
+  const FIGN = { bouncer: 1, duelist: 1, marksman: 1, swolf: 1, sgolem: 1, cturret: 1, sellsword: 1, axeman: 1, ranger: 1, slinger: 1, cart: 1, wight: 1, wolf: 1, troll: 1, trollking: 1, guardian: 1, peddler: 1, alchemist: 1, sage: 1, momba: 1 };
   const FIGD = {};
   function figDesc(side, type, peace) {
     const f = side === "n" || side === "m" || peace || FIGN[type] ? null : (FIGF[facOf(side)] || facOf(side)) || (team(side) === "e" ? "undead" : "humans");
@@ -1051,8 +1071,8 @@
     const k = sd + type + f + cls;
     return FIGD[k] || (FIGD[k] = { kind: FIGK[type] ? type : MERC_ART[type] || "sellsword", fac: f, cls, side: sd, hero: type === "hero" || type === "trollking" });
   }
-  const figR = (u) => (u.type === "trollking" ? 28 : u.type === "hero" || u.type === "troll" || u.type === "momba" || u.type === "sgolem" ? 25 : u.tw ? 15 : 21);
-  const ROLE = { bouncer: "Tavern mercenary", duelist: "Tavern mercenary", marksman: "Tavern mercenary", momba: "Wandering champion", swolf: "Summoned spirit", sgolem: "Summoned golem", cturret: "Turret", polearm: "Reach infantry", barracks: "Forward muster hall", hero: "Hero", shield: "Line infantry", bow: "Ranged", mage: "Caster", rider: "Cavalry", flyer: "Flyer", cook: "Healer", forager: "Worker", brute: "Heavy melee", siege: "Siege engine", skel: "Risen", sellsword: "Mercenary", axeman: "Mercenary", ranger: "Mercenary · ranged", slinger: "Ranged", wight: "Wild beast", wolf: "Wild beast", troll: "Wild beast", trollking: "Boss", cart: "Escort", tower: "Defence", keep: "Defence tower", thorn: "Defence tower", drum: "Defence tower", spire: "Defence tower", bastion: "Defence tower", venom: "Defence tower", obelisk: "Defence tower", coil: "Defence tower", watch: "Defence", wall: "Defence", larder: "Building", smithy: "Building", heart: "Base" };
+  const figR = (u) => (u.type === "trollking" ? 28 : u.type === "hero" || u.type === "troll" || u.type === "momba" || u.type === "sgolem" || u.type === "guardian" ? 25 : u.tw ? 15 : 21);
+  const ROLE = { guardian: "Relic sentinel", peddler: "Wandering merchant", alchemist: "Hedge apothecary", sage: "Wayfarer mystic", bouncer: "Tavern mercenary", duelist: "Tavern mercenary", marksman: "Tavern mercenary", momba: "Wandering champion", swolf: "Summoned spirit", sgolem: "Summoned golem", cturret: "Turret", polearm: "Reach infantry", barracks: "Forward muster hall", hero: "Hero", shield: "Line infantry", bow: "Ranged", mage: "Caster", rider: "Cavalry", flyer: "Flyer", cook: "Healer", forager: "Worker", brute: "Heavy melee", siege: "Siege engine", skel: "Risen", sellsword: "Mercenary", axeman: "Mercenary", ranger: "Mercenary · ranged", slinger: "Ranged", wight: "Wild beast", wolf: "Wild beast", troll: "Wild beast", trollking: "Boss", cart: "Escort", tower: "Defence", keep: "Defence tower", thorn: "Defence tower", drum: "Defence tower", spire: "Defence tower", bastion: "Defence tower", venom: "Defence tower", obelisk: "Defence tower", coil: "Defence tower", watch: "Defence", wall: "Defence", larder: "Building", smithy: "Building", heart: "Base" };
   function roleTxt(u) {
     if (u.nac && rv19()) return "Neutral · Venom-sworn wanderer";
     if (u.cl) return "Venom-claimed · fights for " + NACN;
@@ -1120,6 +1140,17 @@
       if (u._hubPint) atk += 1;
       if (u.buff && u.buff.hubAtk) atk += u.buff.hubAtk;
     }
+    if (rv23() && u.relic && RELICS[u.relic]) {
+      const RL = RELICS[u.relic];
+      if (RL.atk) atk += RL.atk;
+      if (RL.dmg && dmg) dmg[2] += RL.dmg;
+      if (RL.ac) ac += RL.ac;
+      if (RL.mv) mv += RL.mv;
+      if (RL.sight) sight += RL.sight;
+      if (u.relic === "hawkeye") { if (rng > 1) rng += 1; else atk += 1; }
+      if (u.relic === "lantern" && !b.bld && G.map.length) { const tt = tileAt(u.c, u.r); if (tt && (tt.t === "f" || tt.t === "h")) ac += 1; }
+    }
+    if (u.sageAc > 0) ac += 2;
     if (G.lc) return lcSt(u, { atk, dmg, ac, mv, rng, sight });
     return { atk, dmg, ac, mv, rng, sight };
   }
@@ -1167,7 +1198,8 @@
       else if (isTeams() && sideFriend(t.owner)) own = ` Held by ${heroName(t.owner)}, your ally.`;
       else if (t.owner === "p" || t.owner === "q" || t.owner === "e" || t.owner === "f") own = ` Held by ${heroName(t.owner)}.`;
     }
-    const searched = (t.t === "r" && t.searched ? " Already searched." : "") + (t.tav && rv19() ? " <b>Roadside Tavern</b>: stand on it to take it: +5 gold a turn, three mercenaries for hire, and the first time, rumors that lift the fog around it." : "");
+    const lootTxt = (rv23() && t.loot && RELICS[t.loot]) ? ` <b>Dropped Relic: ${RELICS[t.loot].name}</b> (${RELICS[t.loot].desc}) — step onto this hex to equip it.` : "";
+    const searched = (t.t === "r" && t.searched ? " Already searched." : "") + (t.tav && rv19() ? " <b>Roadside Tavern</b>: stand on it to take it: +5 gold a turn, three mercenaries for hire, and the first time, rumors that lift the fog around it." : "") + lootTxt;
     const lead = (opts && opts.standing) ? `Standing on <b>${tavName(t)}</b>. ` : (opts && opts.omitName ? "" : `<b>${tavName(t)}</b> `);
     return `<p class="tile-line">${lead}${tinfo(t, opts && opts.standing)}${own}${searched}</p>`;
   }
@@ -1184,9 +1216,11 @@
 
   function newGame(diff, o) {
     const skm = !!(o && o.sk);
-    idSeq = 1; setDims(skm ? 11 : 13, skm ? 15 : 21);
-    G = { v: 1, rv: 22, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    const grand = !!(o && o.grand);
+    idSeq = 1; setDims(grand ? 19 : skm ? 11 : 13, grand ? 23 : skm ? 15 : 21);
+    G = { v: 1, rv: 23, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     if (skm) { G.sk = 1; G.cap = SK.cap; }
+    if (grand) G.grand = 1;
     G.fac = { p: FAC[o && o.fac] ? o.fac : myFac(), e: FAC[o && o.foeFac] ? o.foeFac : (o && o.online ? "?" : aiFac()) };
     if (!(o && o.online)) { const cp = clanPref(false), ce = clanPref(true); if (cp || ce) { G.clan = {}; if (cp) G.clan.p = cp; if (ce) G.clan.e = ce; } }
     G.hcls = { p: HCL[o && o.cls] ? o.cls : myCls(), e: HCL[o && o.foeCls] ? o.foeCls : (o && o.online ? "?" : aiCls()) };
@@ -1217,6 +1251,7 @@
     placeCamps();
     if (G.m31) setup31();
     placeV4();
+    if (rv23()) placeNPCs();
     G.quests = [
       { id: "mines", name: "The Hungry Mine", desc: "Hold 3 gold mines at once.", reward: "+50 gold", done: false },
       { id: "creeps", name: "Wolves at the Larder", desc: "Defeat 3 wild beasts (wights, wolves or the troll).", reward: "+40 provisions, +50 hero XP", done: false },
@@ -1238,7 +1273,7 @@
     const skm = !!(o && o.sk);
     idSeq = 1; setDims(skm ? 15 : 17, skm ? 15 : 21);
     const diff = (typeof net4 !== "undefined" && net4 && net4.diff) || "adventurer";
-    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 22, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 23, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     { const s31 = typeof netSes === "function" ? netSes() : null; if (s31 && s31.m31) { G.m31 = 1; const bl = typeof net4 !== "undefined" && net4 && net4.sides ? net4.sides.filter((sd, k) => net4.bots && net4.bots[k]) : []; const pb = ["e", "f"].filter((x) => bl.includes(x)); G.solo = pb.length === 1 ? pb[0] : "e"; } }
     { const s31b = typeof netSes === "function" ? netSes() : null; if (s31b && s31b.m31 && G.m31 && teams31 && validTeams31(teams31)) applyTeams31(teams31); }
     if (skm) { G.sk = 1; G.cap = SK.cap; }
@@ -1333,7 +1368,7 @@
       const h = G.P.p.hero;
       if (h && clsOf("p") === "mage" && hb.mageElem && MAGE_ELEMS.includes(hb.mageElem)) h.elem = hb.mageElem;
       let startXp = hb.startXp || 0;
-      if (hb.meal === "cider") { startXp += 20; if (h) h.buff.hubAtk = 1; }
+      if (hb.meal === "cider") { startXp += 20; if (h) { h.buff.hubAtk = 1; h._hubT1atk = true; } }
       if (h && startXp > 0) {
         h.xp += startXp;
         while (h.lv < 5 && h.xp >= LEVELS[h.lv]) { h.lv++; h.mhp += 6; h.hp = h.mhp; }
@@ -1343,7 +1378,7 @@
         for (const u of G.units) {
           if (u.side !== "p" || UT[u.type].bld) continue;
           if (hb.meal === "stew" || hb.meal === "sig") { u.mhp += 3; u.hp += 3; }
-          if (hb.meal === "ale") u.buff.mv = (u.buff.mv || 0) + 1;
+          if (hb.meal === "ale") { u.buff.mv = (u.buff.mv || 0) + 1; u._hubT1mv = true; }
           if (hb.meal === "sig") u._hubT1mv = true; // 6.2 signature dish: +1 Move on Turn 1 (re-applied after startTurn clears buffs)
           if (hb.meal === "pint") u._hubPint = true;
         }
@@ -2082,6 +2117,7 @@
     G.units.splice(i, 1);
     if (rv16() && d.type === "momba" && (await mombaFell(d, a))) return;
     if (G.lc) lcKilled(d, a);
+    if (rv23() && d.relic && RELICS[d.relic]) dropRelicOnDeath(d);
     if (d.tw) { const T = byId(d.tw); if (T) T.g = null; }
     if (d.g) { const g = byId(d.g); if (g) { g.tw = null; if (isFriend(g) || seen(g.c, g.r)) log(`The Watchtower falls; ${uname(g)} drops to the ground.`, isFriend(g) ? "warn" : "good"); } }
     const seenIt = isFriend(d) || seen(d.c, d.r);
@@ -2257,6 +2293,7 @@
       u.c = c; u.r = r; u.moved = true;
     }
     capture(u);
+    if (rv23()) pickupLoot(u);
     if (rv2()) {
       const T1 = G.units.find((x) => x.type === "watch" && x.c === c && x.r === r);
       if (T1 && T1.side === u.side && !T1.g) { T1.g = u.id; u.tw = T1.id; if (unitSeen(u)) { ring(c, r, "#f0d48e"); if (isFriend(u)) log(`${uname(u)} climbs the Watchtower: +2 range.`, "good"); } }
@@ -2860,7 +2897,10 @@
     for (const u of G.units) {
       if (u.side !== side) continue;
       u.moved = false; u.acted = false; u.movedDist = 0; u.buff = {}; if (u.gat) u.gat = false; if (u.ow) delete u.ow;
-      if (u._hubT1mv && G.story && G.turn === 1) u.buff.mv = (u.buff.mv || 0) + 1; // 6.2 signature dish
+      if (u._hubT1mv && G.story && G.turn === 1) u.buff.mv = (u.buff.mv || 0) + 1; // 6.2 signature dish & 6.3 Spiced Road Ale fix
+      if (u._hubT1atk && G.story && G.turn === 1) u.buff.hubAtk = 1; // 6.3 Arcane Cider Turn-1 Attack fix
+      if (u.sageAc > 0) u.sageAc--;
+      if (rv23() && u.relic === "trollblood" && !isBld(u) && u.hp < u.mhp) { const tb = Math.min(3, u.mhp - u.hp); heal(u, tb, unitSeen(u)); if (unitSeen(u)) ring(u.c, u.r, "#f0d48e"); }
       for (const k in u.cd) if (u.cd[k] > 0) u.cd[k]--;
       if (u.stun > 0) { u.stun--; u.moved = u.acted = true; }
       if (u.pin > 0) { u.pin--; u.moved = true; }
@@ -3866,7 +3906,7 @@
   function ensureGameArt() {
     if (gameArtLoaded) return;
     gameArtLoaded = true;
-    Art.load({ tavern: "img/tavern-mini.webp?v=u57", flag: "img/oneills-flag-logo.webp?v=u57", smithy: "img/smithy-mini.webp?v=u57", cellar: "img/cellar-mini.webp?v=u57", momba: "img/momba-mini.webp?v=u57", ntav: "img/roadside-tavern-mini.webp?v=u57" });
+    Art.load({ tavern: "img/tavern-mini.webp?v=u58", flag: "img/oneills-flag-logo.webp?v=u58", smithy: "img/smithy-mini.webp?v=u58", cellar: "img/cellar-mini.webp?v=u58", momba: "img/momba-mini.webp?v=u58", ntav: "img/roadside-tavern-mini.webp?v=u58" });
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
@@ -4301,6 +4341,26 @@
     }
     if (mode && mode.kind === "fbuild" && sel && G.units.includes(sel)) for (const t of fbSpots(sel, mode.type)) ovAt(t.c, t.r, () => { const p = center(t.c, t.r); hexOutline(p.x, p.y, R - 4, `rgba(210,172,92,${0.16 + 0.14 * pulse})`, "rgba(0,0,0,0.55)", 4.5); hexOutline(p.x, p.y, R - 4, null, "rgba(240,212,142,0.95)", 2.2); });
     if (rv15()) for (const t of G.map) if (t.trap && sideFriend(t.trap.side) && G.explored[key(t.c, t.r)]) ovAt(t.c, t.r, () => { const p = center(t.c, t.r); if (window.OnyxFigs) OnyxFigs.prop(ctx, "snare", p.x, p.y + 6, 15, TS); else hexOutline(p.x, p.y, R - 10, null, "rgba(210,172,92,0.8)", 1.6); });
+    if (rv23()) for (const t of G.map) if (t.loot && RELICS[t.loot] && G.explored[key(t.c, t.r)]) {
+      ovAt(t.c, t.r, () => {
+        const p = center(t.c, t.r), sc = 1 + 0.08 * pulse;
+        hexOutline(p.x, p.y, R - 7, `rgba(240,212,142,${0.12 + 0.1 * pulse})`, `rgba(246,220,152,${0.65 + 0.3 * pulse})`, 2);
+        ctx.save(); ctx.translate(p.x, p.y - 2); ctx.scale(sc, sc);
+        // antique-gold loot chest / relic diamond (0% red, no shadowBlur)
+        ctx.fillStyle = "#123226"; ctx.strokeStyle = "#f0d48e"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(10, 0); ctx.lineTo(0, 11); ctx.lineTo(-10, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#fff4cf";
+        ctx.beginPath(); ctx.moveTo(0, -5.5); ctx.lineTo(5, 0); ctx.lineTo(0, 5.5); ctx.lineTo(-5, 0); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      });
+      LATE[t.r].push(() => {
+        const p = center(t.c, t.r);
+        ctx.fillStyle = "#f6dc98"; ctx.font = "600 9.5px Cinzel, Georgia, serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.lineWidth = 3; ctx.strokeStyle = "rgba(6,10,8,0.85)";
+        const lbl = RELICS[t.loot].name;
+        ctx.strokeText(lbl, p.x, p.y + R * KZ * 0.62); ctx.fillText(lbl, p.x, p.y + R * KZ * 0.62);
+      });
+    }
     if (mode && mode.kind === "hab" && sel && isMine(sel) && G.units.includes(sel) && !habFoes(sel, mode.ab)) {
       const A15 = abilDef(sel, mode.ab);
       if (A15.mode === "hex") for (const t of habSpots(sel, A15)) ovAt(t.c, t.r, () => { const p = center(t.c, t.r); hexOutline(p.x, p.y, R - 4, `rgba(210,172,92,${0.16 + 0.14 * pulse})`, "rgba(0,0,0,0.55)", 4.5); hexOutline(p.x, p.y, R - 4, null, "rgba(240,212,142,0.95)", 2.2); });
@@ -4458,6 +4518,23 @@
         ctx.fillStyle = "#0b1a12"; ctx.beginPath(); ctx.arc(ex, ey, 6.2, 0, 7); ctx.fill();
         ctx.strokeStyle = ec; ctx.lineWidth = 1.5; ctx.stroke();
         ctx.fillStyle = ec; ctx.beginPath(); ctx.arc(ex, ey, 2.8, 0, 7); ctx.fill();
+        ctx.restore();
+      }
+      // 6.3 (v23): peaceful NPC emerald-gold aura & unit-held Relic antique-gold diamond pip (0% red, no shadowBlur)
+      if (rv23() && u.npc) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(136,230,168,${0.5 + 0.3 * pulse})`; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(x, y + 1, r * 1.18, r * 1.18 * KZ, 0, 0, 7); ctx.stroke();
+        ctx.restore();
+      }
+      if (rv23() && u.relic && RELICS[u.relic]) {
+        const rx = x - r * 0.78, ry = (rv21() && u.elem && ELEM_COL[u.elem]) ? y - r * 0.15 : y - r * 0.78;
+        ctx.save();
+        ctx.translate(rx, ry);
+        ctx.fillStyle = "#0f291e"; ctx.strokeStyle = "#f0d48e"; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(0, -7.2); ctx.lineTo(6.6, 0); ctx.lineTo(0, 7.2); ctx.lineTo(-6.6, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = RELICS[u.relic].col || "#f0d48e";
+        ctx.beginPath(); ctx.moveTo(0, -3.5); ctx.lineTo(3.2, 0); ctx.lineTo(0, 3.5); ctx.lineTo(-3.2, 0); ctx.closePath(); ctx.fill();
         ctx.restore();
       }
       // 5.2: XCOM 2-style Overwatch shimmering watch-ring & crisp antique-gold/emerald crosshair-eye badge
@@ -4935,6 +5012,8 @@
       h = barracksPanel(u);
     } else if (isCamp(u)) {
       h = campPanel(u);
+    } else if (rv23() && u.npc) {
+      h = npcPanel(u);
     } else {
       const mine = isMine(u);
       const lvl = u.type === "hero" ? `${clsOf(u.side) ? ` · ${heroTitle(u.side)}` : ""} · Level ${u.lv}${u.lv < 5 ? ` <span class="xp">${u.xp}/${LEVELS[u.lv]} XP</span>` : ""}` : lvOn(u) ? ` · Level ${ulv(u)}${ulv(u) < 4 ? ` <span class="xp">${u.xp || 0}/${ULV[ulv(u)]} XP</span>` : ` <span class="xp">Max</span>`}` : "";
@@ -4945,6 +5024,8 @@
       else if (!mine && !isBld(u) && !u.peace && u.side !== "n") status = G.side === u.side ? (u.moved && u.acted ? "Done this turn" : u.moved || u.acted ? "Part-way through its turn" : "Can still act this turn") : "Acts on its own turn";
       const img = u.type === "heart" ? "" : tokenImg(u.side, u.type);
       h = `<div class="p-head">${img}<div><h3>${uname(u)}</h3><p class="sub role-line">${roleTxt(u)}</p><p class="sub">${who}${status}${lvl}</p></div></div>${mine && !isBld(u) ? maLine(u) : ""}${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
+      if (rv23() && u.relic && RELICS[u.relic]) { const RL = RELICS[u.relic]; h += `<p class="relic-line"><b>◆ ${RL.name}</b> (${RL.kind}) <i>${RL.desc}</i></p>`; }
+      if (u.sageAc > 0) h += `<p class="sub"><b>Sage's Blessing</b>: +2 Armor (${u.sageAc} turn${u.sageAc === 1 ? "" : "s"} left).</p>`;
       if (u.items.length) h += `<p class="items">${u.items.map((i) => `<span>${ITEMS[i].name} <i>${ITEMS[i].desc}</i></span>`).join("")}</p>`;
       if (u.nac && rv19()) h += '<p class="sub">' + NACDESC + "</p>";
       else if (ub(u.side, u.type).desc && (!mine || isBld(u))) h += `<p class="sub">${dsc(ub(u.side, u.type).desc)}</p>`;
@@ -4992,6 +5073,10 @@
         }
         const t = tileAt(u.c, u.r);
         if (t.t === "r" && !t.searched && !SUMT[u.type]) acts.push(`<button data-act="search" ${u.acted ? "disabled" : ""}>Search the Ruins<small>d20 check</small></button>`);
+        if (rv23() && !isBld(u) && !isCamp(u)) {
+          const nearNpcs = G.units.filter((n) => n.npc && hexDist(n, u) === 1);
+          for (const nn of nearNpcs) acts.push(`<button data-act="visit-${nn.id}">Visit ${uname(nn)}<small>Interact</small></button>`);
+        }
         if (canOverwatch(u)) acts.push(`<button data-act="ow" class="ow-btn">Overwatch<small>Reaction shot (−2)</small></button>`);
         if (!(u.moved && u.acted)) acts.push(`<button data-act="rest">Hold<small>Done for this turn</small></button>`);
         h += `<div class="acts${acts.length > 3 ? " many" : ""}">${acts.join("")}</div>`;
@@ -5110,6 +5195,11 @@
     if (a.startsWith("tup-")) { lockUndo("You upgraded the tavern since then."); tavernUp(me(), a.slice(4)); updateUI(); if (isNetRoom()) netSave(); return; }
     if (a.startsWith("hire-") && sel && isCamp(sel)) { lockUndo("You hired a sellsword since then, so earlier moves are locked in."); hire(me(), sel, a.slice(5)); updateUI(); if (isNetRoom()) netSave(); return; }
     if (a === "tribute" && sel && isCamp(sel)) { lockUndo("You befriended a camp since then, so earlier moves are locked in."); tribute(me(), sel); updateUI(); if (isNetRoom()) netSave(); return; }
+    if (a.startsWith("visit-") && rv23()) { const nn = byId(+a.slice(6)); if (nn && nn.npc) { selectUnit(nn); } return; }
+    if (a.startsWith("npc-pick-") && rv23() && sel && sel.npc) { npcPickUid = +a.slice(9); renderPanel(); return; }
+    if (a.startsWith("npc-buy-") && rv23() && sel && sel.npc === "peddler") { const pp = a.split("-"); lockUndo("You bought a relic from the Peddler."); npcBuyRelic(me(), sel, +pp[2], +pp[3]); updateUI(); if (isNetRoom()) netSave(); return; }
+    if (a.startsWith("npc-alc-") && rv23() && sel && sel.npc === "alchemist") { const pp = a.split("-"); lockUndo("You bought a tonic from the Hedge Alchemist."); npcBuyAlchemist(me(), sel, pp[2], +pp[3]); updateUI(); if (isNetRoom()) netSave(); return; }
+    if (a.startsWith("npc-sage-") && rv23() && sel && sel.npc === "sage") { lockUndo("You received the Wayfarer Sage's blessing."); npcSageBless(me(), sel, +a.slice(9)); updateUI(); if (isNetRoom()) netSave(); return; }
     const u = sel;
     if (!u) return;
     if (a === "ow") { if (!canOverwatch(u)) return; lockUndo("Overwatch was armed."); armOverwatch(u); reachInfo = null; nextOrStay(); return; }
@@ -5178,6 +5268,17 @@
   }
   function setCls(v, ai) { try { localStorage.setItem(ai ? CKEY_AI : CKEY, v); } catch (e) {} renderFacPicks(); }
   function setFac(v, ai) { try { localStorage.setItem(ai ? FKEY_AI : FKEY, v); } catch (e) {} renderFacPicks(); }
+  const MSIZE_KEY = "onyx-mapsize";
+  function mapSizePref() { try { return localStorage.getItem(MSIZE_KEY) === "grand" ? "grand" : "classic"; } catch (e) { return "classic"; } }
+  function setMapSize(v) { const val = v === "grand" ? "grand" : "classic"; try { localStorage.setItem(MSIZE_KEY, val); } catch (e) {} renderMapSizePicks(); }
+  function renderMapSizePicks() {
+    const cur = mapSizePref();
+    document.querySelectorAll(".mappick .mp-btn").forEach((b) => {
+      const on = b.dataset.go === "map-" + cur;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
   const BATTLE_SCREENS = [null, "menu", "howto", "audio", "credits"];
   function musicFor(id) {
     if (id === "result") return null;
@@ -5187,7 +5288,7 @@
   let curScreen = "title";
   function show(id) {
     if (window.OnyxT3 && OnyxT3.ensureAssets) { if (id === "lc") OnyxT3.ensureAssets(true); else if (id === "setup" || id === "skirmish" || id === "missions" || id === "story") OnyxT3.ensureAssets(false); }
-    if (id) renderFacPicks();
+    if (id) { renderFacPicks(); renderMapSizePicks(); }
     if (id === "audio") renderAudio();
     curScreen = id || null;
     document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("open", s.id === id));
@@ -5259,7 +5360,8 @@
     if (go === "menu") { if (G && !G.busy) { const rs = $("#btn-restart"); if (rs) rs.hidden = isOnline(); const sn = $("#save-note"); if (sn) sn.textContent = isOnline() ? "This match is saved in the cloud. Reopen the link if you drop off." : "Your game saves at the start of every turn."; show("menu"); } }
     if (go === "resume") show(null);
     if (go === "restart") { if (isOnline()) return; if (G && G.lc) { lcStart(lcOpts()); return; } if (G && G.story) { startStory(G.story.f, G.story.i); return; } if (G && G.mission) { startMission(G.mission.id); return; } const d = G ? G.diff : "adventurer"; const fo = G && G.fac && FAC[G.fac.p] && FAC[G.fac.e] ? { fac: G.fac.p, foeFac: G.fac.e } : {}; if (G && G.hcls && HCL[G.hcls.p] && HCL[G.hcls.e]) Object.assign(fo, { cls: G.hcls.p, foeCls: G.hcls.e }); start(d, Object.assign(fo, G && G.sk ? { sk: 1 } : {})); }
-    if (go.startsWith("sk-")) start(go.slice(3), { sk: 1 });
+    if (go.startsWith("map-")) { setMapSize(go.slice(4)); return; }
+    if (go.startsWith("sk-")) start(go.slice(3), { sk: 1, grand: mapSizePref() === "grand" ? 1 : 0 });
     if (go === "skirmish") show("skirmish");
     if (go.startsWith("style-")) setOnlineStyle(go.slice(6));
     if (go === "ew-keep") endWarnClose(false);
@@ -5274,7 +5376,7 @@
     if (go.startsWith("sc-")) { const i = +go.slice(3), p = sprog(); if (i <= (p[storyFac] || 0)) startStory(storyFac, i); return; }
     if (go.startsWith("m-")) { const i = MISSIONS.findIndex((m) => m.id === go.slice(2)); if (i >= 0 && mUnlocked(i)) startMission(MISSIONS[i].id); }
     if (go === "continue") { continueGame(); }
-    if (go.startsWith("diff-")) start(go.slice(5));
+    if (go.startsWith("diff-")) start(go.slice(5), { grand: mapSizePref() === "grand" ? 1 : 0 });
   });
   $("#btn-end").addEventListener("click", () => { Snd.play("click"); askEndTurn(); });
   $("#btn-ready").addEventListener("click", () => { Snd.play("click"); if (G && !G.busy) nextUnit(); });
@@ -5404,7 +5506,7 @@
   const DTK = ["slash", "pierce", "blunt", "fire", "frost", "light", "holy", "shadow"];
   const DTMAG = { fire: 1, frost: 1, light: 1, holy: 1, shadow: 1 };
   const dtName = (k) => (DTMAG[k] ? "Magic · " : "") + DTN[k];
-  const DT_U = { shield: "slash", bow: "pierce", rider: "pierce", polearm: "pierce", forager: "blunt", cook: "blunt", brute: "blunt", siege: "blunt", flyer: "slash", sellsword: "slash", bouncer: "blunt", duelist: "slash", marksman: "pierce", axeman: "slash", ranger: "pierce", slinger: "blunt", skel: "slash", wolf: "pierce", troll: "blunt", trollking: "blunt", wight: "frost", swolf: "pierce", sgolem: "blunt", cturret: "pierce", tower: "pierce", watch: "pierce", keep: "pierce", thorn: "pierce", bastion: "pierce", drum: "blunt", venom: "shadow", obelisk: "light", coil: "light", spire: "shadow", heart: "pierce", momba: "slash" };
+  const DT_U = { shield: "slash", bow: "pierce", rider: "pierce", polearm: "pierce", forager: "blunt", cook: "blunt", brute: "blunt", siege: "blunt", flyer: "slash", sellsword: "slash", bouncer: "blunt", duelist: "slash", marksman: "pierce", axeman: "slash", ranger: "pierce", slinger: "blunt", skel: "slash", wolf: "pierce", troll: "blunt", trollking: "blunt", guardian: "blunt", wight: "frost", swolf: "pierce", sgolem: "blunt", cturret: "pierce", tower: "pierce", watch: "pierce", keep: "pierce", thorn: "pierce", bastion: "pierce", drum: "blunt", venom: "shadow", obelisk: "light", coil: "light", spire: "shadow", heart: "pierce", momba: "slash" };
   const DT_MAGE = { humans: "fire", elves: "frost", orcs: "light", undead: "shadow", dwarves: "fire", lizardfolk: "frost", dragonborn: "fire", goblins: "light" };
   const DT_HERO = { warrior: "slash", ranger: "pierce", healer: "holy", bard: "light", rogue: "pierce", summoner: "shadow", artificer: "fire" };
   const ABDT = { backstab: "pierce", assassinate: "pierce", pilfer: "pierce", chord: "light", spiritstorm: "shadow", bomb: "fire", frailty: "shadow" };
@@ -5519,6 +5621,215 @@
   const rv21 = () => !!(G && !G.lc && G.rv >= 21);
   // 5.5: Center Moss Troll returns, The Na'Coby removed (OT² rules v22; Last Call stays v19; old saves untouched)
   const rv22 = () => !!(G && !G.lc && G.rv >= 22);
+  // 6.3 (rules v23): Grand Realm (19x23), Unit-Held Relics & Drop-on-Death Loot, 4 Neutral NPCs (non-building)
+  const rv23 = () => !!(G && !G.lc && G.rv >= 23);
+  const RELICS = {
+    sunblade:   { name: "Sunforged Blade",  kind: "Weapon", desc: "+2 Damage, +1 to Hit", atk: 1, dmg: 2, price: 55, col: "#f0d48e" },
+    hawkeye:    { name: "Hawk-Eye Scope",   kind: "Item",   desc: "+1 Range (ranged) or +1 to Hit (melee), +1 Sight", sight: 1, price: 45, col: "#a8e6c0" },
+    aegis:      { name: "Aegis Charm",      kind: "Item",   desc: "+2 Armor, +4 Max HP", ac: 2, hp: 4, price: 50, col: "#d9b566" },
+    haste:      { name: "Haste Draught",    kind: "Tonic",  desc: "+1 Move permanently", mv: 1, price: 40, col: "#88e6a8" },
+    trollblood: { name: "Trollblood Vial",  kind: "Tonic",  desc: "Regenerate 3 HP at start of your turn", regen: 3, price: 45, col: "#6ed494" },
+    lantern:    { name: "Wayfarer Lantern", kind: "Item",   desc: "+2 Sight, +1 Armor in forest/hills", sight: 2, price: 40, col: "#f6dc98" },
+  };
+  let npcPickUid = null;
+  function equipRelic(u, rKey, opts) {
+    if (!u || !RELICS[rKey]) return null;
+    const prev = u.relic && RELICS[u.relic] ? u.relic : null;
+    if (prev && RELICS[prev].hp) {
+      u.mhp = Math.max(1, u.mhp - RELICS[prev].hp);
+      u.hp = Math.min(u.mhp, u.hp);
+    }
+    u.relic = rKey;
+    if (RELICS[rKey].hp) {
+      u.mhp += RELICS[rKey].hp;
+      if (opts && opts.noHeal) u.hp = u.mhp;
+      else u.hp = Math.min(u.mhp, u.hp + RELICS[rKey].hp);
+    }
+    return prev;
+  }
+  function dropRelicOnDeath(d) {
+    const rKey = d.relic;
+    if (!rKey || !RELICS[rKey]) return;
+    if (RELICS[rKey].hp) { d.mhp = Math.max(1, d.mhp - RELICS[rKey].hp); d.hp = Math.min(d.mhp, d.hp); }
+    delete d.relic;
+    let t = tileAt(d.c, d.r);
+    if (t && t.loot) {
+      const alt = nbrs(d.c, d.r).map(([nc, nr]) => tileAt(nc, nr)).find((x) => x && TER[x.t].cost < 9 && !x.loot);
+      if (alt) t = alt;
+    }
+    if (t) {
+      t.loot = rKey;
+      if (isFriend(d) || seen(t.c, t.r)) {
+        ring(t.c, t.r, "#f0d48e");
+        floatText(t.c, t.r, RELICS[rKey].name, "#f6dc98");
+        log(`<b>${RELICS[rKey].name}</b> drops onto the hex!`, "good");
+      }
+    }
+  }
+  function pickupLoot(u) {
+    if (!u || u.side === "n" || isBld(u) || isCamp(u) || !G.units.includes(u)) return false;
+    const t = tileAt(u.c, u.r);
+    if (!t || !t.loot || !RELICS[t.loot]) return false;
+    const newKey = t.loot;
+    const prev = equipRelic(u, newKey);
+    if (prev) t.loot = prev; else delete t.loot;
+    if (unitSeen(u) || isFriend(u)) {
+      ring(u.c, u.r, "#f0d48e");
+      floatText(u.c, u.r, RELICS[newKey].name, "#f6dc98", true);
+      Snd.play("coin");
+      log(`<b>${uname(u)}</b> claims <b>${RELICS[newKey].name}</b> (${RELICS[newKey].desc})${prev ? `, leaving ${RELICS[prev].name} on the hex` : ""}.`, isFriend(u) ? "good" : "warn");
+    }
+    computeVis();
+    return true;
+  }
+  function npcSpot(prefC, prefR, minBaseDist) {
+    const hearts = G.units.filter((u) => u.type === "heart");
+    let best = null, bestD = 1e9;
+    for (const t of G.map) {
+      if (TER[t.t].cost >= 9 || t.t === "g" || t.t === "G" || t.tav || unitAt(t.c, t.r)) continue;
+      if (hearts.some((h) => hexDist(h, t) < (minBaseDist || 4))) continue;
+      const d = hexDist({ c: prefC, r: prefR }, t) + (t.t === "." || t.t === "r" || t.t === "h" ? 0 : 0.4);
+      if (d < bestD) { bestD = d; best = t; }
+    }
+    return best;
+  }
+  function peddlerStock() {
+    const pool = ["sunblade", "hawkeye", "aegis", "lantern"];
+    const i1 = Math.floor(Math.random() * pool.length);
+    const k1 = pool.splice(i1, 1)[0];
+    const k2 = pool[Math.floor(Math.random() * pool.length)];
+    return [{ key: k1, price: RELICS[k1].price }, { key: k2, price: RELICS[k2].price }];
+  }
+  function placeNPCs() {
+    if (!rv23() || G.mission) return;
+    const mid = Math.floor((ROWS - 1) / 2);
+    const gRelics = ["sunblade", "aegis", "hawkeye"];
+    const spawnGuard = (pc, pr) => {
+      const sp = npcSpot(pc, pr, 4); if (!sp) return null;
+      const u = makeUnit("n", "guardian", sp.c, sp.r);
+      equipRelic(u, gRelics[Math.floor(Math.random() * gRelics.length)], { noHeal: true });
+      return u;
+    };
+    const spawnPeace = (type, pc, pr) => {
+      const sp = npcSpot(pc, pr, 4); if (!sp) return null;
+      const extra = { peace: -1, npc: type };
+      if (type === "peddler") extra.stock = peddlerStock();
+      if (type === "sage") extra.blessedBy = [];
+      return makeUnit("n", type, sp.c, sp.r, extra);
+    };
+    if (G.grand) {
+      spawnGuard(4, mid - 2);
+      spawnPeace("peddler", COLS - 5, mid + 2);
+      spawnPeace("alchemist", 4, mid + 3);
+      spawnPeace("sage", COLS - 5, mid - 3);
+    } else {
+      spawnGuard(2, Math.max(2, mid - 2));
+      const peaceful = ["peddler", "alchemist", "sage"];
+      spawnPeace(peaceful[Math.floor(Math.random() * peaceful.length)], COLS - 3, Math.min(ROWS - 3, mid + 2));
+    }
+  }
+  function adjNPCUnits(npc, side) {
+    const list = G.units.filter((u) => u.side === side && !isBld(u) && !isCamp(u) && hexDist(u, npc) === 1);
+    list.sort((a, b) => (b.type === "hero" ? 1 : 0) - (a.type === "hero" ? 1 : 0));
+    return list;
+  }
+  function npcPanel(u) {
+    const my = me(), myTurn = G.side === my && !G.busy, P = G.P[my];
+    const adj = adjNPCUnits(u, my);
+    let target = adj.find((x) => x.id === npcPickUid) || adj[0] || null;
+    if (target) npcPickUid = target.id;
+    let h = `<div class="p-head">${tokenImg("m", u.type)}<div><h3>${uname(u)}</h3><p class="sub role-line">${roleTxt(u)}</p><p class="sub">Peaceful Neutral NPC</p></div></div><p class="sub">${UT[u.type].desc}</p>`;
+    if (!adj.length) {
+      h += `<div class="npc-card"><p class="sub">Move any non-building unit adjacent to <b>${uname(u)}</b> to interact.</p></div>`;
+      return h;
+    }
+    h += `<div class="npc-card"><p class="npc-who">For unit: <b>${uname(target)}</b> (${target.hp}/${target.mhp} HP${target.relic && RELICS[target.relic] ? ` · holds ${RELICS[target.relic].name}` : ""})</p>`;
+    if (adj.length > 1) {
+      h += `<div class="acts">${adj.map((x) => `<button data-act="npc-pick-${x.id}" ${x.id === target.id ? "disabled" : ""}>${uname(x)}<small>${x.id === target.id ? "Selected" : "Switch"}</small></button>`).join("")}</div>`;
+    }
+    const acts = [];
+    if (u.npc === "peddler") {
+      const stock = u.stock || [];
+      if (!stock.length) h += `<p class="sub">Sold out — the Peddler's pack is empty.</p>`;
+      stock.forEach((it, idx) => {
+        const RL = RELICS[it.key]; if (!RL) return;
+        const ok = myTurn && P && P.gold >= it.price;
+        acts.push(`<button data-act="npc-buy-${idx}-${target.id}" ${ok ? "" : "disabled"} title="${RL.desc}">Buy ${RL.name}<small>${it.price}g · ${RL.desc}</small></button>`);
+      });
+    } else if (u.npc === "alchemist") {
+      const offers = [
+        { k: "haste", name: "Haste Draught", price: 40, desc: "+1 Move permanently" },
+        { k: "trollblood", name: "Trollblood Vial", price: 45, desc: "Regen 3 HP / turn" },
+        { k: "salve", name: "Healing Salve", price: 15, desc: "Restore +10 HP now", needHurt: true },
+      ];
+      for (const o of offers) {
+        const hurtOk = !o.needHurt || target.hp < target.mhp;
+        const ok = myTurn && P && P.gold >= o.price && hurtOk;
+        acts.push(`<button data-act="npc-alc-${o.k}-${target.id}" ${ok ? "" : "disabled"} title="${o.desc}">${o.name}<small>${o.price}g · ${!hurtOk ? "Full HP" : o.desc}</small></button>`);
+      }
+    } else if (u.npc === "sage") {
+      const used = Array.isArray(u.blessedBy) && u.blessedBy.includes(my);
+      if (used) h += `<p class="sub">The Wayfarer Sage has already blessed your army.</p>`;
+      else acts.push(`<button data-act="npc-sage-${target.id}" ${myTurn ? "" : "disabled"}>Receive Blessing<small>Free · +60 Hero XP, 6-hex reveal, +2 Armor (2t)</small></button>`);
+    }
+    if (acts.length) h += `<div class="acts${acts.length > 2 ? " many" : ""}">${acts.join("")}</div>`;
+    h += `</div>`;
+    return h;
+  }
+  function npcBuyRelic(side, npc, idx, uid) {
+    if (!rv23() || !npc || npc.npc !== "peddler" || !npc.stock || !npc.stock[idx]) return false;
+    const u = byId(uid), P = G.P[side];
+    if (!u || u.side !== side || isBld(u) || isCamp(u) || hexDist(u, npc) !== 1 || !P) return false;
+    const item = npc.stock[idx], RL = RELICS[item.key];
+    if (!RL || P.gold < item.price) return false;
+    P.gold -= item.price; gOut(side, item.price);
+    const prev = equipRelic(u, item.key);
+    if (prev) { const t = tileAt(u.c, u.r); if (t) t.loot = prev; }
+    npc.stock.splice(idx, 1);
+    ring(u.c, u.r, "#f0d48e"); floatText(u.c, u.r, RL.name, "#f6dc98", true); Snd.play("coin");
+    log(`<b>${uname(u)}</b> buys <b>${RL.name}</b> from the Wandering Peddler for ${item.price} gold.`, "good");
+    computeVis();
+    return true;
+  }
+  function npcBuyAlchemist(side, npc, kind, uid) {
+    if (!rv23() || !npc || npc.npc !== "alchemist") return false;
+    const u = byId(uid), P = G.P[side];
+    if (!u || u.side !== side || isBld(u) || isCamp(u) || hexDist(u, npc) !== 1 || !P) return false;
+    if (kind === "salve") {
+      if (P.gold < 15 || u.hp >= u.mhp) return false;
+      P.gold -= 15; gOut(side, 15);
+      const amt = Math.min(10, u.mhp - u.hp);
+      heal(u, amt, true); ring(u.c, u.r, "#88e6a8"); Snd.play("heal");
+      log(`<b>${uname(u)}</b> drinks a <b>Healing Salve</b> from the Hedge Alchemist (+${amt} HP).`, "good");
+      return true;
+    }
+    const price = kind === "haste" ? 40 : kind === "trollblood" ? 45 : 0;
+    const RL = RELICS[kind];
+    if (!price || !RL || P.gold < price) return false;
+    P.gold -= price; gOut(side, price);
+    const prev = equipRelic(u, kind);
+    if (prev) { const t = tileAt(u.c, u.r); if (t) t.loot = prev; }
+    ring(u.c, u.r, "#88e6a8"); floatText(u.c, u.r, RL.name, "#f6dc98", true); Snd.play("coin");
+    log(`<b>${uname(u)}</b> claims <b>${RL.name}</b> from the Hedge Alchemist for ${price} gold.`, "good");
+    computeVis();
+    return true;
+  }
+  function npcSageBless(side, npc, uid) {
+    if (!rv23() || !npc || npc.npc !== "sage") return false;
+    const u = byId(uid);
+    if (!u || u.side !== side || isBld(u) || isCamp(u) || hexDist(u, npc) !== 1) return false;
+    if (!Array.isArray(npc.blessedBy)) npc.blessedBy = [];
+    if (npc.blessedBy.includes(side)) return false;
+    npc.blessedBy.push(side);
+    grantXP(side, 60);
+    u.sageAc = 2;
+    for (const t of G.map) if (hexDist(t, npc) <= 6) { const k = key(t.c, t.r); G.explored[k] = 1; vis[k] = 1; }
+    fogDirty = true;
+    ring(npc.c, npc.r, "#f0d48e"); ring(u.c, u.r, "#88e6a8");
+    floatText(u.c, u.r, "+60 XP · +2 AC", "#f6dc98", true); Snd.play("level");
+    log(`<b>Wayfarer Sage</b> blesses ${uname(u)}: <b>+60 Hero XP</b>, wide fog reveal, and <b>+2 Armor</b> for 2 turns!`, "good");
+    return true;
+  }
   const MAGE_ELEMS = ["fire", "frost", "light", "holy", "shadow"];
   const ELEM_COL = { fire: "#f4c868", frost: "#8ce6ff", light: "#d6c4ff", holy: "#fff4cf", shadow: "#b88cf0" };
   const ELEM_RGB = { fire: "255,214,120", frost: "136,236,255", light: "214,196,255", holy: "255,244,196", shadow: "184,140,240" };
@@ -6236,7 +6547,7 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u57", smithy: "img/smithy-mini.webp?v=u57", larder: "img/cellar-mini.webp?v=u57" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u58", smithy: "img/smithy-mini.webp?v=u58", larder: "img/cellar-mini.webp?v=u58" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================
@@ -7290,7 +7601,7 @@
 
   // ---------------- online play ----------------
   function packState() {
-    const snap = { v: G.v, st: G.st || undefined, ben: G.ben || undefined, m31: G.m31 || undefined, solo: G.solo || undefined, teams: G.teams || undefined, local4: G.local4 || undefined, fac: G.fac || undefined, hcls: G.hcls || undefined, clan: G.clan || undefined, diff: G.diff, turn: G.turn, side: G.side, over: G.over, winner: G.winner || null, map: G.map, units: G.units, P: Object.fromEntries(order().map((sd) => [sd, objP(sd)])), cols: G.cols || undefined, rows: G.rows || undefined, rv: G.rv || undefined, sk: G.sk || undefined, cap: G.cap || undefined, skEnd: G.skEnd || undefined, fb: G.fb || undefined, lo: G.lo || undefined, order: G.order || undefined, out: G.out || undefined, bots: G.bots || undefined, started: G.started || undefined, aim: G.aim || undefined, wx: G.wx || undefined, wxo: G.wxo || undefined, log: G.log.slice(-20), quests: G.quests, stats: G.stats, rumor: G.rumor, idSeq };
+    const snap = { v: G.v, st: G.st || undefined, ben: G.ben || undefined, m31: G.m31 || undefined, solo: G.solo || undefined, teams: G.teams || undefined, local4: G.local4 || undefined, fac: G.fac || undefined, hcls: G.hcls || undefined, clan: G.clan || undefined, diff: G.diff, turn: G.turn, side: G.side, over: G.over, winner: G.winner || null, map: G.map, units: G.units, P: Object.fromEntries(order().map((sd) => [sd, objP(sd)])), cols: G.cols || undefined, rows: G.rows || undefined, rv: G.rv || undefined, sk: G.sk || undefined, grand: G.grand || undefined, cap: G.cap || undefined, skEnd: G.skEnd || undefined, fb: G.fb || undefined, lo: G.lo || undefined, order: G.order || undefined, out: G.out || undefined, bots: G.bots || undefined, started: G.started || undefined, aim: G.aim || undefined, wx: G.wx || undefined, wxo: G.wxo || undefined, log: G.log.slice(-20), quests: G.quests, stats: G.stats, rumor: G.rumor, idSeq };
     return JSON.parse(JSON.stringify(snap));
   }
   function objP(side) {
@@ -7890,7 +8201,7 @@
 
   // Test hooks only when ?test=1 is on the URL (not in normal play).
   if (/[?&]test=1(?:&|$)/.test(location.search) || (function () { try { return sessionStorage.getItem("onyx-test") === "1"; } catch (e) { return false; } })()) {
-    window.__onyxOW = { rvOW, rv21, rv22, canOverwatch, armOverwatch, owCanTrigger, setHeroElem, myHeroElem, dtOf, train, setTrainElem: (e) => { if (MAGE_ELEMS.includes(e)) trainMageElem = e; } };
+    window.__onyxOW = { rvOW, rv21, rv22, rv23, RELICS, equipRelic, pickupLoot, placeNPCs, npcBuyRelic, npcBuyAlchemist, npcSageBless, mapSizePref, setMapSize, canOverwatch, armOverwatch, owCanTrigger, setHeroElem, myHeroElem, dtOf, train, setTrainElem: (e) => { if (MAGE_ELEMS.includes(e)) trainMageElem = e; } };
   window.__onyx = {
       get G() { return G; }, endTurn, start, nextUnit, heart, kill, endGame, center, toScreen, reach, unitAt, cam,
       lc: { select: (u) => selectUnit(u), setTab: (t) => { panelTab = t; updateUI(); }, LCC2, LCK, SVU, lcAmputate, lcResearch, lcLOS, lcMotion, motionOf: (a, d) => motionOf(a, d), lcSniff, lcFloorIt, floorPaths, lcTraits, lcFenceZap, lcAllyRecruit, lcDogFor, lcFace, habReady: (u, A) => habReady(u, A), habTargets: (u, id) => habTargets(u, id), habSpots: (u, A) => habSpots(u, A), heroMoves: (u) => heroMoves(u), train: (s, t) => train(s, t), reach: (u) => reach(u), st: (u) => st(u), canTarget: (a, d) => canTarget(a, d), lcRender, lcClassDetail, fbList: (u) => fbList(u), lcNew,lcStart, lcOpts, lcLoad, lcHasSave, lcSpawn, lcHordePhase, lcAfterStart, lcBite, lcTurnZ, lcScavenge, lcWx, lcFlow, lcArt, lcBuy, lcResults, lcRandomMap, get G() { return G; }, endTurn: () => endTurn(), endGame: (w) => endGame(w), useAbility: (u, id, t) => useAbility(u, id, t), attack: (a, d, o) => attack(a, d, o), kill: (d, a) => kill(d, a), renderPanel: () => renderPanel(), save: () => save(), heart, makeUnit, openStats },

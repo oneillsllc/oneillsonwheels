@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
 <link rel="preload" href="../assets/fonts/cinzel-decorative-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/cinzel-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="onyx.css?v=u57">
+<link rel="stylesheet" href="onyx.css?v=u58">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -93,7 +93,7 @@
     <button type="button" class="btn gold" data-go="stats-close">Back to the table</button>
   </div>
 </div>
-<div id="mombacard" hidden role="dialog" aria-label="Warrior Black Momba joins"><div class="mc-in"><img src="img/momba-mini.webp?v=u57" alt="" loading="lazy" decoding="async"><div><small>A champion kneels</small><b>Warrior Black Momba</b><span class="mc-army">joins your army</span><i>Respawn him at your Tavern for 100 gold if he falls.</i></div></div></div>
+<div id="mombacard" hidden role="dialog" aria-label="Warrior Black Momba joins"><div class="mc-in"><img src="img/momba-mini.webp?v=u58" alt="" loading="lazy" decoding="async"><div><small>A champion kneels</small><b>Warrior Black Momba</b><span class="mc-army">joins your army</span><i>Respawn him at your Tavern for 100 gold if he falls.</i></div></div></div>
 <div id="endwarn" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="ew-title">
   <div class="modal-card">
     <h3 id="ew-title">Units still ready</h3>
@@ -128,7 +128,7 @@
 <section id="title" class="screen open">
   <div class="title-wrap">
     <figure class="t-hero">
-      <img src="img/tavern-hero.webp?v=u57" srcset="img/tavern-hero-640.webp?v=u57 720w, img/tavern-hero.webp?v=u57 1024w" sizes="(min-width: 900px) and (min-height: 561px) min(560px, 44vw), min(340px, 86vw)" alt="The O'Neills tavern at dusk, flying the O'Neills on Wheels Tavern Tactics flag" width="1024" height="1024" decoding="async" fetchpriority="high">
+      <img src="img/tavern-hero.webp?v=u58" srcset="img/tavern-hero-640.webp?v=u58 720w, img/tavern-hero.webp?v=u58 1024w" sizes="(min-width: 900px) and (min-height: 561px) min(560px, 44vw), min(340px, 86vw)" alt="The O'Neills tavern at dusk, flying the O'Neills on Wheels Tavern Tactics flag" width="1024" height="1024" decoding="async" fetchpriority="high">
     </figure>
     <h1><span>O'Neills</span> Tavern Tactics</h1>
     <p class="t-sub">A tabletop skirmish of dice, heroes and hot suppers</p>
@@ -180,6 +180,7 @@
     <div class="clspick mini" data-for="ai"></div>
     <label class="clan-field mini"><span class="t-note">Their clan / army name <i>(optional)</i></span><input class="clan-in" data-for="ai" maxlength="24" placeholder="Leave blank for the faction name" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="The computer's clan or army name"></label>
     <div class="wxpick" role="group" aria-label="Table conditions"><p class="t-note">Table conditions</p><label class="chk"><input type="checkbox" data-wx="dn" checked> <span>Day &amp; night</span></label><label class="chk"><input type="checkbox" data-wx="w" checked> <span>Weather</span></label></div>
+    <div class="mappick" role="group" aria-label="Map size"><p class="t-note">Map size</p><div class="map-row"><button type="button" class="mp-btn on" data-go="map-classic" aria-pressed="true"><b>Classic</b><span>Standard table · 2 neutral NPCs</span></button><button type="button" class="mp-btn" data-go="map-grand" aria-pressed="false"><b>Grand Realm</b><span>19×23 frontier · extra mines, ruins &amp; all 4 NPCs</span></button></div></div>
     <div class="diffs">
       <button class="diff" data-go="sk-apprentice"><b>Apprentice</b><span>The Court is slow to gather and short on coin.</span></button>
       <button class="diff rec" data-go="sk-adventurer"><b>Adventurer</b><span>The house special, served quick.</span></button>
@@ -234,7 +235,7 @@
 <!-- difficulty -->
 <section id="lastcall" class="screen">
   <div class="sheet lc-sheet">
-    <img class="lc-art" src="img/lc/title.webp?v=u57" loading="lazy" decoding="async" alt="O'Neills boarded up at night in a bayou town, survivors on the porch and the dead coming up the road" width="1280" height="720">
+    <img class="lc-art" src="img/lc/title.webp?v=u58" loading="lazy" decoding="async" alt="O'Neills boarded up at night in a bayou town, survivors on the porch and the dead coming up the road" width="1280" height="720">
     <h2>OT²: Last Call</h2>
     <p class="lead">The power is out across the parish and the dead are walking. Board up O'Neills, scavenge the town, and hold out until dawn, or get the radio working and call the chopper.</p>
     <p class="t-note">Players: who's with you?</p>
@@ -269,6 +270,7 @@
     <div class="clspick mini" data-for="ai"></div>
     <label class="clan-field mini"><span class="t-note">Their clan / army name <i>(optional)</i></span><input class="clan-in" data-for="ai" maxlength="24" placeholder="Leave blank for the faction name" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="The computer's clan or army name"></label>
     <div class="wxpick" role="group" aria-label="Table conditions"><p class="t-note">Table conditions</p><label class="chk"><input type="checkbox" data-wx="dn" checked> <span>Day &amp; night</span></label><label class="chk"><input type="checkbox" data-wx="w" checked> <span>Weather</span></label></div>
+    <div class="mappick" role="group" aria-label="Map size"><p class="t-note">Map size</p><div class="map-row"><button type="button" class="mp-btn on" data-go="map-classic" aria-pressed="true"><b>Classic</b><span>Standard table · 2 neutral NPCs</span></button><button type="button" class="mp-btn" data-go="map-grand" aria-pressed="false"><b>Grand Realm</b><span>19×23 frontier · extra mines, ruins &amp; all 4 NPCs</span></button></div></div>
     <div class="diffs">
       <button class="diff" data-go="diff-apprentice"><b>Apprentice</b><span>A gentle supper. The Court is slow to gather and short on coin.</span></button>
       <button class="diff rec" data-go="diff-adventurer"><b>Adventurer</b><span>The house special. A fair fight, about twenty minutes.</span></button>
@@ -584,20 +586,20 @@
 </section>
 
 <!-- 5.4.1: Supabase realtime SDK is lazy-loaded by js/net.js only when entering an online room -->
-<script src="js/juice.js?v=u57"></script>
-<script src="js/audio.js?v=u57"></script>
-<script src="js/dice.js?v=u57"></script>
-<script src="js/art.js?v=u57"></script>
-<script src="js/terrain3d.js?v=u57"></script>
-<script src="js/figs.js?v=u57"></script>
-<script src="js/battle.js?v=u57"></script>
-<script src="js/fx43.js?v=u57"></script>
-<script src="js/net.js?v=u57"></script>
-<script src="js/pad.js?v=u57"></script>
-<script src="js/tavern-hub.js?v=u57"></script>
-<script src="js/saveslots.js?v=u57"></script>
-<script src="js/game.js?v=u57"></script>
-<script src="js/guide.js?v=u57"></script>
-<script src="js/guide-ui.js?v=u57"></script>
+<script src="js/juice.js?v=u58"></script>
+<script src="js/audio.js?v=u58"></script>
+<script src="js/dice.js?v=u58"></script>
+<script src="js/art.js?v=u58"></script>
+<script src="js/terrain3d.js?v=u58"></script>
+<script src="js/figs.js?v=u58"></script>
+<script src="js/battle.js?v=u58"></script>
+<script src="js/fx43.js?v=u58"></script>
+<script src="js/net.js?v=u58"></script>
+<script src="js/pad.js?v=u58"></script>
+<script src="js/tavern-hub.js?v=u58"></script>
+<script src="js/saveslots.js?v=u58"></script>
+<script src="js/game.js?v=u58"></script>
+<script src="js/guide.js?v=u58"></script>
+<script src="js/guide-ui.js?v=u58"></script>
 </body>
 </html>

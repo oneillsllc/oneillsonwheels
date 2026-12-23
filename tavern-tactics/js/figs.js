@@ -289,6 +289,11 @@
   DRAW.ranger = () => { const P = { ...PAL.neutral, cloth: "#3e5a3a", cloak: "#2e4a2e" }; humanoid(P, { col: P.cloth, cape: 1, hat: (y) => hood(P, y), wh: [-9, -16], oh: [11, -16], off: () => bow(12, -36, 2, P, true) }); };
   DRAW.slinger = () => { const P = { ...PAL.neutral, cloth: "#7a8a3e", hair: "#6a4424" }; humanoid(P, { scale: 0.8, lift: 1, col: P.cloth, hair: true, wh: [-11, -24], weapon: () => { curve([[-11, -24], [-13, -30], [-9, -34]], 0.7, "#c9b48a"); circ(-9, -34, 1.6, "#8a8680"); } }); };
   DRAW.cart = () => { const w = "#8a6a3e"; poly([[-15, -13], [13, -13], [14, -4], [-16, -4]], w); X.strokeStyle = dk(w, 0.5); X.lineWidth = 0.7; for (let x = -12; x < 13; x += 5) { X.beginPath(); X.moveTo(x, -13); X.lineTo(x, -4); X.stroke(); } for (const x of [-11, 9]) circ(x, -1, 4.3, dk(w, 0.25)); ell(-6, -16, 4, 3.4, "#7a5a32"); ell(3, -17, 4, 3.6, "#b49a6a"); ell(9, -15.5, 3, 2.5, "#9a7a48"); };
+  // 6.3 (v23): 4 new neutral NPC silhouettes (emerald & antique gold only, 0% red)
+  DRAW.guardian = () => { const P = { ...PAL.neutral, cloth: "#1c4a38", metal: "#c8a95a", trim: "#f0d48e" }; humanoid(P, { scale: 1.08, col: "#25493a", wide: 1, sh: 9.5, waist: 8.8, hemW: 9.8, mail: true, trim: "#d9b566", cape: 1, capeCol: "#153629", hat: (y) => { helm(P, y, { nasal: true, col: "#c8a95a" }); circlet(y + 1, "#f6dc98"); }, wh: [-11, -14], oh: [10.5, -13], weapon: () => sword(-11, -14, 21, -0.22, P), off: () => { shield(11, -12, P, { field: "#184737", rim: "#d9b566", emb: "#f6dc98" }); glow(0, -16, 7, "#88e6a8", 0.35); } }); };
+  DRAW.peddler = () => { const P = { ...PAL.neutral, cloth: "#285842", cloak: "#1d4232", leather: "#7a5c34" }; humanoid(P, { col: P.cloth, cape: 1, capeCol: P.cloak, trim: "#d9b566", hat: (y) => { ell(0, y - 2.2, 8.2, 2.2, "#4a3c24"); ell(0, y - 4.4, 4.6, 2.8, "#5c4a2c"); line(-4.5, y - 3, 4.5, y - 3, 1.1, "#d9b566"); }, wh: [-10, -12], oh: [9, -15], weapon: () => { line(-10, 3, -12, -33, 1.9, "#6e5230"); circ(-12.2, -34, 2.2, "#f0d48e"); }, off: () => { poly([[5, -22], [13.5, -20], [14, -9], [5.5, -8]], "#6d502c"); line(6, -15, 13.5, -14.5, 1.4, "#d9b566"); circ(9.8, -14.7, 1.6, "#f6dc98"); } }); };
+  DRAW.alchemist = () => { const P = { ...PAL.neutral, cloth: "#1f5440", cloak: "#163e2e", glow: "#88e6a8" }; humanoid(P, { robe: 1, robeCol: P.cloth, trim: "#d9b566", hat: (y) => hood(P, y, P.cloak), wh: [-10, -14], oh: [10, -16], weapon: () => { line(-9.5, -13, -10.5, -22, 1.4, "#d9b566"); circ(-10.5, -25, 3.8, "#2a7a54"); glow(-10.5, -25, 9, "#88e6a8", 0.45); circ(-10.5, -25, 1.8, "#d4ffe2"); }, off: () => { circ(8.5, -12, 2.1, "#88e6a8"); circ(11.5, -10.5, 1.8, "#f0d48e"); } }); };
+  DRAW.sage = () => { const P = { ...PAL.neutral, cloth: "#1b4d44", cloak: "#133932", glow: "#f6dc98" }; humanoid(P, { scale: 1.03, robe: 1, robeCol: P.cloth, trim: "#f0d48e", beard: "#e6dec8", hat: (y) => { circlet(y, "#f6dc98"); glow(0, y - 5, 11, "#f0d48e", 0.3); }, wh: [-10, -12], weapon: () => staff(-10, 3, -39, P, "#f6dc98") }); };
   // ---- base: team metal rim, faction band, team enamel top
   const TEAMM = { p: "p", e: "e", q: "q", f: "f", n: "n", m: "m" };
   function base(side, fac, r, hero) {
@@ -363,7 +368,7 @@
     a.img.decoding = "async";
     a.img.onload = () => { a.ok = true; for (const k in cache) delete cache[k]; F.rev++; try { window.dispatchEvent(new Event("onyx-figs")); } catch (e) { /* old browsers */ } };
     a.img.onerror = () => { a.fail = true; };
-    a.img.src = F.base + (fac === "summons" ? "hero-summons" : fac.startsWith("h_") ? "heroes-" + fac.slice(2) : fac) + ".webp?v=u57";
+    a.img.src = F.base + (fac === "summons" ? "hero-summons" : fac.startsWith("h_") ? "heroes-" + fac.slice(2) : fac) + ".webp?v=u58";
     return a;
   };
   F.ready = (fac) => !!(AT[fac] && AT[fac].ok);

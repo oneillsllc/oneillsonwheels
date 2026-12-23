@@ -23,6 +23,17 @@
 
   const PATCH_NOTES = [
     {
+      id: "u58", version: "6.3", date: "2026-12-23", title: "OT² 6.3: Grand Realm, Wandering NPCs & Unit-Held Relics", tag: "New",
+      summary: "Play on the new 19×23 Grand Realm frontier, hunt or visit 4 new Neutral NPCs, equip unit-held Relics that drop on death, and march faster with the fixed Spiced Road Ale.",
+      items: [
+        "<b>Grand Realm Map Size (19×23):</b> Choose <b>Classic</b> or <b>Grand Realm</b> on the Skirmish and Versus Computer setup screens. Grand Realm opens a sprawling 19×23 frontier packed with extra gold mines, ruins and all 4 Neutral NPCs.",
+        "<b>Unit-Held Relics &amp; Drop-on-Death Loot:</b> Units can now hold 1 of 6 Relics (<b>Sunforged Blade</b>, <b>Hawk-Eye Scope</b>, <b>Aegis Charm</b>, <b>Haste Draught</b>, <b>Trollblood Vial</b>, <b>Wayfarer Lantern</b>) shown as an antique-gold diamond badge on the piece. When a relic-bearer falls, its relic drops onto the hex as glowing loot for the first unit to step onto it!",
+        "<b>4 New Neutral NPCs (non-building):</b> Slay the <b>Relic Guardian</b> to claim the weapon or charm it guards; step next to the peaceful <b>Wandering Peddler</b> to buy held relics, the <b>Hedge Alchemist</b> for permanent tonics or a Healing Salve, or the <b>Wayfarer Sage</b> for a free one-time blessing (+60 Hero XP, 6-hex fog reveal and +2 Armor for 2 turns).",
+        "<b>Spiced Road Ale Fix:</b> Ordering Spiced Road Ale in the Tavern Hub now properly preserves its +1 Move bonus through Turn 1 of every Story Chapter (and Arcane Cider preserves its Turn 1 +1 Attack).",
+        "<b>Rules v23:</b> All new Relic, Loot and Neutral NPC mechanics are gated to OT² rules v23 so existing v22 saves, Story chapters, Last Call (v19) and live online rooms stay 100% compatible.",
+      ],
+    },
+    {
       id: "u57", version: "6.2.1", date: "2026-12-23", title: "OT² 6.2.1: 3v1 Team Setup Fixed", tag: "Fix",
       bullets: [
         "<b>Pick your 3v1 teams:</b> the <b>3v1 Siege</b> screen now shows all four seats (<b>You</b>, <b>Computer 2</b>, <b>Computer 3</b>, <b>Computer 4</b>), each with <b>Three</b> and <b>Lone</b> buttons, so you choose exactly who fights on the team of three and who is the <b>Lone Champion</b>.",
@@ -725,6 +736,15 @@
         { title: "Load a saved game", added: "u54", body: "Tap <b>Load</b> (or <b>Load Game</b>) to open the same window in Load mode. The <b>Autosave</b> is listed first, then Slots 1–4. Each one shows its mode (Story, Mission, Skirmish, Last Call), the chapter or match name, the turn and when it was saved. Tap <b>Load</b> to jump straight back in, even if you are in a different mode, such as Last Call.", tip: "<b>Clear</b> removes a slot you no longer need; it asks once before clearing." },
         { title: "Load from the title screen and Tavern Hub", added: "u54", body: "The <b>title screen</b> and the <b>Last Call</b> screen both have a <b>Load Game</b> button with a small gold count of your saved games. In the <b>Tavern Hub</b>, a <b>Load</b> button appears in the header next to <b>Title</b> whenever a saved game exists, so you can jump back into a mid-chapter save." },
         { title: "Online rooms", added: "u54", body: "Online matches save themselves to the live room, so manual slots are for local games. In an online room, <b>Save</b> explains this, and <b>Load</b> can still switch you to a local saved game." },
+      ],
+    },
+    {
+      id: "grand-frontier", icon: "ruins", title: "Grand Realm, Relics & Wandering NPCs", blurb: "Bigger 19×23 battles, unit-held Relics that drop on death, and 4 Neutral NPCs.", added: "u58",
+      steps: [
+        { title: "Grand Realm (19×23) Map Size", added: "u58", body: "On the <b>Skirmish</b> and <b>Versus Computer</b> setup screens, toggle <b>Map size</b> between <b>Classic</b> and <b>Grand Realm (19×23)</b>. Grand Realm adds wide flanks, extra gold mines and ruins, and guarantees all 4 Neutral NPCs on the frontier. Classic v23 tables also feature 2 Neutral NPCs so you can hunt or visit them on smaller boards too.", tip: "Your Map size preference is saved automatically, and Manual Save Slots remember which board size each save used." },
+        { title: "Unit-Held Relics & Drop-on-Death Loot", added: "u58", body: "Any non-building unit can hold a <b>Relic</b> — marked with an antique-gold diamond pip on the board and detailed in the unit panel: <b>Sunforged Blade</b> (+2 Damage, +1 to Hit), <b>Hawk-Eye Scope</b> (+1 Range on ranged or +1 to Hit on melee, +1 Sight), <b>Aegis Charm</b> (+2 Armor, +4 Max HP), <b>Haste Draught</b> (+1 Move permanently), <b>Trollblood Vial</b> (Regenerate 3 HP each turn), or <b>Wayfarer Lantern</b> (+2 Sight, +1 Armor in forest/hills). If a relic-bearer falls, the relic drops onto that hex as glowing gold loot — the first unit to step onto it equips it immediately (swapping if it already holds one)!" },
+        { title: "Relic Guardian", added: "u58", body: "The <b>Relic Guardian</b> is a tough neutral mini-boss (28 HP, AC 15, +5 to hit) holding a Sunforged Blade, Aegis Charm or Hawk-Eye Scope. It guards its post without building a base. Slay it for 75 XP, 30 gold and its dropped Relic!", tip: "Bring two units so one can scoop up the dropped Relic right after the finishing blow." },
+        { title: "Peddler, Alchemist & Wayfarer Sage", added: "u58", body: "Three peaceful neutral NPCs roam the frontier and cannot be attacked. Move any non-building unit adjacent to them and tap the NPC (or the <b>Visit</b> button on your unit): the <b>Wandering Peddler</b> sells 2 held Relics for gold; the <b>Hedge Alchemist</b> brews permanent <b>Haste Draughts</b> (40g), <b>Trollblood Vials</b> (45g) and instant <b>Healing Salves</b> (+10 HP, 15g); and the <b>Wayfarer Sage</b> grants a free one-time blessing per side (+60 Hero XP, a 6-hex fog reveal and +2 Armor for 2 turns)." },
       ],
     },
   ];
