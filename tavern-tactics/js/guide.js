@@ -23,6 +23,19 @@
 
   const PATCH_NOTES = [
     {
+      id: "u59", version: "6.4", date: "2026-12-23", title: "OT² 6.4: Endless Tavern Run (Roguelike Streak Mode)", tag: "New",
+      summary: "Push an escalating roguelike streak with any of the 8 factions — carry your Hero XP, held Relics and recruited allies between rounds, draft 1 of 3 Run Boons, upgrade at the Hearth & Smithy, and battle Boss Rounds every 3rd fight!",
+      items: [
+        "<b>Endless Tavern Run:</b> Launch from the Title screen (showing your active round or Best Streak) or quick-switch straight from the Campaign Tavern Hub header. Pick any of the <b>8 Factions</b> and any Hero Class.",
+        "<b>Carry-Over Hero XP, Relics &amp; Allies:</b> Every victory carries your Hero's earned XP and whatever <b>Relic</b> your Hero is holding straight into the next round, alongside recruited 0-supply allies like <b>Wren the Ranger</b>, <b>Dwarf Axeman</b> and <b>Sellsword Captain</b>.",
+        "<b>Pick 1 of 3 Run Boons:</b> After every win, draft 1 of 3 Boons (War Chest, Iron Banner, Quickmarch, Sharpened Steel, Arcane Ward, Veteran's Drill, Relic Cache, Extra Forager, or Ally Recruitment).",
+        "<b>Hearth &amp; Smithy Between Rounds:</b> Spend Run Gold earned from wins (doubled on Boss Rounds) on next-round Hearth meals (Tavern Stew, Spiced Road Ale, War Feast) and permanent run-long Smithy ranks (Honed Blades, Tempered Mail, Tavern Banner).",
+        "<b>Escalating Modifiers &amp; Boss Rounds:</b> Preview your next opponent, board size and modifier — <b>Gold Rush</b>, <b>Relic Hunt</b>, <b>Fogless Blitz</b>, or a <b>★ Boss Round</b> on Grand Realm (19×23) every 3rd round featuring a relic-bearing Boss Hero and Champion escort.",
+        "<b>Manual Save &amp; Load Slots:</b> Mid-round Endless Tavern Run matches save and load cleanly in the 4 Manual Save Slots alongside Skirmish, Story Campaign, Missions and Last Call.",
+      ],
+      lesson: "endless-run", step: 0,
+    },
+    {
       id: "u58", version: "6.3", date: "2026-12-23", title: "OT² 6.3: Grand Realm, Wandering NPCs & Unit-Held Relics", tag: "New",
       summary: "Play on the new 19×23 Grand Realm frontier, hunt or visit 4 new Neutral NPCs, equip unit-held Relics that drop on death, and march faster with the fixed Spiced Road Ale.",
       items: [
@@ -748,6 +761,16 @@
       ],
     },
   ];
+
+  TUTORIAL_LESSONS.push({
+    id: "endless-run", icon: "hall", title: "Endless Tavern Run (Roguelike Mode)", blurb: "Escalating streaks, carry-over Hero XP & Relics, Run Boons, and Boss Rounds.", added: "u59",
+    steps: [
+      { title: "Starting an Endless Tavern Run", added: "u59", body: "Tap <b>Endless Tavern Run</b> on the Title screen (or <b>Endless Run</b> in the Campaign Tavern Hub header). Choose any of the <b>8 Factions</b> and any Hero Class, then tap <b>Begin Endless Run</b>. Your all-time Best Streak and per-faction bests are tracked automatically.", tip: "Endless Tavern Run saves separately from Story Campaign and Skirmish so you can jump between modes anytime." },
+      { title: "Carry-Over Hero XP, Relics & Recruited Allies", added: "u59", body: "When you win a round, your Hero keeps their earned <b>XP</b> (up to Level 5) and whatever <b>Relic</b> they are holding when the round ends! Any 0-supply allies you recruit through Boons — such as <b>Wren the Ranger</b>, <b>Dwarf Axeman</b> or <b>Sellsword Captain</b> — automatically deploy beside your Tavern every round." },
+      { title: "Run Boons, Hearth & Smithy", added: "u59", body: "Each victory awards <b>Run Gold</b> and offers a choice of <b>1 of 3 Run Boons</b> before the next fight. Between rounds, spend Run Gold at the <b>Hearth</b> for a one-round meal (Tavern Stew, Spiced Road Ale, War Feast) or at the <b>Smithy</b> for permanent run-long upgrades (Honed Blades, Tempered Mail, Tavern Banner)." },
+      { title: "Round Modifiers & ★ Boss Rounds", added: "u59", body: "Check the <b>Next Round Contract</b> card to see your upcoming foe, board size and modifier: <b>Gold Rush</b> (+40 starting gold & +2 mine haul), <b>Relic Hunt</b> (2 extra Relic Guardians), <b>Fogless Blitz</b> (entire map revealed from Turn 1), or a <b>★ Boss Round</b> every 3rd round on Grand Realm (19×23) with a buffed Boss Hero, Champion escort and <b>Double Run Gold</b>!", tip: "You can save mid-round into any of the 4 Manual Save Slots — Endless saves are labeled Endless · Round N." },
+    ],
+  });
 
   window.TT_GUIDE = { PATCH_NOTES, TUTORIAL_LESSONS, NEW_WINDOW: 3 };
 })();

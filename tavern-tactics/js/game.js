@@ -1140,6 +1140,12 @@
       if (u._hubPint) atk += 1;
       if (u.buff && u.buff.hubAtk) atk += u.buff.hubAtk;
     }
+    if (G && G.endless && u.side === "p" && !b.bld) {
+      const en = G.endless;
+      if (en.dmgBonus && dmg) dmg[2] += en.dmgBonus;
+      if (en.atkBonus) atk += en.atkBonus;
+      if (en.acBonus) ac += en.acBonus;
+    }
     if (rv23() && u.relic && RELICS[u.relic]) {
       const RL = RELICS[u.relic];
       if (RL.atk) atk += RL.atk;
@@ -1561,6 +1567,12 @@
   let vis = new Uint8Array(COLS * ROWS), fogDirty = true;
   function computeVis() {
     vis = new Uint8Array(COLS * ROWS);
+    if (G && G.endless && G.endless.mod === "fogless") {
+      vis.fill(1);
+      if (G.explored) G.explored.fill(1);
+      fogDirty = true;
+      return;
+    }
     for (const u of G.units) {
       if (!isFriend(u)) continue;
       const s = st(u).sight;
@@ -2799,7 +2811,8 @@
     if (u.gat) return;
     const room = carryCap(u) - u.cg - u.cp; if (room <= 0) return;
     const t = gatherSpot(u); if (!t) return;
-    const amt = Math.min(room, GATHER[t.t] * (sk() ? SKX[t.t] : 1) + (isDw(u.side) ? 3 : 0)); u.gat = true;
+    const grBonus = (G && G.endless && G.endless.mod === "gold_rush" && (t.t === "g" || t.t === "G")) ? 2 : 0;
+    const amt = Math.min(room, GATHER[t.t] * (sk() ? SKX[t.t] : 1) + (isDw(u.side) ? 3 : 0) + grBonus); u.gat = true;
     if (t.t === "p") u.cp += amt; else u.cg += amt;
     if (show) floatText(u.c, u.r, `+${amt} ${t.t === "p" ? "prov" : "gold"} carried`, "#f0d48e");
   }
@@ -2897,7 +2910,7 @@
     for (const u of G.units) {
       if (u.side !== side) continue;
       u.moved = false; u.acted = false; u.movedDist = 0; u.buff = {}; if (u.gat) u.gat = false; if (u.ow) delete u.ow;
-      if (u._hubT1mv && G.story && G.turn === 1) u.buff.mv = (u.buff.mv || 0) + 1; // 6.2 signature dish & 6.3 Spiced Road Ale fix
+      if (u._hubT1mv && (G.story || G.endless) && G.turn === 1) u.buff.mv = (u.buff.mv || 0) + 1; // 6.2 signature dish & 6.3 Spiced Road Ale fix
       if (u._hubT1atk && G.story && G.turn === 1) u.buff.hubAtk = 1; // 6.3 Arcane Cider Turn-1 Attack fix
       if (u.sageAc > 0) u.sageAc--;
       if (rv23() && u.relic === "trollblood" && !isBld(u) && u.hp < u.mhp) { const tb = Math.min(3, u.mhp - u.hp); heal(u, tb, unitSeen(u)); if (unitSeen(u)) ring(u.c, u.r, "#f0d48e"); }
@@ -3119,7 +3132,7 @@
     try { v4Results(winner); } catch (e) { console.error(e); }
     if (G.lc) { lcResults(winner, iWon); show("result"); updateUI(); return; }
     const mbtn = $("#btn-missions"); if (mbtn) mbtn.hidden = !G.mission;
-    { const sb = $("#btn-story"); if (sb) sb.hidden = true; }
+    { const sb = $("#btn-story"); if (sb) sb.hidden = true; const eb = $("#btn-endless"); if (eb) eb.hidden = true; }
     if (G.mission) {
       const D = mdef(), stars = iWon ? 1 + (G.turn <= D.par ? 1 : 0) + (G.turn <= D.par && !G.mission.fell ? 1 : 0) : 0;
       if (iWon && !G.story) mprogSet(D.id, stars);
@@ -3141,6 +3154,26 @@
       const hero = G.P[me()] && G.P[me()].hero;
       const rewLi = hubRew ? ("<li><b>+" + hubRew.gold + "g</b> Campaign Gold" + (hubRew.win ? (" · +" + hubRew.xp + " XP") : " (regroup)") + "</li>") : "";
       $("#result-stats").innerHTML = "<li><b>" + D.name + "</b></li><li><b>" + G.turn + "</b> turns (par " + D.par + ")</li><li><b>" + s.kills + "</b> foes defeated</li><li><b>" + (s.hired || 0) + "</b> hired</li><li>Hero level <b>" + (hero ? hero.lv : 1) + "</b></li><li>" + (iWon ? ("<b>" + stars + "</b> of 3 stars") : "Try again") + "</li>" + rewLi;
+      $("#result").classList.toggle("win", iWon);
+      show("result"); updateUI(); return;
+    }
+    if (G.endless) {
+      const hero = G.P[me()] && G.P[me()].hero;
+      const eb = $("#btn-endless");
+      if (iWon) {
+        const er = window.OnyxEndless ? window.OnyxEndless.recordVictory({ heroXp: hero ? hero.xp : 0, heroRelic: hero && hero.relic ? hero.relic : null, turns: G.turn, kills: s.kills }) : null;
+        if (eb) { eb.hidden = false; eb.textContent = "Return to Endless Tavern"; }
+        $("#result-title").textContent = "Round " + G.endless.round + " Cleared" + (G.endless.isBoss ? " · ★ Boss Slain!" : "!");
+        $("#result-sub").textContent = er ? ("+" + er.goldEarned + " Run Gold" + (er.isBoss ? " (2× Boss Bounty!)" : "") + (er.newBest ? " · ★ New Best Streak!" : "") + " — Choose 1 of 3 Run Boons at the Tavern.") : "Victory in the Endless Tavern Run!";
+        const relName = hero && hero.relic && RELICS[hero.relic] ? RELICS[hero.relic].name : "None";
+        $("#result-stats").innerHTML = "<li><b>Round " + G.endless.round + "</b>" + (G.endless.isBoss ? " (Boss)" : "") + "</li><li><b>+" + (er ? er.goldEarned : 0) + "g</b> Run Gold</li><li><b>" + G.turn + "</b> turns</li><li><b>" + s.kills + "</b> foes defeated</li><li>Hero Lv. <b>" + (hero ? hero.lv : 1) + "</b> (" + (hero ? hero.xp : 0) + " XP)</li><li>Carried Relic: <b>" + relName + "</b></li>";
+      } else {
+        const ed = window.OnyxEndless ? window.OnyxEndless.recordDefeat({ turns: G.turn, kills: s.kills }) : null;
+        if (eb) { eb.hidden = false; eb.textContent = "View Run Summary"; }
+        $("#result-title").textContent = "Run Over · Round " + G.endless.round;
+        $("#result-sub").textContent = ed ? ("Cleared " + ed.wonRounds + " " + (ed.wonRounds === 1 ? "round" : "rounds") + (ed.newBest ? " — ★ New All-Time Best Streak!" : "") + ".") : "Your Endless Tavern Run has ended.";
+        $("#result-stats").innerHTML = "<li><b>Round " + G.endless.round + "</b> reached</li><li><b>" + (ed ? ed.wonRounds : 0) + "</b> rounds cleared</li><li><b>" + G.turn + "</b> turns</li><li><b>" + s.kills + "</b> foes defeated</li><li>Hero Lv. <b>" + (hero ? hero.lv : 1) + "</b></li>";
+      }
       $("#result").classList.toggle("win", iWon);
       show("result"); updateUI(); return;
     }
@@ -3906,7 +3939,7 @@
   function ensureGameArt() {
     if (gameArtLoaded) return;
     gameArtLoaded = true;
-    Art.load({ tavern: "img/tavern-mini.webp?v=u58", flag: "img/oneills-flag-logo.webp?v=u58", smithy: "img/smithy-mini.webp?v=u58", cellar: "img/cellar-mini.webp?v=u58", momba: "img/momba-mini.webp?v=u58", ntav: "img/roadside-tavern-mini.webp?v=u58" });
+    Art.load({ tavern: "img/tavern-mini.webp?v=u59", flag: "img/oneills-flag-logo.webp?v=u59", smithy: "img/smithy-mini.webp?v=u59", cellar: "img/cellar-mini.webp?v=u59", momba: "img/momba-mini.webp?v=u59", ntav: "img/roadside-tavern-mini.webp?v=u59" });
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
@@ -5287,7 +5320,7 @@
   }
   let curScreen = "title";
   function show(id) {
-    if (window.OnyxT3 && OnyxT3.ensureAssets) { if (id === "lc") OnyxT3.ensureAssets(true); else if (id === "setup" || id === "skirmish" || id === "missions" || id === "story") OnyxT3.ensureAssets(false); }
+    if (window.OnyxT3 && OnyxT3.ensureAssets) { if (id === "lc") OnyxT3.ensureAssets(true); else if (id === "setup" || id === "skirmish" || id === "missions" || id === "story" || id === "endless") OnyxT3.ensureAssets(false); }
     if (id) { renderFacPicks(); renderMapSizePicks(); }
     if (id === "audio") renderAudio();
     curScreen = id || null;
@@ -5316,6 +5349,7 @@
     const go = b.dataset.go;
     Snd.play("click");
     if (go === "new") show("setup");
+    if (go === "endless") { renderEndless(); show("endless"); return; }
     if (go === "lastcall" || go.startsWith("lc-")) { lcGo(go); return; }
     if (go.startsWith("fac-ai-")) setFac(go.slice(7), true);
     else if (go.startsWith("fac-")) setFac(go.slice(4), false);
@@ -5359,7 +5393,7 @@
     if (go === "quick") { Dice.quick = !Dice.quick; document.querySelectorAll(".quick-label").forEach((x) => (x.textContent = Dice.quick ? "Dice: Quick" : "Dice: Full roll")); }
     if (go === "menu") { if (G && !G.busy) { const rs = $("#btn-restart"); if (rs) rs.hidden = isOnline(); const sn = $("#save-note"); if (sn) sn.textContent = isOnline() ? "This match is saved in the cloud. Reopen the link if you drop off." : "Your game saves at the start of every turn."; show("menu"); } }
     if (go === "resume") show(null);
-    if (go === "restart") { if (isOnline()) return; if (G && G.lc) { lcStart(lcOpts()); return; } if (G && G.story) { startStory(G.story.f, G.story.i); return; } if (G && G.mission) { startMission(G.mission.id); return; } const d = G ? G.diff : "adventurer"; const fo = G && G.fac && FAC[G.fac.p] && FAC[G.fac.e] ? { fac: G.fac.p, foeFac: G.fac.e } : {}; if (G && G.hcls && HCL[G.hcls.p] && HCL[G.hcls.e]) Object.assign(fo, { cls: G.hcls.p, foeCls: G.hcls.e }); start(d, Object.assign(fo, G && G.sk ? { sk: 1 } : {})); }
+    if (go === "restart") { if (isOnline()) return; if (G && G.lc) { lcStart(lcOpts()); return; } if (G && G.endless) { renderEndless(); show("endless"); return; } if (G && G.story) { startStory(G.story.f, G.story.i); return; } if (G && G.mission) { startMission(G.mission.id); return; } const d = G ? G.diff : "adventurer"; const fo = G && G.fac && FAC[G.fac.p] && FAC[G.fac.e] ? { fac: G.fac.p, foeFac: G.fac.e } : {}; if (G && G.hcls && HCL[G.hcls.p] && HCL[G.hcls.e]) Object.assign(fo, { cls: G.hcls.p, foeCls: G.hcls.e }); start(d, Object.assign(fo, G && G.sk ? { sk: 1 } : {})); }
     if (go.startsWith("map-")) { setMapSize(go.slice(4)); return; }
     if (go.startsWith("sk-")) start(go.slice(3), { sk: 1, grand: mapSizePref() === "grand" ? 1 : 0 });
     if (go === "skirmish") show("skirmish");
@@ -5441,6 +5475,117 @@
   function continueGame() {
     if (window.OnyxNet && OnyxNet.session()) { rejoinMatch(); return; }
     if (load()) { show(null); boot(true); }
+  }
+  function renderEndless() {
+    if (!window.OnyxEndless || !window.OnyxEndless.render) return;
+    window.OnyxEndless.render({
+      FAC, HCL, DIFF, FACS, HCLS, MAGE_ELEMS, myFac, myCls, myHeroElem,
+      playSfx: (s) => Snd.play(s),
+      onLaunch: () => startEndlessRound()
+    });
+  }
+  function endlessRefreshBadge() {
+    const b = document.getElementById("endless-badge");
+    if (!b || !window.OnyxEndless) return;
+    const st = window.OnyxEndless.load();
+    if (st.run && !st.run.ended) { b.textContent = "Resume Rd " + st.run.round; b.hidden = false; }
+    else if (st.best && st.best.round > 0) { b.textContent = "Best: " + st.best.round; b.hidden = false; }
+    else { b.textContent = ""; b.hidden = true; }
+  }
+  async function startEndlessRound() {
+    if (!window.OnyxEndless) return;
+    const cfg = window.OnyxEndless.prepareLaunch();
+    if (!cfg) return;
+    stopWatch();
+    newGame(cfg.diff, { fac: cfg.fac, foeFac: cfg.enemyFac, cls: cfg.cls, grand: cfg.grand ? 1 : 0 });
+    G.mode = "ai";
+    G.localSide = "p";
+    const cntB = (id) => (cfg.boons || []).filter((x) => x === id).length;
+    const dmgBonus = (cfg.smithy && cfg.smithy.blade) || 0;
+    const atkBonus = cntB("sharpen");
+    const acBonus = ((cfg.smithy && cfg.smithy.armor) || 0) + cntB("arcane_ward");
+    G.endless = {
+      round: cfg.round,
+      fac: cfg.fac,
+      enemyFac: cfg.enemyFac,
+      mod: cfg.modifier,
+      isBoss: !!cfg.isBoss,
+      boons: (cfg.boons || []).slice(),
+      smithy: Object.assign({ blade: 0, armor: 0, banner: 0 }, cfg.smithy || {}),
+      meal: cfg.meal || null,
+      allies: (cfg.allies || []).map((a) => Object.assign({}, a)),
+      dmgBonus, atkBonus, acBonus
+    };
+    const T = heart("p"), S = heart("e");
+    const h = G.P.p.hero;
+    if (h && clsOf("p") === "mage" && cfg.elem && MAGE_ELEMS.includes(cfg.elem)) h.elem = cfg.elem;
+    if (h && cfg.heroXp > 0) {
+      h.xp = cfg.heroXp;
+      while (h.lv < 5 && h.xp >= LEVELS[h.lv]) { h.lv++; h.mhp += 6; h.hp = h.mhp; }
+    }
+    if (h && cfg.heroRelic && RELICS[cfg.heroRelic]) equipRelic(h, cfg.heroRelic, { noHeal: true });
+    // Starting gold & provisions from Boons, Smithy Banner, and Hearth Feast
+    const startGold = cntB("war_chest") * 30 + ((cfg.smithy && cfg.smithy.banner) || 0) * 20 + (cfg.meal === "feast" ? 25 : 0);
+    if (startGold) G.P.p.gold += startGold;
+    if (cfg.meal === "feast") G.P.p.prov += 10;
+    // Extra Foragers
+    const ef = cntB("extra_forager");
+    for (let i = 0; i < ef; i++) { const sp = spawnSpot("p"); if (sp) makeUnit("p", "forager", sp.c, sp.r); }
+    // Recruited 0-supply Run Allies (Wren, Dwarf Axeman, Sellsword Captain)
+    if (T && cfg.allies && cfg.allies.length) {
+      for (const a of cfg.allies) {
+        const sp = freeNear(T, 3);
+        if (sp) {
+          const u = makeUnit("p", a.type, sp.c, sp.r);
+          if (u) { u.nm = a.nm; u.nosup = true; if (a.hp) { u.mhp = a.hp; u.hp = a.hp; } }
+        }
+      }
+    }
+    // Iron Banner HP, Hearth Stew HP, Quickmarch / Road Ale Turn-1 Move
+    const hpBoost = cntB("iron_banner") * 3;
+    const t1Mv = cntB("quickmarch") > 0 || cfg.meal === "ale";
+    for (const u of G.units) {
+      if (u.side !== "p" || UT[u.type].bld) continue;
+      if (hpBoost) { u.mhp += hpBoost; u.hp += hpBoost; }
+      if (t1Mv) { u.buff.mv = (u.buff.mv || 0) + 1; u._hubT1mv = true; }
+    }
+    if (h && cfg.meal === "stew") { h.mhp += 4; h.hp += 4; }
+    // Escalating enemy starting gold
+    if (cfg.enemyGoldBonus) G.P.e.gold += cfg.enemyGoldBonus;
+    // Round Modifiers
+    if (cfg.modifier === "gold_rush") {
+      G.P.p.gold += 40; G.P.e.gold += 40;
+    }
+    const spawnExtraGuard = (pc, pr) => {
+      const sp = npcSpot(pc, pr, 4);
+      if (!sp) return null;
+      const g = makeUnit("n", "guardian", sp.c, sp.r);
+      const pool = ["sunblade", "aegis", "hawkeye", "lantern"];
+      equipRelic(g, pool[Math.floor(Math.random() * pool.length)], { noHeal: true });
+      return g;
+    };
+    if (cfg.modifier === "relic_hunt") {
+      const mid = Math.floor((ROWS - 1) / 2);
+      spawnExtraGuard(Math.max(2, Math.floor(COLS * 0.25)), mid);
+      spawnExtraGuard(Math.min(COLS - 3, Math.floor(COLS * 0.75)), mid);
+    }
+    if (cfg.isBoss) {
+      const eh = G.P.e.hero;
+      if (eh) {
+        eh.mhp += 8; eh.hp = eh.mhp;
+        const bossRelics = ["sunblade", "aegis", "hawkeye"];
+        equipRelic(eh, bossRelics[(cfg.round / 3) % bossRelics.length | 0], { noHeal: true });
+      }
+      if (S) {
+        const sp = freeNear(S, 3);
+        if (sp) makeUnit("e", "brute", sp.c, sp.r);
+      }
+      spawnExtraGuard(Math.floor(COLS / 2), Math.floor(ROWS * 0.35));
+    }
+    show(null);
+    await boot(false);
+    const modMeta = window.OnyxEndless.MODIFIERS[cfg.modifier] || { badge: "Standard" };
+    log("<b>Endless Tavern Run · Round " + cfg.round + " (" + modMeta.badge + "):</b> Face " + FAC[cfg.enemyFac].name + (cfg.grand ? " on Grand Realm (19×23)" : "") + "!", "good");
   }
   async function start(diff, o) { stopWatch(); newGame(diff, o); G.mode = "ai"; G.localSide = "p"; show(null); await boot(false); }
   const OSTYLE = "onyx-online-style";
@@ -6547,7 +6692,7 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u58", smithy: "img/smithy-mini.webp?v=u58", larder: "img/cellar-mini.webp?v=u58" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u59", smithy: "img/smithy-mini.webp?v=u59", larder: "img/cellar-mini.webp?v=u59" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================
@@ -8232,15 +8377,20 @@
   function slModeOf(g) {
     if (!g) return "skirmish";
     if (g.lc) return "bayou";
+    if (g.endless) return "endless";
     if (g.story) return "story";
     if (g.mission) return "mission";
     if (g.pass || g.mode === "hot" || g.mode === "pass") return "pass";
     return "skirmish";
   }
-  const SL_MODE_NAME = { bayou: "Last Call", story: "Story", mission: "Mission", pass: "Pass & Play", skirmish: "Skirmish" };
+  const SL_MODE_NAME = { bayou: "Last Call", endless: "Endless Run", story: "Story", mission: "Mission", pass: "Pass & Play", skirmish: "Skirmish" };
   function slLabel(g) {
     const m = slModeOf(g);
     if (m === "bayou") { const lm = g.lc && g.lc.mode; return "Last Call · " + (lm === "hot" ? "Pass & Play" : lm === "ai" ? "You + AI ally" : "Solo") + (g.lc && g.lc.night ? " · Night " + g.lc.night : ""); }
+    if (m === "endless") {
+      const a = g.fac && facName(g.fac.p), b = g.fac && facName(g.fac.e);
+      return "Endless · Round " + ((g.endless && g.endless.round) || 1) + (a && b ? " · " + a + " vs " + b : "");
+    }
     if (m === "story") {
       const f = g.story.f, i = +g.story.i || 0, c = STORY[f] && STORY[f].ch[i];
       return "Story · " + (facName(f) || f) + " Ch. " + (i + 1) + (c ? " · " + c.title : "");
@@ -8446,6 +8596,7 @@
   });
   document.addEventListener("keydown", (e) => { const m = document.getElementById("saveload"); if (m && !m.hidden && e.key === "Escape") { e.preventDefault(); e.stopPropagation(); slClose(); } }, true);
   slRefreshButtons();
+  endlessRefreshBadge();
   const _slRefreshTitle = refreshTitle;
-  refreshTitle = function () { _slRefreshTitle(); slRefreshButtons(); };
+  refreshTitle = function () { _slRefreshTitle(); slRefreshButtons(); endlessRefreshBadge(); };
 })();
