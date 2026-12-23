@@ -699,7 +699,7 @@
   let pace = "normal", actor = null, netStop = null, netSeq = 0, recEvents = [];
   try { if (localStorage.getItem("onyx-pace") === "fast") pace = "fast"; } catch (e) {}
   const me = () => (G && G.localSide) || "p";
-  const team = (s) => (G && G.m31 && G.solo && (s === "p" || s === "q" || s === "e" || s === "f") ? (s === G.solo ? "e" : "p") : s === "p" || s === "q" ? "p" : s === "e" || s === "f" ? "e" : s);
+  const team = (s) => (G && G.teams && (s === "p" || s === "q" || s === "e" || s === "f") && (G.teams[s] === "p" || G.teams[s] === "e") ? G.teams[s] : G && G.m31 && G.solo && (s === "p" || s === "q" || s === "e" || s === "f") ? (s === G.solo ? "e" : "p") : s === "p" || s === "q" ? "p" : s === "e" || s === "f" ? "e" : s);
   const sideFriend = (s) => team(s) === team(me());
   const isFriend = (u) => !!(u && u.side !== "n" && sideFriend(u.side));
   const isTeams = () => !!(G && G.order && G.order.length === 4);
@@ -748,7 +748,8 @@
   };
   const homeHeart = () => heart(me()) || G.units.find((u) => u.type === "heart" && isFriend(u)) || (G.P[me()] && G.P[me()].hero && G.units.includes(G.P[me()].hero) ? G.P[me()].hero : null) || G.units.find((u) => u.side === me()) || G.units[0];
   const isMine = (u) => !!(u && u.side === me());
-  const isOnline = () => !!(G && G.mode === "online");
+  const isOnline = () => !!(G && (G.mode === "online" || (G.local4 && G.mode === "local4")));
+  const isNetRoom = () => !!(G && G.mode === "online");
   const tileAt = (c, r) => (G && c >= 0 && r >= 0 && c < COLS && r < ROWS ? G.map[key(c, r)] : null);
   // the piece on a hex; an archer inside a watchtower sits on top of it
   const unitAt = (c, r) => { let f = null; for (const u of G.units) if (u.c === c && u.r === r) { if (u.tw) return u; if (!f) f = u; } return f; };
@@ -1239,6 +1240,7 @@
     const diff = (typeof net4 !== "undefined" && net4 && net4.diff) || "adventurer";
     G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 22, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     { const s31 = typeof netSes === "function" ? netSes() : null; if (s31 && s31.m31) { G.m31 = 1; const bl = typeof net4 !== "undefined" && net4 && net4.sides ? net4.sides.filter((sd, k) => net4.bots && net4.bots[k]) : []; const pb = ["e", "f"].filter((x) => bl.includes(x)); G.solo = pb.length === 1 ? pb[0] : "e"; } }
+    { const s31b = typeof netSes === "function" ? netSes() : null; if (s31b && s31b.m31 && G.m31 && teams31 && validTeams31(teams31)) applyTeams31(teams31); }
     if (skm) { G.sk = 1; G.cap = SK.cap; }
     { const ses0 = typeof netSes === "function" ? netSes() : null, host = (ses0 && ses0.side) || "p"; G.fac = {}; G.hcls = {}; for (const sd of G.order) { G.fac[sd] = isBot(sd) ? randFac() : sd === host ? myFac() : "?"; G.hcls[sd] = isBot(sd) ? randCls() : sd === host ? myCls() : "?"; } }
     undoReset();
@@ -3010,11 +3012,11 @@
     if (G.sk && G.cap && G.turn === G.cap && !resumed) log(`<b>Last round!</b> Turn ${G.cap} is the final turn. Spend your gold and strike while you can.`, "warn");
     Snd.play("horn");
     if (!isOnline()) save();
-    if (isOnline() && !resumed) netSave();
+    if (isNetRoom() && !resumed) netSave();
     updateUI();
     const who = G.lc ? lcWho() : clanOf(me()) ? `Your move, ${clanOf(me())}` : team(me()) === "p" ? "Your move, adventurer" : "Your move, Gourmand";
     await banner(`Turn ${G.turn}`, who, 1000);
-    if (rv12() && G.P[me()] && G.P[me()].boonPend) { await resolveBoon(me()); if (isOnline()) netSave(); }
+    if (rv12() && G.P[me()] && G.P[me()].boonPend) { await resolveBoon(me()); if (isNetRoom()) netSave(); }
     if (autoplayP) setTimeout(() => autoTurn(), 30);
   }
   async function endTurn() {
@@ -3063,7 +3065,7 @@
     try { localStorage.removeItem(G && G.lc ? LC_SAVE : SAVE_KEY); } catch (e) {}
     if (winner === "p") { const q = G.quests.find((x) => x.id === "spire"); if (q) q.done = true; }
     let rkSes = null;
-    if (isOnline()) {
+    if (isNetRoom()) {
       try { const ss = window.OnyxNet.session(); if (ss && ss.kind !== "4" && rkRooms()[ss.code]) rkSes = ss; } catch (e) {}
       if (!alreadyOver) { try { await netFinish(winner); } catch (e) {} }
       try { window.OnyxNet.session(null); } catch (e) {}
@@ -3661,7 +3663,7 @@
     G.stats.undos = (G.stats.undos || 0) + 1;
     Snd.play("select");
     updateUI();
-    if (isOnline()) netSave();
+    if (isNetRoom()) netSave();
     return true;
   }
   function undoTip() { const b = $("#btn-undo"); if (b) showTip(b); }
@@ -3688,9 +3690,9 @@
       const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (!s || s.v !== 1 || s.over) return false;
       G = s;
       setDims(G.cols || 11, G.rows || 17);
-      for (const side of ["p", "e"]) { const ho = s.heroObjs[side]; const live = G.units.find((u) => u.id === ho.id); G.P[side].hero = live || ho; }
+      for (const side of (G.order && G.order.length === 4 ? G.order : ["p", "e"])) { const ho = s.heroObjs[side]; if (!ho) continue; const live = G.units.find((u) => u.id === ho.id); G.P[side].hero = live || ho; }
       delete G.heroObjs;
-      idSeq = Math.max(...G.units.map((u) => u.id), G.P.p.hero.id, G.P.e.hero.id) + 1;
+      idSeq = Math.max(...G.units.map((u) => u.id), ...Object.values(G.P).map((q) => (q && q.hero && q.hero.id) || 0)) + 1;
       G.busy = false;
       undoReset();
       return true;
@@ -3864,7 +3866,7 @@
   function ensureGameArt() {
     if (gameArtLoaded) return;
     gameArtLoaded = true;
-    Art.load({ tavern: "img/tavern-mini.webp?v=u56", flag: "img/oneills-flag-logo.webp?v=u56", smithy: "img/smithy-mini.webp?v=u56", cellar: "img/cellar-mini.webp?v=u56", momba: "img/momba-mini.webp?v=u56", ntav: "img/roadside-tavern-mini.webp?v=u56" });
+    Art.load({ tavern: "img/tavern-mini.webp?v=u57", flag: "img/oneills-flag-logo.webp?v=u57", smithy: "img/smithy-mini.webp?v=u57", cellar: "img/cellar-mini.webp?v=u57", momba: "img/momba-mini.webp?v=u57", ntav: "img/roadside-tavern-mini.webp?v=u57" });
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
@@ -4719,7 +4721,7 @@
       mode = null; updateUI(); return;
     }
     if (mode && mode.kind === "build") {
-      if (buildSpots().some((s) => s.c === h.c && s.r === h.r)) { lockUndo("You built since then, so earlier moves are locked in."); build(mode.type, t); mode = null; panelTab = "build"; sel = heart(me()); updateUI(); if (isOnline()) netSave(); return; }
+      if (buildSpots().some((s) => s.c === h.c && s.r === h.r)) { lockUndo("You built since then, so earlier moves are locked in."); build(mode.type, t); mode = null; panelTab = "build"; sel = heart(me()); updateUI(); if (isNetRoom()) netSave(); return; }
       mode = null; updateUI(); return;
     }
     if (sel && isMine(sel) && mode && mode.kind === "uab") {
@@ -4779,7 +4781,7 @@
     if (G.units.includes(u)) { sel = u; reachInfo = !u.moved ? reach(u) : null; } else { sel = null; reachInfo = null; }
     mode = null; updateUI();
     if (sel) keepVisible(sel);
-    if (isOnline() && G.side === me()) netSave();
+    if (isNetRoom() && G.side === me()) netSave();
   }
   function nextUnit() {
     if (G.side !== me()) return;
@@ -5092,22 +5094,22 @@
     const a = b.dataset.act;
     Snd.play("click");
     if (a === "cancel") { mode = null; sel = heart(me()); updateUI(); return; }
-    if (a.startsWith("btrain-") && sel && sel.type === "barracks") { lockUndo("You trained a troop since then, so earlier moves are locked in."); train(me(), a.slice(7), sel); updateUI(); if (isOnline()) netSave(); return; }
-    if (a.startsWith("train-")) { lockUndo("You trained a troop since then, so earlier moves are locked in."); train(me(), a.slice(6)); updateUI(); if (isOnline()) netSave(); return; }
+    if (a.startsWith("btrain-") && sel && sel.type === "barracks") { lockUndo("You trained a troop since then, so earlier moves are locked in."); train(me(), a.slice(7), sel); updateUI(); if (isNetRoom()) netSave(); return; }
+    if (a.startsWith("train-")) { lockUndo("You trained a troop since then, so earlier moves are locked in."); train(me(), a.slice(6)); updateUI(); if (isNetRoom()) netSave(); return; }
     if (a.startsWith("build-")) { mode = { kind: "build", type: a.slice(6) }; reachInfo = null; sel = null; updateUI(); return; }
-    if (a === "hall") { lockUndo("You opened the Great Hall since then."); upgradeHall(me()); updateUI(); if (isOnline()) netSave(); return; }
+    if (a === "hall") { lockUndo("You opened the Great Hall since then."); upgradeHall(me()); updateUI(); if (isNetRoom()) netSave(); return; }
     if (a.startsWith("supsel-")) { supSel = a.slice(7); renderPanel(); return; }
     if (a.startsWith("supdt-")) { supDT = a.slice(6); renderPanel(); return; }
     if (a.startsWith("melem-")) { const ek = a.slice(6); if (MAGE_ELEMS.includes(ek)) trainMageElem = ek; renderPanel(); return; }
-    if (a.startsWith("sup-")) { lockUndo("You bought a Smithy upgrade since then."); buySup(me(), supSel, a.slice(4), supDT); updateUI(); if (isOnline()) netSave(); return; }
+    if (a.startsWith("sup-")) { lockUndo("You bought a Smithy upgrade since then."); buySup(me(), supSel, a.slice(4), supDT); updateUI(); if (isNetRoom()) netSave(); return; }
     if (a.startsWith("lcbuy-")) { lcBuy(me(), a.slice(6)); updateUI(); return; }
-    if (a === "momba-respawn") { lockUndo("You called Black Momba back since then."); mombaRespawn(me()); updateUI(); if (isOnline()) netSave(); return; }
-    if (a === "gtav") { lockUndo("You raised the Grand Tavern since then."); upgradeGT(me()); updateUI(); if (isOnline()) netSave(); return; }
-    if (a === "round") { lockUndo("You bought a round since then."); buyRound(me()); updateUI(); if (isOnline()) netSave(); return; }
-    if (a.startsWith("merc-")) { lockUndo("You hired a tavern mercenary since then."); const pp = a.split("-"); hireMerc(me(), pp[1], +pp[2]); updateUI(); if (isOnline()) netSave(); return; }
-    if (a.startsWith("tup-")) { lockUndo("You upgraded the tavern since then."); tavernUp(me(), a.slice(4)); updateUI(); if (isOnline()) netSave(); return; }
-    if (a.startsWith("hire-") && sel && isCamp(sel)) { lockUndo("You hired a sellsword since then, so earlier moves are locked in."); hire(me(), sel, a.slice(5)); updateUI(); if (isOnline()) netSave(); return; }
-    if (a === "tribute" && sel && isCamp(sel)) { lockUndo("You befriended a camp since then, so earlier moves are locked in."); tribute(me(), sel); updateUI(); if (isOnline()) netSave(); return; }
+    if (a === "momba-respawn") { lockUndo("You called Black Momba back since then."); mombaRespawn(me()); updateUI(); if (isNetRoom()) netSave(); return; }
+    if (a === "gtav") { lockUndo("You raised the Grand Tavern since then."); upgradeGT(me()); updateUI(); if (isNetRoom()) netSave(); return; }
+    if (a === "round") { lockUndo("You bought a round since then."); buyRound(me()); updateUI(); if (isNetRoom()) netSave(); return; }
+    if (a.startsWith("merc-")) { lockUndo("You hired a tavern mercenary since then."); const pp = a.split("-"); hireMerc(me(), pp[1], +pp[2]); updateUI(); if (isNetRoom()) netSave(); return; }
+    if (a.startsWith("tup-")) { lockUndo("You upgraded the tavern since then."); tavernUp(me(), a.slice(4)); updateUI(); if (isNetRoom()) netSave(); return; }
+    if (a.startsWith("hire-") && sel && isCamp(sel)) { lockUndo("You hired a sellsword since then, so earlier moves are locked in."); hire(me(), sel, a.slice(5)); updateUI(); if (isNetRoom()) netSave(); return; }
+    if (a === "tribute" && sel && isCamp(sel)) { lockUndo("You befriended a camp since then, so earlier moves are locked in."); tribute(me(), sel); updateUI(); if (isNetRoom()) netSave(); return; }
     const u = sel;
     if (!u) return;
     if (a === "ow") { if (!canOverwatch(u)) return; lockUndo("Overwatch was armed."); armOverwatch(u); reachInfo = null; nextOrStay(); return; }
@@ -5221,10 +5223,13 @@
     if (go.startsWith("helem-")) setHeroElem(go.slice(6));
     if (go === "online") { renderStyle(); show("online"); renderRanked(); { const o = rkGet(); if (o.on && o.name && !rkMe) rkProfile(null).then(() => renderRanked()); } }
     if (go === "host") hostMatch();
-    if (go === "online4" || go === "online31") { mode31 = go === "online31"; renderStyle(); set31Text(); show("online4"); }
+    if (go === "online4" || go === "online31") { mode31 = go === "online31"; renderStyle(); set31Text(); render31Setup(); show("online4"); }
     if (go === "stats") { openStats(); return; }
     if (go === "stats-close") { const m = $("#stats"); if (m) m.hidden = true; return; }
     if (go === "host4") hostMatch4();
+    if (go.startsWith("t31-pre-")) { teams31 = preset31(go.slice(8), "p"); saveTeams31(); render31Setup(); if (net4) render31Lobby(net4); return; }
+    if (go.startsWith("t31-set-")) { const pp = go.slice(8).split("-"); setTeam31(pp[0], pp[1]); render31Setup(); if (net4) render31Lobby(net4); return; }
+    if (go.startsWith("l31-")) { startLocal31(go.slice(4)); return; }
     if (go === "copy4") copyRoomLink4();
     if (go === "start4") start4();
     if (go === "leave4") leave4();
@@ -6049,6 +6054,145 @@
   // 4.2: a front-facing figure (natural face 0) turns toward the way it last faced instead of staring out
   function faceTurn(u, D) { const w = FACEM[u.id]; if (!w || !window.OnyxFigs || !OnyxFigs.face || isBld(u)) return 0; return OnyxFigs.face(D.kind, D.fac, D.cls) === 0 ? w : 0; }
   function natFace(u) { if (G && G.lc && typeof lcFace === "function") { const f = lcFace(u); if (f !== null) return f; } if (u.type === "momba") return -1; if (!window.OnyxFigs || !OnyxFigs.face || isBld(u)) return 0; const D = figDesc(u.side, u.type, u.peace); return OnyxFigs.face(D.kind, D.fac, D.cls); }
+
+  // ---- OT2 6.2.1: 3v1 / custom seat team setup ----
+  const SIDES31 = ["p", "q", "e", "f"];
+  const T31_KEY = "onyx-3v1-teams";
+  let teams31 = null; // side -> "p" (one of the Three) or "e" (the Lone Champion)
+  function validTeams31(t) {
+    if (!t || typeof t !== "object") return false;
+    if (!SIDES31.every((sd) => t[sd] === "p" || t[sd] === "e")) return false;
+    const n = SIDES31.filter((sd) => t[sd] === "e").length;
+    return n === 1 || n === 3;
+  }
+  function normTeams31(t) {
+    // the lone seat always plays "Team Pale" (the Lone Champion), so names, colours and bonuses line up
+    const o = {}; for (const sd of SIDES31) o[sd] = t[sd] === "e" ? "e" : "p";
+    if (SIDES31.filter((sd) => o[sd] === "e").length === 3) for (const sd of SIDES31) o[sd] = o[sd] === "e" ? "p" : "e";
+    return o;
+  }
+  function soloOf31(t) { return SIDES31.find((sd) => t[sd] === "e") || "e"; }
+  function preset31(kind, mine) {
+    mine = SIDES31.includes(mine) ? mine : "p";
+    const o = {}, i = SIDES31.indexOf(mine);
+    if (kind === "1v3") { for (const sd of SIDES31) o[sd] = sd === mine ? "e" : "p"; return o; }
+    const allies = [mine, SIDES31[(i + 1) % 4], SIDES31[(i + 2) % 4]];
+    for (const sd of SIDES31) o[sd] = allies.includes(sd) ? "p" : "e";
+    return o;
+  }
+  function loadTeams31() {
+    if (teams31) return teams31;
+    try { const t = JSON.parse(localStorage.getItem(T31_KEY) || "null"); if (validTeams31(t)) { teams31 = normTeams31(t); return teams31; } } catch (e) {}
+    teams31 = preset31("3v1", "p");
+    return teams31;
+  }
+  function saveTeams31() { try { localStorage.setItem(T31_KEY, JSON.stringify(teams31)); } catch (e) {} }
+  function seatSides31(r) {
+    if (r && Array.isArray(r.sides) && r.sides.length === 4 && SIDES31.every((sd) => r.sides.includes(sd))) return r.sides.slice();
+    const teams = (r && r.teams) || [], pool = { E: ["p", "q"], P: ["e", "f"] }, used = { E: 0, P: 0 };
+    return [0, 1, 2, 3].map((i) => { const k = teams[i] === "P" ? "P" : "E"; const sd = pool[k][Math.min(used[k], 1)]; used[k]++; return sd; });
+  }
+  function defaultTeams31Online(r) {
+    const sides = seatSides31(r), bots = (r && r.bots) || [], teams = (r && r.teams) || [];
+    const pale = sides.map((sd, i) => (teams[i] === "P" ? i : -1)).filter((i) => i >= 0), pb = pale.filter((i) => bots[i]);
+    const champIdx = pb.length === 1 ? pb[0] : pale[0];
+    const champ = champIdx === undefined ? "e" : sides[champIdx];
+    const o = {}; for (const sd of SIDES31) o[sd] = sd === champ ? "e" : "p";
+    return o;
+  }
+  function setTeam31(side, t) {
+    if (!SIDES31.includes(side) || (t !== "p" && t !== "e")) return;
+    const cur = Object.assign({}, loadTeams31());
+    if (cur[side] === t) return;
+    const oldLone = soloOf31(cur);
+    if (t === "e") { for (const sd of SIDES31) cur[sd] = "p"; cur[side] = "e"; }
+    else { cur[side] = "p"; if (side === oldLone) cur[SIDES31.find((sd) => sd !== side)] = "e"; }
+    teams31 = normTeams31(cur); saveTeams31();
+  }
+  function applyTeams31(t) {
+    if (!G || !validTeams31(t)) return;
+    const o = normTeams31(t);
+    G.m31 = 1; G.teams = o; G.solo = soloOf31(o);
+  }
+  const esc31 = (x) => String(x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  function seatLabel31(sd, r, local) {
+    if (local) return sd === "p" ? "You" : "Computer " + ({ q: "2", e: "3", f: "4" })[sd];
+    const sides = seatSides31(r), i = sides.indexOf(sd);
+    if (i < 0 || !r) return "Seat";
+    if ((r.teams || [])[i] == null) return "Open seat " + (i + 1);
+    if ((r.bots || [])[i]) return "Computer (seat " + (i + 1) + ")";
+    return (i + 1 === r.seat ? "You" : "Player " + (i + 1)) + (i === 0 ? " (host)" : "");
+  }
+  function teams31HTML(t, r, local, canEdit) {
+    const solo = soloOf31(t);
+    let order = local ? SIDES31.slice() : seatSides31(r).filter((sd) => SIDES31.includes(sd));
+    if (order.length !== 4) order = SIDES31.slice();
+    let h = "";
+    if (canEdit) {
+      h += '<div class="t31-presets" role="group" aria-label="3v1 presets">';
+      h += '<button type="button" class="btn t31-pre" data-go="t31-pre-3v1"><b>3v1</b><span>You + 2 allies vs 1</span></button>';
+      h += '<button type="button" class="btn t31-pre" data-go="t31-pre-1v3"><b>1v3</b><span>You solo vs 3</span></button>';
+      h += "</div>";
+    }
+    h += '<div class="t31-seats">';
+    for (const sd of order) {
+      const tm = t[sd], champ = sd === solo, lab = seatLabel31(sd, r, local);
+      h += '<div class="t31-seat tm-' + tm + (champ ? " champ" : "") + '"><div class="t31-who"><span class="t31-dot s-' + sd + '"></span><div><b>' + esc31(lab) + "</b><small>" + (champ ? "Lone Champion" : "One of the Three") + "</small></div></div>";
+      if (canEdit) h += '<div class="t31-tog" role="group" aria-label="Team for ' + esc31(lab) + '"><button type="button" class="t31-b tm-p' + (tm === "p" ? " on" : "") + '" data-go="t31-set-' + sd + '-p" aria-pressed="' + (tm === "p") + '">Three</button><button type="button" class="t31-b tm-e' + (tm === "e" ? " on" : "") + '" data-go="t31-set-' + sd + '-e" aria-pressed="' + (tm === "e") + '">Lone</button></div>';
+      else h += '<span class="t31-badge tm-' + tm + '">' + (champ ? "Lone Champion" : "Team of Three") + "</span>";
+      h += "</div>";
+    }
+    h += "</div>";
+    const three = SIDES31.filter((sd) => t[sd] === "p").map((sd) => seatLabel31(sd, r, local).replace(" (host)", ""));
+    h += '<p class="t31-sum"><b>The Three:</b> ' + esc31(three.join(", ")) + " &nbsp;&middot;&nbsp; <b>Lone Champion:</b> " + esc31(seatLabel31(solo, r, local).replace(" (host)", "")) + "</p>";
+    return h;
+  }
+  function render31Setup() {
+    const box = document.getElementById("setup31"); if (!box) return;
+    box.hidden = !mode31;
+    if (!mode31) return;
+    box.innerHTML = '<p class="t-note">Set up the teams: pick who is the <b>Lone Champion</b></p>' + teams31HTML(loadTeams31(), null, true, true) +
+      '<div class="t31-start"><p class="t-note">Play 3v1 here against computers</p><div class="t31-diffs"><button type="button" class="diff" data-go="l31-apprentice">Apprentice</button><button type="button" class="diff rec" data-go="l31-adventurer">Adventurer</button><button type="button" class="diff" data-go="l31-legend">Legend</button></div></div>';
+  }
+  function render31Lobby(r) {
+    const box = document.getElementById("lobby31"); if (!box) return false;
+    const ses = netSes(), on = !!(ses && ses.m31);
+    box.hidden = !on;
+    const teamsEl = document.querySelector("#lobby4 .teams"); if (teamsEl) teamsEl.hidden = on;
+    const h2 = document.querySelector("#lobby4 h2"); if (h2) h2.textContent = on ? "Your table · 3v1" : "Your table · 2v2";
+    const lead = document.querySelector("#lobby4 .lead"); if (lead) lead.textContent = on ? "Share this code or link. Four seats: three against one Lone Champion. The host picks the teams." : "Share this code or link. Four seats, two to a team — players or computers.";
+    if (!on) return false;
+    if (!teams31) { let t = null; try { t = JSON.parse(localStorage.getItem(T31_KEY) || "null"); } catch (e) {} teams31 = validTeams31(t) ? normTeams31(t) : defaultTeams31Online(r); }
+    const host = !!r.host;
+    let h = '<p class="t-note">3v1 teams' + (host ? ": tap <b>Three</b> or <b>Lone</b> for each seat" : " (the host picks these)") + "</p>" + teams31HTML(teams31, r, false, host);
+    if (host) {
+      const bots = r.bots || [], tms = r.teams || [];
+      h += '<div class="t31-bots">';
+      if (tms.length < 4) { const k = tms.filter((x) => x === "E").length < 2 ? "E" : "P"; h += '<button class="btn tiny" data-go="bot4-' + k + '">Add computer</button>'; }
+      if (bots.some(Boolean)) { const k = tms[bots.findIndex(Boolean)] === "P" ? "P" : "E"; h += '<button class="btn ghost tiny" data-go="unbot4-' + k + '">Remove computer</button>'; }
+      h += "</div>";
+    }
+    box.innerHTML = h;
+    return true;
+  }
+  async function startLocal31(diff) {
+    stopWatch();
+    try { if (netSes()) OnyxNet.session(null); } catch (e) {}
+    net4 = null;
+    const t = loadTeams31();
+    newGame4(null);
+    G.mode = "local4"; G.local4 = 1; G.localSide = "p"; G.bots = ["e", "q", "f"];
+    if (DIFF[diff]) G.diff = diff;
+    for (const sd of G.order) G.P[sd].gold = isBot(sd) ? (DIFF[G.diff] || DIFF.adventurer).start : 60;
+    G.fac = {}; G.hcls = {}; for (const sd of G.order) { G.fac[sd] = sd === "p" ? myFac() : randFac(); G.hcls[sd] = sd === "p" ? myCls() : randCls(); }
+    applyTeams31(t);
+    setup31();
+    show(null); document.body.classList.add("in-game");
+    resize(); computeVis(); updateUI(); initialCam(); buildBoard();
+    log("<b>3v1.</b> Three seats against one <b>Lone Champion</b>. The champion gets double income, +120 gold, extra guards and +40 keep HP.", "quest");
+    if (G.side === me()) await beginPlayerTurn(true);
+    else await maybeRunBots();
+  }
   // ---- 3v1 ----
   const m31 = () => !!(G && G.m31);
   function setup31() {
@@ -6092,7 +6236,7 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u56", smithy: "img/smithy-mini.webp?v=u56", larder: "img/cellar-mini.webp?v=u56" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u57", smithy: "img/smithy-mini.webp?v=u57", larder: "img/cellar-mini.webp?v=u57" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================
@@ -7146,7 +7290,7 @@
 
   // ---------------- online play ----------------
   function packState() {
-    const snap = { v: G.v, st: G.st || undefined, ben: G.ben || undefined, m31: G.m31 || undefined, solo: G.solo || undefined, fac: G.fac || undefined, hcls: G.hcls || undefined, clan: G.clan || undefined, diff: G.diff, turn: G.turn, side: G.side, over: G.over, winner: G.winner || null, map: G.map, units: G.units, P: Object.fromEntries(order().map((sd) => [sd, objP(sd)])), cols: G.cols || undefined, rows: G.rows || undefined, rv: G.rv || undefined, sk: G.sk || undefined, cap: G.cap || undefined, skEnd: G.skEnd || undefined, fb: G.fb || undefined, lo: G.lo || undefined, order: G.order || undefined, out: G.out || undefined, bots: G.bots || undefined, started: G.started || undefined, aim: G.aim || undefined, wx: G.wx || undefined, wxo: G.wxo || undefined, log: G.log.slice(-20), quests: G.quests, stats: G.stats, rumor: G.rumor, idSeq };
+    const snap = { v: G.v, st: G.st || undefined, ben: G.ben || undefined, m31: G.m31 || undefined, solo: G.solo || undefined, teams: G.teams || undefined, local4: G.local4 || undefined, fac: G.fac || undefined, hcls: G.hcls || undefined, clan: G.clan || undefined, diff: G.diff, turn: G.turn, side: G.side, over: G.over, winner: G.winner || null, map: G.map, units: G.units, P: Object.fromEntries(order().map((sd) => [sd, objP(sd)])), cols: G.cols || undefined, rows: G.rows || undefined, rv: G.rv || undefined, sk: G.sk || undefined, cap: G.cap || undefined, skEnd: G.skEnd || undefined, fb: G.fb || undefined, lo: G.lo || undefined, order: G.order || undefined, out: G.out || undefined, bots: G.bots || undefined, started: G.started || undefined, aim: G.aim || undefined, wx: G.wx || undefined, wxo: G.wxo || undefined, log: G.log.slice(-20), quests: G.quests, stats: G.stats, rumor: G.rumor, idSeq };
     return JSON.parse(JSON.stringify(snap));
   }
   function objP(side) {
@@ -7187,7 +7331,7 @@
     const ses = netSes(); if (!ses) return;
     try { const r = await OnyxNet.finish(ses.code, ses.token, netSeq, packState(), recEvents.slice(), winner); if (r && r.ok) netSeq = r.seq; } catch (e) {}
   }
-  async function netMaybeFinish() { if (isOnline() && G.winner) await netFinish(G.winner); else if (isOnline() && G.over) await netFinish(G.units.some((x) => x.type === "heart" && team(x.side) === "p") ? "p" : "e"); }
+  async function netMaybeFinish() { if (isNetRoom() && G.winner) await netFinish(G.winner); else if (isNetRoom() && G.over) await netFinish(G.units.some((x) => x.type === "heart" && team(x.side) === "p") ? "p" : "e"); }
   let net4 = null;
   const TEAM4 = { E: { name: "Team Emerald", sides: ["p", "q"] }, P: { name: "Team Pale", sides: ["e", "f"] } };
   let mode31 = false;
@@ -7216,6 +7360,7 @@
   }
   function renderLobby4(r) {
     net4 = r;
+    const is31lobby = render31Lobby(r);
     if (!$("#lobby4").classList.contains("open")) showLobby4(r.code);
     $("#room-code4").textContent = r.code;
     const teams = r.teams || [], away = r.away || [], bots = r.bots || [];
@@ -7242,6 +7387,7 @@
       $("#team4-" + k).innerHTML = `<h3>${T.name}</h3>` + html;
     }
     const balanced = cnt.E === 2 && cnt.P === 2;
+    if (is31lobby) $("#room-link4").value += ($("#room-link4").value.includes("?") ? "&" : "?") + "m31=1";
     { const ses = netSes(), n31 = $("#l4-31"); if (n31) { const on = !!(ses && ses.m31); n31.hidden = !on; if (on) { const pIdx = teams.map((t, i) => (t === "P" ? i : -1)).filter((i) => i >= 0), pb = pIdx.filter((i) => bots[i]); const champ = pb.length === 1 ? pb[0] : pIdx[0]; n31.innerHTML = '<b>3v1 Last Stand.</b> ' + (champ === undefined ? 'The first Team Pale seat' : bots[champ] ? 'The Team Pale computer' : champ + 1 === r.seat ? 'You' : 'Player ' + (champ + 1)) + ' will be the <b>Lone Champion</b> (double income, +120 gold, extra guards, +40 keep HP); the other Team Pale seat fights for Emerald.'; } } }
     const st = $("#btn-start4");
     st.hidden = !r.host; st.disabled = !(r.host && r.count === 4 && balanced);
@@ -7308,7 +7454,7 @@
   async function maybeRunBots() {
     if (!G || !isOnline() || !isTeams() || G.over || G.busy || G.replaying) return;
     if (!isBot(G.side) || isOut(G.side)) return;
-    if (!amController()) return;
+    if (!G.local4 && !amController()) return;
     await run(async () => { await runBotTurn(!!G.started); });
     // 4.0 fix: when the bots hand the table back to this seat (the host runs the bots), start our own turn here.
     // The room ping for the bot's commit carries our own seq, so netRefresh never called beginPlayerTurn and the
@@ -7331,7 +7477,7 @@
     if (!resumed) recEvents = [];
     updateUI();
     if (!resumed) {
-      try { await netSave(); } catch (e) {}
+      try { if (isNetRoom()) await netSave(); } catch (e) {}
       await banner(`${heroName(side)} moves`, "The computer takes the table", pace === "fast" ? 600 : 1000);
     }
     await aiPlay(side);
@@ -7348,8 +7494,7 @@
     G.started = false;
     G.recording = false;
     G.replaying = false;
-    await netCommit();
-    if (!netStop) watchRoom();
+    if (isNetRoom()) { await netCommit(); if (!netStop) watchRoom(); }
     updateUI();
   }
   // ---------------- ranked 1v1 + ladder ----------------
@@ -7492,7 +7637,7 @@
     if (!r || !r.ok) { $("#join-err").textContent = OnyxNet.errText(r); return; }
     lobbyAt = 0;
     if (four) {
-      OnyxNet.session({ code: r.code, token: r.token, kind: "4", seat: r.seat, side: null, seq: r.seq || 0 });
+      OnyxNet.session({ code: r.code, token: r.token, kind: "4", seat: r.seat, side: null, seq: r.seq || 0, m31: /[?&#]m31=1/.test(location.search || "") ? 1 : 0 });
       window._onyxSide = null; netSeq = r.seq || 0; net4 = null;
       showLobby4(r.code, "Sat down. Pick a team while you wait.");
       watchRoom(); netRefresh();
@@ -7791,7 +7936,7 @@
     }
     if (m === "mission") { const D = MDEF[g.mission.id]; return "Mission · " + ((D && D.name) || g.mission.id); }
     const a = g.fac && facName(g.fac.p), b = g.fac && facName(g.fac.e);
-    const kind = g.sk ? "Skirmish" : "Versus Computer";
+    const kind = g.local4 ? "3v1 vs Computers" : g.sk ? "Skirmish" : "Versus Computer";
     if (m === "pass") return "Pass & Play" + (a && b ? " · " + a + " vs " + b : "");
     return kind + (a && b ? " · " + a + " vs " + b : "");
   }
@@ -7799,7 +7944,7 @@
   // references can be re-linked to the live unit objects on load. JSON round-trip drops anything non-serializable.
   function slSnapshot(g) {
     const s = Object.assign({}, g, { busy: false });
-    s.heroObjs = g.lc ? { p: g.P.p && g.P.p.hero, q: g.P.q ? g.P.q.hero : null } : { p: g.P.p && g.P.p.hero, e: g.P.e ? g.P.e.hero : null };
+    s.heroObjs = g.lc ? { p: g.P.p && g.P.p.hero, q: g.P.q ? g.P.q.hero : null } : g.order && g.order.length === 4 ? Object.fromEntries(g.order.map((sd) => [sd, g.P[sd] ? g.P[sd].hero : null])) : { p: g.P.p && g.P.p.hero, e: g.P.e ? g.P.e.hero : null };
     return JSON.parse(JSON.stringify(s));
   }
   function slApply(s0) {
@@ -7807,7 +7952,7 @@
     if (!s || s.v !== 1 || !Array.isArray(s.units) || !s.map || !s.P || !s.P.p) throw new Error("bad save");
     G = s;
     setDims(G.cols || (G.lc ? 13 : 11), G.rows || 17);
-    const sides = G.lc ? ["p", "q"] : ["p", "e"];
+    const sides = G.lc ? ["p", "q"] : G.order && G.order.length === 4 ? G.order : ["p", "e"];
     const ids = G.units.map((u) => u.id);
     for (const sd of sides) {
       if (!G.P[sd]) continue;
@@ -7862,7 +8007,7 @@
   function slInGame() { return !!(G && document.body.classList.contains("in-game")); }
   function slCanSave() {
     if (!slInGame()) return { ok: false, why: "Start or continue a game, then tap Save during play." };
-    if (isOnline()) return { ok: false, why: "Online rooms save themselves to the live room, so manual slots are for local games. You can still load a local saved game below." };
+    if (isNetRoom()) return { ok: false, why: "Online rooms save themselves to the live room, so manual slots are for local games. You can still load a local saved game below." };
     if (G.over) return { ok: false, why: "This game is over. Load an earlier save, or start a new game." };
     return { ok: true };
   }
@@ -7889,7 +8034,7 @@
         rows.push('<div class="sl-row' + (s.empty ? " empty" : "") + '"><span class="sl-n">Slot ' + s.slot + '</span><div class="sl-info">' + info + '</div><div class="sl-acts">' + btn + '</div></div>');
       }
     } else {
-      note.textContent = slInGame() && isOnline() ? "You're in an online room. Loading a local game leaves the room (rejoin it later from the title screen)." : "Pick a saved game to continue. The Autosave is your latest automatic save.";
+      note.textContent = slInGame() && isNetRoom() ? "You're in an online room. Loading a local game leaves the room (rejoin it later from the title screen)." : "Pick a saved game to continue. The Autosave is your latest automatic save.";
       for (const a of slAutos()) {
         const d = a.data;
         rows.push('<div class="sl-row auto"><span class="sl-n">Autosave</span><div class="sl-info"><span class="sl-badge">' + slEsc(SL_MODE_NAME[slModeOf(d)]) + '</span><b>' + slEsc(slLabel(d)) + '</b><small>Turn ' + slEsc(d.turn) + '</small></div><div class="sl-acts"><button type="button" class="btn gold sl-b" data-sl="load-' + a.key + '">Load</button></div></div>');

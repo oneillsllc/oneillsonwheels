@@ -23,6 +23,17 @@
 
   const PATCH_NOTES = [
     {
+      id: "u57", version: "6.2.1", date: "2026-12-23", title: "OT² 6.2.1: 3v1 Team Setup Fixed", tag: "Fix",
+      bullets: [
+        "<b>Pick your 3v1 teams:</b> the <b>3v1 Siege</b> screen now shows all four seats (<b>You</b>, <b>Computer 2</b>, <b>Computer 3</b>, <b>Computer 4</b>), each with <b>Three</b> and <b>Lone</b> buttons, so you choose exactly who fights on the team of three and who is the <b>Lone Champion</b>.",
+        "<b>Presets:</b> tap <b>3v1</b> (you + 2 allies vs 1 Lone Champion) or <b>1v3</b> (you solo as the Lone Champion vs 3). Tapping <b>Lone</b> on any seat makes that seat the champion and moves the old champion back to the Three, so the teams always stay three against one.",
+        "<b>Play 3v1 here against computers:</b> new Apprentice, Adventurer and Legend buttons on the 3v1 Siege screen start a 3v1 on this device with no online table needed. Save and Load slots work in these games.",
+        "<b>Online 3v1 lobby:</b> the host sees the same four-seat team picker in the 3v1 lobby instead of the locked two-and-two 2v2 columns, and the chosen teams are saved into the match for every player.",
+        "2v2, 1v1, older 3v1 matches, saved games and online rooms are unchanged (OT² v22 / Last Call v19).",
+      ],
+      lesson: "teams31", step: 1,
+    },
+    {
       id: "u56", version: "6.2", date: "2026-12-19", title: "OT² 6.2: A Living Tavern — Wren, Trophy Shelf & Chapter Unlocks", tag: "Campaign",
       bullets: [
         "<b>Wren joins the Tavern:</b> after clearing Elves Chapter 1 (<b>Lanterns in the Mire</b>), <b>Wren the Ranger</b> now sits at the bar in the Tavern Hub with a thank-you round: claim <b>Wren's Three Rounds (+35g &amp; Free Meal)</b> once. Already beat Chapter 1? She is waiting for you now.",
@@ -640,8 +651,10 @@
       id: "teams31", icon: "flag", title: "3v1 Siege", blurb: "Three against one Lone Champion.", added: "4.0",
       steps: [
         { title: "Open a 3v1 table", body: "On the title screen tap <b>3v1 Siege</b>, then <b>Create 3v1 table</b>. Share the code like a 2v2 table and fill empty seats with <b>computers</b>.", tip: "Want to face the computer with your family? Put three players on and add one computer to Team Pale: it becomes the champion.", added: "4.0" },
-        { title: "Who is the Lone Champion?", body: "If exactly one <b>computer</b> sits on Team Pale, it is the champion; otherwise it is the <b>first Team Pale seat</b>. The other Team Pale seat fights for Emerald. The lobby tells you who it will be.", added: "4.0" },
-        { title: "A fair fight", body: "The champion gets <b>double income</b> every turn, <b>+120 gold</b>, extra guards (two Shieldhands, a Longbow and a Polearm) and <b>+40 keep HP</b>. Turn order stays the same as 2v2.", added: "4.0" },
+        { title: "Set up the teams", body: "On the <b>3v1 Siege</b> screen every seat is listed: <b>You</b> and <b>Computer 2–4</b> (online: each seated player or computer). Each seat has two buttons: <b>Three</b> (one of the Three) and <b>Lone</b> (the Lone Champion). Tap <b>Lone</b> on whichever seat should stand alone; the other three automatically become the team of three. The summary under the seats shows <b>The Three</b> and the <b>Lone Champion</b>.", tip: "Presets: <b>3v1</b> puts you on the team of three; <b>1v3</b> makes you the Lone Champion against three.", added: "6.2.1" },
+        { title: "Play 3v1 on this device", body: "Under the seats, tap <b>Apprentice</b>, <b>Adventurer</b> or <b>Legend</b> under <b>Play 3v1 here against computers</b>. The other three seats are played by the computer, and your allies fight alongside you. Use <b>Save</b> and <b>Load</b> during the match like any other game.", added: "6.2.1" },
+        { title: "Online 3v1 tables", body: "Tap <b>Create 3v1 table</b> to host online. In the 3v1 lobby the host sees the same seat list with <b>Three</b> and <b>Lone</b> buttons and can <b>Add computer</b> to empty seats. Guests see the teams the host picked. Then the host taps <b>Start match</b>.", added: "6.2.1" },
+        { title: "Who is the Lone Champion?", body: "Whoever the host (or you, on this device) marks <b>Lone</b>. Older 3v1 matches keep the old rule: if exactly one <b>computer</b> sits on Team Pale, it is the champion; otherwise it is the <b>first Team Pale seat</b>.", added: "4.0" },        { title: "A fair fight", body: "The champion gets <b>double income</b> every turn, <b>+120 gold</b>, extra guards (two Shieldhands, a Longbow and a Polearm) and <b>+40 keep HP</b>. Turn order stays the same as 2v2.", added: "4.0" },
         { title: "2v2 fix", body: "In 2v2 and 3v1 the <b>host's turn</b> used to be skipped when a computer played just before them. Fixed: every seat gets every turn.", added: "4.0" },
       ],
     },
