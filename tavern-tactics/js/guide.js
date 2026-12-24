@@ -23,6 +23,18 @@
 
   const PATCH_NOTES = [
     {
+      id: "u62", version: "6.6", date: "2026-12-24", title: "OT² 6.6: Story Campaigns for All 8 Factions", tag: "Feature",
+      bullets: [
+        "Four brand-new 4-chapter Story Campaigns join O'Neill's Tavern Hub — all 8 factions now have their own full campaign (32 chapters total)!",
+        "Dwarves — The Deep Anvil: Hold the High Road, escort the Keg Wagon, defend Lantern Isle's smithy, and reclaim the Mother Lode (unlocks Deepforge Ale & Pie and Runed Iron).",
+        "Lizardfolk — Scales of the Bayou: Break shackles in the Mire, cross the Sunken Ford, hold Lantern Isle against goblin barges, and claim Tribute of the Deep Marsh (unlocks Bayou Reed Broth and Sunscale Edge).",
+        "Dragonborn — Embers of the Old Crown: Kindle Hearthhill's beacon, push through the Thornwood Maze, weather the lake tempest, and seize the Hoard of Ash (unlocks Goldflame Roast and Drakescale Plate).",
+        "Goblins — The Midnight Heist: Pull off the Great Cheese Caper, spring your scout from the bog, raid the Thornwood vault-post, and claim the Ultimate Score (unlocks Scavenger's Mystery Skewer and Jagged Tinkering).",
+        "All 8 factions share the Tavern Hub's 4×2 selector, Living Trophy Shelf, Tavern Time encounters, and Manual Save/Load slots."
+      ],
+      lesson: "tavern-hub"
+    },
+    {
       id: "u61", version: "6.5", date: "2026-12-23", title: "OT² 6.5: Tavern Time — Story Characters, d20 Encounters & Morale", tag: "Feature",
       bullets: [
         "Tavern Time arrives in both Endless Tavern Run and the Story Campaign Tavern Hub — inspired by tabletop D&D, Death Road to Canada, and Oregon Trail!",
@@ -756,9 +768,10 @@
       ],
     },
     {
-      id: "tavern-hub", icon: "heart", title: "Story Campaign: Tavern Hub", blurb: "Campaign Gold, Meals, Smithy upgrades & Hero's Table.", added: "u51",
+      id: "tavern-hub", icon: "heart", title: "Story Campaign: Tavern Hub", blurb: "All 8 Faction Campaigns, Meals, Smithy upgrades & Hero's Table.", added: "u62",
       steps: [
-        { title: "Your base between battles", added: "u51", body: "In <b>OT² 6.0</b>, every Story Campaign mission launches from <b>O'Neill's Tavern Hub</b>. Switch between the 4 faction campaigns at the top — each keeps its own Campaign Gold, Tavern Renown, Hero progression, and upgrades." },
+        { title: "Your base between battles", added: "u51", body: "In <b>OT² 6.0</b>, every Story Campaign mission launches from <b>O'Neill's Tavern Hub</b>. Switch between all <b>8 faction campaigns</b> at the top (Humans, Elves, Orcs, Undead, Dwarves, Lizardfolk, Dragonborn, and Goblins) — each keeps its own Campaign Gold, Tavern Renown, Trophy Shelf, Tavern Time regulars, Hero progression, and upgrades." },
+        { title: "All 8 Faction Campaigns &amp; Signature Unlocks", added: "u62", body: "Every faction has a 4-chapter Story Campaign with its own <b>Ch. 1 Tavern Guest</b> (+15 starting gold or Wren the Ranger), <b>Ch. 2 Signature Hearth Dish</b> (like <i>Deepforge Ale &amp; Pie</i>, <i>Bayou Reed Broth</i>, <i>Goldflame Roast</i>, or <i>Scavenger's Mystery Skewer</i>), <b>Ch. 3 Smithy Blueprint</b> (<i>Runed Iron</i>, <i>Sunscale Edge</i>, <i>Drakescale Plate</i>, <i>Jagged Tinkering</i>), and <b>Ch. 4 Champion Crest</b> (+50g replay purse)." },
         { title: "Notice Board &amp; star medals", added: "u51", body: "Tap the gold <b>Start Chapter N</b> button at the top of the Tavern Hub (it works from any station), or pick a chapter on the <b>Notice Board</b> and tap <b>Start Chapter</b>. Winning earns <b>Campaign Gold</b>, Hero XP, Renown, and up to <b>3 stars</b> (Victory, clearing within Par turns, and zero hero deaths). Even a defeat awards a <b>+20g regroup stipend</b> back at O'Neill's so you can power up and strike back." },
         { title: "Chef O'Neill's Hearth &amp; Bar", added: "u51", body: "Order <b>1 Tavern Meal</b> before starting the chapter (consumed when the chapter starts; swap or refund freely beforehand): <b>Hearty Tavern Stew</b> (+3 Max HP), <b>Spiced Road Ale</b> (+1 Move Turn 1), <b>Iron Rations</b> (+25 Gold &amp; +8 Provisions), <b>Lucky Pint</b> (+1 to hit on every unit's first attack), or <b>Arcane Cider</b> (+20 Hero XP &amp; +1 Attack Turn 1)." },
         { title: "Smithy Bench &amp; Hero's Table", added: "u51", body: "Invest Campaign Gold at the <b>Smithy Bench</b> for permanent Story-only warband upgrades (Tempered Steel, Reinforced Shields, Veteran Quarters, Quartermaster's Ledger, and Tavern Banner). Visit the <b>Hero's Table</b> to pick your Hero's class &amp; Mage element, check carried-over Hero XP, and hear tips from Tavern Regulars.", tip: "Campaign upgrades and meals only apply inside Story chapters — Skirmish, Online, Ranked, and Last Call stay 100% pure." },

@@ -103,6 +103,34 @@
       { who: "Mira the Cellar-Keep", role: "Quartermaster", line: "Orcs in the Thornwood hit hard in close quarters. Tempered Steel and Arcane Cider give your Hero the edge to break their center." },
       { who: "The Lich Sommelier", role: "Hollow Court", line: "The Last Course awaits on the Mother Lode. Max out your Smithy upgrades — the Hearthguard will not yield the hoard lightly." },
       { who: "Chef O'Neill", role: "Tavern Keeper", line: "Even the Hollow Court knows a good hearth when they see one. Pull up a chair and chase those 3-star seals!" }
+    ],
+    dwarves: [
+      { who: "Thane Torin", role: "Hold Commander", line: "Goblin toll-gates on Hearthhill! Reinforced Shields at the Smithy Bench will let our shieldwall laugh off their bolts." },
+      { who: "Old Barnaby", role: "Hearth Regular", line: "The Hold's stout-keg wagon is stuck at the Millrace with Orcs sniffing around. Spiced Road Ale gets your escorts across first." },
+      { who: "Mira the Cellar-Keep", role: "Quartermaster", line: "Dragonborn on Lantern Isle hit hard and hot. Pack Iron Rations or your Deepforge Ale & Pie before you hold those causeways." },
+      { who: "Thane Torin", role: "Hold Commander", line: "The Mother Lode waits beneath the Troll King. Bring Runed Iron, Tempered Steel, and a leveled Hero for the final strike." },
+      { who: "Chef O'Neill", role: "Tavern Keeper", line: "The Deep Anvil rings loud and the stout is flowing! Replay any chapter for 3-star medals whenever you want a rematch." }
+    ],
+    lizardfolk: [
+      { who: "Old Barnaby", role: "Hearth Regular", line: "Hollow Court cages in the Mire... nasty work. Sunscales move fast through reeds, and Spiced Road Ale makes you even quicker." },
+      { who: "Mira the Cellar-Keep", role: "Quartermaster", line: "Hearthguard shields hold the Sunken Ford tight. Tempered Steel and Lucky Pint help your spears punch straight through plate." },
+      { who: "Bayou Skiffman", role: "Marsh Guide", line: "Goblin barges are crowding Lantern Isle. Sip Bayou Reed Broth at the Hearth so your defenders outlast twelve turns of scrap." },
+      { who: "Chieftain Vex", role: "Sunscale Leader", line: "Dragonborn want the Troll King's hoard. Forge Sunscale Edge at the Smithy and bring a leveled Hero into the caves." },
+      { who: "Chef O'Neill", role: "Tavern Keeper", line: "The bayou is calm and the broth pot's always hot! Replay any chapter for 3-star honors." }
+    ],
+    dragonborn: [
+      { who: "Chef O'Neill", role: "Tavern Keeper", line: "Ironjaw drums on Hearthhill! Hearty Stew and Reinforced Shields will keep your flame-bearers standing five full nights." },
+      { who: "Old Barnaby", role: "Hearth Regular", line: "No tavern inside the Thornwood Maze — only the troops you bring. Veteran Quarters and Arcane Cider make every warrior count." },
+      { who: "Mira the Cellar-Keep", role: "Quartermaster", line: "Dwarven shields march on Lantern Isle. Goldflame Roast at the Hearth gives your line the grit to hold all four causeways." },
+      { who: "Drake-Lord Kael", role: "Aerie Commander", line: "The Hollow Court marches on the Troll King's hoard. Equip Drakescale Plate and strike before the dead claim the hills." },
+      { who: "Chef O'Neill", role: "Tavern Keeper", line: "The Old Crown shines over O'Neill's! Try a 3-star replay or test a new Hero class at the table." }
+    ],
+    goblins: [
+      { who: "Tinker Boss Zik", role: "Guild Boss", line: "That cheese wagon at the Millrace practically begged to be borrowed! Spiced Road Ale helps our crew zip right past the Hearthguard." },
+      { who: "Old Barnaby", role: "Hearth Regular", line: "Sunscales guard the Mire tight. Grab Hearty Stew or Lucky Pint before you spring your scout from those reeds." },
+      { who: "Guild Fence", role: "Tinker Broker", line: "No tavern in the Thornwood Maze, just dwarven shields and shiny blueprints. Pack Scavenger's Mystery Skewer for the heist!" },
+      { who: "Tinker Boss Zik", role: "Guild Boss", line: "The Troll King's gold pile! Bolt on Jagged Tinkering at the Smithy and snag the biggest score in the realm." },
+      { who: "Chef O'Neill", role: "Tavern Keeper", line: "Can't believe you actually tipped after the heist! Replay any chapter for 3-star trophies whenever the itch strikes." }
     ]
   };
 
@@ -131,6 +159,30 @@
       { icon: "💀", name: "Mire Lantern Skull", perk: "Unlocks the Grave-Lantern Bone Broth Hearth dish" },
       { icon: "🌱", name: "Thornwood Root Staff", perk: "Unlocks the Grave-Root Lacquer Smithy blueprint" },
       { icon: "♛", name: "Sovereign's Bone Crown", perk: "Campaign Champion crest & +50g Victory Purse on replays" }
+    ],
+    dwarves: [
+      { icon: "⚒", name: "High Road Milestone", perk: "Anvil Guild Quartermaster joins the bar · +15 starting gold in Ch. 2–4" },
+      { icon: "🍺", name: "Runed Stout Keg", perk: "Unlocks the Deepforge Ale & Pie Hearth dish" },
+      { icon: "⛨", name: "Lake-Quenched Anvil", perk: "Unlocks the Runed Iron Smithy blueprint" },
+      { icon: "♛", name: "Deephold Crown", perk: "Campaign Champion crest & +50g Victory Purse on replays" }
+    ],
+    lizardfolk: [
+      { icon: "🌿", name: "Mire-Reed Charm", perk: "Bayou Skiffman joins the bar · +15 starting gold in Ch. 2–4" },
+      { icon: "🍲", name: "Sunken Ford Ladle", perk: "Unlocks the Bayou Reed Broth Hearth dish" },
+      { icon: "✦", name: "Sunscale Flint", perk: "Unlocks the Sunscale Edge Smithy blueprint" },
+      { icon: "♛", name: "Crown of the Bayou", perk: "Campaign Champion crest & +50g Victory Purse on replays" }
+    ],
+    dragonborn: [
+      { icon: "🔥", name: "Hearthhill Ember-Brazier", perk: "Highland Herald joins the bar · +15 starting gold in Ch. 2–4" },
+      { icon: "🍖", name: "Thornwood Flame-Spit", perk: "Unlocks the Goldflame Roast Hearth dish" },
+      { icon: "⛨", name: "Tempest Scale-Mail", perk: "Unlocks the Drakescale Plate Smithy blueprint" },
+      { icon: "♛", name: "Ember Crown", perk: "Campaign Champion crest & +50g Victory Purse on replays" }
+    ],
+    goblins: [
+      { icon: "⚙", name: "Borrowed Cheese Wheel", perk: "Guild Fence joins the bar · +15 starting gold in Ch. 2–4" },
+      { icon: "🍢", name: "Bog-Spiced Skewer", perk: "Unlocks the Scavenger's Mystery Skewer Hearth dish" },
+      { icon: "🔧", name: "Thornwood Sprocket", perk: "Unlocks the Jagged Tinkering Smithy blueprint" },
+      { icon: "♛", name: "Crown of the Grand Heist", perk: "Campaign Champion crest & +50g Victory Purse on replays" }
     ]
   };
   const GUESTS = {
@@ -145,13 +197,29 @@
       claim: "Claim Round (+35g)", badge: "★ Camp Cook: +15 starting gold in Ch. 2–4" },
     undead: { who: "Bone Sommelier", role: "Hollow Court · Joined after Ch. 1", icon: "🍷",
       line: "A fine vintage, aged in the crypt. The Bone Sommelier pours for the Court — and tips generously.",
-      claim: "Claim Round (+35g)", badge: "★ Bone Sommelier: +15 starting gold in Ch. 2–4" }
+      claim: "Claim Round (+35g)", badge: "★ Bone Sommelier: +15 starting gold in Ch. 2–4" },
+    dwarves: { who: "Anvil Guild Quartermaster", role: "Hold Brewers · Joined after Ch. 1", icon: "⚒",
+      line: "You held the High Road tollgate against those gear-snatchers — the Hold's kegs are open, and our purse backs your next march.",
+      claim: "Claim Round (+35g)", badge: "★ Anvil Guild Quartermaster: +15 starting gold in Ch. 2–4" },
+    lizardfolk: { who: "Bayou Skiffman", role: "Marsh Guide · Joined after Ch. 1", icon: "🛶",
+      line: "You pulled our scout out of the dead reeds — my skiff runs dry coin from the river bends to your warband.",
+      claim: "Claim Round (+35g)", badge: "★ Bayou Skiffman: +15 starting gold in Ch. 2–4" },
+    dragonborn: { who: "Highland Herald", role: "Aerie Envoy · Joined after Ch. 1", icon: "🔥",
+      line: "The beacon blazes with drake-fire again! The Aerie sends tribute gold to keep your banners soaring.",
+      claim: "Claim Round (+35g)", badge: "★ Highland Herald: +15 starting gold in Ch. 2–4" },
+    goblins: { who: "Guild Fence", role: "Tinker Broker · Joined after Ch. 1", icon: "⚙",
+      line: "Best cheese heist since last Tuesday! I fenced the spare wheels — take your cut before the next job.",
+      claim: "Claim Round (+35g)", badge: "★ Guild Fence: +15 starting gold in Ch. 2–4" }
   };
   const SIG_MEALS = {
     elves: { name: "Moonberry Venison", icon: "🍖", desc: "Wren's own Thornwood recipe: moonberries and smoked venison." },
     humans: { name: "Beacon-Fire Hearth Roast", icon: "🔥", desc: "Slow-roasted over the Hearthhill beacon coals." },
     orcs: { name: "Cask-Aged Cheese Fondue", icon: "🧀", desc: "Melted from the captured cheese cask." },
-    undead: { name: "Grave-Lantern Bone Broth", icon: "🍲", desc: "Simmered by mire-lantern light." }
+    undead: { name: "Grave-Lantern Bone Broth", icon: "🍲", desc: "Simmered by mire-lantern light." },
+    dwarves: { name: "Deepforge Ale & Pie", icon: "🥧", desc: "Hearty holdfast mutton pie chased with dark runed stout." },
+    lizardfolk: { name: "Bayou Reed Broth", icon: "🍲", desc: "Steaming river-herb broth simmered with sweet reeds and spice." },
+    dragonborn: { name: "Goldflame Roast", icon: "🍖", desc: "Char-seared highland haunch glazed with spiced honey and ember-pepper." },
+    goblins: { name: "Scavenger's Mystery Skewer", icon: "🍢", desc: "Sizzling mystery meat on a sharpened gear-spoke. Surprisingly delicious!" }
   };
   const BLUEPRINTS = {
     elves: { name: "Elven Starsteel", icon: "✦", cost: 70, short: "+1 Attack for all bows & Hero",
@@ -161,7 +229,15 @@
     orcs: { name: "Thornwood Whetstone", icon: "🪓", cost: 70, short: "+1 Attack for all your units",
       desc: "Honed on the Thornwood Trophy Axe's stone: +1 Attack for all your units in Story chapters.", targets: "atk" },
     undead: { name: "Grave-Root Lacquer", icon: "✦", cost: 70, short: "+1 Armor for all your units",
-      desc: "Lacquer drawn from Thornwood roots: +1 Armor for all your units in Story chapters.", targets: "ac" }
+      desc: "Lacquer drawn from Thornwood roots: +1 Armor for all your units in Story chapters.", targets: "ac" },
+    dwarves: { name: "Runed Iron", icon: "⚒", cost: 70, short: "+1 Armor for all your units",
+      desc: "Iron quenched in Lantern Isle's cold waters and stamped with Hold runes: +1 Armor for all your units in Story chapters.", targets: "ac" },
+    lizardfolk: { name: "Sunscale Edge", icon: "✦", cost: 70, short: "+1 Attack for all your units",
+      desc: "Sun-baked obsidian flakes lashed to every spear and dart: +1 Attack for all your units in Story chapters.", targets: "atk" },
+    dragonborn: { name: "Drakescale Plate", icon: "⛨", cost: 70, short: "+1 Armor for all your units",
+      desc: "Overlapping gilded scales tempered in lake-storm lightning: +1 Armor for all your units in Story chapters.", targets: "ac" },
+    goblins: { name: "Jagged Tinkering", icon: "🔧", cost: 70, short: "+1 Attack for all your units",
+      desc: "Clockwork springs and jagged scrap bolted onto every blade and bolt: +1 Attack for all your units in Story chapters.", targets: "atk" }
   };
   const SIG_COST = 35;
   function trophiesFor(fac) { return TROPHIES[fac] || TROPHIES.humans; }
@@ -549,7 +625,7 @@
     const rankTitle = renownRank(st.renown);
     const bannerRank = (st.upgrades && st.upgrades.banner) || 0;
     const totalUpRanks = UPGRADES.reduce(function (a, u) { return a + ((st.upgrades && st.upgrades[u.id]) || 0); }, 0);
-    const bgUrl = "img/tavern-hub.webp?v=u61";
+    const bgUrl = "img/tavern-hub.webp?v=u62";
 
     const facTabsHtml = Object.keys(STORY).map(function (f) {
       const fDone = prog[f] || 0;

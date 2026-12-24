@@ -1513,6 +1513,66 @@
           pre: [["The Lich Sommelier", "The Troll King's hoard. The Hearthguard want it. We want it more, and we are patient."], ["The Pale Gourmand", "Slay the King. Raise the rest."]],
           post: [["The Lich Sommelier", "The hoard is ours. The cellar is full. The Court is satisfied."], ["Narrator", "For now. The dead are always a little hungry."]] },
       ] },
+    dwarves: { name: "The Deep Anvil", blurb: "Stone remembers every oath, and the Hold never leaves a debt unpaid.",
+      ch: [
+        { m: "pass", foe: "goblins", diff: "apprentice", title: "Toll on the High Road",
+          pre: [["Narrator", "The stone road through Hearthhill was laid by dwarven hands. Tonight, goblin gears rattle on the ridge."], ["Thane Torin", "They rigged toll-gates on our own pass! Hold the beacon five nights and clear their scrap off the crown."]],
+          post: [["Thane Torin", "Road's open and the toll-gates are kindling."], ["Narrator", "With the pass clear, the Hold's stout-keg wagon rolls down toward the Millrace."]] },
+        { m: "ford", foe: "orcs", diff: "adventurer", title: "The Keg Wagon",
+          pre: [["Anvil Quartermaster", "Three casks of Deepforge Stout are axle-deep at the ford, and the Ironjaw can smell hops from a league off."], ["Thane Torin", "Shields around the wheels. No orc drinks our stout without paying in iron."]],
+          post: [["Anvil Quartermaster", "Every cask dry and accounted for! First round's on the Hold."], ["Narrator", "Word of the wagon reaches the lake — and wings darken the water over Lantern Isle."]] },
+        { m: "isle", foe: "dragonborn", diff: "adventurer", title: "Forge on the Water",
+          pre: [["Thane Torin", "Dragonborn storm-raiders want our island smithy and its lake-quenched steel."], ["Anvil Quartermaster", "Twelve turns till the stone barge arrives. Keep the hearth burning and hold the causeways."]],
+          post: [["Thane Torin", "The storm broke against our shields. The island forge still stands."], ["Narrator", "Beneath the hills beyond the lake, an older debt awaits — the Mother Lode itself."]] },
+        { m: "troll", foe: "orcs", diff: "legend", flip: true, title: "Reclaiming the Mother Lode",
+          pre: [["Thane Torin", "The Moss Troll King sleeps atop our grandfather's silver vein, and the Ironjaw are marching for it."], ["Thane Torin", "Strike true, claim the hoard, and let the Deep Anvil ring again."]],
+          post: [["Thane Torin", "The vein is ours, the kegs are tapped, and O'Neill's gets the first barrel."], ["Narrator", "The Hold drinks deep tonight — and pays its tab in gold."]] },
+      ] },
+    lizardfolk: { name: "Scales of the Bayou", blurb: "The water keeps its own counsel, and the Sunscales never forget a trespass.",
+      ch: [
+        { m: "mire", foe: "undead", diff: "apprentice", title: "Shackles in the Reeds",
+          pre: [["Narrator", "Mist curls over the Mire of Lost Lanterns, where the Hollow Court has caged a scout who knows the secret channels."], ["Chieftain Vex", "No bone-lord keeps cages in our waters. Wade the reeds, break the lock, and bring her home."]],
+          post: [["Chieftain Vex", "The reeds remember who walks gently. Our skiffmen are watching the river bends now."], ["Narrator", "Upstream, the Hearthguard have blockaded the sunken ford."]] },
+        { m: "ford", foe: "humans", diff: "adventurer", flip: true, title: "Crossing the Sunken Ford",
+          pre: [["Bayou Skiffman", "Our reed-herb barge has to cross the Millrace before sundown, and human shields hold the bridge."], ["Chieftain Vex", "Water slows their boots, not ours. Guide the cart through and leave them splashing."]],
+          post: [["Bayou Skiffman", "Herbs are dry and the broth pot's steaming!"], ["Narrator", "Smoke from the kettle drifts across the lake — drawing goblin scavengers to Lantern Isle."]] },
+        { m: "isle", foe: "goblins", diff: "adventurer", title: "Lanterns Over the Bayou",
+          pre: [["Chieftain Vex", "Tinker barges are creeping through the lily-pads toward our island shrine."], ["Bayou Skiffman", "Twelve turns until the high tide washes them back. Hold the causeways and let the water work for us."]],
+          post: [["Chieftain Vex", "The tide took their gears and left us quiet water."], ["Narrator", "Quiet, save for a roar in the limestone caves where the Troll King hoards marsh gold."]] },
+        { m: "troll", foe: "dragonborn", diff: "legend", title: "Tribute of the Deep Marsh",
+          pre: [["Chieftain Vex", "Dragonborn march on the Troll King's caves. Fire dries the marsh; we will not let them claim the hills."], ["Chieftain Vex", "Take the King's hoard first, and the bayou stays free."]],
+          post: [["Chieftain Vex", "The water runs clear from hill to marsh. Even O'Neill's keeps a kettle of reed broth on the stove for us."], ["Narrator", "Beneath the lantern-light, the bayou rests."]] },
+      ] },
+    dragonborn: { name: "Embers of the Old Crown", blurb: "Highland flame never dies; it only waits for a worthy oath.",
+      ch: [
+        { m: "pass", foe: "orcs", diff: "apprentice", title: "Kindling the Crown",
+          pre: [["Narrator", "The ancient signal brazier atop Hearthhill has stood cold for a decade. Now Ironjaw drums echo below."], ["Drake-Lord Kael", "Light the beacon and hold the ridge five nights. Let every clan see the Old Crown burn again."]],
+          post: [["Drake-Lord Kael", "The flame answers! Our highland heralds ride with coin and tribute."], ["Narrator", "Yet elven bows watch from the Thornwood, uneasy at the smoke."]] },
+        { m: "maze", foe: "elves", diff: "adventurer", title: "Smoke in the Thornwood",
+          pre: [["Highland Herald", "Greenwood sentries sealed the forest road and cut off our supply column."], ["Drake-Lord Kael", "No tavern, no retreat — push through the thorn-paths with the guard we brought and shatter their outpost."]],
+          post: [["Drake-Lord Kael", "The road is open, and our honor unbroken."], ["Narrator", "Across the lake, dwarven ironclads gather to test the Aerie's mettle."]] },
+        { m: "isle", foe: "dwarves", diff: "adventurer", title: "Tempest on the Lake",
+          pre: [["Drake-Lord Kael", "Dwarven shields march across the four causeways to claim Lantern Isle's storm-forges."], ["Highland Herald", "Twelve turns until the highland wing arrives. Stand fast in thunder and flame."]],
+          post: [["Drake-Lord Kael", "Their hammers rang loud, yet our scales held."], ["Narrator", "One last oath remains: the ancient hoard buried beneath the Troll King's caves."]] },
+        { m: "troll", foe: "undead", diff: "legend", flip: true, title: "The Hoard of Ash",
+          pre: [["Drake-Lord Kael", "The Hollow Court covets the Troll King's gold to raise a cold crown in the hills."], ["Drake-Lord Kael", "Slay the King before the dead reach his throne, and let highland fire warm the realm."]],
+          post: [["Drake-Lord Kael", "The Old Crown is reforged in gold and embers. Pour the spiced honey at O'Neill's!"], ["Narrator", "Highland banners fly proudly beside the tavern hearth."]] },
+      ] },
+    goblins: { name: "The Midnight Heist", blurb: "If it shines and isn't bolted down—or even if it is—the Tinker Guild wants a look.",
+      ch: [
+        { m: "ford", foe: "humans", diff: "apprentice", flip: true, title: "The Great Cheese Caper",
+          pre: [["Narrator", "Somewhere near the Millrace, a prize wagon of aged tavern cheese just rolled off on its own. Mostly."], ["Tinker Boss Zik", "Hey, it wasn't chained down! Get our 'borrowed' cart across the ford before the Hearthguard catch up!"]],
+          post: [["Tinker Boss Zik", "Clean getaway! The Guild Fence already moved three wheels and split the shinies."], ["Narrator", "Only one snag: Zik's best lookout got nabbed in the Mire while scouting the next job."]] },
+        { m: "mire", foe: "lizardfolk", diff: "adventurer", title: "Sprung from the Bog",
+          pre: [["Guild Fence", "Bad news, Boss — our scout's locked up in the Mire of Lost Lanterns, and the Sunscales are watching the reeds."], ["Tinker Boss Zik", "Nobody cages a Tinker! Bust the lock, grab our pal, and leg it back to the tavern!"]],
+          post: [["Tinker Boss Zik", "Back in one piece and smelling like swamp-moss!"], ["Narrator", "With the crew reunited, Zik unfolds a scribbled map to a dwarven vault-post in the Thornwood."]] },
+        { m: "maze", foe: "dwarves", diff: "adventurer", flip: true, title: "Shortcuts Through the Thorns",
+          pre: [["Tinker Boss Zik", "The dwarves stashed a blueprint chest in the middle of the Thornwood Maze. No tavern out here — just us and our gadgets."], ["Guild Fence", "Smash their post, pocket the sprockets, and try not to trip on the roots."]],
+          post: [["Tinker Boss Zik", "Jagged Tinkering blueprints! Every wrench in the Guild just got deadlier."], ["Narrator", "Now for the job every goblin dreams about: the Troll King's mountain of gold."]] },
+        { m: "troll", foe: "humans", diff: "legend", title: "The Ultimate Score",
+          pre: [["Tinker Boss Zik", "The Moss Troll King is snoozing on the biggest pile of gold in the world, and the Hearthguard think it's theirs!"], ["Tinker Boss Zik", "Topple the King first, scoop the hoard, and buy O'Neill's out of skewers!"]],
+          post: [["Tinker Boss Zik", "WE DID IT! Greatest heist in history — and we're even tipping the barkeep!"], ["Narrator", "At O'Neill's, the Tinker Guild keeps a corner booth stocked with mystery skewers and shiny gears."]] },
+      ] },
   };
   const SKEY = "onyx-story-v1";
   function sprog() { try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; } }
@@ -3990,7 +4050,7 @@
   function ensureGameArt() {
     if (gameArtLoaded) return;
     gameArtLoaded = true;
-    Art.load({ tavern: "img/tavern-mini.webp?v=u61", flag: "img/oneills-flag-logo.webp?v=u61", smithy: "img/smithy-mini.webp?v=u61", cellar: "img/cellar-mini.webp?v=u61", momba: "img/momba-mini.webp?v=u61", ntav: "img/roadside-tavern-mini.webp?v=u61" });
+    Art.load({ tavern: "img/tavern-mini.webp?v=u62", flag: "img/oneills-flag-logo.webp?v=u62", smithy: "img/smithy-mini.webp?v=u62", cellar: "img/cellar-mini.webp?v=u62", momba: "img/momba-mini.webp?v=u62", ntav: "img/roadside-tavern-mini.webp?v=u62" });
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
@@ -6757,7 +6817,7 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u61", smithy: "img/smithy-mini.webp?v=u61", larder: "img/cellar-mini.webp?v=u61" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u62", smithy: "img/smithy-mini.webp?v=u62", larder: "img/cellar-mini.webp?v=u62" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================
