@@ -3939,7 +3939,7 @@
   function ensureGameArt() {
     if (gameArtLoaded) return;
     gameArtLoaded = true;
-    Art.load({ tavern: "img/tavern-mini.webp?v=u59", flag: "img/oneills-flag-logo.webp?v=u59", smithy: "img/smithy-mini.webp?v=u59", cellar: "img/cellar-mini.webp?v=u59", momba: "img/momba-mini.webp?v=u59", ntav: "img/roadside-tavern-mini.webp?v=u59" });
+    Art.load({ tavern: "img/tavern-mini.webp?v=u60", flag: "img/oneills-flag-logo.webp?v=u60", smithy: "img/smithy-mini.webp?v=u60", cellar: "img/cellar-mini.webp?v=u60", momba: "img/momba-mini.webp?v=u60", ntav: "img/roadside-tavern-mini.webp?v=u60" });
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
@@ -5319,7 +5319,15 @@
     return "tavern";
   }
   let curScreen = "title";
+  // 6.4.1 (u60): remember which Title sub-menu (Play Solo / Multiplayer / Guide & Settings) a screen was opened from,
+  // so its Back button returns there instead of jumping straight to the Title screen.
+  const MENU_HOME = { setup: "menu-solo", skirmish: "menu-solo", missions: "menu-solo", endless: "menu-solo", story: "menu-solo", online: "menu-multi", online4: "menu-multi", howto: "menu-more", ladder: "menu-more" };
+  const MENU_SCREENS = ["menu-solo", "menu-multi", "menu-more"];
+  const menuFrom = {};
+  function menuBackTarget(id) { const p = menuFrom[id]; return MENU_SCREENS.includes(p) ? p : "title"; }
   function show(id) {
+    if (id && MENU_HOME[id]) menuFrom[id] = MENU_HOME[curScreen] && MENU_SCREENS.includes(menuFrom[curScreen]) ? menuFrom[curScreen] : curScreen;
+    if (id === "audio" && curScreen !== "credits") menuFrom.audio = curScreen;
     if (window.OnyxT3 && OnyxT3.ensureAssets) { if (id === "lc") OnyxT3.ensureAssets(true); else if (id === "setup" || id === "skirmish" || id === "missions" || id === "story" || id === "endless") OnyxT3.ensureAssets(false); }
     if (id) { renderFacPicks(); renderMapSizePicks(); }
     if (id === "audio") renderAudio();
@@ -5378,11 +5386,12 @@
     if (go === "copy") copyRoomLink();
     if (go === "cancel-room") cancelRoom();
     if (go === "howto") { fromGame = !!(G && !G.over && (document.body.classList.contains("in-game") || $("#menu").classList.contains("open"))); show("howto"); }
-    if (go === "back") show(fromGame ? null : "title");
-    if (go === "title") { leaveToTitle(); }
+    if (go === "back") show(fromGame ? null : menuBackTarget("howto"));
+    if (go === "title") { if (MENU_HOME[curScreen] && menuBackTarget(curScreen) !== "title") { show(menuBackTarget(curScreen)); return; } leaveToTitle(); }
     if (go === "sound") setSound(!Snd.on);
     if (go === "audio") { audioFrom = curScreen; show("audio"); }
-    if (go === "audio-done") show(audioFrom === "audio" || audioFrom === "credits" ? "title" : audioFrom);
+    if (go.startsWith("menu-") && MENU_SCREENS.includes(go)) { refreshTitle(); show(go); return; }
+    if (go === "audio-done") { const af = audioFrom === "audio" || audioFrom === "credits" ? "title" : audioFrom; show(af === "title" ? menuBackTarget("audio") : af); }
     if (go === "credits") { show("credits"); }
     if (go === "credits-back") show("audio");
     if (go === "audio-test") Snd.play("crit");
@@ -6692,7 +6701,7 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u59", smithy: "img/smithy-mini.webp?v=u59", larder: "img/cellar-mini.webp?v=u59" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u60", smithy: "img/smithy-mini.webp?v=u60", larder: "img/cellar-mini.webp?v=u60" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================

@@ -23,6 +23,20 @@
 
   const PATCH_NOTES = [
     {
+      id: "u60", version: "6.4.1", date: "2026-12-23", title: "OT² 6.4.1: A Cleaner Title Screen", tag: "Polish",
+      summary: "The Title screen is trimmed from a wall of buttons to 5 clear choices, with every mode sorted into its own tidy menu. Nothing was removed.",
+      items: [
+        "<b>5 Top-Level Choices:</b> The Title screen now shows just <b>Play Solo</b>, <b>Multiplayer</b>, <b>Last Call</b>, <b>Load Game</b> and <b>Guide &amp; Settings</b>, so it fits comfortably on a phone without scrolling.",
+        "<b>Play Solo:</b> Continue Your Game (when a saved game or online match is waiting), Story Campaign (Tavern Hub), Endless Tavern Run (with its <b>Resume Rd N</b> / <b>Best</b> badge), Versus Computer, Skirmish, Missions and Load Game.",
+        "<b>Multiplayer:</b> 1v1 Online, 2v2 Teams and 3v1 Siege.",
+        "<b>Last Call:</b> Opens the zombie survival screen directly, as before.",
+        "<b>Load Game:</b> Stays right on the Title screen and still shows the gold count of your autosaves and manual save slots.",
+        "<b>Guide &amp; Settings:</b> How to Play, Tutorial, Patch Notes (still marked <b>NEW</b> when there is an unread update), Leaderboard and Sound &amp; Music.",
+        "<b>Easy Back:</b> Back from a setup, lobby or guide screen returns to the menu you came from, and each new menu has a <b>← Back</b> button to the Title screen.",
+      ],
+      lesson: "basics", step: 5,
+    },
+    {
       id: "u59", version: "6.4", date: "2026-12-23", title: "OT² 6.4: Endless Tavern Run (Roguelike Streak Mode)", tag: "New",
       summary: "Push an escalating roguelike streak with any of the 8 factions — carry your Hero XP, held Relics and recruited allies between rounds, draft 1 of 3 Run Boons, upgrade at the Hearth & Smithy, and battle Boss Rounds every 3rd fight!",
       items: [
@@ -565,7 +579,7 @@
         { title: "Gold & provisions", body: "Park a piece on a <b>gold mine</b> or <b>farmstead</b> to claim it; it pays a little every turn. The real money comes from <b>Foragers</b>: next to a mine they pick up gold each turn, then walk it home to your Tavern or a <b>Larder</b> to unload into your purse." },
         { title: "Supply & Provision Cellars", body: "Gold and provisions buy troops, but <b>supply</b> (the tankard) caps how many you can field. On new tables the cap is <b>50</b>, and every <b>Provision Cellar</b> your Forager builds adds <b>+6</b>.", tip: "Skirmish is a quick 18-turn table: highest score wins if no heart falls." },
         { title: "Winning", body: "Topple the enemy heart to win on the spot. Wild camps, ruins and the <b>Moss Troll</b> pay gold and hero XP along the way. From turn 31 it's <b>last orders</b>: every piece hits a little harder so long games end." },
-        { title: "The title menu", body: "Gold buttons start a game: <b>Versus Computer</b>, <b>Skirmish</b>, <b>Missions</b>, <b>Campaign</b>, <b>1v1 Online</b>, <b>2v2 Teams</b> and <b>3v1 Siege</b>. Emerald buttons are everything else: <b>Last Call: Zombie Mode</b>, <b>Continue Your Game</b>, <b>How to Play</b>, the <b>Tutorial</b>, <b>Patch Notes</b>, the <b>Leaderboard</b> and <b>Sound &amp; Music</b>.", added: "4.2" },
+        { title: "The title menu", body: "The Title screen has <b>5 choices</b>. <b>Play Solo</b> holds <b>Continue Your Game</b> (when a game is waiting), <b>Story Campaign</b> (Tavern Hub), <b>Endless Tavern Run</b>, <b>Versus Computer</b>, <b>Skirmish</b>, <b>Missions</b> and <b>Load Game</b>. <b>Multiplayer</b> holds <b>1v1 Online</b>, <b>2v2 Teams</b> and <b>3v1 Siege</b>. <b>Last Call</b> opens the zombie survival mode. <b>Load Game</b> opens your autosaves and manual save slots, with a gold count of saved games. <b>Guide &amp; Settings</b> holds <b>How to Play</b>, the <b>Tutorial</b>, <b>Patch Notes</b>, the <b>Leaderboard</b> and <b>Sound &amp; Music</b>. Tap <b>← Back</b> in any menu to return to the Title screen.", added: "u60" },
       ],
     },
     {
@@ -765,7 +779,7 @@
   TUTORIAL_LESSONS.push({
     id: "endless-run", icon: "hall", title: "Endless Tavern Run (Roguelike Mode)", blurb: "Escalating streaks, carry-over Hero XP & Relics, Run Boons, and Boss Rounds.", added: "u59",
     steps: [
-      { title: "Starting an Endless Tavern Run", added: "u59", body: "Tap <b>Endless Tavern Run</b> on the Title screen (or <b>Endless Run</b> in the Campaign Tavern Hub header). Choose any of the <b>8 Factions</b> and any Hero Class, then tap <b>Begin Endless Run</b>. Your all-time Best Streak and per-faction bests are tracked automatically.", tip: "Endless Tavern Run saves separately from Story Campaign and Skirmish so you can jump between modes anytime." },
+      { title: "Starting an Endless Tavern Run", added: "u59", body: "Tap <b>Play Solo</b> on the Title screen, then <b>Endless Tavern Run</b> (or <b>Endless Run</b> in the Campaign Tavern Hub header). Choose any of the <b>8 Factions</b> and any Hero Class, then tap <b>Begin Endless Run</b>. Your all-time Best Streak and per-faction bests are tracked automatically.", tip: "Endless Tavern Run saves separately from Story Campaign and Skirmish so you can jump between modes anytime." },
       { title: "Carry-Over Hero XP, Relics & Recruited Allies", added: "u59", body: "When you win a round, your Hero keeps their earned <b>XP</b> (up to Level 5) and whatever <b>Relic</b> they are holding when the round ends! Any 0-supply allies you recruit through Boons — such as <b>Wren the Ranger</b>, <b>Dwarf Axeman</b> or <b>Sellsword Captain</b> — automatically deploy beside your Tavern every round." },
       { title: "Run Boons, Hearth & Smithy", added: "u59", body: "Each victory awards <b>Run Gold</b> and offers a choice of <b>1 of 3 Run Boons</b> before the next fight. Between rounds, spend Run Gold at the <b>Hearth</b> for a one-round meal (Tavern Stew, Spiced Road Ale, War Feast) or at the <b>Smithy</b> for permanent run-long upgrades (Honed Blades, Tempered Mail, Tavern Banner)." },
       { title: "Round Modifiers & ★ Boss Rounds", added: "u59", body: "Check the <b>Next Round Contract</b> card to see your upcoming foe, board size and modifier: <b>Gold Rush</b> (+40 starting gold & +2 mine haul), <b>Relic Hunt</b> (2 extra Relic Guardians), <b>Fogless Blitz</b> (entire map revealed from Turn 1), or a <b>★ Boss Round</b> every 3rd round on Grand Realm (19×23) with a buffed Boss Hero, Champion escort and <b>Double Run Gold</b>!", tip: "You can save mid-round into any of the 4 Manual Save Slots — Endless saves are labeled Endless · Round N." },

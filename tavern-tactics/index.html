@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
 <link rel="preload" href="../assets/fonts/cinzel-decorative-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/cinzel-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="onyx.css?v=u59">
+<link rel="stylesheet" href="onyx.css?v=u60">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -93,7 +93,7 @@
     <button type="button" class="btn gold" data-go="stats-close">Back to the table</button>
   </div>
 </div>
-<div id="mombacard" hidden role="dialog" aria-label="Warrior Black Momba joins"><div class="mc-in"><img src="img/momba-mini.webp?v=u59" alt="" loading="lazy" decoding="async"><div><small>A champion kneels</small><b>Warrior Black Momba</b><span class="mc-army">joins your army</span><i>Respawn him at your Tavern for 100 gold if he falls.</i></div></div></div>
+<div id="mombacard" hidden role="dialog" aria-label="Warrior Black Momba joins"><div class="mc-in"><img src="img/momba-mini.webp?v=u60" alt="" loading="lazy" decoding="async"><div><small>A champion kneels</small><b>Warrior Black Momba</b><span class="mc-army">joins your army</span><i>Respawn him at your Tavern for 100 gold if he falls.</i></div></div></div>
 <div id="endwarn" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="ew-title">
   <div class="modal-card">
     <h3 id="ew-title">Units still ready</h3>
@@ -128,41 +128,62 @@
 <section id="title" class="screen open">
   <div class="title-wrap">
     <figure class="t-hero">
-      <img src="img/tavern-hero.webp?v=u59" srcset="img/tavern-hero-640.webp?v=u59 720w, img/tavern-hero.webp?v=u59 1024w" sizes="(min-width: 900px) and (min-height: 561px) min(560px, 44vw), min(340px, 86vw)" alt="The O'Neills tavern at dusk, flying the O'Neills on Wheels Tavern Tactics flag" width="1024" height="1024" decoding="async" fetchpriority="high">
+      <img src="img/tavern-hero.webp?v=u60" srcset="img/tavern-hero-640.webp?v=u60 720w, img/tavern-hero.webp?v=u60 1024w" sizes="(min-width: 900px) and (min-height: 561px) min(560px, 44vw), min(340px, 86vw)" alt="The O'Neills tavern at dusk, flying the O'Neills on Wheels Tavern Tactics flag" width="1024" height="1024" decoding="async" fetchpriority="high">
     </figure>
     <h1><span>O'Neills</span> Tavern Tactics</h1>
     <p class="t-sub">A tabletop skirmish of dice, heroes and hot suppers</p>
     <img class="t-banner" src="../assets/img/banner.webp" alt="Adventurers Eat Here" width="573" height="99">
     <canvas id="title-die" aria-hidden="true"></canvas>
-    <div class="t-btns">
-      <div class="t-row" role="group" aria-label="Play the computer">
-        <button class="btn gold" data-go="new">Versus Computer</button>
-        <button class="btn gold" data-go="skirmish">Skirmish <small class="t-quick">10 min</small></button>
-      </div>
-      <div class="t-row" role="group" aria-label="Story">
-        <button class="btn gold" data-go="missions">Missions</button>
-        <button class="btn gold" data-go="story">Campaign</button>
-      </div>
-      <button class="btn gold end-title-btn" id="btn-endless-title" data-go="endless">Endless Tavern Run <small class="t-quick" id="endless-badge" hidden></small></button>
-      <div class="t-row t3" role="group" aria-label="Play with friends">
-        <button class="btn gold" data-go="online">1v1 Online</button>
-        <button class="btn gold" data-go="online4">2v2 Teams</button>
-        <button class="btn gold" data-go="online31">3v1 Siege</button>
-      </div>
-      <button class="btn lc-btn t-new" data-go="lastcall">Last Call: Zombie Mode</button>
-      <button class="btn" id="btn-continue" data-go="continue" hidden>Continue Your Game</button>
-      <button class="btn sl-open-load" id="btn-loadgame" data-slopen="load">Load Game <span class="sl-count" hidden></span></button>
-      <div class="t-row" role="group" aria-label="Learn">
-        <button class="btn" data-go="howto">How to Play</button>
-        <button class="btn" data-go="tutorial">Tutorial</button>
-      </div>
-      <div class="t-row" role="group" aria-label="News and ladder">
-        <button class="btn t-pn" data-go="patchnotes">Patch Notes</button>
-        <button class="btn" data-go="ladder">Leaderboard</button>
-      </div>
-      <button class="btn" data-go="audio"><span class="snd-label">Sound &amp; Music</span></button>
+    <div class="t-btns t-main">
+      <button class="btn gold t-menu" data-go="menu-solo"><b>Play Solo</b><small>Campaign · Endless Run · Vs Computer · Missions</small></button>
+      <button class="btn gold t-menu" data-go="menu-multi"><b>Multiplayer</b><small>1v1 Online · 2v2 Teams · 3v1 Siege</small></button>
+      <button class="btn lc-btn t-new t-menu" data-go="lastcall"><b>Last Call</b><small>Zombie Tavern Survival</small></button>
+      <button class="btn sl-open-load t-menu" id="btn-loadgame" data-slopen="load"><b>Load Game</b><small>Autosaves &amp; Manual Save Slots</small><span class="sl-count" hidden></span></button>
+      <button class="btn t-menu t-pn" data-go="menu-more"><b>Guide &amp; Settings</b><small>How to Play · Tutorial · Patch Notes · Sound</small></button>
     </div>
     <p class="t-foot"><a href="../">oneillsonwheels.net</a></p>
+  </div>
+</section>
+
+<!-- 6.4.1 menu: Play Solo -->
+<section id="menu-solo" class="screen menu-screen">
+  <div class="sheet small sub-sheet">
+    <h2>Play Solo</h2>
+    <p class="lead">Pick up where you left off, or start a new table against the computer.</p>
+    <button class="btn gold sub-btn sub-continue" id="btn-continue" data-go="continue" hidden>Continue Your Game</button>
+    <button class="btn gold sub-btn" data-go="story">Story Campaign <small>Tavern Hub &amp; chapters</small></button>
+    <button class="btn gold end-title-btn sub-btn" id="btn-endless-title" data-go="endless">Endless Tavern Run <small class="t-quick" id="endless-badge" hidden></small></button>
+    <button class="btn gold sub-btn" data-go="new">Versus Computer</button>
+    <button class="btn gold sub-btn" data-go="skirmish">Skirmish <small class="t-quick">10 min</small></button>
+    <button class="btn gold sub-btn" data-go="missions">Missions</button>
+    <button class="btn sl-open-load sub-btn" id="btn-loadgame-solo" data-slopen="load">Load Game <span class="sl-count" hidden></span></button>
+    <button class="btn ghost" data-go="title">← Back</button>
+  </div>
+</section>
+
+<!-- 6.4.1 menu: Multiplayer -->
+<section id="menu-multi" class="screen menu-screen">
+  <div class="sheet small sub-sheet">
+    <h2>Multiplayer</h2>
+    <p class="lead">Play friends online with a room code.</p>
+    <button class="btn gold sub-btn" data-go="online">1v1 Online</button>
+    <button class="btn gold sub-btn" data-go="online4">2v2 Teams</button>
+    <button class="btn gold sub-btn" data-go="online31">3v1 Siege</button>
+    <button class="btn ghost" data-go="title">← Back</button>
+  </div>
+</section>
+
+<!-- 6.4.1 menu: Guide & Settings -->
+<section id="menu-more" class="screen menu-screen">
+  <div class="sheet small sub-sheet">
+    <h2>Guide &amp; Settings</h2>
+    <p class="lead">Learn the rules, see what's new, and tune sound.</p>
+    <button class="btn sub-btn" data-go="howto">How to Play</button>
+    <button class="btn sub-btn" data-go="tutorial">Tutorial</button>
+    <button class="btn t-pn" data-go="patchnotes">Patch Notes</button>
+    <button class="btn sub-btn" data-go="ladder">Leaderboard</button>
+    <button class="btn sub-btn" data-go="audio"><span class="snd-label">Sound &amp; Music</span></button>
+    <button class="btn ghost" data-go="title">← Back</button>
   </div>
 </section>
 
@@ -236,7 +257,7 @@
 <!-- difficulty -->
 <section id="lastcall" class="screen">
   <div class="sheet lc-sheet">
-    <img class="lc-art" src="img/lc/title.webp?v=u59" loading="lazy" decoding="async" alt="O'Neills boarded up at night in a bayou town, survivors on the porch and the dead coming up the road" width="1280" height="720">
+    <img class="lc-art" src="img/lc/title.webp?v=u60" loading="lazy" decoding="async" alt="O'Neills boarded up at night in a bayou town, survivors on the porch and the dead coming up the road" width="1280" height="720">
     <h2>OT²: Last Call</h2>
     <p class="lead">The power is out across the parish and the dead are walking. Board up O'Neills, scavenge the town, and hold out until dawn, or get the radio working and call the chopper.</p>
     <p class="t-note">Players: who's with you?</p>
@@ -593,21 +614,21 @@
 </section>
 
 <!-- 5.4.1: Supabase realtime SDK is lazy-loaded by js/net.js only when entering an online room -->
-<script src="js/juice.js?v=u59"></script>
-<script src="js/audio.js?v=u59"></script>
-<script src="js/dice.js?v=u59"></script>
-<script src="js/art.js?v=u59"></script>
-<script src="js/terrain3d.js?v=u59"></script>
-<script src="js/figs.js?v=u59"></script>
-<script src="js/battle.js?v=u59"></script>
-<script src="js/fx43.js?v=u59"></script>
-<script src="js/net.js?v=u59"></script>
-<script src="js/pad.js?v=u59"></script>
-<script src="js/tavern-hub.js?v=u59"></script>
-<script src="js/saveslots.js?v=u59"></script>
-<script src="js/endless.js?v=u59"></script>
-<script src="js/game.js?v=u59"></script>
-<script src="js/guide.js?v=u59"></script>
-<script src="js/guide-ui.js?v=u59"></script>
+<script src="js/juice.js?v=u60"></script>
+<script src="js/audio.js?v=u60"></script>
+<script src="js/dice.js?v=u60"></script>
+<script src="js/art.js?v=u60"></script>
+<script src="js/terrain3d.js?v=u60"></script>
+<script src="js/figs.js?v=u60"></script>
+<script src="js/battle.js?v=u60"></script>
+<script src="js/fx43.js?v=u60"></script>
+<script src="js/net.js?v=u60"></script>
+<script src="js/pad.js?v=u60"></script>
+<script src="js/tavern-hub.js?v=u60"></script>
+<script src="js/saveslots.js?v=u60"></script>
+<script src="js/endless.js?v=u60"></script>
+<script src="js/game.js?v=u60"></script>
+<script src="js/guide.js?v=u60"></script>
+<script src="js/guide-ui.js?v=u60"></script>
 </body>
 </html>

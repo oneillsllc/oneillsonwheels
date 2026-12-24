@@ -525,7 +525,7 @@
     const im = new Image(); im.decoding = "async";
     im.onload = () => { LATL.img = im; LATL.ok = true; for (const k in PROP) delete PROP[k]; fireTileReady(); };
     im.onerror = () => { LATL.busy = false; };
-    im.src = "img/lc-terrain-props.webp?v=u59";
+    im.src = "img/lc-terrain-props.webp?v=u60";
   }
   let atlBusy = false;
   function loadOt2Atlas() {
@@ -533,7 +533,7 @@
     const im = new Image(); im.decoding = "async";
     im.onload = () => { ATL.img = im; ATL.ok = true; for (const k in PROP) delete PROP[k]; for (const k in CAMP) delete CAMP[k]; fireTileReady(); };
     im.onerror = () => { atlBusy = false; };
-    im.src = "img/terrain-props.webp?v=u59";
+    im.src = "img/terrain-props.webp?v=u60";
   }
   T3.ensureAssets = function (lc) {
     if (lc) { loadLcAtlas(); loadTileSet(TILE_LC); }

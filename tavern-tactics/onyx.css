@@ -189,7 +189,7 @@ body.their-turn #panel { opacity: .85; }
 #title::before { content: ""; position: absolute; inset: 0; background: url("../assets/img/texture.jpg") center/700px; opacity: .5; mix-blend-mode: soft-light; pointer-events: none; }
 .title-wrap { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; max-width: 520px; width: 100%; margin: auto; }
 /* epic tavern hero: a gilt-framed painting of the O'Neills tavern flying the logo flag, with the same dusk scene glowing softly behind the title */
-#title::after { content: ""; position: absolute; inset: 0; background: url("img/tavern-hero-640.webp?v=u59") center 30%/cover no-repeat; filter: blur(26px) saturate(1.15) brightness(.42); opacity: .55; pointer-events: none; z-index: -1; }
+#title::after { content: ""; position: absolute; inset: 0; background: url("img/tavern-hero-640.webp?v=u60") center 30%/cover no-repeat; filter: blur(26px) saturate(1.15) brightness(.42); opacity: .55; pointer-events: none; z-index: -1; }
 #title { isolation: isolate; }
 #title::before { z-index: -1; }
 .t-hero { position: relative; margin: 0; width: min(340px, 86vw, 40vh); aspect-ratio: 1; border-radius: 14px; padding: 5px; background: linear-gradient(145deg, #f6dc98, #b98b3a 30%, #7a5a22 55%, #e3c272 80%, #9a7232); box-shadow: 0 0 0 1px rgba(20,14,4,.9), 0 14px 34px rgba(0,0,0,.85), 0 0 46px rgba(47,138,85,.35); animation: heroGlow 6s ease-in-out infinite; }
@@ -1444,3 +1444,32 @@ body.in-game #fx43light:not(.off) { display: block; }
 .end-over-relic { margin: 0; font-size: .84rem; color: #d6e4d8; }
 .end-over-relic b { color: #f0d48e; }
 .end-over-acts { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+
+/* 6.4.1 (u60): streamlined Title screen — 5 top-level menus + Play Solo / Multiplayer / Guide & Settings sub-screens */
+.t-btns.t-main { gap: 10px; }
+.t-btns .t-menu { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 58px; padding: 9px 12px; position: relative; }
+.t-btns .t-menu b { font: inherit; letter-spacing: .14em; font-size: 1.02rem; }
+.t-btns .t-menu small { display: block; font: 500 .7rem/1.25 var(--cin, Cinzel, Georgia, serif); letter-spacing: .05em; text-transform: none; opacity: .82; }
+.t-btns .t-menu.gold small { color: #2a1f0b; opacity: .85; }
+.t-btns .t-menu .sl-count { position: absolute; top: -7px; right: -4px; margin: 0; }
+.menu-screen .sub-sheet { display: grid; gap: 10px; }
+.menu-screen .sub-sheet .lead { margin: 0 0 6px; font-size: 1rem; }
+.menu-screen .sub-btn { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; min-height: 52px; }
+.menu-screen .sub-btn small { font: 500 .74rem/1.2 var(--cin, Cinzel, Georgia, serif); letter-spacing: .05em; text-transform: none; opacity: .85; }
+.menu-screen .sub-btn.gold small { color: #2a1f0b; }
+.menu-screen .sub-continue { box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 0 0 2px #f0d48e, 0 4px 14px rgba(0,0,0,.5); }
+.menu-screen .sub-sheet .btn.ghost { margin-top: 4px; }
+.menu-screen .t-pn { position: relative; }
+.menu-screen .t-pn.has-new::after { content: "NEW"; position: absolute; top: -7px; right: -4px; padding: 2px 6px; border-radius: 9px; font: 700 .6rem/1 var(--cin); letter-spacing: .08em; color: #10170f; background: linear-gradient(180deg, #fff4cf, #d2ac5c); border: 1px solid #6f5522; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+@media (max-height: 700px) and (orientation: portrait) {
+  .t-btns.t-main { gap: 8px; }
+  .t-btns .t-menu { min-height: 52px; padding: 7px 12px; }
+}
+@media (max-width: 899px) and (orientation: portrait) {
+  #title .t-hero { width: min(300px, 78vw, 31vh); }
+  #title #title-die { width: 64px; height: 64px; }
+}
+@media (max-height: 720px) and (orientation: portrait) {
+  #title .t-hero { width: min(240px, 64vw, 26vh); }
+  #title .t-banner { width: min(320px, 70vw); }
+}

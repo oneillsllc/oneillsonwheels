@@ -136,7 +136,7 @@
   }
   function markTitle() {
     const v = NOTES[0] && NOTES[0].version, seen = ls.get(SEEN, null);
-    document.querySelectorAll('[data-go="patchnotes"].t-pn').forEach((b) => b.classList.toggle("has-new", !!v && seen !== v));
+    document.querySelectorAll('[data-go="patchnotes"].t-pn, [data-go="menu-more"].t-pn').forEach((b) => b.classList.toggle("has-new", !!v && seen !== v));
   }
 
   document.addEventListener("click", (e) => {
