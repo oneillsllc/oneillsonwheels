@@ -580,7 +580,7 @@
         ? '<span class="thub-ordered-tag">✓ Celebratory round claimed</span>'
         : '<button type="button" class="btn gold thub-sm thub-claim" data-hub="claim">' + esc(g.claim) + "</button>";
       const guestPort = fac === "elves" ? "wren" : fac;
-      guest = '<div class="thub-guest"><div class="thub-guest-top"><img class="ot-portrait ot-portrait-md" src="img/portraits/' + esc(guestPort) + '.webp?v=u66" alt="' + esc(g.who) + '" loading="lazy" onerror="this.style.display=\'none\'"><div><b>' + esc(g.who) + '</b><small>' + esc(g.role) + '</small></div></div>' +
+      guest = '<div class="thub-guest"><div class="thub-guest-top"><img class="ot-portrait ot-portrait-md" src="img/portraits/' + esc(guestPort) + '.webp?v=u67" alt="' + esc(g.who) + '" loading="lazy" onerror="this.style.display=\'none\'"><div><b>' + esc(g.who) + '</b><small>' + esc(g.role) + '</small></div></div>' +
         '<blockquote>“' + esc(g.line) + '”</blockquote>' +
         '<div class="thub-ally-badge">' + esc(g.badge) + '</div>' +
         '<div class="thub-card-act">' + btn + '</div></div>';
@@ -626,7 +626,7 @@
     const rankTitle = renownRank(st.renown);
     const bannerRank = (st.upgrades && st.upgrades.banner) || 0;
     const totalUpRanks = UPGRADES.reduce(function (a, u) { return a + ((st.upgrades && st.upgrades[u.id]) || 0); }, 0);
-    const bgUrl = "img/bg/tavern-interior.webp?v=u66";
+    const bgUrl = "img/bg/tavern-interior.webp?v=u67";
 
     const facTabsHtml = Object.keys(STORY).map(function (f) {
       const fDone = prog[f] || 0;
@@ -783,7 +783,7 @@
     const heroSub = st.heroCls === "mage" ? esc(MAGE_ELEM_LABELS[st.mageElem] || "Fire") : esc(FAC[storyFac].name);
     root.innerHTML =
       '<div class="thub-banner" style="background-image: linear-gradient(180deg, rgba(6,16,11,.22) 0%, rgba(6,16,11,.76) 66%, rgba(7,19,13,.98) 100%), url(\'' + bgUrl + '\')">' +
-      '<div class="thub-banner-top"><div class="ot-head-flex"><img class="ot-portrait ot-portrait-lg" src="img/portraits/' + esc(storyFac) + '.webp?v=u66" alt="' + esc(FAC[storyFac].name) + ' Hero" loading="lazy" onerror="this.style.display=\'none\'"><div><span class="thub-eyebrow">O\'Neill\'s Tavern · Campaign Hub</span><h2>' + esc(S.name) + '</h2></div></div><div class="thub-banner-acts">' + '<button type="button" class="btn gold thub-endless" data-go="endless" aria-label="Open Endless Tavern Run">Endless Run</button>' + (ctx.slSaved ? '<button type="button" class="btn thub-load sl-open-load" data-slopen="load" aria-label="Load a saved game">Load</button>' : '') + '<button type="button" class="btn ghost thub-back" data-go="title">Title</button></div></div>' +
+      '<div class="thub-banner-top"><div class="ot-head-flex"><img class="ot-portrait ot-portrait-lg" src="img/portraits/' + esc(storyFac) + '.webp?v=u67" alt="' + esc(FAC[storyFac].name) + ' Hero" loading="lazy" onerror="this.style.display=\'none\'"><div><span class="thub-eyebrow">O\'Neill\'s Tavern · Campaign Hub</span><h2>' + esc(S.name) + '</h2></div></div><div class="thub-banner-acts">' + '<button type="button" class="btn gold thub-endless" data-go="endless" aria-label="Open Endless Tavern Run">Endless Run</button>' + (ctx.slSaved ? '<button type="button" class="btn thub-load sl-open-load" data-slopen="load" aria-label="Load a saved game">Load</button>' : '') + '<button type="button" class="btn ghost thub-back" data-go="title">Title</button></div></div>' +
       quickHtml +
       '<div class="thub-res-bar">' +
       '<div class="thub-pill gold"><span>◈</span><b>' + st.gold + "g</b><small>Gold</small></div>" +

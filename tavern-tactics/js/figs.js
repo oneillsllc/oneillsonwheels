@@ -371,7 +371,7 @@
     a.img.decoding = "async";
     a.img.onload = () => { a.ok = true; for (const k in cache) delete cache[k]; F.rev++; try { window.dispatchEvent(new Event("onyx-figs")); } catch (e) { /* old browsers */ } };
     a.img.onerror = () => { a.fail = true; };
-    a.img.src = F.base + (fac === "summons" ? "hero-summons" : fac.startsWith("h_") ? "heroes-" + fac.slice(2) : fac) + ".webp?v=u66";
+    a.img.src = F.base + (fac === "summons" ? "hero-summons" : fac.startsWith("h_") ? "heroes-" + fac.slice(2) : fac) + ".webp?v=u67";
     return a;
   };
   F.ready = (fac) => !!(AT[fac] && AT[fac].ok);
@@ -465,7 +465,7 @@
         if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("onyx-figs", { detail: { fac: "port_" + fac } }));
       };
       im.onerror = () => { HERO_PORT_BUSY[fac] = false; };
-      im.src = "img/portraits/" + fac + ".webp?v=u66";
+      im.src = "img/portraits/" + fac + ".webp?v=u67";
     }
     return null;
   }
@@ -502,7 +502,7 @@
     const u = r / 21, sc = scale * u;
     const c = mk(BOX.w * sc, BOX.h * sc), x = c.getContext("2d");
     if (!D.noBase) { X = x; X.save(); X.scale(sc, sc); X.translate(-BOX.l, -BOX.t); base(D.side, D.fac, 21, D.hero); X.restore(); }
-    const hPort = D.kind === "hero" ? heroPort(D.fac) : null;
+    const hPort = D.kind === "hero" && !D.noBase ? heroPort(D.fac) : null;
     if (hPort) {
       drawHeroMedallion(x, sc, hPort, D.side);
       if (variant === "white") { x.globalCompositeOperation = "source-atop"; x.fillStyle = "rgba(255,232,170,0.28)"; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = "source-over"; }

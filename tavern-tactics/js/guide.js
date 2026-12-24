@@ -23,6 +23,14 @@
 
   const PATCH_NOTES = [
     {
+      id: "u67", version: "7.0.3", date: "2026-12-24", title: "OT² 7.0.3: Heroes Stand Tall in Combat Scenes", tag: "Fix",
+      bullets: [
+        "<b>Full standing Hero in combat:</b> Your Hero no longer appears as a floating circular portrait medallion (the “floating quarter”) in battle scenes. Combat now shows the full standing Hero miniature — warrior, ranger, mage, or healer — with weapon, cloak, and crown or hood, standing on the painted battleground.",
+        "<b>Portrait medallions stay on the hex board:</b> On the hex board, Heroes keep their gleaming antique-gold painted portrait medallions on their plinths, exactly as before.",
+        "<b>Title screen unchanged:</b> The Title screen stays at 5 clean buttons.",
+      ],
+    },
+    {
       id: "u66", version: "7.0.2", date: "2026-12-24", title: "OT² 7.0.2: Smooth Scrolling on Every Menu & the Campaign Screen", tag: "Fix",
       bullets: [
         "<b>Root cause fixed on Android Chrome:</b> While you scrolled a menu, the phone browser kept resizing the game board behind it and shifting every menu's height and position on each frame. Menus now ignore those scroll events completely, and the board only resizes when its size actually changes.",
