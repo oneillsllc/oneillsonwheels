@@ -23,6 +23,16 @@
 
   const PATCH_NOTES = [
     {
+      id: "u63", version: "6.7", date: "2026-12-24", title: "OT² 6.7: Daily Tavern Challenge & Skirmish Mutators", tag: "Feature",
+      bullets: [
+        "New Daily Tavern Challenge tucked inside Play Solo (keeping the Title screen strictly at 5 clean buttons!): every day generates the same seeded challenge for all players with a set Faction, Hero Class, Opponent, Table Size, Difficulty, and 1–2 active Mutators.",
+        "Track your Daily Streak, Best Streak, Total Daily Wins, and Today's High Score — plus live Play Solo badge ('Today's Ready' / '✓ Cleared · Streak N') and full Manual Save/Load slot support.",
+        "5 Selectable Match Mutators now live right beside the Map Size selector in both Versus Computer and Skirmish: Gold Rush (+40g & +2g mine hauls), Relic Hunt (+2 extra Relic Guardians), Fogless Blitz (full map revealed Turn 1), Ironclad Heroes (both Heroes +8 Max HP & +1 Armor), and Swift March (+1 Move on Turn 1).",
+        "Active Mutators persist across Manual Save/Load & Autosave, log cleanly on Turn 1, and stay strictly isolated from Story Campaign and Endless Tavern Run."
+      ],
+      lesson: "daily-mutators"
+    },
+    {
       id: "u62", version: "6.6", date: "2026-12-24", title: "OT² 6.6: Story Campaigns for All 8 Factions", tag: "Feature",
       bullets: [
         "Four brand-new 4-chapter Story Campaigns join O'Neill's Tavern Hub — all 8 factions now have their own full campaign (32 chapters total)!",
@@ -818,6 +828,14 @@
       { title: "d20 Skill Checks &amp; Outcomes", added: "u61", body: "Many Tavern Time choices use a <b>d20 skill check</b> against a target DC. Your <b>Hero Class</b> adds <b>+2</b> when it fits the task, and the featured regular's <b>Loyalty rank</b> adds up to <b>+3</b>! Rolling a Natural 20 or beating the DC by 5+ triggers a <b>★ Critical</b> jackpot; meeting the DC scores a <b>✓ Success</b>; falling short triggers a flavorful <b>◌ Setback</b>.", tip: "Check the d20 bonus badge right on each choice button before you roll." },
       { title: "The 5 Tavern Regulars &amp; Loyalty Perks", added: "u61", body: "Build Loyalty (0–3) with <b>Bram the Barkeep</b> (+10g / +3 Hero HP), <b>Wren the Ranger</b> (+1 Sight / 0-supply allied Ranger), <b>Hilda the Anvil</b> (+1 Hero Attack / +1 melee damage), <b>Pip the Dice-Shark</b> (+15g gamble &amp; win bonus / starter Relic), and <b>Sera the Apothecary</b> (+1 Turn-1 Move / +1 Hero Armor). Tap <b>💬 Chat</b> anytime for tavern banter.", tip: "Loyalty perks carry into every battle once unlocked — and Wren never duplicates if she is already in your warband." },
       { title: "Tavern Morale &amp; Buying a Round", added: "u61", body: "Your <b>Tavern Morale (0–100)</b> reflects spirits at O'Neill's. At <b>80–100 (Roaring Hearth)</b> your Hero gets <b>+1 Attack, +2 Max HP, and +15 starting gold</b>! At <b>50–79 (Warm &amp; Steady)</b> you start with <b>+5 gold</b>. If spirits dip below 25 (<b>Cold Coals</b>), you start with <b>-10 gold</b> — tap <b>🍺 Buy a Round (20g → +15 Morale)</b> anytime to rally the room!", tip: "All Morale, Loyalty, and encounter rewards log cleanly at Turn 1 when your battle begins." }
+    ],
+  });
+
+  TUTORIAL_LESSONS.push({
+    id: "daily-mutators", icon: "flag", title: "Daily Tavern Challenge & Skirmish Mutators", blurb: "Seeded daily trials, streaks, and 5 mix-and-match battle mutators.", added: "u63",
+    steps: [
+      { title: "Daily Tavern Challenge", added: "u63", body: "Open <b>Play Solo → Daily Tavern Challenge</b> to see today's seeded match. Every player gets the exact same Faction, Hero, Opponent, Table Size, Difficulty, and Mutators each calendar day. Win to build your <b>Daily Streak</b> and replay anytime to beat your high score!", tip: "Check the gold badge on Play Solo to see whether Today's Challenge is ready or cleared." },
+      { title: "5 Mix-and-Match Skirmish Mutators", added: "u63", body: "In <b>Versus Computer</b> or <b>Skirmish</b>, toggle any combination of the 5 <b>Match Mutators</b> right below Map Size: <b>Gold Rush</b> (+40g start &amp; +2g mine hauls), <b>Relic Hunt</b> (+2 Relic Guardians), <b>Fogless Blitz</b> (full map visible from Turn 1), <b>Ironclad Heroes</b> (both Heroes +8 Max HP &amp; +1 Armor), and <b>Swift March</b> (+1 Move on Turn 1).", tip: "Mutators save automatically for Skirmish &amp; Vs Computer and never affect Story Campaign or Endless Run." }
     ],
   });
 

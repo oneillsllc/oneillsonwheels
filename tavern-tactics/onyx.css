@@ -189,7 +189,7 @@ body.their-turn #panel { opacity: .85; }
 #title::before { content: ""; position: absolute; inset: 0; background: url("../assets/img/texture.jpg") center/700px; opacity: .5; mix-blend-mode: soft-light; pointer-events: none; }
 .title-wrap { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; max-width: 520px; width: 100%; margin: auto; }
 /* epic tavern hero: a gilt-framed painting of the O'Neills tavern flying the logo flag, with the same dusk scene glowing softly behind the title */
-#title::after { content: ""; position: absolute; inset: 0; background: url("img/tavern-hero-640.webp?v=u62") center 30%/cover no-repeat; filter: blur(26px) saturate(1.15) brightness(.42); opacity: .55; pointer-events: none; z-index: -1; }
+#title::after { content: ""; position: absolute; inset: 0; background: url("img/tavern-hero-640.webp?v=u63") center 30%/cover no-repeat; filter: blur(26px) saturate(1.15) brightness(.42); opacity: .55; pointer-events: none; z-index: -1; }
 #title { isolation: isolate; }
 #title::before { z-index: -1; }
 .t-hero { position: relative; margin: 0; width: min(340px, 86vw, 40vh); aspect-ratio: 1; border-radius: 14px; padding: 5px; background: linear-gradient(145deg, #f6dc98, #b98b3a 30%, #7a5a22 55%, #e3c272 80%, #9a7232); box-shadow: 0 0 0 1px rgba(20,14,4,.9), 0 14px 34px rgba(0,0,0,.85), 0 0 46px rgba(47,138,85,.35); animation: heroGlow 6s ease-in-out infinite; }
@@ -1558,3 +1558,61 @@ body.in-game #fx43light:not(.off) { display: block; }
 .tt-perk.on { color: #e9f5dc; }
 .tt-perk.on b { color: #f0d48e; }
 .tt-chat-btn { align-self: flex-start; min-height: 34px; padding: 5px 10px; font-size: .74rem; }
+
+/* OT² 6.7: Daily Tavern Challenge & Skirmish Mutators (emerald & antique gold only) */
+.mutpick { margin: 8px 0 10px; }
+.mut-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(126px, 1fr)); gap: 6px; margin-top: 4px; }
+.mut-btn {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  padding: 7px 9px; border-radius: 10px; text-align: left; cursor: pointer; font: inherit;
+  border: 1px solid rgba(217, 181, 102, 0.32); background: rgba(10, 32, 22, 0.72); color: #e8e2d0;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+}
+.mut-btn b { font-size: .8rem; color: #f0d48e; line-height: 1.15; }
+.mut-btn span { font-size: .68rem; color: #b6cdb9; line-height: 1.2; }
+.mut-btn.on {
+  border-color: #f0d48e;
+  background: linear-gradient(180deg, rgba(28, 78, 54, 0.94), rgba(16, 48, 33, 0.96));
+  box-shadow: 0 0 0 2px rgba(240, 212, 142, 0.24);
+}
+.mut-btn.on b { color: #fff2c6; }
+#daily-root { display: flex; flex-direction: column; gap: 12px; }
+.dly-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.dly-kicker { display: block; font-size: .74rem; letter-spacing: .06em; text-transform: uppercase; color: #d9b566; margin-bottom: 2px; }
+.dly-head h2 { margin: 0; font-size: 1.18rem; color: #f5df9e; line-height: 1.25; }
+.dly-status {
+  padding: 4px 10px; border-radius: 999px; font-size: .75rem; font-weight: 700; white-space: nowrap;
+  border: 1px solid rgba(217, 181, 102, 0.45); background: rgba(16, 48, 33, 0.85); color: #f0d48e;
+}
+.dly-status.cleared { background: linear-gradient(180deg, #286446, #184737); border-color: #f0d48e; color: #fff3cc; }
+.dly-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.dly-stat {
+  padding: 8px 6px; border-radius: 10px; text-align: center;
+  border: 1px solid rgba(217, 181, 102, 0.28); background: rgba(9, 28, 19, 0.78);
+}
+.dly-stat small { display: block; font-size: .68rem; color: #a7c4b2; }
+.dly-stat b { font-size: 1.05rem; color: #f0d48e; }
+.dly-card {
+  padding: 12px; border-radius: 12px;
+  border: 1px solid rgba(217, 181, 102, 0.4); background: linear-gradient(180deg, rgba(16, 47, 34, 0.9), rgba(9, 29, 20, 0.94));
+}
+.dly-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.dly-grid small { display: block; font-size: .7rem; color: #a7c4b2; }
+.dly-grid b { font-size: .92rem; color: #f5e6bf; }
+.dly-muts-wrap { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(217, 181, 102, 0.22); }
+.dly-sub { margin: 0 0 6px; font-size: .74rem; text-transform: uppercase; letter-spacing: .05em; color: #d9b566; }
+.dly-muts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 6px; }
+.dly-mut {
+  padding: 7px 9px; border-radius: 8px;
+  border: 1px solid rgba(217, 181, 102, 0.3); background: rgba(8, 25, 17, 0.75);
+}
+.dly-mut b { display: block; font-size: .82rem; color: #f0d48e; }
+.dly-mut span { display: block; font-size: .72rem; color: #c7d9cc; margin-top: 2px; }
+.dly-note { margin: 0; font-size: .8rem; color: #b6cdb9; }
+.dly-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.dly-actions .btn.gold { flex: 1 1 200px; }
+@media (max-width: 460px) {
+  .mut-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dly-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dly-grid { grid-template-columns: 1fr; }
+}

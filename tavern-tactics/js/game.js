@@ -1156,6 +1156,7 @@
         dmg[2] += tm.meleeDmg;
       }
     }
+    if (G && Array.isArray(G.muts) && G.muts.includes("iron_heroes") && u.type === "hero") ac += 1;
     if ((rv23() || (G.story && u.relic)) && u.relic && RELICS[u.relic]) {
       const RL = RELICS[u.relic];
       if (RL.atk) atk += RL.atk;
@@ -1268,6 +1269,38 @@
     if (G.m31) setup31();
     placeV4();
     if (rv23()) placeNPCs();
+    if (o && Array.isArray(o.muts) && o.muts.length) {
+      const validIds = window.OnyxDaily ? window.OnyxDaily.MUT_IDS : ["gold_rush", "relic_hunt", "fogless", "iron_heroes", "swift_march"];
+      const muts = [...new Set(o.muts.filter((id) => validIds.includes(id)))];
+      if (muts.length) {
+        G.muts = muts;
+        if (muts.includes("gold_rush")) { G.P.p.gold += 40; G.P.e.gold += 40; }
+        if (muts.includes("relic_hunt")) {
+          const mid = Math.floor((ROWS - 1) / 2);
+          const pool = ["sunblade", "aegis", "hawkeye", "lantern"];
+          for (const pc of [Math.max(2, Math.floor(COLS * 0.25)), Math.min(COLS - 3, Math.floor(COLS * 0.75))]) {
+            const sp = npcSpot(pc, mid, 4);
+            if (sp) {
+              const g = makeUnit("n", "guardian", sp.c, sp.r);
+              if (g) equipRelic(g, pool[Math.floor(Math.random() * pool.length)], { noHeal: true });
+            }
+          }
+        }
+        if (muts.includes("iron_heroes")) {
+          for (const sd of ["p", "e"]) {
+            const hh = G.P[sd] && G.P[sd].hero;
+            if (hh) { hh.mhp += 8; hh.hp = hh.mhp; }
+          }
+        }
+        if (muts.includes("swift_march")) {
+          for (const u of G.units) {
+            if (UT[u.type].bld) continue;
+            u.buff.mv = (u.buff.mv || 0) + 1;
+            u._mutT1mv = true;
+          }
+        }
+      }
+    }
     G.quests = [
       { id: "mines", name: "The Hungry Mine", desc: "Hold 3 gold mines at once.", reward: "+50 gold", done: false },
       { id: "creeps", name: "Wolves at the Larder", desc: "Defeat 3 wild beasts (wights, wolves or the troll).", reward: "+40 provisions, +50 hero XP", done: false },
@@ -1678,7 +1711,7 @@
   let vis = new Uint8Array(COLS * ROWS), fogDirty = true;
   function computeVis() {
     vis = new Uint8Array(COLS * ROWS);
-    if (G && G.endless && G.endless.mod === "fogless") {
+    if ((G && G.endless && G.endless.mod === "fogless") || (G && Array.isArray(G.muts) && G.muts.includes("fogless"))) {
       vis.fill(1);
       if (G.explored) G.explored.fill(1);
       fogDirty = true;
@@ -2922,7 +2955,7 @@
     if (u.gat) return;
     const room = carryCap(u) - u.cg - u.cp; if (room <= 0) return;
     const t = gatherSpot(u); if (!t) return;
-    const grBonus = (G && G.endless && G.endless.mod === "gold_rush" && (t.t === "g" || t.t === "G")) ? 2 : 0;
+    const grBonus = (G && ((G.endless && G.endless.mod === "gold_rush") || (Array.isArray(G.muts) && G.muts.includes("gold_rush"))) && (t.t === "g" || t.t === "G")) ? 2 : 0;
     const amt = Math.min(room, GATHER[t.t] * (sk() ? SKX[t.t] : 1) + (isDw(u.side) ? 3 : 0) + grBonus); u.gat = true;
     if (t.t === "p") u.cp += amt; else u.cg += amt;
     if (show) floatText(u.c, u.r, `+${amt} ${t.t === "p" ? "prov" : "gold"} carried`, "#f0d48e");
@@ -3022,6 +3055,7 @@
       if (u.side !== side) continue;
       u.moved = false; u.acted = false; u.movedDist = 0; u.buff = {}; if (u.gat) u.gat = false; if (u.ow) delete u.ow;
       if (u._hubT1mv && (G.story || G.endless) && G.turn === 1) u.buff.mv = (u.buff.mv || 0) + (typeof u._hubT1mv === "number" ? u._hubT1mv : 1); // 6.2 signature dish, 6.3 Spiced Road Ale & 6.5 Tavern Time
+      if (u._mutT1mv && Array.isArray(G.muts) && G.muts.includes("swift_march") && G.turn === 1) u.buff.mv = (u.buff.mv || 0) + 1; // 6.7 Swift March mutator
       if (u._hubT1atk && G.story && G.turn === 1) u.buff.hubAtk = 1; // 6.3 Arcane Cider Turn-1 Attack fix
       if (u.sageAc > 0) u.sageAc--;
       if ((rv23() || (G.story && u.relic)) && u.relic === "trollblood" && !isBld(u) && u.hp < u.mhp) { const tb = Math.min(3, u.mhp - u.hp); heal(u, tb, unitSeen(u)); if (unitSeen(u)) ring(u.c, u.r, "#f0d48e"); }
@@ -3243,7 +3277,7 @@
     try { v4Results(winner); } catch (e) { console.error(e); }
     if (G.lc) { lcResults(winner, iWon); show("result"); updateUI(); return; }
     const mbtn = $("#btn-missions"); if (mbtn) mbtn.hidden = !G.mission;
-    { const sb = $("#btn-story"); if (sb) sb.hidden = true; const eb = $("#btn-endless"); if (eb) eb.hidden = true; }
+    { const sb = $("#btn-story"); if (sb) sb.hidden = true; const eb = $("#btn-endless"); if (eb) eb.hidden = true; const db = $("#btn-daily"); if (db) db.hidden = true; }
     if (G.mission) {
       const D = mdef(), stars = iWon ? 1 + (G.turn <= D.par ? 1 : 0) + (G.turn <= D.par && !G.mission.fell ? 1 : 0) : 0;
       if (iWon && !G.story) mprogSet(D.id, stars);
@@ -3265,6 +3299,24 @@
       const hero = G.P[me()] && G.P[me()].hero;
       const rewLi = hubRew ? ("<li><b>+" + hubRew.gold + "g</b> Campaign Gold" + (hubRew.win ? (" · +" + hubRew.xp + " XP") : " (regroup)") + "</li>") : "";
       $("#result-stats").innerHTML = "<li><b>" + D.name + "</b></li><li><b>" + G.turn + "</b> turns (par " + D.par + ")</li><li><b>" + s.kills + "</b> foes defeated</li><li><b>" + (s.hired || 0) + "</b> hired</li><li>Hero level <b>" + (hero ? hero.lv : 1) + "</b></li><li>" + (iWon ? ("<b>" + stars + "</b> of 3 stars") : "Try again") + "</li>" + rewLi;
+      $("#result").classList.toggle("win", iWon);
+      show("result"); updateUI(); return;
+    }
+    if (G.daily) {
+      const hero = G.P[me()] && G.P[me()].hero;
+      const db = $("#btn-daily");
+      const dr = window.OnyxDaily ? window.OnyxDaily.recordResult(G.daily.dateKey, { won: iWon, turns: G.turn, kills: s.kills, grand: !!G.grand, diff: G.diff }) : null;
+      if (db) { db.hidden = false; db.textContent = "Return to Daily Challenge"; }
+      dailyRefreshBadge();
+      if (iWon) {
+        $("#result-title").textContent = "Daily Challenge Cleared!";
+        $("#result-sub").textContent = dr ? ("Score: " + dr.score + (dr.newBestScore ? " · ★ New Best!" : "") + " · Daily Streak: " + dr.streak + " (Best " + dr.bestStreak + ").") : "Victory in Today's Tavern Challenge!";
+      } else {
+        $("#result-title").textContent = "Daily Challenge Failed";
+        $("#result-sub").textContent = "Dust off the dice — you can retry Today's Tavern Challenge anytime!";
+      }
+      const mutTxt = (G.muts && G.muts.length && window.OnyxDaily) ? G.muts.map((id) => (window.OnyxDaily.MUT_MAP[id] && window.OnyxDaily.MUT_MAP[id].name) || id).join(", ") : "Classic";
+      $("#result-stats").innerHTML = "<li><b>" + G.daily.dateKey + "</b> Daily</li><li><b>" + (dr && iWon ? dr.score : 0) + "</b> score</li><li><b>" + (dr ? dr.streak : 0) + "</b> streak</li><li><b>" + G.turn + "</b> turns</li><li><b>" + s.kills + "</b> foes defeated</li><li>Mutators: <b>" + mutTxt + "</b></li>";
       $("#result").classList.toggle("win", iWon);
       show("result"); updateUI(); return;
     }
@@ -4050,7 +4102,7 @@
   function ensureGameArt() {
     if (gameArtLoaded) return;
     gameArtLoaded = true;
-    Art.load({ tavern: "img/tavern-mini.webp?v=u62", flag: "img/oneills-flag-logo.webp?v=u62", smithy: "img/smithy-mini.webp?v=u62", cellar: "img/cellar-mini.webp?v=u62", momba: "img/momba-mini.webp?v=u62", ntav: "img/roadside-tavern-mini.webp?v=u62" });
+    Art.load({ tavern: "img/tavern-mini.webp?v=u63", flag: "img/oneills-flag-logo.webp?v=u63", smithy: "img/smithy-mini.webp?v=u63", cellar: "img/cellar-mini.webp?v=u63", momba: "img/momba-mini.webp?v=u63", ntav: "img/roadside-tavern-mini.webp?v=u63" });
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
@@ -5423,6 +5475,33 @@
       b.setAttribute("aria-pressed", on ? "true" : "false");
     });
   }
+  const MUT_KEY = "onyx-mutators-v1";
+  function mutsPref() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(MUT_KEY));
+      const valid = window.OnyxDaily ? window.OnyxDaily.MUT_IDS : ["gold_rush", "relic_hunt", "fogless", "iron_heroes", "swift_march"];
+      return Array.isArray(arr) ? [...new Set(arr.filter((id) => valid.includes(id)))] : [];
+    } catch (e) { return []; }
+  }
+  function toggleMut(id) {
+    const valid = window.OnyxDaily ? window.OnyxDaily.MUT_IDS : ["gold_rush", "relic_hunt", "fogless", "iron_heroes", "swift_march"];
+    if (!valid.includes(id)) return mutsPref();
+    const cur = mutsPref();
+    const idx = cur.indexOf(id);
+    if (idx >= 0) cur.splice(idx, 1); else cur.push(id);
+    try { localStorage.setItem(MUT_KEY, JSON.stringify(cur)); } catch (e) {}
+    renderMutPicks();
+    return cur;
+  }
+  function renderMutPicks() {
+    const cur = mutsPref();
+    document.querySelectorAll(".mutpick .mut-btn").forEach((b) => {
+      const id = (b.dataset.go || "").slice(4);
+      const on = cur.includes(id);
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
   const BATTLE_SCREENS = [null, "menu", "howto", "audio", "credits"];
   function musicFor(id) {
     if (id === "result") return null;
@@ -5432,15 +5511,15 @@
   let curScreen = "title";
   // 6.4.1 (u60): remember which Title sub-menu (Play Solo / Multiplayer / Guide & Settings) a screen was opened from,
   // so its Back button returns there instead of jumping straight to the Title screen.
-  const MENU_HOME = { setup: "menu-solo", skirmish: "menu-solo", missions: "menu-solo", endless: "menu-solo", story: "menu-solo", online: "menu-multi", online4: "menu-multi", howto: "menu-more", ladder: "menu-more" };
+  const MENU_HOME = { setup: "menu-solo", skirmish: "menu-solo", missions: "menu-solo", endless: "menu-solo", daily: "menu-solo", story: "menu-solo", online: "menu-multi", online4: "menu-multi", howto: "menu-more", ladder: "menu-more" };
   const MENU_SCREENS = ["menu-solo", "menu-multi", "menu-more"];
   const menuFrom = {};
   function menuBackTarget(id) { const p = menuFrom[id]; return MENU_SCREENS.includes(p) ? p : "title"; }
   function show(id) {
     if (id && MENU_HOME[id]) menuFrom[id] = MENU_HOME[curScreen] && MENU_SCREENS.includes(menuFrom[curScreen]) ? menuFrom[curScreen] : curScreen;
     if (id === "audio" && curScreen !== "credits") menuFrom.audio = curScreen;
-    if (window.OnyxT3 && OnyxT3.ensureAssets) { if (id === "lc") OnyxT3.ensureAssets(true); else if (id === "setup" || id === "skirmish" || id === "missions" || id === "story" || id === "endless") OnyxT3.ensureAssets(false); }
-    if (id) { renderFacPicks(); renderMapSizePicks(); }
+    if (window.OnyxT3 && OnyxT3.ensureAssets) { if (id === "lc") OnyxT3.ensureAssets(true); else if (id === "setup" || id === "skirmish" || id === "missions" || id === "story" || id === "endless" || id === "daily") OnyxT3.ensureAssets(false); }
+    if (id) { renderFacPicks(); renderMapSizePicks(); renderMutPicks(); dailyRefreshBadge(); }
     if (id === "audio") renderAudio();
     curScreen = id || null;
     document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("open", s.id === id));
@@ -5469,6 +5548,9 @@
     Snd.play("click");
     if (go === "new") show("setup");
     if (go === "endless") { renderEndless(); show("endless"); return; }
+    if (go === "daily") { renderDaily(); show("daily"); return; }
+    if (go === "daily-play") { startDaily(); return; }
+    if (go.startsWith("mut-")) { toggleMut(go.slice(4)); return; }
     if (go === "lastcall" || go.startsWith("lc-")) { lcGo(go); return; }
     if (go.startsWith("fac-ai-")) setFac(go.slice(7), true);
     else if (go.startsWith("fac-")) setFac(go.slice(4), false);
@@ -5513,9 +5595,9 @@
     if (go === "quick") { Dice.quick = !Dice.quick; document.querySelectorAll(".quick-label").forEach((x) => (x.textContent = Dice.quick ? "Dice: Quick" : "Dice: Full roll")); }
     if (go === "menu") { if (G && !G.busy) { const rs = $("#btn-restart"); if (rs) rs.hidden = isOnline(); const sn = $("#save-note"); if (sn) sn.textContent = isOnline() ? "This match is saved in the cloud. Reopen the link if you drop off." : "Your game saves at the start of every turn."; show("menu"); } }
     if (go === "resume") show(null);
-    if (go === "restart") { if (isOnline()) return; if (G && G.lc) { lcStart(lcOpts()); return; } if (G && G.endless) { renderEndless(); show("endless"); return; } if (G && G.story) { startStory(G.story.f, G.story.i); return; } if (G && G.mission) { startMission(G.mission.id); return; } const d = G ? G.diff : "adventurer"; const fo = G && G.fac && FAC[G.fac.p] && FAC[G.fac.e] ? { fac: G.fac.p, foeFac: G.fac.e } : {}; if (G && G.hcls && HCL[G.hcls.p] && HCL[G.hcls.e]) Object.assign(fo, { cls: G.hcls.p, foeCls: G.hcls.e }); start(d, Object.assign(fo, G && G.sk ? { sk: 1 } : {})); }
+    if (go === "restart") { if (isOnline()) return; if (G && G.lc) { lcStart(lcOpts()); return; } if (G && G.daily) { startDaily(G.daily.dateKey); return; } if (G && G.endless) { renderEndless(); show("endless"); return; } if (G && G.story) { startStory(G.story.f, G.story.i); return; } if (G && G.mission) { startMission(G.mission.id); return; } const d = G ? G.diff : "adventurer"; const fo = G && G.fac && FAC[G.fac.p] && FAC[G.fac.e] ? { fac: G.fac.p, foeFac: G.fac.e } : {}; if (G && G.hcls && HCL[G.hcls.p] && HCL[G.hcls.e]) Object.assign(fo, { cls: G.hcls.p, foeCls: G.hcls.e }); if (G && G.grand) fo.grand = 1; if (G && Array.isArray(G.muts) && G.muts.length) fo.muts = G.muts.slice(); start(d, Object.assign(fo, G && G.sk ? { sk: 1 } : {})); }
     if (go.startsWith("map-")) { setMapSize(go.slice(4)); return; }
-    if (go.startsWith("sk-")) start(go.slice(3), { sk: 1, grand: mapSizePref() === "grand" ? 1 : 0 });
+    if (go.startsWith("sk-")) start(go.slice(3), { sk: 1, grand: mapSizePref() === "grand" ? 1 : 0, muts: mutsPref() });
     if (go === "skirmish") show("skirmish");
     if (go.startsWith("style-")) setOnlineStyle(go.slice(6));
     if (go === "ew-keep") endWarnClose(false);
@@ -5530,7 +5612,7 @@
     if (go.startsWith("sc-")) { const i = +go.slice(3), p = sprog(); if (i <= (p[storyFac] || 0)) startStory(storyFac, i); return; }
     if (go.startsWith("m-")) { const i = MISSIONS.findIndex((m) => m.id === go.slice(2)); if (i >= 0 && mUnlocked(i)) startMission(MISSIONS[i].id); }
     if (go === "continue") { continueGame(); }
-    if (go.startsWith("diff-")) start(go.slice(5), { grand: mapSizePref() === "grand" ? 1 : 0 });
+    if (go.startsWith("diff-")) start(go.slice(5), { grand: mapSizePref() === "grand" ? 1 : 0, muts: mutsPref() });
   });
   $("#btn-end").addEventListener("click", () => { Snd.play("click"); askEndTurn(); });
   $("#btn-ready").addEventListener("click", () => { Snd.play("click"); if (G && !G.busy) nextUnit(); });
@@ -5712,7 +5794,36 @@
       log("<b>Tavern Time (" + G.ttMods.moraleLabel + "):</b> " + G.ttMods.summary.join(" · ") + ".", "good");
     }
   }
-  async function start(diff, o) { stopWatch(); newGame(diff, o); G.mode = "ai"; G.localSide = "p"; show(null); await boot(false); }
+  function dailyRefreshBadge() {
+    const b = document.getElementById("daily-badge");
+    if (!b || !window.OnyxDaily) return;
+    b.textContent = window.OnyxDaily.badgeText();
+  }
+  function renderDaily(dateKey) {
+    if (!window.OnyxDaily) return;
+    window.OnyxDaily.render({ FAC, HCL, DIFF, DTN, dateKey });
+    dailyRefreshBadge();
+  }
+  async function startDaily(dateKey) {
+    if (!window.OnyxDaily) return;
+    const ch = window.OnyxDaily.challengeFor(dateKey);
+    stopWatch();
+    newGame(ch.diff, { fac: ch.fac, foeFac: ch.foeFac, cls: ch.cls, grand: ch.grand ? 1 : 0, muts: ch.muts });
+    G.mode = "ai"; G.localSide = "p";
+    G.daily = { dateKey: ch.dateKey, title: window.OnyxDaily.formatTitle(ch, FAC) };
+    if (ch.cls === "mage" && G.P.p && G.P.p.hero) G.P.p.hero.elem = ch.mageElem;
+    show(null);
+    await boot(false);
+    const mutNames = ch.muts.map((id) => (window.OnyxDaily.MUT_MAP[id] && window.OnyxDaily.MUT_MAP[id].name) || id);
+    log("<b>Daily Tavern Challenge (" + ch.dateKey + "):</b> " + FAC[ch.fac].name + " vs " + FAC[ch.foeFac].name + (ch.grand ? " on Grand Realm (19×23)" : "") + " · Mutators: <b>" + mutNames.join(", ") + "</b>.", "good");
+  }
+  async function start(diff, o) {
+    stopWatch(); newGame(diff, o); G.mode = "ai"; G.localSide = "p"; show(null); await boot(false);
+    if (G && Array.isArray(G.muts) && G.muts.length && window.OnyxDaily) {
+      const names = G.muts.map((id) => (window.OnyxDaily.MUT_MAP[id] && window.OnyxDaily.MUT_MAP[id].name) || id);
+      log("<b>Active Match Mutators:</b> " + names.join(" · ") + ".", "good");
+    }
+  }
   const OSTYLE = "onyx-online-style";
   const onlineStyle = () => { try { return localStorage.getItem(OSTYLE) === "sk" ? "sk" : "std"; } catch (e) { return "std"; } };
   function setOnlineStyle(v) { try { localStorage.setItem(OSTYLE, v); } catch (e) {} renderStyle(); }
@@ -6817,7 +6928,7 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u62", smithy: "img/smithy-mini.webp?v=u62", larder: "img/cellar-mini.webp?v=u62" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u63", smithy: "img/smithy-mini.webp?v=u63", larder: "img/cellar-mini.webp?v=u63" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================
@@ -8481,7 +8592,7 @@
       packState, unpackState, me, isOnline, syncViewport,
       get recEvents() { return recEvents; }, rkGet, rkSet, rkSecret, rkProfile, rkEnter, rkSettle, rkRooms, renderLadder, renderRanked, get rkMe() { return rkMe; }, STORY, sprog, sprogSet, startStory, renderStory, playScene, storyAfter, MISSIONS, MDEF, CAMP, HIRES, newMission, startMission, renderMissions, mprog, mprogSet, missionEnd, missionTurn, missionStatus, hire, hireWhy, hireCost, tribute, tributeWhy, campStart, befriend, aiPlay, aiCamps, isCamp, freeNear, income, unlockAll() { for (const m of MISSIONS) mprogSet(m.id, 1); }, UABIL, UAB_ID, ULV, useUAbility, uabReady, uabTargets, adjFoes, gainXP, lvOn, ulv, carryCap, startTurn,
       get padCur() { return padCur; }, get sel() { return sel; }, rv10, rv9, FAC9, rv14, wetNear, raceHit, canParryT, foeText, rv8, FAC8, CLS8, TUP, TUPK, tupName, hasUp, tavernUp, tavernName, rv7, wxAt, wxNow, wxLabel, wxMods, wxNext, wxOpts, wxSetOpts, spotOk, unseenBy, FAC, FACS, facOf, ub, glyphOf, aiK, rv6, hexDist, FAC6, V6, RTXT6, ftxt, applyFaction, aiBuy, HCL, HCLS, clsOf, applyClass, rv15, hidFrom, habSpots, summonsOf, summon, unsummon, setTrap, springTrap, SUMT, FX15, heroFx15, aiHero15Pre, aiHero15Act, setCls, myCls, aiClsPref, heroMoves, habReady, habTargets, useAbility, targetsFrom, grantXP, reqOk, roster, heroTitle, ROSTER, reach, attack, train, undoMove, canUndo, get undoStack() { return undoStack; }, get undoWhy() { return undoWhy; }, lockUndo, setFac, myFac, aiFacPref, renderFacPicks, abName, nameFor, heroName, folk, maLine,
-      sk, skScore, skWinner, uState, readyUnits, idleUnits, askEndTurn, endWarnClose, setWarn, warnOn, onlineStyle, setOnlineStyle, SK, newGame, dcfg,
+      sk, skScore, skWinner, uState, readyUnits, idleUnits, askEndTurn, endWarnClose, setWarn, warnOn, onlineStyle, setOnlineStyle, SK, newGame, dcfg, mutsPref, toggleMut, renderMutPicks, renderDaily, startDaily, dailyRefreshBadge, slModeOf, slLabel,
       structuresFire, combatPreview, canCounter, atkCalc, applyBoon, resolveBoon, aiBoon, BOON, barracksOf, barracksSpot, fbList, showPreview, hidePreview, get cpv() { return cpv; }, rv12, rv13, bCost, raiseCost, raiseTurns, canRaise, rv2Start, build, supMax, larderSup, uname, makeUnit, moveUnit, fbuild, raiseFarm, ladle, forage, fbSpots, tileAt, st, effRange, canTarget, attack, selectUnit, updateUI, computeVis, save, load, hasSave, income, playerAttack, gatherSpot, supplyCap, train,
       get dims() { return { COLS, ROWS, WW, WH }; }, get sel() { return sel; }, get mode() { return mode; }, tapScreen: (x, y) => tap(x, y), boot,
       setAuto(v) { autoplayP = !!v; if (v && G && G.side === me() && !G.busy) autoTurn(); },
@@ -8502,16 +8613,21 @@
   function slModeOf(g) {
     if (!g) return "skirmish";
     if (g.lc) return "bayou";
+    if (g.daily) return "daily";
     if (g.endless) return "endless";
     if (g.story) return "story";
     if (g.mission) return "mission";
     if (g.pass || g.mode === "hot" || g.mode === "pass") return "pass";
     return "skirmish";
   }
-  const SL_MODE_NAME = { bayou: "Last Call", endless: "Endless Run", story: "Story", mission: "Mission", pass: "Pass & Play", skirmish: "Skirmish" };
+  const SL_MODE_NAME = { bayou: "Last Call", daily: "Daily", endless: "Endless Run", story: "Story", mission: "Mission", pass: "Pass & Play", skirmish: "Skirmish" };
   function slLabel(g) {
     const m = slModeOf(g);
     if (m === "bayou") { const lm = g.lc && g.lc.mode; return "Last Call · " + (lm === "hot" ? "Pass & Play" : lm === "ai" ? "You + AI ally" : "Solo") + (g.lc && g.lc.night ? " · Night " + g.lc.night : ""); }
+    if (m === "daily") {
+      const a = g.fac && facName(g.fac.p), b = g.fac && facName(g.fac.e);
+      return "Daily · " + ((g.daily && g.daily.dateKey) || "Today") + (a && b ? " · " + a + " vs " + b : "");
+    }
     if (m === "endless") {
       const a = g.fac && facName(g.fac.p), b = g.fac && facName(g.fac.e);
       return "Endless · Round " + ((g.endless && g.endless.round) || 1) + (a && b ? " · " + a + " vs " + b : "");
