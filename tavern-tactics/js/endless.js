@@ -90,6 +90,11 @@
       if (!o || typeof o !== "object" || o.v !== 1) return emptyState();
       if (!o.best || typeof o.best !== "object") o.best = { round: 0, faction: null, heroCls: null, totalWins: 0, byFac: {} };
       if (!o.best.byFac || typeof o.best.byFac !== "object") o.best.byFac = {};
+      if (o.run && root.OnyxTavernTime) {
+        const hadTt = !!(o.run.tt && o.run.tt.activeEventId);
+        o.run.tt = root.OnyxTavernTime.ensureState(o.run.tt);
+        if (!hadTt) save(o, store);
+      }
       return o;
     } catch (e) {
       return emptyState();
@@ -188,6 +193,7 @@
       meal: null,
       pendingChoices: null,
       nextPreview: previewForRound(1, f),
+      tt: root.OnyxTavernTime ? root.OnyxTavernTime.ensureState(null) : null,
       ended: null
     };
     save(st, store);
@@ -267,14 +273,61 @@
     return { ok: true, ordered: M, run: run };
   }
 
-  function prepareLaunch(store) {
+
+  function resolveTavernChoice(choiceId, store, rng) {
+    if (!root.OnyxTavernTime) return { ok: false, error: "unavailable" };
+    const st = load(store);
+    const run = st.run;
+    if (!run || run.ended) return { ok: false, error: "no_run" };
+    run.tt = root.OnyxTavernTime.ensureState(run.tt, rng);
+    const res = root.OnyxTavernTime.resolveChoice(run.tt, choiceId, { gold: run.gold, heroCls: run.cls, rng: rng });
+    if (!res.ok) return res;
+    run.gold = Math.max(0, run.gold + res.goldDelta);
+    if (res.heroXp > 0) {
+      run.heroXp = Math.min(MAX_XP, (+run.heroXp || 0) + res.heroXp);
+      if (run.tt.nextBattle) run.tt.nextBattle.heroXp = 0;
+    }
+    if (res.relic && !run.heroRelic) {
+      run.heroRelic = res.relic;
+      if (run.tt.nextBattle) run.tt.nextBattle.relic = null;
+    }
+    save(st, store);
+    return Object.assign({ run: run }, res);
+  }
+
+  function buyTavernRound(store) {
+    if (!root.OnyxTavernTime) return { ok: false, error: "unavailable" };
+    const st = load(store);
+    const run = st.run;
+    if (!run || run.ended) return { ok: false, error: "no_run" };
+    run.tt = root.OnyxTavernTime.ensureState(run.tt);
+    const res = root.OnyxTavernTime.buyRound(run.tt, run.gold);
+    if (!res.ok) return res;
+    run.gold = Math.max(0, run.gold + res.goldDelta);
+    save(st, store);
+    return Object.assign({ run: run }, res);
+  }
+
+  function chatTavernRegular(charId, store) {
+    if (!root.OnyxTavernTime) return null;
+    const st = load(store);
+    const run = st.run;
+    if (!run || run.ended) return null;
+    run.tt = root.OnyxTavernTime.ensureState(run.tt);
+    const chat = root.OnyxTavernTime.chatWith(run.tt, charId);
+    save(st, store);
+    return chat;
+  }
+
+  function prepareLaunch(store, rng) {
     const st = load(store);
     const run = st.run;
     if (!run || run.ended) return null;
     if (!run.nextPreview) run.nextPreview = previewForRound(run.round, run.fac);
     const p = run.nextPreview;
     const launchMeal = run.meal || null;
-    // Consume the ordered meal when launching into battle
+    // Consume the ordered meal and Tavern Time one-shot nextBattle buffs on launch
+    const ttMods = (root.OnyxTavernTime && run.tt) ? root.OnyxTavernTime.battleMods(run.tt, { consume: true, rng: rng }) : null;
     run.meal = null;
     save(st, store);
     return {
@@ -293,6 +346,7 @@
       boons: (run.boons || []).slice(),
       smithy: Object.assign({ blade: 0, armor: 0, banner: 0 }, run.smithy || {}),
       meal: launchMeal,
+      ttMods: ttMods,
       enemyGoldBonus: Math.max(0, (run.round - 1) * 15)
     };
   }
@@ -304,7 +358,8 @@
     const prev = run.nextPreview || previewForRound(run.round, run.fac);
     const roundCleared = run.round;
     const baseGold = 60 + roundCleared * 15;
-    const goldEarned = prev.isBoss ? baseGold * 2 : baseGold;
+    const pipBonus = (run.tt && run.tt.loyalty && run.tt.loyalty.pip >= 2) ? 15 : 0;
+    const goldEarned = (prev.isBoss ? baseGold * 2 : baseGold) + pipBonus;
     run.gold += goldEarned;
     if (res && typeof res.heroXp === "number") {
       run.heroXp = Math.max(+run.heroXp || 0, Math.min(MAX_XP, Math.floor(res.heroXp)));
@@ -315,6 +370,10 @@
     run.round = roundCleared + 1;
     run.nextPreview = previewForRound(run.round, run.fac);
     run.pendingChoices = rollBoons(run, rng);
+    if (root.OnyxTavernTime) {
+      run.tt = root.OnyxTavernTime.ensureState(run.tt, rng);
+      root.OnyxTavernTime.onBattleComplete(run.tt, rng);
+    }
 
     const prevBest = +st.best.round || 0;
     const newBest = roundCleared > prevBest;
@@ -372,7 +431,7 @@
   let setupFac = "humans";
   let setupCls = "warrior";
   let setupElem = "fire";
-  let activeTab = "hearth";
+  let activeTab = "tavern";
   let confirmAbandon = false;
   let lastCtx = null;
 
@@ -486,9 +545,14 @@
         boonHtml = '<div class="end-boon-box"><div class="end-boon-head"><h3>★ Victory Spoils — Pick 1 of 3 Run Boons</h3><p>Claim a permanent boon before marching into Round ' + run.round + '.</p></div><div class="end-boons">' + cards + '</div></div>';
       }
 
-      // Tabs: Hearth, Smithy, Warband
+      // Tabs: Tavern Time, Hearth, Smithy, Warband
+      const tt = root.OnyxTavernTime ? root.OnyxTavernTime.ensureState(run.tt) : null;
+      const ttMt = (root.OnyxTavernTime && tt) ? root.OnyxTavernTime.moraleTier(tt.morale) : null;
+      const ttHasEvent = !!(tt && !tt.eventResolved);
       let tabBody = "";
-      if (activeTab === "hearth") {
+      if (activeTab === "tavern" && root.OnyxTavernTime && tt) {
+        tabBody = root.OnyxTavernTime.renderPanel({ tt: tt, gold: run.gold, heroCls: run.cls });
+      } else if (activeTab === "hearth") {
         tabBody = '<div class="end-card-grid">' + MEALS.map(function (m) {
           const on = run.meal === m.id;
           const prevCost = activeMeal ? activeMeal.cost : 0;
@@ -556,6 +620,7 @@
         '</div>' +
         boonHtml +
         '<div class="end-tabs" role="tablist">' +
+          '<button type="button" class="end-tab' + (activeTab === "tavern" ? " on" : "") + (ttHasEvent ? " tt-alert" : "") + '" data-end="tab:tavern">🍺 Tavern Time' + (ttHasEvent ? " (Event!)" : (ttMt ? " (" + ttMt.val + "%)" : "")) + '</button>' +
           '<button type="button" class="end-tab' + (activeTab === "hearth" ? " on" : "") + '" data-end="tab:hearth">♨ Hearth' + (activeMeal ? " (Ready)" : "") + '</button>' +
           '<button type="button" class="end-tab' + (activeTab === "smithy" ? " on" : "") + '" data-end="tab:smithy">⚒ Smithy (' + ((run.smithy.blade || 0) + (run.smithy.armor || 0) + (run.smithy.banner || 0)) + '/9)</button>' +
           '<button type="button" class="end-tab' + (activeTab === "warband" ? " on" : "") + '" data-end="tab:warband">♛ Warband (' + (run.boons || []).length + ')</button>' +
@@ -571,6 +636,29 @@
 
     el.innerHTML = html;
     el.onclick = function (ev) {
+      const ttBtn = ev.target.closest("[data-tt]");
+      if (ttBtn) {
+        const tact = ttBtn.getAttribute("data-tt");
+        if (tact === "open") { activeTab = "tavern"; render(); return; }
+        if (tact === "round") {
+          const r = buyTavernRound();
+          if (r.ok && c.playSfx) c.playSfx("coin");
+          render();
+          return;
+        }
+        if (tact.startsWith("chat:")) {
+          chatTavernRegular(tact.slice(5));
+          if (c.playSfx) c.playSfx("click");
+          render();
+          return;
+        }
+        if (tact.startsWith("choice:")) {
+          const r = resolveTavernChoice(tact.slice(7));
+          if (r.ok && c.playSfx) c.playSfx(r.outcome && r.outcome.tier === "setback" ? "click" : "level");
+          render();
+          return;
+        }
+      }
       const btn = ev.target.closest("[data-end]");
       if (!btn) return;
       const act = btn.getAttribute("data-end");
@@ -624,7 +712,7 @@
     KEY: KEY, BOONS: BOONS, MEALS: MEALS, SMITHY: SMITHY, MODIFIERS: MODIFIERS, ALLIES_DEF: ALLIES_DEF, RELIC_POOL: RELIC_POOL,
     load: load, save: save, heroLevel: heroLevel, previewForRound: previewForRound,
     startNewRun: startNewRun, abandonRun: abandonRun, pickBoon: pickBoon,
-    buySmithy: buySmithy, orderMeal: orderMeal, prepareLaunch: prepareLaunch,
+    buySmithy: buySmithy, orderMeal: orderMeal, resolveTavernChoice: resolveTavernChoice, buyTavernRound: buyTavernRound, chatTavernRegular: chatTavernRegular, prepareLaunch: prepareLaunch,
     recordVictory: recordVictory, recordDefeat: recordDefeat, render: render
   };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -1146,7 +1146,17 @@
       if (en.atkBonus) atk += en.atkBonus;
       if (en.acBonus) ac += en.acBonus;
     }
-    if (rv23() && u.relic && RELICS[u.relic]) {
+    if (G && G.ttMods && u.side === "p" && !b.bld) {
+      const tm = G.ttMods;
+      if (u.type === "hero") {
+        if (tm.heroAtk) atk += tm.heroAtk;
+        if (tm.heroArmor) ac += tm.heroArmor;
+        if (tm.heroSight) sight += tm.heroSight;
+      } else if ((b.rng || 1) <= 1 && tm.meleeDmg && dmg) {
+        dmg[2] += tm.meleeDmg;
+      }
+    }
+    if ((rv23() || (G.story && u.relic)) && u.relic && RELICS[u.relic]) {
       const RL = RELICS[u.relic];
       if (RL.atk) atk += RL.atk;
       if (RL.dmg && dmg) dmg[2] += RL.dmg;
@@ -1320,6 +1330,43 @@
   function mprog() { try { return JSON.parse(localStorage.getItem(MKEY)) || {}; } catch (e) { return {}; } }
   function mprogSet(id, stars) { try { const p = mprog(); p[id] = Math.max(p[id] || 0, stars); localStorage.setItem(MKEY, JSON.stringify(p)); } catch (e) {} }
   const mUnlocked = (i) => i === 0 || (mprog()[MISSIONS[i - 1].id] || 0) > 0;
+  function applyTavernTimeMods(tm, anchor) {
+    if (!tm || !G || !G.P || !G.P.p) return;
+    G.ttMods = {
+      heroAtk: tm.heroAtk || 0,
+      heroArmor: tm.heroArmor || 0,
+      heroSight: tm.heroSight || 0,
+      meleeDmg: tm.meleeDmg || 0,
+      moraleLabel: tm.moraleLabel || "Warm & Steady",
+      summary: Array.isArray(tm.summary) ? tm.summary.slice() : []
+    };
+    if (tm.gold) G.P.p.gold = Math.max(0, G.P.p.gold + tm.gold);
+    const h = G.P.p.hero;
+    if (h && tm.heroHp) { h.mhp = Math.max(10, h.mhp + tm.heroHp); h.hp = h.mhp; }
+    if (h && tm.heroXp > 0) {
+      h.xp = Math.min(420, (h.xp || 0) + tm.heroXp);
+      while (h.lv < 5 && h.xp >= LEVELS[h.lv]) { h.lv++; h.mhp += 6; h.hp = h.mhp; }
+    }
+    if (h && tm.heroT1Mv > 0) {
+      h.buff.mv = (h.buff.mv || 0) + tm.heroT1Mv;
+      h._hubT1mv = (typeof h._hubT1mv === "number" ? h._hubT1mv : (h._hubT1mv ? 1 : 0)) + tm.heroT1Mv;
+    }
+    if (h && !h.relic && tm.relic && RELICS[tm.relic]) {
+      equipRelic(h, tm.relic, { noHeal: true });
+    }
+    for (let i = 0; i < (tm.extraForager || 0); i++) {
+      const sp = anchor ? freeNear(anchor, 4) : spawnSpot("p");
+      if (sp) makeUnit("p", "forager", sp.c, sp.r);
+    }
+    if (tm.wrenAlly && !G.units.some((u) => u.side === "p" && (u.wrenAlly || u.nm === "Wren the Ranger"))) {
+      const T = heart("p");
+      const sp = anchor ? freeNear(anchor, 4) : (T ? freeNear(T, 3) : spawnSpot("p"));
+      if (sp) {
+        const wr = makeUnit("p", "ranger", sp.c, sp.r);
+        if (wr) { wr.nm = "Wren the Ranger"; wr.wrenAlly = true; wr.nosup = true; wr.mhp = wr.hp = 14; }
+      }
+    }
+  }
   function newMission(id, so) {
     const D = MDEF[id], rows = so && so.flip ? D.map.map((x) => x.split("").reverse().join("")) : D.map;
     idSeq = 1; setDims(rows[0].length, rows.length);
@@ -1389,6 +1436,7 @@
           if (hb.meal === "pint") u._hubPint = true;
         }
       }
+      if (hb.ttMods) applyTavernTimeMods(hb.ttMods, pA);
     }
     if (D.raid) {
       const sp = G.map.filter((t) => t.spawn)[0];
@@ -1498,6 +1546,9 @@
     if (hub && window.OnyxHub) {
       const buffs = window.OnyxHub.buffSummaryList(hub);
       if (buffs.length) log('<b>O\'Neill\'s Tavern buffs:</b> ' + buffs.join(' · ') + '.', 'good');
+    }
+    if (G && G.ttMods && G.ttMods.summary && G.ttMods.summary.length) {
+      log('<b>Tavern Time (' + G.ttMods.moraleLabel + '):</b> ' + G.ttMods.summary.join(' · ') + '.', 'good');
     }
   }
   async function storyAfter() {
@@ -2910,10 +2961,10 @@
     for (const u of G.units) {
       if (u.side !== side) continue;
       u.moved = false; u.acted = false; u.movedDist = 0; u.buff = {}; if (u.gat) u.gat = false; if (u.ow) delete u.ow;
-      if (u._hubT1mv && (G.story || G.endless) && G.turn === 1) u.buff.mv = (u.buff.mv || 0) + 1; // 6.2 signature dish & 6.3 Spiced Road Ale fix
+      if (u._hubT1mv && (G.story || G.endless) && G.turn === 1) u.buff.mv = (u.buff.mv || 0) + (typeof u._hubT1mv === "number" ? u._hubT1mv : 1); // 6.2 signature dish, 6.3 Spiced Road Ale & 6.5 Tavern Time
       if (u._hubT1atk && G.story && G.turn === 1) u.buff.hubAtk = 1; // 6.3 Arcane Cider Turn-1 Attack fix
       if (u.sageAc > 0) u.sageAc--;
-      if (rv23() && u.relic === "trollblood" && !isBld(u) && u.hp < u.mhp) { const tb = Math.min(3, u.mhp - u.hp); heal(u, tb, unitSeen(u)); if (unitSeen(u)) ring(u.c, u.r, "#f0d48e"); }
+      if ((rv23() || (G.story && u.relic)) && u.relic === "trollblood" && !isBld(u) && u.hp < u.mhp) { const tb = Math.min(3, u.mhp - u.hp); heal(u, tb, unitSeen(u)); if (unitSeen(u)) ring(u.c, u.r, "#f0d48e"); }
       for (const k in u.cd) if (u.cd[k] > 0) u.cd[k]--;
       if (u.stun > 0) { u.stun--; u.moved = u.acted = true; }
       if (u.pin > 0) { u.pin--; u.moved = true; }
@@ -3939,7 +3990,7 @@
   function ensureGameArt() {
     if (gameArtLoaded) return;
     gameArtLoaded = true;
-    Art.load({ tavern: "img/tavern-mini.webp?v=u60", flag: "img/oneills-flag-logo.webp?v=u60", smithy: "img/smithy-mini.webp?v=u60", cellar: "img/cellar-mini.webp?v=u60", momba: "img/momba-mini.webp?v=u60", ntav: "img/roadside-tavern-mini.webp?v=u60" });
+    Art.load({ tavern: "img/tavern-mini.webp?v=u61", flag: "img/oneills-flag-logo.webp?v=u61", smithy: "img/smithy-mini.webp?v=u61", cellar: "img/cellar-mini.webp?v=u61", momba: "img/momba-mini.webp?v=u61", ntav: "img/roadside-tavern-mini.webp?v=u61" });
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
@@ -5559,6 +5610,8 @@
       if (t1Mv) { u.buff.mv = (u.buff.mv || 0) + 1; u._hubT1mv = true; }
     }
     if (h && cfg.meal === "stew") { h.mhp += 4; h.hp += 4; }
+    // 6.5 Tavern Time battle carry-over (Morale + Story Character Loyalty + Encounter Rewards)
+    if (cfg.ttMods) applyTavernTimeMods(cfg.ttMods, T);
     // Escalating enemy starting gold
     if (cfg.enemyGoldBonus) G.P.e.gold += cfg.enemyGoldBonus;
     // Round Modifiers
@@ -5595,6 +5648,9 @@
     await boot(false);
     const modMeta = window.OnyxEndless.MODIFIERS[cfg.modifier] || { badge: "Standard" };
     log("<b>Endless Tavern Run · Round " + cfg.round + " (" + modMeta.badge + "):</b> Face " + FAC[cfg.enemyFac].name + (cfg.grand ? " on Grand Realm (19×23)" : "") + "!", "good");
+    if (G && G.ttMods && G.ttMods.summary && G.ttMods.summary.length) {
+      log("<b>Tavern Time (" + G.ttMods.moraleLabel + "):</b> " + G.ttMods.summary.join(" · ") + ".", "good");
+    }
   }
   async function start(diff, o) { stopWatch(); newGame(diff, o); G.mode = "ai"; G.localSide = "p"; show(null); await boot(false); }
   const OSTYLE = "onyx-online-style";
@@ -6701,7 +6757,7 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u60", smithy: "img/smithy-mini.webp?v=u60", larder: "img/cellar-mini.webp?v=u60" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u61", smithy: "img/smithy-mini.webp?v=u61", larder: "img/cellar-mini.webp?v=u61" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================

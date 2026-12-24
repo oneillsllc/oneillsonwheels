@@ -197,6 +197,7 @@
       upgrades: { steel: 0, shields: 0, quarters: 0, ledger: 0, banner: 0 },
       meal: null,
       chStats: chStats,
+      tt: window.OnyxTavernTime ? window.OnyxTavernTime.ensureState(null) : null,
       lastSummary: null
     };
   }
@@ -229,6 +230,11 @@
         }
       }
       if (changed) writeAll(all);
+    }
+    if (window.OnyxTavernTime) {
+      const hadTt = !!(all[fac].tt && all[fac].tt.activeEventId);
+      all[fac].tt = window.OnyxTavernTime.ensureState(all[fac].tt);
+      if (!hadTt) writeAll(all);
     }
     return all[fac];
   }
@@ -267,6 +273,7 @@
     const doneN = opts && typeof opts.done === "number" ? opts.done : 0;
     updateState(fac, function (s) {
       const cap = CH_XP_CAP[Math.min(CH_XP_CAP.length - 1, Math.max(0, chIdx))] || 420;
+      const ttMods = (window.OnyxTavernTime && s.tt) ? window.OnyxTavernTime.battleMods(s.tt, { consume: true }) : null;
       snap = {
         fac: fac,
         chIdx: chIdx,
@@ -285,7 +292,8 @@
         allyGold: fac !== "elves" && chIdx >= 1 && doneN >= 1 ? 15 : 0,
         starsteel: !!(s.blueprints && s.blueprints.bp),
         bpTargets: blueprint(fac).targets,
-        champ: doneN >= 4
+        champ: doneN >= 4,
+        ttMods: ttMods
       };
       s.meal = null;
       s.lastSummary = null;
@@ -303,7 +311,8 @@
         const stars = Math.max(1, Math.min(3, info.stars || 1));
         const rawGold = (50 + chIdx * 20) + (firstClear ? 25 : 0) + (stars * 10);
         const purse = chIdx === 3 && !firstClear ? 50 : 0; // 6.2 Champion Victory Purse on Chapter 4 replays
-        const gold = Math.round(rawGold * (1 + 0.2 * bannerRank));
+        const pipBonus = (s.tt && s.tt.loyalty && s.tt.loyalty.pip >= 2) ? 15 : 0;
+        const gold = Math.round(rawGold * (1 + 0.2 * bannerRank)) + pipBonus;
         const xpGain = 45 + chIdx * 20;
         const renownGain = 30 + chIdx * 15 + stars * 10;
 
@@ -334,6 +343,10 @@
         };
         reward = s.lastSummary;
       }
+      if (window.OnyxTavernTime) {
+        s.tt = window.OnyxTavernTime.ensureState(s.tt);
+        window.OnyxTavernTime.onBattleComplete(s.tt);
+      }
     }, opts);
     return reward;
   }
@@ -362,8 +375,52 @@
 
   function playSfx(name) { try { if (_ctx && _ctx.playSfx) _ctx.playSfx(name); } catch (e) {} }
 
+  function resolveTavernChoice(fac, choiceId, opts) {
+    if (!window.OnyxTavernTime) return { ok: false, error: "unavailable" };
+    let res = { ok: false };
+    updateState(fac, function (s) {
+      s.tt = window.OnyxTavernTime.ensureState(s.tt, opts && opts.rng);
+      res = window.OnyxTavernTime.resolveChoice(s.tt, choiceId, { gold: s.gold, heroCls: s.heroCls || "warrior", rng: opts && opts.rng });
+      if (!res.ok) return;
+      s.gold = Math.max(0, s.gold + res.goldDelta);
+      if (res.heroXp > 0) {
+        s.heroXp = Math.min(420, (s.heroXp || 0) + res.heroXp);
+        if (s.tt.nextBattle) s.tt.nextBattle.heroXp = 0;
+      }
+    }, opts);
+    if (res.ok && _ctx && _ctx.playSfx) _ctx.playSfx(res.outcome && res.outcome.tier === "setback" ? "click" : "level");
+    if (_ctx) render(_ctx);
+    return res;
+  }
+
+  function buyTavernRound(fac, opts) {
+    if (!window.OnyxTavernTime) return { ok: false, error: "unavailable" };
+    let res = { ok: false };
+    updateState(fac, function (s) {
+      s.tt = window.OnyxTavernTime.ensureState(s.tt);
+      res = window.OnyxTavernTime.buyRound(s.tt, s.gold);
+      if (!res.ok) return;
+      s.gold = Math.max(0, s.gold + res.goldDelta);
+    }, opts);
+    if (res.ok && _ctx && _ctx.playSfx) _ctx.playSfx("coin");
+    if (_ctx) render(_ctx);
+    return res;
+  }
+
+  function chatTavernRegular(fac, charId, opts) {
+    if (!window.OnyxTavernTime) return null;
+    let chat = null;
+    updateState(fac, function (s) {
+      s.tt = window.OnyxTavernTime.ensureState(s.tt);
+      chat = window.OnyxTavernTime.chatWith(s.tt, charId);
+    }, opts);
+    if (_ctx && _ctx.playSfx) _ctx.playSfx("click");
+    if (_ctx) render(_ctx);
+    return chat;
+  }
+
   function setStation(st) {
-    if (["board", "hearth", "smithy", "table"].includes(st)) {
+    if (["board", "tavern", "hearth", "smithy", "table"].includes(st)) {
       activeStation = st; playSfx("click"); if (_ctx) render(_ctx);
     }
   }
@@ -492,7 +549,7 @@
     const rankTitle = renownRank(st.renown);
     const bannerRank = (st.upgrades && st.upgrades.banner) || 0;
     const totalUpRanks = UPGRADES.reduce(function (a, u) { return a + ((st.upgrades && st.upgrades[u.id]) || 0); }, 0);
-    const bgUrl = "img/tavern-hub.webp?v=u60";
+    const bgUrl = "img/tavern-hub.webp?v=u61";
 
     const facTabsHtml = Object.keys(STORY).map(function (f) {
       const fDone = prog[f] || 0;
@@ -513,8 +570,11 @@
       }
     }
 
+    const ttMt = (window.OnyxTavernTime && st.tt) ? window.OnyxTavernTime.moraleTier(st.tt.morale) : null;
+    const ttHasEvent = !!(st.tt && !st.tt.eventResolved);
     const stations = [
       { id: "board", icon: "▤", label: "Notice Board", badge: done + "/" + S.ch.length },
+      { id: "tavern", icon: "🍺", label: "Tavern Time", badge: ttHasEvent ? "Event!" : (ttMt ? ttMt.val + "%" : "60%") },
       { id: "hearth", icon: "♨", label: "Hearth & Bar", badge: activeMeal ? "Ready" : "Meal" },
       { id: "smithy", icon: "⚒", label: "Smithy Bench", badge: totalUpRanks + "/10" },
       { id: "table", icon: "♛", label: "Hero's Table", badge: "Lv." + hlv.lv }
@@ -547,7 +607,10 @@
       const mealPill = activeMeal
         ? '<div class="thub-meal-ready">' + activeMeal.icon + " <b>" + esc(activeMeal.name) + "</b> packed for battle</div>"
         : '<button type="button" class="thub-nudge" data-hub="tab:hearth">♨ Grab a Meal before you start →</button>';
-      bodyHtml = '<div class="thub-sec-head"><div><h3>' + esc(S.name) + "</h3><p>" + esc(S.blurb) + "</p></div>" + mealPill + '</div>' + livingHtml(storyFac, done, st) + '<div class="thub-ch-grid">' + cards + "</div>";
+      const ttSpot = (window.OnyxTavernTime && st.tt) ? window.OnyxTavernTime.renderSpotlight(st.tt) : "";
+      bodyHtml = '<div class="thub-sec-head"><div><h3>' + esc(S.name) + "</h3><p>" + esc(S.blurb) + "</p></div>" + mealPill + '</div>' + ttSpot + livingHtml(storyFac, done, st) + '<div class="thub-ch-grid">' + cards + "</div>";
+    } else if (activeStation === "tavern" && window.OnyxTavernTime) {
+      bodyHtml = window.OnyxTavernTime.renderPanel({ tt: st.tt, gold: st.gold, heroCls: st.heroCls || "warrior" });
     } else if (activeStation === "hearth") {
       let mealCards = MEALS.map(function (m) {
         const ordered = st.meal === m.id;
@@ -657,6 +720,14 @@
       '<div class="thub-body">' + bodyHtml + "</div>";
 
     root.onclick = function (e) {
+      const ttBtn = e.target.closest("[data-tt]");
+      if (ttBtn) {
+        const tact = ttBtn.getAttribute("data-tt");
+        if (tact === "open") { setStation("tavern"); return; }
+        if (tact === "round") { buyTavernRound(storyFac); return; }
+        if (tact.startsWith("chat:")) { chatTavernRegular(storyFac, tact.slice(5)); return; }
+        if (tact.startsWith("choice:")) { resolveTavernChoice(storyFac, tact.slice(7)); return; }
+      }
       const btn = e.target.closest("[data-hub]");
       if (!btn) return;
       const act = btn.getAttribute("data-hub");
@@ -678,7 +749,7 @@
     getState: getState, renownRank: renownRank, heroLevel: heroLevel,
     prepareLaunch: prepareLaunch, recordResult: recordResult,
     buffSummaryList: buffSummaryList, setStation: setStation,
-    orderMeal: orderMeal, buyUpgrade: buyUpgrade,
+    orderMeal: orderMeal, buyUpgrade: buyUpgrade, resolveTavernChoice: resolveTavernChoice, buyTavernRound: buyTavernRound, chatTavernRegular: chatTavernRegular,
     pickHeroClass: pickHeroClass, pickMageElem: pickMageElem,
     render: render
   };

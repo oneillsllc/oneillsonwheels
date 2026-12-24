@@ -189,7 +189,7 @@ body.their-turn #panel { opacity: .85; }
 #title::before { content: ""; position: absolute; inset: 0; background: url("../assets/img/texture.jpg") center/700px; opacity: .5; mix-blend-mode: soft-light; pointer-events: none; }
 .title-wrap { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; max-width: 520px; width: 100%; margin: auto; }
 /* epic tavern hero: a gilt-framed painting of the O'Neills tavern flying the logo flag, with the same dusk scene glowing softly behind the title */
-#title::after { content: ""; position: absolute; inset: 0; background: url("img/tavern-hero-640.webp?v=u60") center 30%/cover no-repeat; filter: blur(26px) saturate(1.15) brightness(.42); opacity: .55; pointer-events: none; z-index: -1; }
+#title::after { content: ""; position: absolute; inset: 0; background: url("img/tavern-hero-640.webp?v=u61") center 30%/cover no-repeat; filter: blur(26px) saturate(1.15) brightness(.42); opacity: .55; pointer-events: none; z-index: -1; }
 #title { isolation: isolate; }
 #title::before { z-index: -1; }
 .t-hero { position: relative; margin: 0; width: min(340px, 86vw, 40vh); aspect-ratio: 1; border-radius: 14px; padding: 5px; background: linear-gradient(145deg, #f6dc98, #b98b3a 30%, #7a5a22 55%, #e3c272 80%, #9a7232); box-shadow: 0 0 0 1px rgba(20,14,4,.9), 0 14px 34px rgba(0,0,0,.85), 0 0 46px rgba(47,138,85,.35); animation: heroGlow 6s ease-in-out infinite; }
@@ -1473,3 +1473,87 @@ body.in-game #fx43light:not(.off) { display: block; }
   #title .t-hero { width: min(240px, 64vw, 26vh); }
   #title .t-banner { width: min(320px, 70vw); }
 }
+
+/* 6.5 (u61): Tavern Time — Story Characters, d20 Branching Encounters & Tavern Morale (emerald & antique gold only, 0% red) */
+.tt-wrap { display: flex; flex-direction: column; gap: 12px; }
+.tt-kicker { display: block; font: 700 .68rem/1.1 Cinzel, Georgia, serif; letter-spacing: .09em; text-transform: uppercase; color: #b9d9c2; }
+.tt-spot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; margin-bottom: 10px; border-radius: 12px; border: 1px solid #d9b566; background: linear-gradient(135deg, rgba(28,74,52,.92), rgba(14,36,26,.96)); box-shadow: 0 4px 16px rgba(0,0,0,.28); }
+.tt-spot.done { border-color: rgba(217,181,102,.38); background: rgba(14,36,26,.82); }
+.tt-spot-l { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+.tt-spot-ic { font-size: 1.45rem; line-height: 1; flex-shrink: 0; }
+.tt-spot-kicker { display: block; font: 700 .68rem/1.15 Cinzel, Georgia, serif; letter-spacing: .07em; text-transform: uppercase; color: #f0d48e; }
+.tt-spot-l b { display: block; font-family: Cinzel, Georgia, serif; font-size: .92rem; color: #fff4cf; margin-top: 2px; }
+.tt-spot-btn { min-height: 38px; padding: 7px 12px; font-size: .8rem; flex-shrink: 0; }
+.end-tab.tt-alert { border-color: #f0d48e; color: #fff4cf; box-shadow: 0 0 10px rgba(240,212,142,.22); }
+
+.tt-morale { padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(217,181,102,.42); background: linear-gradient(180deg, rgba(20,54,39,.88), rgba(10,27,19,.94)); }
+.tt-morale.tier-roaring { border-color: #f0d48e; box-shadow: 0 0 18px rgba(240,212,142,.18); }
+.tt-morale.tier-cold { border-color: rgba(178,164,114,.55); background: linear-gradient(180deg, rgba(32,46,38,.9), rgba(14,24,19,.95)); }
+.tt-morale-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tt-morale h4 { margin: 2px 0 0; font-family: Cinzel, Georgia, serif; font-size: 1rem; color: #f6e4b6; }
+.tt-round-btn { min-height: 38px; padding: 7px 12px; font-size: .78rem; }
+.tt-bar { height: 10px; margin: 9px 0 7px; border-radius: 999px; background: rgba(7,18,13,.85); border: 1px solid rgba(217,181,102,.32); overflow: hidden; }
+.tt-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2f8f5b, #d9b566, #f6e3a8); transition: width .28s ease; }
+.tt-morale.tier-cold .tt-bar-fill { background: linear-gradient(90deg, #647a6a, #b8a369); }
+.tt-morale-desc { margin: 0; font-size: .8rem; color: #cfe2d3; line-height: 1.35; }
+
+.tt-card { padding: 14px; border-radius: 13px; border: 1px solid #d9b566; background: linear-gradient(180deg, rgba(22,58,42,.92), rgba(11,29,21,.96)); box-shadow: 0 6px 20px rgba(0,0,0,.32); }
+.tt-card.resolved.tier-crit { border-color: #f6e3a8; box-shadow: 0 0 20px rgba(240,212,142,.24); }
+.tt-card.resolved.tier-setback { border-color: rgba(188,168,112,.58); background: linear-gradient(180deg, rgba(34,48,39,.92), rgba(15,25,20,.96)); }
+.tt-card-head { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 9px; }
+.tt-spk-ic { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 11px; border: 1px solid rgba(217,181,102,.48); background: rgba(12,32,23,.9); font-size: 1.35rem; flex-shrink: 0; }
+.tt-tag { display: inline-block; padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(217,181,102,.45); background: rgba(24,68,47,.82); color: #f0d48e; font: 700 .66rem/1.15 Cinzel, Georgia, serif; letter-spacing: .06em; text-transform: uppercase; }
+.tt-card-head h3 { margin: 3px 0 2px; font-family: Cinzel, Georgia, serif; font-size: 1.05rem; color: #fff2cc; }
+.tt-card-head small { display: block; font-size: .75rem; color: #a9cdb4; }
+.tt-prose { margin: 0 0 12px; font-size: .88rem; color: #eef2e6; line-height: 1.48; }
+
+.tt-choices { display: flex; flex-direction: column; gap: 8px; }
+.tt-choice { width: 100%; text-align: left; padding: 11px 12px; min-height: 54px; border-radius: 11px; border: 1px solid rgba(217,181,102,.42); background: linear-gradient(180deg, rgba(19,52,37,.9), rgba(11,30,21,.95)); color: #f4ebd2; cursor: pointer; font: inherit; transition: border-color .15s, transform .1s, background .15s; }
+.tt-choice:hover:not(:disabled) { border-color: #f0d48e; background: linear-gradient(180deg, rgba(28,74,52,.95), rgba(15,41,29,.98)); transform: translateY(-1px); }
+.tt-choice:disabled { opacity: .52; cursor: not-allowed; }
+.tt-ch-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tt-ch-top b { font-family: Cinzel, Georgia, serif; font-size: .88rem; color: #fff0c7; }
+.tt-choice small { display: block; margin-top: 3px; font-size: .77rem; color: #bdd6c3; line-height: 1.3; }
+.tt-dc { display: inline-block; padding: 3px 8px; border-radius: 999px; border: 1px solid #d9b566; background: rgba(48,74,44,.75); color: #f6e3a8; font: 700 .7rem/1.1 Cinzel, Georgia, serif; white-space: nowrap; }
+.tt-dc.cost { border-color: #c8a252; background: rgba(62,56,28,.65); }
+.tt-dc.safe { border-color: #59ab78; background: rgba(24,68,45,.75); color: #d8f5e1; }
+
+.tt-roll { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 9px 11px; margin-bottom: 10px; border-radius: 10px; border: 1px solid #d9b566; background: rgba(10,28,20,.88); font-size: .82rem; color: #e8dec2; }
+.tt-roll.tier-crit { border-color: #f6e3a8; background: linear-gradient(90deg, rgba(46,84,50,.85), rgba(66,62,28,.82)); }
+.tt-roll.tier-success { border-color: #59ab78; background: rgba(20,60,40,.85); }
+.tt-roll.tier-setback { border-color: #b5a36e; background: rgba(44,48,36,.85); }
+.tt-roll-res { font-family: Cinzel, Georgia, serif; font-size: .82rem; color: #f6e3a8; letter-spacing: .04em; }
+
+.tt-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.tt-chip { display: inline-block; padding: 4px 9px; border-radius: 999px; border: 1px solid rgba(217,181,102,.48); background: rgba(21,58,41,.86); color: #f6e7be; font-size: .74rem; font-weight: 600; }
+.tt-chip.buff { border-color: #59ab78; background: rgba(18,54,36,.88); color: #dcf7e4; }
+.tt-next-note { margin: 10px 0 0; font-size: .75rem; color: #a3c7ae; font-style: italic; }
+
+.tt-active-buffs { padding: 10px 12px; border-radius: 11px; border: 1px solid rgba(89,171,120,.42); background: rgba(14,38,27,.82); }
+
+.tt-roster-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.tt-roster-head h4 { margin: 0; font-family: Cinzel, Georgia, serif; font-size: .96rem; color: #f0d48e; }
+.tt-roster-head small { font-size: .74rem; color: #a9cdb4; }
+
+.tt-chat-box { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 11px; border: 1px solid #d9b566; background: rgba(19,50,36,.92); }
+.tt-chat-ic { font-size: 1.35rem; line-height: 1; }
+.tt-chat-box b { display: block; font-family: Cinzel, Georgia, serif; font-size: .82rem; color: #f0d48e; }
+.tt-chat-box p { margin: 3px 0 0; font-size: .82rem; color: #eef2e6; line-height: 1.38; font-style: italic; }
+
+.tt-roster { display: grid; grid-template-columns: 1fr; gap: 8px; }
+@media (min-width: 640px) { .tt-roster { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.tt-char { display: flex; flex-direction: column; gap: 7px; padding: 10px 12px; border-radius: 11px; border: 1px solid rgba(217,181,102,.32); background: rgba(12,30,22,.84); }
+.tt-char.trusted { border-color: rgba(89,171,120,.65); }
+.tt-char.sworn { border-color: #f0d48e; background: linear-gradient(180deg, rgba(28,68,48,.88), rgba(14,34,25,.94)); }
+.tt-char-top { display: flex; align-items: center; gap: 8px; }
+.tt-char-ic { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; border: 1px solid rgba(217,181,102,.4); background: rgba(16,44,31,.9); font-size: 1.15rem; flex-shrink: 0; }
+.tt-char-id { min-width: 0; flex: 1; }
+.tt-char-id b { display: block; font-family: Cinzel, Georgia, serif; font-size: .86rem; color: #fff0c7; }
+.tt-char-id small { display: block; font-size: .72rem; color: #9fc4aa; }
+.tt-loy { text-align: right; flex-shrink: 0; }
+.tt-pips { display: block; font-size: .82rem; color: #f0d48e; letter-spacing: .06em; line-height: 1.1; }
+.tt-loy small { font-size: .68rem; color: #b9d9c2; }
+.tt-perks { display: flex; flex-direction: column; gap: 3px; font-size: .75rem; color: #9bb8a4; }
+.tt-perk.on { color: #e9f5dc; }
+.tt-perk.on b { color: #f0d48e; }
+.tt-chat-btn { align-self: flex-start; min-height: 34px; padding: 5px 10px; font-size: .74rem; }

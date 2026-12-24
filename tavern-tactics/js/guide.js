@@ -23,6 +23,17 @@
 
   const PATCH_NOTES = [
     {
+      id: "u61", version: "6.5", date: "2026-12-23", title: "OT² 6.5: Tavern Time — Story Characters, d20 Encounters & Morale", tag: "Feature",
+      bullets: [
+        "Tavern Time arrives in both Endless Tavern Run and the Story Campaign Tavern Hub — inspired by tabletop D&D, Death Road to Canada, and Oregon Trail!",
+        "Meet 5 named O'Neill's Tavern Regulars — Bram the Barkeep, Wren the Ranger, Hilda the Anvil, Pip the Dice-Shark, and Sera the Apothecary — each with Loyalty ranks (0–3) and real battle perks at Trusted (Lv. 2) and Sworn Ally (Lv. 3).",
+        "18+ branching Tavern Time encounters between battles with live d20 skill checks (d20 + Hero class & Loyalty bonuses vs DC), Crit / Success / Setback outcomes, and non-repeating encounter cycling.",
+        "New Tavern Morale meter (0–100): keep the hearth roaring for +1 Hero Attack, +2 Hero HP, and +15 starting gold, or Buy the Tavern a Round (20g → +15 Morale) whenever spirits dip.",
+        "All Morale tiers, Loyalty perks, and encounter rewards carry directly into your next Endless Round or Story Chapter (without duplicating Wren if she is already deployed)."
+      ],
+      lesson: "tavern-time"
+    },
+    {
       id: "u60", version: "6.4.1", date: "2026-12-23", title: "OT² 6.4.1: A Cleaner Title Screen", tag: "Polish",
       summary: "The Title screen is trimmed from a wall of buttons to 5 clear choices, with every mode sorted into its own tidy menu. Nothing was removed.",
       items: [
@@ -783,6 +794,17 @@
       { title: "Carry-Over Hero XP, Relics & Recruited Allies", added: "u59", body: "When you win a round, your Hero keeps their earned <b>XP</b> (up to Level 5) and whatever <b>Relic</b> they are holding when the round ends! Any 0-supply allies you recruit through Boons — such as <b>Wren the Ranger</b>, <b>Dwarf Axeman</b> or <b>Sellsword Captain</b> — automatically deploy beside your Tavern every round." },
       { title: "Run Boons, Hearth & Smithy", added: "u59", body: "Each victory awards <b>Run Gold</b> and offers a choice of <b>1 of 3 Run Boons</b> before the next fight. Between rounds, spend Run Gold at the <b>Hearth</b> for a one-round meal (Tavern Stew, Spiced Road Ale, War Feast) or at the <b>Smithy</b> for permanent run-long upgrades (Honed Blades, Tempered Mail, Tavern Banner)." },
       { title: "Round Modifiers & ★ Boss Rounds", added: "u59", body: "Check the <b>Next Round Contract</b> card to see your upcoming foe, board size and modifier: <b>Gold Rush</b> (+40 starting gold & +2 mine haul), <b>Relic Hunt</b> (2 extra Relic Guardians), <b>Fogless Blitz</b> (entire map revealed from Turn 1), or a <b>★ Boss Round</b> every 3rd round on Grand Realm (19×23) with a buffed Boss Hero, Champion escort and <b>Double Run Gold</b>!", tip: "You can save mid-round into any of the 4 Manual Save Slots — Endless saves are labeled Endless · Round N." },
+    ],
+  });
+
+
+  TUTORIAL_LESSONS.push({
+    id: "tavern-time", icon: "hall", title: "Tavern Time: Story Characters, d20 Events & Morale", blurb: "Branching tavern encounters, 5 loyal regulars, and the Tavern Morale meter.", added: "u61",
+    steps: [
+      { title: "What is Tavern Time?", added: "u61", body: "Between battles in both <b>Endless Tavern Run</b> and the <b>Story Campaign Tavern Hub</b>, open the <b>Tavern Time</b> tab (or tap the emerald-and-gold Tavern Time spotlight on the Notice Board). Each round or chapter brings a fresh branching encounter inspired by tabletop D&amp;D, Oregon Trail, and Death Road to Canada.", tip: "Encounters never repeat back-to-back, so every visit to O'Neill's brings a new road crisis, tavern brawl, wager, or hearth tale." },
+      { title: "d20 Skill Checks &amp; Outcomes", added: "u61", body: "Many Tavern Time choices use a <b>d20 skill check</b> against a target DC. Your <b>Hero Class</b> adds <b>+2</b> when it fits the task, and the featured regular's <b>Loyalty rank</b> adds up to <b>+3</b>! Rolling a Natural 20 or beating the DC by 5+ triggers a <b>★ Critical</b> jackpot; meeting the DC scores a <b>✓ Success</b>; falling short triggers a flavorful <b>◌ Setback</b>.", tip: "Check the d20 bonus badge right on each choice button before you roll." },
+      { title: "The 5 Tavern Regulars &amp; Loyalty Perks", added: "u61", body: "Build Loyalty (0–3) with <b>Bram the Barkeep</b> (+10g / +3 Hero HP), <b>Wren the Ranger</b> (+1 Sight / 0-supply allied Ranger), <b>Hilda the Anvil</b> (+1 Hero Attack / +1 melee damage), <b>Pip the Dice-Shark</b> (+15g gamble &amp; win bonus / starter Relic), and <b>Sera the Apothecary</b> (+1 Turn-1 Move / +1 Hero Armor). Tap <b>💬 Chat</b> anytime for tavern banter.", tip: "Loyalty perks carry into every battle once unlocked — and Wren never duplicates if she is already in your warband." },
+      { title: "Tavern Morale &amp; Buying a Round", added: "u61", body: "Your <b>Tavern Morale (0–100)</b> reflects spirits at O'Neill's. At <b>80–100 (Roaring Hearth)</b> your Hero gets <b>+1 Attack, +2 Max HP, and +15 starting gold</b>! At <b>50–79 (Warm &amp; Steady)</b> you start with <b>+5 gold</b>. If spirits dip below 25 (<b>Cold Coals</b>), you start with <b>-10 gold</b> — tap <b>🍺 Buy a Round (20g → +15 Morale)</b> anytime to rally the room!", tip: "All Morale, Loyalty, and encounter rewards log cleanly at Turn 1 when your battle begins." }
     ],
   });
 
