@@ -509,7 +509,7 @@
 
       html =
         '<div class="end-wrap">' +
-        '<div class="end-head"><div class="ot-head-flex"><img class="ot-portrait ot-portrait-lg" src="img/portraits/' + esc(setupFac) + '.webp?v=u64" alt="' + esc(facName(setupFac)) + ' Hero" loading="lazy" onerror="this.style.display=\'none\'"><div><span class="end-kicker">O&#39;Neill&#39;s Tavern · Roguelike Streak</span><h2>Endless Tavern Run</h2></div></div>' +
+        '<div class="end-head"><div class="ot-head-flex"><img class="ot-portrait ot-portrait-lg" src="img/portraits/' + esc(setupFac) + '.webp?v=u65" alt="' + esc(facName(setupFac)) + ' Hero" loading="lazy" onerror="this.style.display=\'none\'"><div><span class="end-kicker">O&#39;Neill&#39;s Tavern · Roguelike Streak</span><h2>Endless Tavern Run</h2></div></div>' +
         '<div class="end-head-acts"><button type="button" class="btn ghost end-sm" data-go="story">Campaign</button><button type="button" class="btn ghost end-sm" data-go="title">Title</button></div></div>' +
         '<p class="end-lead">Push an escalating streak of tavern skirmishes. Keep your Hero XP, held Relic, recruited allies, Boons, and Smithy forged steel between rounds — face a <b>★ Boss Round</b> on Grand Realm every 3rd round!</p>' +
         '<div class="end-best-bar"><span>⚜ <b>' + esc(bestTxt) + '</b></span><span>Total Endless Wins: <b>' + (+st.best.totalWins || 0) + '</b></span></div>' +
@@ -605,7 +605,7 @@
 
       html =
         '<div class="end-wrap">' +
-        '<div class="end-head"><div class="ot-head-flex"><img class="ot-portrait ot-portrait-lg" src="img/portraits/' + esc(run.fac) + '.webp?v=u64" alt="' + esc(facName(run.fac)) + ' Hero" loading="lazy" onerror="this.style.display=\'none\'"><div><span class="end-kicker">Endless Tavern Run · ' + esc(facName(run.fac)) + '</span><h2>Round ' + run.round + (prev.isBoss ? " · ★ Boss Round" : "") + '</h2></div></div>' +
+        '<div class="end-head"><div class="ot-head-flex"><img class="ot-portrait ot-portrait-lg" src="img/portraits/' + esc(run.fac) + '.webp?v=u65" alt="' + esc(facName(run.fac)) + ' Hero" loading="lazy" onerror="this.style.display=\'none\'"><div><span class="end-kicker">Endless Tavern Run · ' + esc(facName(run.fac)) + '</span><h2>Round ' + run.round + (prev.isBoss ? " · ★ Boss Round" : "") + '</h2></div></div>' +
         '<div class="end-head-acts">' + abandonHtml + '<button type="button" class="btn ghost end-sm" data-go="title">Title</button></div></div>' +
         '<div class="end-pills">' +
           '<div class="end-pill gold"><span>◈</span><b>' + run.gold + 'g</b><small>Run Gold</small></div>' +

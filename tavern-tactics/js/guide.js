@@ -23,6 +23,14 @@
 
   const PATCH_NOTES = [
     {
+      id: "u65", version: "7.0.1", date: "2026-12-24", title: "OT² 7.0.1: Smoother Menu Scrolling on Phones", tag: "Fix",
+      bullets: [
+        "<b>Glitchy menu scrolling fixed:</b> Menus that are taller than the screen no longer clip their top edge or jump around on Android Chrome — every screen now scrolls smoothly from the very top.",
+        "<b>Steady Tavern backdrop:</b> The painted O'Neill's Tavern interior behind the Story Campaign Hub, Endless Tavern Run, and Daily Tavern Challenge now sits on its own fixed layer, so it no longer repaints or stretches while you scroll.",
+        "<b>Lighter menu effects on phones:</b> Resource pills in the Tavern Hub use a crisp dark-emerald fill instead of a live blur, and the Title screen skips its heavy background blur on phones, keeping scrolling smooth. The Title screen stays at 5 clean buttons.",
+      ],
+    },
+    {
       id: "u64", version: "7.0", date: "2026-12-24", title: "OT² 7.0: The Grand Visual Overhaul", tag: "Feature",
       summary: "Hand-painted emerald-and-gold portraits for all 8 Heroes & 5 Tavern Regulars, O'Neill's Tavern interior backdrop, tabletop board props, miniature Hero medallions, and living board atmosphere!",
       items: [
