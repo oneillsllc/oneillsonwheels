@@ -23,6 +23,15 @@
 
   const PATCH_NOTES = [
     {
+      id: "u66", version: "7.0.2", date: "2026-12-24", title: "OT² 7.0.2: Smooth Scrolling on Every Menu & the Campaign Screen", tag: "Fix",
+      bullets: [
+        "<b>Root cause fixed on Android Chrome:</b> While you scrolled a menu, the phone browser kept resizing the game board behind it and shifting every menu's height and position on each frame. Menus now ignore those scroll events completely, and the board only resizes when its size actually changes.",
+        "<b>Steady menu layout:</b> Every menu screen now fills the window with a fixed, solid layout instead of tracking the moving browser viewport, and menus allow natural vertical touch scrolling while the board keeps its pan and pinch controls in-game.",
+        "<b>Tavern backdrop moved behind the menus:</b> The painted O'Neill's Tavern interior behind the Story Campaign, Endless Tavern Run, and Daily Tavern Challenge now sits on its own layer outside the scrolling menu, and the Title screen's painted backdrop no longer rides inside the scroll area.",
+        "<b>Campaign picker scrolls freely:</b> The Story Campaign sheet no longer traps scrolling inside itself, and dragging your thumb across the 8-faction campaign picker scrolls the page smoothly. The Title screen stays at 5 clean buttons.",
+      ],
+    },
+    {
       id: "u65", version: "7.0.1", date: "2026-12-24", title: "OT² 7.0.1: Smoother Menu Scrolling on Phones", tag: "Fix",
       bullets: [
         "<b>Glitchy menu scrolling fixed:</b> Menus that are taller than the screen no longer clip their top edge or jump around on Android Chrome — every screen now scrolls smoothly from the very top.",

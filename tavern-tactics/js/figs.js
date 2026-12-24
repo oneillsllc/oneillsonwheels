@@ -371,7 +371,7 @@
     a.img.decoding = "async";
     a.img.onload = () => { a.ok = true; for (const k in cache) delete cache[k]; F.rev++; try { window.dispatchEvent(new Event("onyx-figs")); } catch (e) { /* old browsers */ } };
     a.img.onerror = () => { a.fail = true; };
-    a.img.src = F.base + (fac === "summons" ? "hero-summons" : fac.startsWith("h_") ? "heroes-" + fac.slice(2) : fac) + ".webp?v=u65";
+    a.img.src = F.base + (fac === "summons" ? "hero-summons" : fac.startsWith("h_") ? "heroes-" + fac.slice(2) : fac) + ".webp?v=u66";
     return a;
   };
   F.ready = (fac) => !!(AT[fac] && AT[fac].ok);
@@ -465,7 +465,7 @@
         if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("onyx-figs", { detail: { fac: "port_" + fac } }));
       };
       im.onerror = () => { HERO_PORT_BUSY[fac] = false; };
-      im.src = "img/portraits/" + fac + ".webp?v=u65";
+      im.src = "img/portraits/" + fac + ".webp?v=u66";
     }
     return null;
   }

@@ -3989,10 +3989,17 @@
     const vv = window.visualViewport;
     view.dpr = Math.min(phoneDprCap(), window.devicePixelRatio || 1);
     view.w = vv ? vv.width : window.innerWidth; view.h = vv ? vv.height : window.innerHeight;
-    cvs.width = Math.round(view.w * view.dpr); cvs.height = Math.round(view.h * view.dpr);
-    cvs.style.width = view.w + "px"; cvs.style.height = view.h + "px";
+    // 7.0.2 (u66): only reallocate the canvas backing store when the pixel size actually changed. Assigning
+    // cvs.width/height clears and reallocates the GPU buffer every time, even when the size is identical.
+    const newW = Math.round(view.w * view.dpr), newH = Math.round(view.h * view.dpr);
+    if (newW !== cvs.width || newH !== cvs.height) { cvs.width = newW; cvs.height = newH; }
+    if (cvs.style.width !== view.w + "px") cvs.style.width = view.w + "px";
+    if (cvs.style.height !== view.h + "px") cvs.style.height = view.h + "px";
     // keep the canvas aligned with the visual viewport when the browser chrome shifts it
-    if (vv) { cvs.style.left = vv.offsetLeft + "px"; cvs.style.top = vv.offsetTop + "px"; }
+    if (vv) {
+      if (cvs.style.left !== vv.offsetLeft + "px") cvs.style.left = vv.offsetLeft + "px";
+      if (cvs.style.top !== vv.offsetTop + "px") cvs.style.top = vv.offsetTop + "px";
+    }
     refreshDock();
     clampCam();
   }
@@ -4115,7 +4122,7 @@
   function ensureGameArt() {
     if (gameArtLoaded) return;
     gameArtLoaded = true;
-    Art.load({ tavern: "img/tavern-mini.webp?v=u65", flag: "img/oneills-flag-logo.webp?v=u65", smithy: "img/smithy-mini.webp?v=u65", cellar: "img/cellar-mini.webp?v=u65", momba: "img/momba-mini.webp?v=u65", ntav: "img/roadside-tavern-mini.webp?v=u65" });
+    Art.load({ tavern: "img/tavern-mini.webp?v=u66", flag: "img/oneills-flag-logo.webp?v=u66", smithy: "img/smithy-mini.webp?v=u66", cellar: "img/cellar-mini.webp?v=u66", momba: "img/momba-mini.webp?v=u66", ntav: "img/roadside-tavern-mini.webp?v=u66" });
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
@@ -5299,7 +5306,7 @@
       const isWrenUnit = !!(u.captive || /wren/i.test(uname(u)));
       const pKey = !G.lc && isWrenUnit ? "wren" : (!G.lc && u.type === "hero" ? (facOf(u.side) || "humans") : "");
       const img = pKey
-        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u65" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
+        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u66" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
         : (u.type === "heart" ? "" : tokenImg(u.side, u.type));
       h = `<div class="p-head">${img}<div><h3>${uname(u)}</h3><p class="sub role-line">${roleTxt(u)}</p><p class="sub">${who}${status}${lvl}</p></div></div>${mine && !isBld(u) ? maLine(u) : ""}${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
       if (rv23() && u.relic && RELICS[u.relic]) { const RL = RELICS[u.relic]; h += `<p class="relic-line"><b>◆ ${RL.name}</b> (${RL.kind}) <i>${RL.desc}</i></p>`; }
@@ -5606,6 +5613,8 @@
     curScreen = id || null;
     document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("open", s.id === id));
     document.body.classList.toggle("in-game", !id && !!G);
+    // 7.0.2 (u66): the painted Tavern interior lives on #tavern-bg, a fixed sibling OUTSIDE every scrolling .screen
+    document.body.classList.toggle("has-tavern-bg", id === "story" || id === "endless" || id === "daily");
     if (Snd.music) Snd.music(musicFor(id || null));
   }
   let audioFrom = "title";
@@ -5705,10 +5714,28 @@
   $("#btn-zin").addEventListener("click", () => { if (G) zoomBy(1.25); });
   $("#btn-zout").addEventListener("click", () => { if (G) zoomBy(0.8); });
   $("#btn-fit").addEventListener("click", () => fitToggle());
-  window.addEventListener("resize", () => resize());
+  // 7.0.2 (u66): coalesce rapid resize bursts (Android URL-bar show/hide) into one layout pass per frame
+  let resizeRaf = 0;
+  function scheduleResize() {
+    if (resizeRaf) return;
+    resizeRaf = requestAnimationFrame(() => { resizeRaf = 0; resize(); });
+  }
+  // 7.0.2 (u66): visualViewport "scroll" fires constantly while menus scroll on Android Chrome. Menus never react to it;
+  // in-game it only re-syncs the CSS viewport variables (once per frame) and never resizes/reallocates the board canvas.
+  let vvScrollRaf = 0;
+  function onViewportScroll() {
+    if (curScreen != null || !document.body.classList.contains("in-game")) return;
+    if (vvScrollRaf) return;
+    vvScrollRaf = requestAnimationFrame(() => {
+      vvScrollRaf = 0;
+      if (curScreen != null || !document.body.classList.contains("in-game")) return;
+      syncViewport();
+    });
+  }
+  window.addEventListener("resize", scheduleResize);
   if (window.visualViewport) {
-    visualViewport.addEventListener("resize", () => resize());
-    visualViewport.addEventListener("scroll", () => resize());
+    visualViewport.addEventListener("resize", scheduleResize);
+    visualViewport.addEventListener("scroll", onViewportScroll, { passive: true });
   }
   window.addEventListener("keydown", (e) => {
     if (!G || !document.body.classList.contains("in-game")) return;
@@ -7010,7 +7037,7 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u65", smithy: "img/smithy-mini.webp?v=u65", larder: "img/cellar-mini.webp?v=u65" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u66", smithy: "img/smithy-mini.webp?v=u66", larder: "img/cellar-mini.webp?v=u66" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================

@@ -18,6 +18,9 @@ body {
   background: radial-gradient(120% 80% at 50% 40%, #12201a 0%, #070b09 55%, #020303 100%), var(--onyx);
   -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; touch-action: none;
 }
+/* 7.0.2: menus allow native vertical panning; in-game the board keeps touch-action: none for pan/pinch */
+body:not(.in-game) { touch-action: pan-y; }
+body.in-game { touch-action: none; }
 body::before { content: ""; position: fixed; inset: 0; background: url("../assets/img/texture.jpg") center/700px auto; opacity: .35; mix-blend-mode: soft-light; pointer-events: none; }
 button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 button:disabled { cursor: default; }
@@ -183,7 +186,7 @@ body.their-turn #panel { opacity: .85; }
 .v-miss { color: #cfc6b0; font-weight: 600; } .v-fumble { color: #cfc6b0; font-style: italic; } .v-check { color: var(--gold); }
 
 /* ---------- screens ---------- */
-.screen { position: fixed; left: 0; right: 0; top: var(--vv-top, 0px); height: var(--vv-h, 100dvh); z-index: 50; display: none; align-items: flex-start; justify-content: center; padding: calc(12px + var(--safe-t)) 12px calc(18px + var(--safe-b)); overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.screen { position: fixed; inset: 0; height: auto; z-index: 50; display: none; align-items: flex-start; justify-content: center; padding: calc(12px + var(--safe-t)) 12px calc(18px + var(--safe-b)); overflow-y: auto; overflow-x: hidden; touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .screen.open { display: flex; }
 /* 7.0.1: auto vertical margins center short menus, but collapse to 0 when content is taller than the screen so the top is never clipped and touch scrolling starts cleanly (horizontal auto margins on .sheet/.title-wrap are untouched) */
 .screen > * { margin-top: auto; margin-bottom: auto; }
@@ -191,10 +194,11 @@ body.their-turn #panel { opacity: .85; }
 #title::before { content: ""; position: absolute; inset: 0; background: url("../assets/img/texture.jpg") center/700px; opacity: .5; mix-blend-mode: soft-light; pointer-events: none; }
 .title-wrap { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; max-width: 520px; width: 100%; margin: auto; }
 /* epic tavern hero: a gilt-framed painting of the O'Neills tavern flying the logo flag, with the same dusk scene glowing softly behind the title */
-#title::after { content: ""; position: fixed; inset: 0; background: url("img/tavern-hero-640.webp?v=u65") center 30%/cover no-repeat; filter: blur(26px) saturate(1.15) brightness(.42); opacity: .55; pointer-events: none; z-index: -1; transform: translateZ(0); }
+/* 7.0.2: absolute (not fixed) so no scrolling .screen holds a fixed layer that tears on Android momentum scroll */
+#title::after { content: ""; position: absolute; inset: 0; background: url("img/tavern-hero-640.webp?v=u66") center 30%/cover no-repeat; filter: blur(26px) saturate(1.15) brightness(.42); opacity: .55; pointer-events: none; z-index: -1; transform: translateZ(0); }
 /* 7.0.1: phones skip the heavy 26px blur; a soft dark-emerald wash over the same painting looks nearly identical and costs nothing while scrolling */
 @media (max-width: 768px) {
-  #title::after { filter: none; opacity: 1; background: linear-gradient(180deg, rgba(6, 16, 11, 0.62) 0%, rgba(5, 12, 8, 0.74) 60%, rgba(3, 6, 4, 0.86) 100%), url("img/tavern-hero-640.webp?v=u65") center 30%/cover no-repeat; }
+  #title::after { filter: none; opacity: 1; background: linear-gradient(180deg, rgba(6, 16, 11, 0.62) 0%, rgba(5, 12, 8, 0.74) 60%, rgba(3, 6, 4, 0.86) 100%), url("img/tavern-hero-640.webp?v=u66") center 30%/cover no-repeat; }
 }
 #title { isolation: isolate; }
 #title::before { z-index: -1; }
@@ -955,7 +959,9 @@ body.in-game #fx43light:not(.off) { display: block; }
   width: min(980px, 96vw);
   max-width: 980px;
   padding: 0;
-  overflow-x: hidden;
+  /* 7.0.2: no nested scroll container inside #story (overflow-x: hidden would force overflow-y: auto) */
+  overflow-x: clip;
+  overflow-y: visible;
   background: linear-gradient(180deg, #07140d 0%, #091a11 100%);
   border: 1px solid rgba(216, 178, 90, 0.34);
   box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(243, 217, 139, 0.16);
@@ -1005,7 +1011,8 @@ body.in-game #fx43light:not(.off) { display: block; }
 .thub-pill b { font-size: 0.86rem; color: #fbf1d6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .thub-pill.gold b { color: #f6d57a; }
 .thub-pill small { font-size: 0.7rem; color: #a7c4b2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.thub-ftabs { margin: 0 !important; gap: 6px !important; }
+.thub-ftabs { margin: 0 !important; gap: 6px !important; touch-action: pan-y; }
+.thub-ftabs .stab { touch-action: pan-y; }
 .thub-ftabs .stab { background: rgba(7, 22, 14, 0.82); border-color: rgba(216, 178, 90, 0.26); }
 .thub-ftabs .stab.on { background: linear-gradient(180deg, rgba(24, 62, 42, 0.96), rgba(13, 39, 25, 0.98)); border-color: #e6c26b; }
 
@@ -1632,25 +1639,19 @@ body.in-game #fx43light:not(.off) { display: block; }
 .ot-portrait-sm { width: 40px; height: 40px; }
 .ot-portrait-md { width: 52px; height: 52px; }
 .ot-portrait-lg { width: 64px; height: 64px; border-width: 2.5px; }
-/* 7.0.1: the painted Tavern interior lives on a fixed, GPU-composited ::before layer instead of the scrolling box, so Android Chrome never repaints it while the menu scrolls */
+/* 7.0.2: the painted Tavern interior lives on #tavern-bg (a fixed sibling outside every .screen), so the scrolling
+   Story / Endless / Daily sheets glide smoothly over it with no fixed layer inside the scroll container */
 #story, #endless, #daily {
-  isolation: isolate;
-  background: #081812;
+  background: transparent;
 }
-#story.open::before, #endless.open::before, #daily.open::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  transform: translateZ(0);
-  background-image:
-    linear-gradient(180deg, rgba(8, 24, 18, 0.78) 0%, rgba(10, 28, 21, 0.86) 55%, rgba(7, 19, 14, 0.94) 100%),
-    url("img/bg/tavern-interior.webp?v=u65");
-  background-size: cover;
-  background-position: center top;
-  background-repeat: no-repeat;
+#tavern-bg {
+  display: none; position: fixed; inset: 0; z-index: 49; pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(8, 24, 18, 0.80) 0%, rgba(10, 28, 21, 0.87) 55%, rgba(7, 19, 14, 0.94) 100%),
+    url("img/bg/tavern-interior.webp?v=u66") center top / cover no-repeat,
+    #081812;
 }
+body.has-tavern-bg #tavern-bg { display: block; }
 #story .thub, #endless .end-wrap, #daily .setup-card {
   background: rgba(9, 27, 19, 0.88);
   border-color: rgba(217, 181, 102, 0.36);
