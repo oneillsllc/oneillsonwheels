@@ -1803,9 +1803,22 @@
   }
   function ring(c, r, col) { const r3 = R3(); if (r3) r3.ring(c, r, col); const p = center(c, r); FX.rings.push({ x: p.x, y: p.y, col, t0: J ? J.clock() : performance.now(), dur: 700 }); }
   // presentation for a landed blow: sparks + slash, white flash, hit-stop on crits and kills, then a damped shake (a battle scene already did its own)
+  // 7.0: Crisp antique-gold weapon slash arcs & impact sparks (0% red, zero shadowBlur)
+  const SLASH_FX = [];
+  function addSlashFx(x, y, ang, crit) {
+    const sparks = [];
+    const n = crit ? 9 : 6;
+    for (let i = 0; i < n; i++) {
+      const sa = ang + (Math.random() - 0.5) * 1.9;
+      sparks.push({ a: sa, v: 18 + Math.random() * (crit ? 28 : 18), sz: crit ? 2.4 : 1.8 });
+    }
+    SLASH_FX.push({ x, y, ang, crit: !!crit, t0: performance.now(), dur: crit ? 340 : 250, sparks });
+  }
   async function juiceHit(a, d, crit, dead, scened) {
+    const A = center(a.c, a.r), D = center(d.c, d.r);
+    addSlashFx(D.x, D.y - 10, Math.atan2(D.y - A.y, D.x - A.x), crit || dead);
     if (!J || !J.on() || scened) return;
-    const A = center(a.c, a.r), D = center(d.c, d.r), big = isBld(a) && (a.type === "keep" || a.type === "bastion") || a.type === "siege";
+    const big = isBld(a) && (a.type === "keep" || a.type === "bastion") || a.type === "siege";
     J.hit(D.x, D.y - 12, A.x, A.y - 12, { crit, kill: dead, siege: big });
     d.flash = performance.now() + (crit || dead ? 200 : 130);
     if (crit || dead) await J.hitStop(crit && dead ? 90 : crit ? 80 : 68);
@@ -4102,7 +4115,7 @@
   function ensureGameArt() {
     if (gameArtLoaded) return;
     gameArtLoaded = true;
-    Art.load({ tavern: "img/tavern-mini.webp?v=u63", flag: "img/oneills-flag-logo.webp?v=u63", smithy: "img/smithy-mini.webp?v=u63", cellar: "img/cellar-mini.webp?v=u63", momba: "img/momba-mini.webp?v=u63", ntav: "img/roadside-tavern-mini.webp?v=u63" });
+    Art.load({ tavern: "img/tavern-mini.webp?v=u64", flag: "img/oneills-flag-logo.webp?v=u64", smithy: "img/smithy-mini.webp?v=u64", cellar: "img/cellar-mini.webp?v=u64", momba: "img/momba-mini.webp?v=u64", ntav: "img/roadside-tavern-mini.webp?v=u64" });
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
@@ -4584,15 +4597,27 @@
       if (u.nac) nacAura(x, y, now);
       if (G.lc && lcPiece(u, x, y)) return;
       if (u.type === "heart") {
+        const pTav = !G.lc && T3 && T3.propImg && T3.propImg("tavern");
+        const pKeep = !G.lc && T3 && T3.propImg && T3.propImg("keep");
         if (team(u.side) === "p") {
           stampGlow(x, y - 6, R * 1.5, R * 1.5, [[0, "rgba(60,170,105,1)"], [1, "rgba(60,170,105,0)"]], 4 / (R * 1.5), 0.26 + 0.14 * pulse);
-          if (Art.images.tavern) tavernPiece(x, y, now);
+          if (pTav) {
+            const sz = R * 2.25;
+            ctx.fillStyle = "rgba(4,12,8,0.42)"; ctx.beginPath(); ctx.ellipse(x + 3, y + R * 0.26, sz * 0.42, sz * 0.18, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.drawImage(pTav, x - sz / 2, y - sz * 0.74, sz, sz);
+          } else if (Art.images.tavern) tavernPiece(x, y, now);
           else { const im = Art.images.logo, h = R * 2.25, w = im ? (h * im.width) / im.height : h * 0.75;
             if (im) ctx.drawImage(im, x - w / 2, y - h * 0.62, w, h); }
         } else {
-          const sp = Art.spire(R * 2.1, TS);
           stampGlow(x, y, R * 1.4, R * 1.4, [[0, "rgba(130,90,170,1)"], [1, "rgba(130,90,170,0)"]], 4 / (R * 1.4), 0.22 + 0.1 * pulse);
-          ctx.drawImage(sp, x - sp.ox, y - sp.oy - 6, sp.width / TS, sp.height / TS);
+          if (pKeep) {
+            const sz = R * 2.2;
+            ctx.fillStyle = "rgba(4,12,8,0.42)"; ctx.beginPath(); ctx.ellipse(x + 3, y + R * 0.26, sz * 0.42, sz * 0.18, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.drawImage(pKeep, x - sz / 2, y - sz * 0.74, sz, sz);
+          } else {
+            const sp = Art.spire(R * 2.1, TS);
+            ctx.drawImage(sp, x - sp.ox, y - sp.oy - 6, sp.width / TS, sp.height / TS);
+          }
         }
         hpBar(x, y + R * 0.74, 58, u.hp / u.mhp);
         if (rv19()) drawTierSign(u, x, y, now);
@@ -4826,6 +4851,34 @@
     if (rv7()) wxDraw(now);
     if (T3) hearthLight(now);
     if (window.OnyxFX43 && T3) fx43(now, d);
+    // 7.0: Living board atmosphere — warm antique-gold lantern halos + drifting emerald-teal mire mist (0% red, zero shadowBlur)
+    if (!G.lc && T3) {
+      const vwA = view.w / cam.z, vhA = view.h / cam.z;
+      const ax0 = cam.x - vwA / 2 - R * 2, ay0 = cam.y - vhA / 2 - R * 2, ax1 = cam.x + vwA / 2 + R * 2, ay1 = cam.y + vhA / 2 + R * 2;
+      const lPulse = 0.5 + 0.5 * Math.sin(now * 0.0032);
+      for (const u of list) {
+        if (u.type !== "heart" && u.type !== "ntav") continue;
+        const p = center(u.c, u.r);
+        if (p.x < ax0 || p.x > ax1 || p.y < ay0 || p.y > ay1) continue;
+        stampGlow(p.x, p.y - R * 0.18, R * (1.05 + 0.14 * lPulse), R * (0.72 + 0.1 * lPulse), [[0, "rgba(255,236,174,1)"], [0.55, "rgba(217,181,102,0.45)"], [1, "rgba(217,181,102,0)"]], 0.08, 0.20 + 0.10 * lPulse);
+      }
+      ctx.save();
+      for (const t of G.map) {
+        if (t.t !== "m" && t.t !== "d" && t.t !== "w" && t.t !== "r") continue;
+        if (!vis[key(t.c, t.r)]) continue;
+        const p = center(t.c, t.r);
+        if (p.x < ax0 || p.x > ax1 || p.y < ay0 || p.y > ay1) continue;
+        if (t.t === "r") {
+          stampGlow(p.x, p.y - R * 0.14, R * 0.85, R * 0.58, [[0, "rgba(240,212,142,0.9)"], [1, "rgba(240,212,142,0)"]], 0.1, 0.14 + 0.08 * lPulse);
+        } else {
+          const ph = now * 0.00045 + t.c * 1.7 + t.r * 2.3;
+          const mx = p.x + Math.sin(ph) * R * 0.34, my = p.y + Math.cos(ph * 0.7) * R * 0.12;
+          ctx.fillStyle = "rgba(104,194,138,0.085)";
+          ctx.beginPath(); ctx.ellipse(mx, my, R * 0.56, R * 0.20, 0, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
     for (const t of tgts) {
       const p = center(t.c, t.r), rr = t.type === "heart" ? R * 0.95 : 27, ky = T3 ? 0.62 : 1;
       ctx.strokeStyle = "rgba(6,10,8,0.6)"; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(p.x, p.y - 2, rr + 3, (rr + 3) * ky, 0, 0, 7); ctx.stroke();
@@ -4860,6 +4913,31 @@
     if (FX.chairs.length) { FX.chairs = FX.chairs.filter((o) => jn - o.t0 < o.dur + o.dl); for (const o of FX.chairs) drawChair(o, jn); }
     FX.rings = FX.rings.filter((o) => jn - o.t0 < o.dur);
     for (const o of FX.rings) { const t = Math.max(0, (jn - o.t0) / o.dur); ctx.strokeStyle = o.col; ctx.globalAlpha = 1 - t; ctx.lineWidth = 3 * (1 - t) + 0.5; ctx.beginPath(); ctx.arc(o.x, o.y, 10 + t * 34, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
+    if (SLASH_FX.length) {
+      const nowS = performance.now();
+      for (let i = SLASH_FX.length - 1; i >= 0; i--) {
+        const sf = SLASH_FX[i], t = (nowS - sf.t0) / sf.dur;
+        if (t >= 1) { SLASH_FX.splice(i, 1); continue; }
+        const a = 1 - t;
+        ctx.save();
+        ctx.translate(sf.x, sf.y);
+        ctx.rotate(sf.ang);
+        ctx.strokeStyle = "rgba(255,244,200," + a.toFixed(2) + ")";
+        ctx.lineWidth = (sf.crit ? 4.2 : 2.8) * a + 0.6;
+        ctx.lineCap = "round";
+        const rad = (sf.crit ? 26 : 19) + t * 10;
+        ctx.beginPath(); ctx.arc(0, 0, rad, -1.15 + t * 0.5, 1.15 - t * 0.25); ctx.stroke();
+        ctx.strokeStyle = "rgba(217,181,102," + (a * 0.85).toFixed(2) + ")";
+        ctx.lineWidth = (sf.crit ? 2.4 : 1.6) * a;
+        ctx.beginPath(); ctx.arc(0, 0, rad * 0.82, -0.95 + t * 0.4, 0.95 - t * 0.2); ctx.stroke();
+        ctx.restore();
+        for (const sp of sf.sparks) {
+          const sx = sf.x + Math.cos(sp.a) * sp.v * t, sy = sf.y + Math.sin(sp.a) * sp.v * t - Math.sin(t * Math.PI) * 6;
+          ctx.fillStyle = "rgba(255,240,190," + a.toFixed(2) + ")";
+          ctx.beginPath(); ctx.arc(sx, sy, sp.sz * a, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
     if (J) J.draw(ctx, jn);
     FX.float = FX.float.filter((o) => now - o.t0 < o.dur);
     for (const o of FX.float) {
@@ -5218,7 +5296,11 @@
       if (mine && !isBld(u)) status = u.stun > 0 ? "Stunned" : u.moved && u.acted ? "Done this turn" : u.moved ? "Moved · can still act" : u.acted ? "Acted · can still move" : "Ready";
       if (u.stun > 0 && !mine) status = "Stunned";
       else if (!mine && !isBld(u) && !u.peace && u.side !== "n") status = G.side === u.side ? (u.moved && u.acted ? "Done this turn" : u.moved || u.acted ? "Part-way through its turn" : "Can still act this turn") : "Acts on its own turn";
-      const img = u.type === "heart" ? "" : tokenImg(u.side, u.type);
+      const isWrenUnit = !!(u.captive || /wren/i.test(uname(u)));
+      const pKey = !G.lc && isWrenUnit ? "wren" : (!G.lc && u.type === "hero" ? (facOf(u.side) || "humans") : "");
+      const img = pKey
+        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u64" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
+        : (u.type === "heart" ? "" : tokenImg(u.side, u.type));
       h = `<div class="p-head">${img}<div><h3>${uname(u)}</h3><p class="sub role-line">${roleTxt(u)}</p><p class="sub">${who}${status}${lvl}</p></div></div>${mine && !isBld(u) ? maLine(u) : ""}${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
       if (rv23() && u.relic && RELICS[u.relic]) { const RL = RELICS[u.relic]; h += `<p class="relic-line"><b>◆ ${RL.name}</b> (${RL.kind}) <i>${RL.desc}</i></p>`; }
       if (u.sageAc > 0) h += `<p class="sub"><b>Sage's Blessing</b>: +2 Armor (${u.sageAc} turn${u.sageAc === 1 ? "" : "s"} left).</p>`;
@@ -6928,7 +7010,7 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u63", smithy: "img/smithy-mini.webp?v=u63", larder: "img/cellar-mini.webp?v=u63" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u64", smithy: "img/smithy-mini.webp?v=u64", larder: "img/cellar-mini.webp?v=u64" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================

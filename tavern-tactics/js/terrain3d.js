@@ -525,7 +525,7 @@
     const im = new Image(); im.decoding = "async";
     im.onload = () => { LATL.img = im; LATL.ok = true; for (const k in PROP) delete PROP[k]; fireTileReady(); };
     im.onerror = () => { LATL.busy = false; };
-    im.src = "img/lc-terrain-props.webp?v=u63";
+    im.src = "img/lc-terrain-props.webp?v=u64";
   }
   let atlBusy = false;
   function loadOt2Atlas() {
@@ -533,11 +533,29 @@
     const im = new Image(); im.decoding = "async";
     im.onload = () => { ATL.img = im; ATL.ok = true; for (const k in PROP) delete PROP[k]; for (const k in CAMP) delete CAMP[k]; fireTileReady(); };
     im.onerror = () => { atlBusy = false; };
-    im.src = "img/terrain-props.webp?v=u63";
+    im.src = "img/terrain-props.webp?v=u64";
   }
+  // 7.0: Painted tabletop board prop sprites (lazy WebP with transparent alpha, 0% red)
+  const PROP_IM = {}, PROP_BUSY = {}, PROP_KEYS = ["tavern", "mine", "keep", "shrine", "forest"];
+  let PROP_REV = 0;
+  function loadPropSprites() {
+    if (typeof Image === "undefined") return;
+    for (const n of PROP_KEYS) {
+      if (PROP_IM[n] || PROP_BUSY[n]) continue;
+      PROP_BUSY[n] = true;
+      const im = new Image(); im.decoding = "async";
+      im.onload = () => { PROP_IM[n] = im; PROP_REV++; for (const k in PROP) delete PROP[k]; fireTileReady(); };
+      im.onerror = () => { PROP_BUSY[n] = false; };
+      im.src = "img/props/" + n + ".webp?v=u64";
+    }
+  }
+  T3.propImg = function (name) {
+    if (!PROP_IM[name] && !PROP_BUSY[name]) loadPropSprites();
+    return PROP_IM[name] || null;
+  };
   T3.ensureAssets = function (lc) {
     if (lc) { loadLcAtlas(); loadTileSet(TILE_LC); }
-    else { loadOt2Atlas(); loadTileSet(TILE_OT2); }
+    else { loadOt2Atlas(); loadTileSet(TILE_OT2); loadPropSprites(); }
   };
   // placements in R units: n = atlas piece, x/y = where its base sits (y already foreshortened), w = width; foot = bottom of the painted base
   const HILLFOOT = 14;
@@ -593,9 +611,27 @@
   };
   // props(t, v, R, sc) -> { back, front } sprites (either may be null); anchor = tile top centre
   T3.props = function (t, v, R, sc) {
-    const k = t + v + R + "|" + sc + (ATL.ok ? "a" : "") + (LCT ? (LATL.ok ? "L" : "l") : ""); if (k in PROP) return PROP[k];
+    const k = t + v + R + "|" + sc + (ATL.ok ? "a" : "") + (LCT ? (LATL.ok ? "L" : "l") : "p" + PROP_REV); if (k in PROP) return PROP[k];
     const r = R - 1.3; let back = null, front = null;
     const mkS = () => (t === "h" ? propCanvas(R, sc, 3.2, 3.6, 0.68) : propCanvas(R, sc));
+    // 7.0: Painted tabletop miniature landmarks (Mine, Relic Shrine, Forest canopy) when loaded (OT2 only)
+    if (!LCT) {
+      const pName = (t === "g" || t === "G") ? "mine" : t === "r" ? "shrine" : t === "f" ? "forest" : null;
+      const pIm = pName && PROP_IM[pName];
+      if (pIm) {
+        const [c, x] = mkS();
+        x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+        const sz = (t === "G" ? 1.88 : t === "f" ? 1.92 : 1.72) * R;
+        const dx = c.ox, dy = c.oy + (t === "f" ? 0.14 : 0.18) * R;
+        groundShadow(x, dx + R * 0.08, dy + R * 0.06, sz * 0.44, sz * 0.18, 0.48);
+        x.save();
+        if (t === "f" && (v & 1)) { x.translate(dx, 0); x.scale(-1, 1); x.drawImage(pIm, -sz / 2, dy - sz * 0.86, sz, sz); }
+        else { x.drawImage(pIm, dx - sz / 2, dy - sz * 0.86, sz, sz); }
+        x.restore();
+        if (t === "g" || t === "G") { goldGlints(x, c.ox, c.oy, r); }
+        return (PROP[k] = { back: c, front: null });
+      }
+    }
     const pp = (LCT ? LATL.ok : ATL.ok) && painted(t, v);
     if (pp) {
       const lay = (L) => { const [c, x] = mkS(); for (const q of L) stamp(x, q.n, c.ox + q.x * R, c.oy + q.y * R, q.w * R); return c; };

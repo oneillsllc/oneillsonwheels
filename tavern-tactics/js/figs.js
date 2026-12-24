@@ -326,8 +326,11 @@
     const ri = r * 0.81, g = X.createRadialGradient(-ri * 0.35, -ri * 0.4, ri * 0.08, 0, 0, ri * 1.12); g.addColorStop(0, EN[0]); g.addColorStop(0.55, EN[1]); g.addColorStop(1, EN[2]);
     X.fillStyle = g; X.beginPath(); X.ellipse(0, 0.2, ri, ri * 0.9, 0, 0, 7); X.fill();
     X.save(); X.beginPath(); X.ellipse(0, 0.2, ri, ri * 0.9, 0, 0, 7); X.clip(); X.globalAlpha = 0.22; X.globalCompositeOperation = "overlay"; X.drawImage(Art.noise(), 0, 0, 50, 50, -ri, -ri, ri * 2, ri * 2); X.restore();
-    // inner gold filigree bezel
-    X.strokeStyle = hero ? "rgba(255,240,182,0.92)" : "rgba(240,212,142,0.68)"; X.lineWidth = hero ? 1.3 : 0.85; X.beginPath(); X.ellipse(0, 0.2, ri * 0.88, ri * 0.79, 0, 0, 7); X.stroke();
+    // 7.0: upgraded beveled antique-gold & emerald tabletop medallion bezel (0% red, zero shadowBlur)
+    X.strokeStyle = "rgba(8,26,18,0.85)"; X.lineWidth = 1.6; X.beginPath(); X.ellipse(0, 0.6, ri * 0.96, ri * 0.86, 0, 0, 7); X.stroke();
+    X.strokeStyle = hero ? "rgba(255,242,190,0.96)" : "rgba(240,212,142,0.78)"; X.lineWidth = hero ? 1.55 : 1.0; X.beginPath(); X.ellipse(0, 0.2, ri * 0.88, ri * 0.79, 0, 0, 7); X.stroke();
+    // crisp upper-left antique-gold rim specular arc
+    X.strokeStyle = hero ? "rgba(255,250,224,0.88)" : "rgba(255,244,205,0.52)"; X.lineWidth = hero ? 1.1 : 0.75; X.beginPath(); X.ellipse(0, 0.0, ri * 0.84, ri * 0.75, 0, Math.PI * 1.08, Math.PI * 1.78); X.stroke();
     if (hero) {
       // ornate antique-gold crest studs for Heroes
       for (let i = 0; i < 16; i++) {
@@ -368,7 +371,7 @@
     a.img.decoding = "async";
     a.img.onload = () => { a.ok = true; for (const k in cache) delete cache[k]; F.rev++; try { window.dispatchEvent(new Event("onyx-figs")); } catch (e) { /* old browsers */ } };
     a.img.onerror = () => { a.fail = true; };
-    a.img.src = F.base + (fac === "summons" ? "hero-summons" : fac.startsWith("h_") ? "heroes-" + fac.slice(2) : fac) + ".webp?v=u63";
+    a.img.src = F.base + (fac === "summons" ? "hero-summons" : fac.startsWith("h_") ? "heroes-" + fac.slice(2) : fac) + ".webp?v=u64";
     return a;
   };
   F.ready = (fac) => !!(AT[fac] && AT[fac].ok);
@@ -447,12 +450,66 @@
   }
   // F.sprite(desc, r, scale, variant) -> canvas with c.ox/c.oy (base centre) and c.dw/c.dh (draw size in board px)
   // desc: { kind, fac, cls, side, hero, noBase }
+  // 7.0: Lazy painted Faction Hero portraits for gleaming antique-gold Hero medallions on the board
+  const HERO_PORTS = {}, HERO_PORT_BUSY = {};
+  const HERO_FACS = { humans: 1, elves: 1, orcs: 1, undead: 1, dwarves: 1, lizardfolk: 1, dragonborn: 1, goblins: 1 };
+  function heroPort(fac) {
+    if (!fac || !HERO_FACS[fac] || typeof Image === "undefined") return null;
+    if (HERO_PORTS[fac]) return HERO_PORTS[fac];
+    if (!HERO_PORT_BUSY[fac]) {
+      HERO_PORT_BUSY[fac] = true;
+      const im = new Image(); im.decoding = "async";
+      im.onload = () => {
+        HERO_PORTS[fac] = im; F.rev++;
+        for (const k in cache) delete cache[k];
+        if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("onyx-figs", { detail: { fac: "port_" + fac } }));
+      };
+      im.onerror = () => { HERO_PORT_BUSY[fac] = false; };
+      im.src = "img/portraits/" + fac + ".webp?v=u64";
+    }
+    return null;
+  }
+  function drawHeroMedallion(x, sc, im, side) {
+    x.save();
+    x.scale(sc, sc);
+    x.translate(-BOX.l, -BOX.t);
+    const cx = 0, cy = -21, rad = 17.5;
+    x.fillStyle = "#184737";
+    x.beginPath(); x.moveTo(-6.5, -5); x.lineTo(6.5, -5); x.lineTo(4.2, 1.5); x.lineTo(-4.2, 1.5); x.closePath(); x.fill();
+    x.strokeStyle = "#d9b566"; x.lineWidth = 1.0; x.stroke();
+    x.fillStyle = "#081b13";
+    x.beginPath(); x.arc(cx, cy, rad + 2.4, 0, Math.PI * 2); x.fill();
+    const g = x.createLinearGradient(cx - rad, cy - rad, cx + rad, cy + rad);
+    g.addColorStop(0, "#fff0c7"); g.addColorStop(0.45, "#d9b566"); g.addColorStop(1, "#8e6b2a");
+    x.fillStyle = g;
+    x.beginPath(); x.arc(cx, cy, rad + 1.5, 0, Math.PI * 2); x.fill();
+    x.save();
+    x.beginPath(); x.arc(cx, cy, rad - 1.1, 0, Math.PI * 2); x.clip();
+    x.drawImage(im, cx - rad, cy - rad, rad * 2, rad * 2);
+    x.restore();
+    x.strokeStyle = side === "e" || side === "f" ? "rgba(182,158,214,0.85)" : "rgba(104,194,138,0.88)";
+    x.lineWidth = 1.3;
+    x.beginPath(); x.arc(cx, cy, rad - 1.0, 0, Math.PI * 2); x.stroke();
+    const py = cy - rad - 1.2;
+    x.fillStyle = "#f0d48e"; x.strokeStyle = "#10281d"; x.lineWidth = 0.9;
+    x.beginPath(); x.moveTo(cx - 5.5, py + 1); x.lineTo(cx - 4.2, py - 4.2); x.lineTo(cx - 1.6, py - 1.2); x.lineTo(cx, py - 5.5); x.lineTo(cx + 1.6, py - 1.2); x.lineTo(cx + 4.2, py - 4.2); x.lineTo(cx + 5.5, py + 1); x.closePath();
+    x.fill(); x.stroke();
+    x.restore();
+  }
   F.sprite = function (D, r, scale, variant) {
     const k = [D.kind, D.fac, D.cls, D.side, D.hero ? 1 : 0, D.noBase ? 1 : 0, r, scale, variant || "", F.rev].join("|");
     if (cache[k]) return cache[k];
     const u = r / 21, sc = scale * u;
     const c = mk(BOX.w * sc, BOX.h * sc), x = c.getContext("2d");
     if (!D.noBase) { X = x; X.save(); X.scale(sc, sc); X.translate(-BOX.l, -BOX.t); base(D.side, D.fac, 21, D.hero); X.restore(); }
+    const hPort = D.kind === "hero" ? heroPort(D.fac) : null;
+    if (hPort) {
+      drawHeroMedallion(x, sc, hPort, D.side);
+      if (variant === "white") { x.globalCompositeOperation = "source-atop"; x.fillStyle = "rgba(255,232,170,0.28)"; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = "source-over"; }
+      if (variant === "dim") { x.globalCompositeOperation = "source-atop"; x.fillStyle = "rgba(5,8,6,0.45)"; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = "source-over"; }
+      c.ox = -BOX.l * u; c.oy = -BOX.t * u; c.dw = BOX.w * u; c.dh = BOX.h * u; c.art = true;
+      return (cache[k] = c);
+    }
     const fig = outlined(figureLayer(D.kind, D.fac, D.cls, sc), sc);
     if (variant === "white") { const fx = fig.getContext("2d"); fx.globalCompositeOperation = "source-atop"; fx.fillStyle = "rgba(255,232,170,0.2)"; fx.fillRect(0, 0, fig.width, fig.height); fx.globalCompositeOperation = "lighter"; fx.globalAlpha = 0.12; fx.drawImage(fig, 0, 0); fx.globalAlpha = 1; fx.globalCompositeOperation = "source-over"; }
     if (variant === "venom") { const fx = fig.getContext("2d"); fx.globalCompositeOperation = "source-atop"; fx.fillStyle = "rgba(112,214,128,0.34)"; fx.fillRect(0, 0, fig.width, fig.height); fx.fillStyle = "rgba(170,140,230,0.12)"; fx.fillRect(0, 0, fig.width, fig.height); fx.globalCompositeOperation = "source-over"; }

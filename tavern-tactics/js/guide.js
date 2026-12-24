@@ -23,6 +23,16 @@
 
   const PATCH_NOTES = [
     {
+      id: "u64", version: "7.0", date: "2026-12-24", title: "OT² 7.0: The Grand Visual Overhaul", tag: "Feature",
+      summary: "Hand-painted emerald-and-gold portraits for all 8 Heroes & 5 Tavern Regulars, O'Neill's Tavern interior backdrop, tabletop board props, miniature Hero medallions, and living board atmosphere!",
+      items: [
+        "<b>13 Illustrated Portraits:</b> Painted emerald-and-antique-gold portraits for all <b>8 Faction Heroes</b> and all <b>5 Tavern Regulars</b> (Bram, Wren, Hilda, Pip, and Sera) across Tavern Time, Story Campaign Hub, Endless Tavern Run, Daily Challenge, and the in-match Unit Inspector.",
+        "<b>Painted O'Neill's Tavern Interior:</b> A warm, lantern-lit painted interior of O'Neill's Tavern now frames the Story Campaign Hub, Endless Tavern Run, and Daily Tavern Challenge.",
+        "<b>Tabletop Board Props &amp; Landmarks:</b> Painted transparent-alpha WebP miniatures for <b>Taverns</b>, <b>Gold Mines</b>, <b>Keeps</b>, <b>Relic Shrines</b>, and <b>Forest canopies</b> sit right on top of the hex terrain tiles with graceful fallback while loading.",
+        "<b>Upgraded Miniature Hero Medallions &amp; Living Atmosphere:</b> Beveled antique-gold &amp; emerald token bases, painted Hero portrait medallions on the board, pulsing warm lantern halos on Taverns &amp; Shrines, drifting emerald-teal mire mist, and crisp antique-gold weapon slash arcs with impact sparks — all mobile-optimized and 0% red.",
+      ],
+    },
+    {
       id: "u63", version: "6.7", date: "2026-12-24", title: "OT² 6.7: Daily Tavern Challenge & Skirmish Mutators", tag: "Feature",
       bullets: [
         "New Daily Tavern Challenge tucked inside Play Solo (keeping the Title screen strictly at 5 clean buttons!): every day generates the same seeded challenge for all players with a set Faction, Hero Class, Opponent, Table Size, Difficulty, and 1–2 active Mutators.",
@@ -836,6 +846,14 @@
     steps: [
       { title: "Daily Tavern Challenge", added: "u63", body: "Open <b>Play Solo → Daily Tavern Challenge</b> to see today's seeded match. Every player gets the exact same Faction, Hero, Opponent, Table Size, Difficulty, and Mutators each calendar day. Win to build your <b>Daily Streak</b> and replay anytime to beat your high score!", tip: "Check the gold badge on Play Solo to see whether Today's Challenge is ready or cleared." },
       { title: "5 Mix-and-Match Skirmish Mutators", added: "u63", body: "In <b>Versus Computer</b> or <b>Skirmish</b>, toggle any combination of the 5 <b>Match Mutators</b> right below Map Size: <b>Gold Rush</b> (+40g start &amp; +2g mine hauls), <b>Relic Hunt</b> (+2 Relic Guardians), <b>Fogless Blitz</b> (full map visible from Turn 1), <b>Ironclad Heroes</b> (both Heroes +8 Max HP &amp; +1 Armor), and <b>Swift March</b> (+1 Move on Turn 1).", tip: "Mutators save automatically for Skirmish &amp; Vs Computer and never affect Story Campaign or Endless Run." }
+    ],
+  });
+
+  TUTORIAL_LESSONS.push({
+    id: "visual-overhaul", icon: "star", title: "Grand Visual Overhaul & Living Board", blurb: "Painted portraits, O'Neill's Tavern interior, tabletop props, Hero medallions, and combat FX.", added: "u64",
+    steps: [
+      { title: "Painted Portraits & O'Neill's Tavern", added: "u64", body: "Every <b>Faction Hero</b> and all 5 <b>Tavern Regulars</b> (Bram, Wren, Hilda, Pip, and Sera) now appear with custom hand-painted emerald-and-gold portraits in <b>Tavern Time</b>, the <b>Story Campaign Hub</b>, <b>Endless Tavern Run</b>, <b>Daily Tavern Challenge</b>, and the in-match <b>Unit Inspector</b> when you tap a Hero or Wren!", tip: "All 19 painted WebP assets stream lazily in the background so the game boots fast on mobile." },
+      { title: "Tabletop Landmarks & Living Atmosphere", added: "u64", body: "On the board, painted <b>Taverns</b>, <b>Keeps</b>, <b>Gold Mines</b>, <b>Relic Shrines</b>, and <b>Forests</b> rise off the hexes, while <b>Heroes</b> stand on beveled antique-gold portrait medallions. Watch for glowing lantern halos, drifting emerald mist over mires and water, and golden weapon slash arcs when units strike!", tip: "Every visual upgrade keeps the classic emerald-and-gold tabletop palette with zero red and zero slowdown." }
     ],
   });
 

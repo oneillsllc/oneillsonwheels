@@ -1005,10 +1005,11 @@
           '</button>';
       }).join("");
 
+      const spkImg = spk ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + esc(spk.id) + '.webp?v=u64" alt="' + esc(spk.name) + '" loading="lazy" onerror="this.style.display=\'none\'">' : '<span class="tt-spk-ic">🍺</span>';
       eventHtml =
         '<div class="tt-card">' +
           '<div class="tt-card-head">' +
-            '<span class="tt-spk-ic">' + (spk ? spk.icon : "🍺") + '</span>' +
+            spkImg +
             '<div><span class="tt-tag">' + esc(ev.tag) + (ev.gamble ? " · Wager" : "") + '</span><h3>' + esc(ev.title) + '</h3>' +
             '<small>' + esc(spk ? (spk.name + " · " + spk.role) : "Tavern Encounter") + '</small></div>' +
           '</div>' +
@@ -1030,10 +1031,12 @@
         return '<span class="tt-chip">' + esc(ch) + '</span>';
       }).join("");
 
+      const outSpk = ev && ev.speaker ? charById(ev.speaker) : null;
+      const outImg = outSpk ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + esc(outSpk.id) + '.webp?v=u64" alt="' + esc(outSpk.name) + '" loading="lazy" onerror="this.style.display=\'none\'">' : '<span class="tt-spk-ic">' + esc(out.speakerIcon) + '</span>';
       eventHtml =
         '<div class="tt-card resolved tier-' + out.tier + '">' +
           '<div class="tt-card-head">' +
-            '<span class="tt-spk-ic">' + esc(out.speakerIcon) + '</span>' +
+            outImg +
             '<div><span class="tt-tag">Tavern Time Resolved</span><h3>' + esc(out.title) + '</h3>' +
             '<small>Chose: ' + esc(out.choiceLabel) + '</small></div>' +
           '</div>' +
@@ -1054,7 +1057,7 @@
 
     // 4. Story Characters Roster
     const chatBox = tt.activeChat
-      ? '<div class="tt-chat-box"><span class="tt-chat-ic">' + esc(tt.activeChat.icon) + '</span><div><b>' + esc(tt.activeChat.name) + '</b><p>“' + esc(tt.activeChat.line) + '”</p></div></div>'
+      ? '<div class="tt-chat-box"><img class="ot-portrait ot-portrait-sm" src="img/portraits/' + esc(tt.activeChat.id || "bram") + '.webp?v=u64" alt="' + esc(tt.activeChat.name) + '" loading="lazy" onerror="this.style.display=\'none\'"><div><b>' + esc(tt.activeChat.name) + '</b><p>“' + esc(tt.activeChat.line) + '”</p></div></div>'
       : "";
 
     const rosterHtml = CHARACTERS.map(function (c) {
@@ -1062,7 +1065,7 @@
       const pips = "★".repeat(lv) + "☆".repeat(3 - lv);
       return '<div class="tt-char' + (lv >= 2 ? " trusted" : "") + (lv >= 3 ? " sworn" : "") + '">' +
         '<div class="tt-char-top">' +
-          '<span class="tt-char-ic">' + c.icon + '</span>' +
+          '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + esc(c.id) + '.webp?v=u64" alt="' + esc(c.name) + '" loading="lazy" onerror="this.style.display=\'none\'">' +
           '<div class="tt-char-id"><b>' + esc(c.name) + '</b><small>' + esc(c.role) + '</small></div>' +
           '<span class="tt-loy"><span class="tt-pips">' + pips + '</span><small>' + esc(LOYALTY_LABELS[lv]) + '</small></span>' +
         '</div>' +
