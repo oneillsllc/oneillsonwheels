@@ -244,7 +244,7 @@
 
     el.innerHTML =
       '<div class="dly-head">' +
-        '<div class="ot-head-flex"><img class="ot-portrait ot-portrait-lg" src="img/portraits/' + esc(ch.fac) + '.webp?v=u67" alt="' + esc(facName) + ' Hero" loading="lazy" onerror="this.style.display=\'none\'">' +
+        '<div class="ot-head-flex"><img class="ot-portrait ot-portrait-lg" src="img/portraits/' + esc(ch.fac) + '.webp?v=u68" alt="' + esc(facName) + ' Hero" loading="lazy" onerror="this.style.display=\'none\'">' +
         '<div><span class="dly-kicker">Daily Tavern Challenge · ' + esc(dk) + '</span>' +
         '<h2>' + esc(fullTitle) + '</h2></div></div>' +
         '<span class="dly-status' + (cleared ? ' cleared' : '') + '">' + (cleared ? '✓ Cleared Today' : 'Ready to Play') + '</span>' +

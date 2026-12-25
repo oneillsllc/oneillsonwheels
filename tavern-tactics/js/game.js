@@ -1805,6 +1805,7 @@
   // presentation for a landed blow: sparks + slash, white flash, hit-stop on crits and kills, then a damped shake (a battle scene already did its own)
   // 7.0: Crisp antique-gold weapon slash arcs & impact sparks (0% red, zero shadowBlur)
   const SLASH_FX = [];
+  const GLEAM_AT = {}; // 7.1: last shimmer spawn per Hero / relic-bearer
   function addSlashFx(x, y, ang, crit) {
     const sparks = [];
     const n = crit ? 9 : 6;
@@ -1819,7 +1820,9 @@
     addSlashFx(D.x, D.y - 10, Math.atan2(D.y - A.y, D.x - A.x), crit || dead);
     if (!J || !J.on() || scened) return;
     const big = isBld(a) && (a.type === "keep" || a.type === "bastion") || a.type === "siege";
-    J.hit(D.x, D.y - 12, A.x, A.y - 12, { crit, kill: dead, siege: big });
+    J.hit(D.x, D.y - 12, A.x, A.y - 12, { crit, kill: dead, siege: big, foe: !isFriend(d) });
+    // 7.1: spellcasters (mages, healers, sages) loose a spinning rune circle as they cast
+    if (J.rune && (a.type === "mage" || a.type === "sage" || (a.type === "hero" && ["mage", "healer", "summoner"].includes(clsOf(a.side))))) J.rune(A.x, A.y + 4, isFriend(a) ? "#7fe3a2" : "#c4a0ec", 30);
     d.flash = performance.now() + (crit || dead ? 200 : 130);
     if (crit || dead) await J.hitStop(crit && dead ? 90 : crit ? 80 : 68);
     J.shake(big ? 6 : crit ? 5 : dead ? 4 : 1.6);
@@ -1839,11 +1842,13 @@
     for (const p of path) {
       const nx = center(p.c, p.r), from = prev;
       Snd.play("step");
-      if (J) J.dust(from.x, from.y);
-      await tween(plan.step, (t) => { const e = t * t * (3 - 2 * t); u.ax = from.x + (nx.x - from.x) * e; u.ay = from.y + (nx.y - from.y) * e - Math.sin(t * Math.PI) * plan.hop; });
+      const mdir = Math.atan2(nx.y - from.y, nx.x - from.x);
+      if (J) J.dust(from.x, from.y, fl ? null : { dir: mdir });
+      await tween(plan.step, (t) => { const e = t * t * (3 - 2 * t); u.ax = from.x + (nx.x - from.x) * e; u.ay = from.y + (nx.y - from.y) * e - Math.sin(t * Math.PI) * plan.hop; u.wk = fl ? undefined : t; }); // 7.1: hop progress drives squash & stretch
       prev = nx;
     }
-    if (J) J.dust(prev.x, prev.y);
+    if (J) J.dust(prev.x, prev.y, fl ? null : { land: 1 });
+    u.wk = undefined;
     u.ax = u.ay = undefined;
   }
   function rec(ev) { if (G && G.recording && ev) recEvents.push(ev); }
@@ -2290,7 +2295,7 @@
     if (d.tw) { const T = byId(d.tw); if (T) T.g = null; }
     if (d.g) { const g = byId(d.g); if (g) { g.tw = null; if (isFriend(g) || seen(g.c, g.r)) log(`The Watchtower falls; ${uname(g)} drops to the ground.`, isFriend(g) ? "warn" : "good"); } }
     const seenIt = isFriend(d) || seen(d.c, d.r);
-    if (seenIt) { ring(d.c, d.r, "#f1e7cf"); if (J) { const Q = center(d.c, d.r); J.defeat(Q.x, Q.y - 8, !isFriend(d)); } }
+    if (seenIt) { ring(d.c, d.r, "#f1e7cf"); if (J) { const Q = center(d.c, d.r); J.defeat(Q.x, Q.y - 8, !isFriend(d), { ichor: ["skel", "wight", "wolf", "troll", "trollking"].includes(d.type) || facOf(d.side) === "undead" }); } }
     if (sel === d) sel = null;
     if (G.mission) {
       const D = mdef();
@@ -4122,7 +4127,7 @@
   function ensureGameArt() {
     if (gameArtLoaded) return;
     gameArtLoaded = true;
-    Art.load({ tavern: "img/tavern-mini.webp?v=u67", flag: "img/oneills-flag-logo.webp?v=u67", smithy: "img/smithy-mini.webp?v=u67", cellar: "img/cellar-mini.webp?v=u67", momba: "img/momba-mini.webp?v=u67", ntav: "img/roadside-tavern-mini.webp?v=u67" });
+    Art.load({ tavern: "img/tavern-mini.webp?v=u68", flag: "img/oneills-flag-logo.webp?v=u68", smithy: "img/smithy-mini.webp?v=u68", cellar: "img/cellar-mini.webp?v=u68", momba: "img/momba-mini.webp?v=u68", ntav: "img/roadside-tavern-mini.webp?v=u68" });
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
@@ -4679,9 +4684,12 @@
       if (spr) ctx.drawImage(spr, x - half, y - half - 2, half * 2, half * 2);
       else if (window.OnyxFigs) {
         const ij = J ? J.idle(u, jn, us === "spent", !!ub(u.side, u.type).fly) : null; // a gentle breath; held still once the piece has acted
-        if (ij) { const fy = y - 2 + figR(u) * 0.55; ctx.save(); ctx.translate(x, fy + ij.dy); ctx.scale(1, ij.sy); ctx.translate(-x, -fy); }
+        const sq = u.wk !== undefined && J && J.landSquash ? J.landSquash(u.wk) : null; // 7.1: anticipation crouch, air stretch, landing squash
+        if (ij || sq) { const fy = y - 2 + figR(u) * 0.55; ctx.save(); ctx.translate(x, fy + (ij ? ij.dy : 0)); ctx.scale(sq ? sq.sx : 1, (ij ? ij.sy : 1) * (sq ? sq.sy : 1)); ctx.translate(-x, -fy); }
         { const D = figDesc(u.cl || u.side, u.type, u.peace); OnyxFigs.draw(ctx, D, x, y - 2, figR(u), TS, us === "spent" ? "dim" : u.flash && now < u.flash ? "white" : u.cl ? "venom" : null, faceFlip(u, D), faceTurn(u, D)); }
-        if (ij) ctx.restore();
+        if (ij || sq) ctx.restore();
+        // 7.1: subtle gleaming shimmer motes around Heroes and relic-bearers (throttled, low particle budget)
+        if (J && J.gleam && u.ax === undefined && (u.type === "hero" || (u.relic && RELICS[u.relic]))) { const gk = "g" + u.id; if (!(jn - (GLEAM_AT[gk] || 0) < 420)) { GLEAM_AT[gk] = jn; J.gleam(x, y - 2, !!(u.relic && u.type !== "hero")); } }
       }
       if (us === "spent" && spr) { ctx.fillStyle = "rgba(5,8,6,0.42)"; ctx.beginPath(); ctx.arc(x, y - 2, r, 0, 7); ctx.fill(); }
       else if (spr && us === "ready" && !G.busy) {
@@ -5306,7 +5314,7 @@
       const isWrenUnit = !!(u.captive || /wren/i.test(uname(u)));
       const pKey = !G.lc && isWrenUnit ? "wren" : (!G.lc && u.type === "hero" ? (facOf(u.side) || "humans") : "");
       const img = pKey
-        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u67" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
+        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u68" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
         : (u.type === "heart" ? "" : tokenImg(u.side, u.type));
       h = `<div class="p-head">${img}<div><h3>${uname(u)}</h3><p class="sub role-line">${roleTxt(u)}</p><p class="sub">${who}${status}${lvl}</p></div></div>${mine && !isBld(u) ? maLine(u) : ""}${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
       if (rv23() && u.relic && RELICS[u.relic]) { const RL = RELICS[u.relic]; h += `<p class="relic-line"><b>◆ ${RL.name}</b> (${RL.kind}) <i>${RL.desc}</i></p>`; }
@@ -6165,6 +6173,7 @@
     if (prev) t.loot = prev; else delete t.loot;
     if (unitSeen(u) || isFriend(u)) {
       ring(u.c, u.r, "#f0d48e");
+      if (J && J.ring) { const Q = center(u.c, u.r); J.ring(Q.x, Q.y, "#f0d48e", 36, { double: true }); } // 7.1
       floatText(u.c, u.r, RELICS[newKey].name, "#f6dc98", true);
       Snd.play("coin");
       log(`<b>${uname(u)}</b> claims <b>${RELICS[newKey].name}</b> (${RELICS[newKey].desc})${prev ? `, leaving ${RELICS[prev].name} on the hex` : ""}.`, isFriend(u) ? "good" : "warn");
@@ -6276,7 +6285,7 @@
     const prev = equipRelic(u, item.key);
     if (prev) { const t = tileAt(u.c, u.r); if (t) t.loot = prev; }
     npc.stock.splice(idx, 1);
-    ring(u.c, u.r, "#f0d48e"); floatText(u.c, u.r, RL.name, "#f6dc98", true); Snd.play("coin");
+    ring(u.c, u.r, "#f0d48e"); if (J && J.trade) { const Q = center(u.c, u.r); J.trade(Q.x, Q.y, "peddler"); } floatText(u.c, u.r, RL.name, "#f6dc98", true); Snd.play("coin");
     log(`<b>${uname(u)}</b> buys <b>${RL.name}</b> from the Wandering Peddler for ${item.price} gold.`, "good");
     computeVis();
     return true;
@@ -6289,7 +6298,7 @@
       if (P.gold < 15 || u.hp >= u.mhp) return false;
       P.gold -= 15; gOut(side, 15);
       const amt = Math.min(10, u.mhp - u.hp);
-      heal(u, amt, true); ring(u.c, u.r, "#88e6a8"); Snd.play("heal");
+      heal(u, amt, true); ring(u.c, u.r, "#88e6a8"); if (J && J.trade) { const Q = center(u.c, u.r); J.trade(Q.x, Q.y, "alchemist"); } Snd.play("heal");
       log(`<b>${uname(u)}</b> drinks a <b>Healing Salve</b> from the Hedge Alchemist (+${amt} HP).`, "good");
       return true;
     }
@@ -6299,7 +6308,7 @@
     P.gold -= price; gOut(side, price);
     const prev = equipRelic(u, kind);
     if (prev) { const t = tileAt(u.c, u.r); if (t) t.loot = prev; }
-    ring(u.c, u.r, "#88e6a8"); floatText(u.c, u.r, RL.name, "#f6dc98", true); Snd.play("coin");
+    ring(u.c, u.r, "#88e6a8"); if (J && J.trade) { const Q = center(u.c, u.r); J.trade(Q.x, Q.y, "alchemist"); } floatText(u.c, u.r, RL.name, "#f6dc98", true); Snd.play("coin");
     log(`<b>${uname(u)}</b> claims <b>${RL.name}</b> from the Hedge Alchemist for ${price} gold.`, "good");
     computeVis();
     return true;
@@ -6316,6 +6325,7 @@
     for (const t of G.map) if (hexDist(t, npc) <= 6) { const k = key(t.c, t.r); G.explored[k] = 1; vis[k] = 1; }
     fogDirty = true;
     ring(npc.c, npc.r, "#f0d48e"); ring(u.c, u.r, "#88e6a8");
+    if (J && J.trade) { const Q = center(npc.c, npc.r); J.trade(Q.x, Q.y, "sage"); }
     floatText(u.c, u.r, "+60 XP · +2 AC", "#f6dc98", true); Snd.play("level");
     log(`<b>Wayfarer Sage</b> blesses ${uname(u)}: <b>+60 Hero XP</b>, wide fog reveal, and <b>+2 Armor</b> for 2 turns!`, "good");
     return true;
@@ -7037,7 +7047,7 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u67", smithy: "img/smithy-mini.webp?v=u67", larder: "img/cellar-mini.webp?v=u67" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u68", smithy: "img/smithy-mini.webp?v=u68", larder: "img/cellar-mini.webp?v=u68" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================

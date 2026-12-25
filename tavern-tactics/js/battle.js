@@ -79,7 +79,7 @@
   B.base = "img/scenes/";
   function bgImg(t) {
     const n = LCB ? BG_LC[t] || "lc-street" : BG[t] || "meadow";
-    if (!BGI[n] && !window.__onyxNoArt) { const im = new Image(); im.decoding = "async"; BGI[n] = { im, ok: false }; im.onload = () => { BGI[n].ok = true; }; im.onerror = () => { BGI[n].fail = true; }; im.src = B.base + n + ".webp?v=u67"; }
+    if (!BGI[n] && !window.__onyxNoArt) { const im = new Image(); im.decoding = "async"; BGI[n] = { im, ok: false }; im.onload = () => { BGI[n].ok = true; }; im.onerror = () => { BGI[n].fail = true; }; im.src = B.base + n + ".webp?v=u68"; }
     return BGI[n] && BGI[n].ok ? BGI[n].im : null;
   }
   B.prime = (ts) => { (ts || Object.keys(LCB ? BG_LC : BG)).forEach(bgImg); };
@@ -462,20 +462,25 @@
         const brA = 1 + Math.sin(now / 360) * 0.018, brD = 1 + Math.sin(now / 410 + 1.4) * 0.016;
         const w = seg(t, T.wind - 220, T.wind), go = seg(t, T.wind, T.imp), back = seg(t, T.imp + 140, T.imp + 520);
         const lunge = (dist) => -18 * eOut(w) * (1 - go) + dist * eIn(go) * (1 - eBack(back) * 0.999);
+        // 7.1: snappy anticipation crouch in the last beat of the wind-up, then an elastic stretch through the dash
+        const FX71 = !window.__onyxNoAnim && !(JU && JU.on && !JU.on());
+        const crouch = FX71 && (!ranged || M === "swoop") ? Math.sin(seg(t, T.wind - 110, T.wind) * Math.PI) * (go > 0 ? 0 : 1) : 0;
         if (M === "melee") { ax = AX + lunge(DX - AX - 125); }
         else if (M === "charge") { ax = AX + lunge(DX - AX - 105); ay = GY - Math.abs(Math.sin(go * Math.PI * 4)) * 7 * (1 - back); }
         else if (M === "swoop") { const k = eIn(go) * (1 - eBack(back) * 0.999); ax = AX + (DX - AX - 115) * k; ay = GY - Math.sin(clamp(go, 0, 1) * Math.PI) * 110 * (1 - back) - 22 * w * (1 - go); }
         else { ax = AX - 10 * eOut(w) * (1 - seg(t, T.wind + 60, T.wind + 220)); }
         if (!ranged || M === "swoop") { // stretch while lunging, squash on the hit, then relax
-          if (go > 0 && go < 1) { asx = 1 + 0.1 * go; asy = 1 - 0.06 * go; }
+          if (go > 0 && go < 1) { const st = FX71 ? Math.sin(go * Math.PI) : 0; asx = 1 + 0.1 * go + 0.09 * st; asy = 1 - 0.06 * go - 0.05 * st; }
           else if (t >= T.imp && t < T.imp + 200) { const k = 1 - (t - T.imp) / 200; asx = 1 - 0.07 * k; asy = 1 + 0.05 * k; }
-          else if (w > 0 && go === 0) { asx = 1 - 0.05 * w; asy = 1 + 0.04 * w; }
+          else if (w > 0 && go === 0) { asx = 1 - 0.05 * w - 0.07 * crouch; asy = 1 + 0.04 * w + 0.05 * crouch; }
         } else if (w > 0 && t < T.wind + 200) { const k = Math.sin(seg(t, T.wind - 220, T.wind + 200) * Math.PI); asx = 1 - 0.05 * k; asy = 1 + 0.04 * k; }
         if (info.kind === "fumble" && t > T.imp - 80) arot = -0.25 * Math.sin(seg(t, T.imp - 80, T.imp + 400) * Math.PI);
         // defender reaction: a flinch on a hit, a side-step on a miss
         let dx = DX, dy = GY, drot = 0, dal = 1, white = false, dsx = 1, dsy = 1;
         if (hit && t >= T.imp && t < T.imp + 70) white = true;
-        if (hit) { const k = seg(t, T.imp, T.imp + 380); dx += (crit || info.killed ? 42 : 26) * Math.sin(k * Math.PI) * (1 - k * 0.25); drot += (crit ? 0.16 : 0.09) * Math.sin(k * Math.PI); if (k > 0 && k < 0.55) { dsx = 1 - 0.12 * Math.sin(k * 1.8 * Math.PI); dsy = 1 + 0.08 * Math.sin(k * 1.8 * Math.PI); } }
+        if (hit) { const k = seg(t, T.imp, T.imp + 380); dx += (crit || info.killed ? 42 : 26) * Math.sin(k * Math.PI) * (1 - k * 0.25);
+        if (FX71 && hit && t >= T.imp) { const rk = seg(t, T.imp, T.imp + 150); dx += (crit || info.killed ? 16 : 9) * (1 - rk) * (rk > 0 ? 1 : 0); } // 7.1: crisp knockback recoil
+        drot += (crit ? 0.16 : 0.09) * Math.sin(k * Math.PI); if (k > 0 && k < 0.55) { dsx = 1 - 0.12 * Math.sin(k * 1.8 * Math.PI); dsy = 1 + 0.08 * Math.sin(k * 1.8 * Math.PI); } }
         if (!hit) dx += 44 * Math.sin(seg(t, T.imp - 120, T.imp + 320) * Math.PI);
         if (info.killed && t > T.fall) { const k = seg(t, T.fall, T.fall + 480); drot = 0.5 * ease(k); dy += 18 * ease(k); dal = 1 - ease(k); }
         // sound cues
@@ -536,16 +541,78 @@
           const arcH = M === "lob" ? 150 : M === "siege" || M === "cart" ? 230 : M === "spell" || M === "bolt" || M === "ballista" ? 20 : M === "acid" ? 70 : 90;
           const P = (kk) => [sx + (ex - sx) * kk, sy + (ey - sy) * kk - Math.sin(kk * Math.PI) * arcH];
           const [px, py] = P(k), vx = ex - sx, vy = (ey - sy) - Math.cos(k * Math.PI) * Math.PI * arcH;
+          if (FX71 && ["arrow", "bolt", "tower", "ballista"].includes(M)) { // 7.1: feathered luminous contrail
+            c.save(); c.globalCompositeOperation = "lighter";
+            for (let i = 1; i <= 5; i++) {
+              const kk = Math.max(0, k - i * 0.03); if (kk <= 0) break;
+              const [qx, qy] = P(kk), [nx2, ny2] = P(Math.min(1, kk + 0.01)), an = Math.atan2(ny2 - qy, nx2 - qx), f = 1 - i / 6;
+              for (const sd of [-1, 1]) {
+                const bx = qx - Math.cos(an) * 7, by = qy - Math.sin(an) * 7;
+                c.strokeStyle = `rgba(255,240,200,${0.55 * f})`; c.lineWidth = 1.6 * f + 0.3;
+                c.beginPath(); c.moveTo(qx, qy); c.lineTo(bx + Math.cos(an + sd * 2.4) * 6 * f, by + Math.sin(an + sd * 2.4) * 6 * f); c.stroke();
+              }
+            }
+            glowC(c, px, py, 14, "255,236,180", 0.45);
+            c.restore();
+          }
           if (M !== "spell") { c.save(); c.lineCap = "round"; for (let i = 1; i <= 6; i++) { const [qx, qy] = P(Math.max(0, k - i * 0.025)); const [rx, ry] = P(Math.max(0, k - (i - 1) * 0.025)); c.strokeStyle = M === "acid" ? `rgba(150,236,110,${0.45 * (1 - i / 7)})` : `rgba(255,244,214,${0.32 * (1 - i / 7)})`; c.lineWidth = (M === "siege" || M === "cart" ? 8 : 3) * (1 - i / 8); c.beginPath(); c.moveTo(qx, qy); c.lineTo(rx, ry); c.stroke(); } c.restore(); }
           if (M === "spell") { const col = info.glow || "255,214,140"; for (let i = 1; i <= 5; i++) { const [qx, qy] = P(Math.max(0, k - i * 0.04)); glowC(c, qx, qy, 18 - i * 2.5, col, 0.4 * (1 - i / 6)); } glowC(c, px, py, 38, col, 0.85); glowC(c, px, py, 13, "255,250,235", 0.95); }
           else projectile(c, M === "acid" ? "acid" : M === "lob" ? "charge" : M === "siege" ? "boulder" : M === "cart" ? "skull" : M === "throw" ? "axe" : M === "sling" ? "stone" : M === "bolt" || M === "ballista" ? "bolt" : "arrow", px, py, Math.atan2(vy, vx));
         }
         if (M === "spell" && t > T.wind - 280 && t < T.wind + 80) { const k = seg(t, T.wind - 280, T.wind); glowC(c, AX + 30, GY - 122, 34 * k, info.glow || "255,214,140", 0.8); }
+        // 7.1: glowing rotating magic circle on the ground beneath the caster before a spell is loosed (flat strokes, no shadowBlur)
+        if (FX71 && M === "spell" && t > T.wind - 420 && t < T.imp + 260) {
+          const mk = seg(t, T.wind - 420, T.wind - 60), fade = 1 - seg(t, T.imp, T.imp + 260);
+          const col = info.glow || "255,214,140", R0 = 62 * (0.35 + 0.65 * eOut(mk)), rot = t / 380;
+          c.save(); c.globalCompositeOperation = "lighter"; c.lineWidth = 2;
+          c.strokeStyle = `rgba(${col},${0.85 * fade})`; c.beginPath(); c.ellipse(ax, GY + 2, R0, R0 * 0.3, 0, 0, 7); c.stroke();
+          c.strokeStyle = `rgba(255,250,232,${0.6 * fade})`; c.lineWidth = 1.2; c.beginPath(); c.ellipse(ax, GY + 2, R0 * 0.7, R0 * 0.21, 0, 0, 7); c.stroke();
+          c.beginPath();
+          for (let i = 0; i < 6; i++) { const an = rot + i / 6 * 6.283; const px2 = ax + Math.cos(an) * R0 * 0.86, py2 = GY + 2 + Math.sin(an) * R0 * 0.26; if (i % 2) c.lineTo(px2, py2); else c.moveTo(px2, py2); }
+          c.closePath(); c.strokeStyle = `rgba(${col},${0.75 * fade})`; c.stroke();
+          for (let i = 0; i < 8; i++) { const an = -rot * 0.6 + i / 8 * 6.283; c.fillStyle = `rgba(255,244,205,${0.85 * fade * mk})`; c.fillRect(ax + Math.cos(an) * R0 - 1.8, GY + 2 + Math.sin(an) * R0 * 0.3 - 1.8, 3.6, 3.6); }
+          c.restore();
+        }
         // impact: gold/white flash, a slash arc for blades, sparks, dust, embers for spells
         if (hit && t >= T.imp && t < T.imp + 900) {
           const k = (t - T.imp) / 300;
           if (k < 1) { c.save(); glowC(c, hx0 - 20, hy0, 30 + 70 * k, sCol, 0.5 * (1 - k)); glowC(c, hx0 - 24, hy0, 12 + 18 * k, "255,236,180", 0.5 * (1 - k)); c.restore(); }
           if (M === "melee" || M === "charge" || M === "swoop") { slash(c, DX - 26, GY - 100, 58, -2.3, 0.6, (t - T.imp) / 320, crit ? 9 : 6); if (crit) slash(c, DX - 18, GY - 94, 46, -0.6, 1.4, (t - T.imp - 50) / 320, 6); }
+          // 7.1: glowing curved weapon smear sweeping across the target + multi-ray impact starburst (crits) + layered spell burst rings
+          if (FX71) {
+            const e71 = t - T.imp, foeSide = !!(info.a && info.a.team === "e");
+            if ((M === "melee" || M === "charge" || M === "swoop") && e71 < 260) {
+              const k71 = e71 / 260, sw = Math.min(1, k71 * 2.6), fd = 1 - seg(k71, 0.35, 1), R1 = crit ? 104 : 82;
+              const band = foeSide ? "196,160,236" : "246,206,110";
+              c.save(); c.translate(hx0 - 6, hy0 + 4); c.rotate(-0.55); c.globalCompositeOperation = "lighter"; c.lineCap = "round";
+              const a0 = -1.35, a1 = a0 + 2.5 * sw;
+              c.strokeStyle = `rgba(${band},${0.5 * fd})`; c.lineWidth = (crit ? 26 : 18) * fd + 1; c.beginPath(); c.arc(0, 0, R1, a0, a1); c.stroke();
+              c.strokeStyle = `rgba(255,246,214,${0.85 * fd})`; c.lineWidth = (crit ? 10 : 7) * fd + 0.6; c.beginPath(); c.arc(0, 0, R1, a0 + 0.1, a1); c.stroke();
+              c.strokeStyle = `rgba(255,255,250,${0.95 * fd})`; c.lineWidth = (crit ? 3.4 : 2.4) * fd + 0.4; c.beginPath(); c.arc(0, 0, R1, a0 + 0.25, a1); c.stroke();
+              c.restore();
+            }
+            if (crit && e71 < 340) {
+              const k71 = e71 / 340, fd = 1 - k71, L0 = 18 + 70 * eOut(k71);
+              c.save(); c.translate(hx0, hy0); c.rotate(k71 * 0.35); c.globalCompositeOperation = "lighter"; c.lineCap = "round";
+              for (let i = 0; i < 12; i++) {
+                const an = i / 12 * 6.283, L = L0 * (i % 2 ? 0.6 : 1);
+                c.strokeStyle = i % 2 ? `rgba(255,252,236,${0.9 * fd})` : `rgba(246,206,110,${0.9 * fd})`; c.lineWidth = (i % 2 ? 2 : 3.6) * fd + 0.4;
+                c.beginPath(); c.moveTo(Math.cos(an) * L * 0.3, Math.sin(an) * L * 0.3); c.lineTo(Math.cos(an) * L, Math.sin(an) * L); c.stroke();
+              }
+              c.restore();
+            }
+            if ((M === "spell" || M === "acid" || M === "lob") && e71 < 620) {
+              const cols = M === "acid" ? ["150,236,110", "214,255,180", "120,210,90"] : foeSide ? ["196,160,236", "232,220,255", "246,206,110"] : ["127,227,162", "246,206,110", "255,250,232"];
+              c.save(); c.globalCompositeOperation = "lighter";
+              for (let i = 0; i < 3; i++) {
+                const k71 = (e71 - i * 70) / 420; if (k71 < 0 || k71 > 1) continue;
+                const rr3 = 14 + (crit ? 120 : 86) * eOut(k71);
+                c.strokeStyle = `rgba(${cols[i]},${0.85 * (1 - k71)})`; c.lineWidth = (5 - i) * (1 - k71) + 0.6;
+                c.beginPath(); c.ellipse(hx0, hy0 + 6, rr3, rr3 * 0.62, 0, 0, 7); c.stroke();
+              }
+              c.restore();
+            }
+          }
           burst(c, sparks, t, "255,226,150", 1.4, true);
           // 5.3: massive sweeping crescent slash smear + double shockwave rings + vivid green ichor spray for zombies (0% red)
           if (ichorHit.length) burst(c, ichorHit, t, "134,244,108", 1.15);

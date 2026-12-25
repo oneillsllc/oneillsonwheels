@@ -23,6 +23,19 @@
 
   const PATCH_NOTES = [
     {
+      id: "u68", version: "7.1", date: "2026-12-24", title: "OT² 7.1: Painted Neutral NPCs & Battle Animation Overhaul", tag: "Art",
+      bullets: [
+        "<b>Painted Neutral NPCs:</b> The <b>Wandering Peddler</b>, <b>Relic Guardian</b>, <b>Hedge Alchemist</b>, and <b>Wayfarer Sage</b> are now hand-painted emerald-and-gold tabletop miniatures on the hex board and in every scene, replacing the old version 1.0 vector figures.",
+        "<b>Punchier board combat:</b> Strikes sweep glowing directional crescent slash arcs with faster tapered spark streaks; critical hits add a double antique-gold shockwave ring and a gold starburst.",
+        "<b>Livelier movement:</b> Hex-to-hex marches get an anticipation crouch, an air stretch and a landing squash, with trailing dust puffs. Heroes and relic-bearers shimmer with subtle golden motes.",
+        "<b>Spell runes & trade flourishes:</b> Mages, healers and sages cast over a spinning arcane rune circle; relic pickups and Peddler, Alchemist and Sage trades burst into expanding gold and emerald rings.",
+        "<b>Spirit-ember defeats:</b> Fallen pieces dissolve into rising golden spirit embers (emerald ichor for the undead and monsters) over a soft fading ground ring.",
+        "<b>Battle scenes:</b> Melee attackers crouch in anticipation, stretch elastically through the lunge, and the defender recoils from a crisp knockback. Blade smear trails sweep across the target, crits flash a multi-ray starburst, arrows and bolts trail feathered luminous contrails, and casters conjure a rotating magic circle before layered spell burst rings.",
+        "<b>Mobile-safe:</b> Every new effect uses flat fills, strokes and pre-baked glows (no shadow blur), and respects the Reduced graphics setting. The Title screen stays at 5 clean buttons.",
+      ],
+      lesson: "visual-overhaul", step: 2,
+    },
+    {
       id: "u67", version: "7.0.3", date: "2026-12-24", title: "OT² 7.0.3: Heroes Stand Tall in Combat Scenes", tag: "Fix",
       bullets: [
         "<b>Full standing Hero in combat:</b> Your Hero no longer appears as a floating circular portrait medallion (the “floating quarter”) in battle scenes. Combat now shows the full standing Hero miniature — warrior, ranger, mage, or healer — with weapon, cloak, and crown or hood, standing on the painted battleground.",
@@ -878,7 +891,8 @@
     id: "visual-overhaul", icon: "star", title: "Grand Visual Overhaul & Living Board", blurb: "Painted portraits, O'Neill's Tavern interior, tabletop props, Hero medallions, and combat FX.", added: "u64",
     steps: [
       { title: "Painted Portraits & O'Neill's Tavern", added: "u64", body: "Every <b>Faction Hero</b> and all 5 <b>Tavern Regulars</b> (Bram, Wren, Hilda, Pip, and Sera) now appear with custom hand-painted emerald-and-gold portraits in <b>Tavern Time</b>, the <b>Story Campaign Hub</b>, <b>Endless Tavern Run</b>, <b>Daily Tavern Challenge</b>, and the in-match <b>Unit Inspector</b> when you tap a Hero or Wren!", tip: "All 19 painted WebP assets stream lazily in the background so the game boots fast on mobile." },
-      { title: "Tabletop Landmarks & Living Atmosphere", added: "u64", body: "On the board, painted <b>Taverns</b>, <b>Keeps</b>, <b>Gold Mines</b>, <b>Relic Shrines</b>, and <b>Forests</b> rise off the hexes, while <b>Heroes</b> stand on beveled antique-gold portrait medallions. Watch for glowing lantern halos, drifting emerald mist over mires and water, and golden weapon slash arcs when units strike!", tip: "Every visual upgrade keeps the classic emerald-and-gold tabletop palette with zero red and zero slowdown." }
+      { title: "Tabletop Landmarks & Living Atmosphere", added: "u64", body: "On the board, painted <b>Taverns</b>, <b>Keeps</b>, <b>Gold Mines</b>, <b>Relic Shrines</b>, and <b>Forests</b> rise off the hexes, while <b>Heroes</b> stand on beveled antique-gold portrait medallions. Watch for glowing lantern halos, drifting emerald mist over mires and water, and golden weapon slash arcs when units strike!", tip: "Every visual upgrade keeps the classic emerald-and-gold tabletop palette with zero red and zero slowdown." },
+      { title: "Painted Neutral NPCs & Punchier Animations", added: "u68", body: "The four <b>Neutral NPCs</b> — the <b>Wandering Peddler</b> with his pack of trinkets and lantern staff, the armored <b>Relic Guardian</b>, the hooded <b>Hedge Alchemist</b>, and the bearded <b>Wayfarer Sage</b> — now stand as hand-painted miniatures like the rest of the army. Board fights sweep glowing <b>slash smears</b> and spark streaks, crits burst into <b>shockwave rings</b> and gold starbursts, marches <b>squash and stretch</b> with dust puffs, and casters spin <b>rune circles</b>. In battle scenes, attackers crouch, stretch through the lunge and knock the defender back, arrows trail feathered contrails, and spells bloom from a rotating magic circle.", tip: "Prefer calmer motion? Switch <b>Graphics</b> to <b>Reduced</b> and the extra flourishes step aside." }
     ],
   });
 
