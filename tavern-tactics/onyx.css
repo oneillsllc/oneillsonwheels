@@ -195,10 +195,10 @@ body.their-turn #panel { opacity: .85; }
 .title-wrap { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; max-width: 520px; width: 100%; margin: auto; }
 /* epic tavern hero: a gilt-framed painting of the O'Neills tavern flying the logo flag, with the same dusk scene glowing softly behind the title */
 /* 7.0.2: absolute (not fixed) so no scrolling .screen holds a fixed layer that tears on Android momentum scroll */
-#title::after { content: ""; position: absolute; inset: 0; background: url("img/tavern-hero-640.webp?v=u68") center 30%/cover no-repeat; filter: blur(26px) saturate(1.15) brightness(.42); opacity: .55; pointer-events: none; z-index: -1; transform: translateZ(0); }
+#title::after { content: ""; position: absolute; inset: 0; background: url("img/tavern-hero-640.webp?v=u69") center 30%/cover no-repeat; filter: blur(26px) saturate(1.15) brightness(.42); opacity: .55; pointer-events: none; z-index: -1; transform: translateZ(0); }
 /* 7.0.1: phones skip the heavy 26px blur; a soft dark-emerald wash over the same painting looks nearly identical and costs nothing while scrolling */
 @media (max-width: 768px) {
-  #title::after { filter: none; opacity: 1; background: linear-gradient(180deg, rgba(6, 16, 11, 0.62) 0%, rgba(5, 12, 8, 0.74) 60%, rgba(3, 6, 4, 0.86) 100%), url("img/tavern-hero-640.webp?v=u68") center 30%/cover no-repeat; }
+  #title::after { filter: none; opacity: 1; background: linear-gradient(180deg, rgba(6, 16, 11, 0.62) 0%, rgba(5, 12, 8, 0.74) 60%, rgba(3, 6, 4, 0.86) 100%), url("img/tavern-hero-640.webp?v=u69") center 30%/cover no-repeat; }
 }
 #title { isolation: isolate; }
 #title::before { z-index: -1; }
@@ -1641,14 +1641,14 @@ body.in-game #fx43light:not(.off) { display: block; }
 .ot-portrait-lg { width: 64px; height: 64px; border-width: 2.5px; }
 /* 7.0.2: the painted Tavern interior lives on #tavern-bg (a fixed sibling outside every .screen), so the scrolling
    Story / Endless / Daily sheets glide smoothly over it with no fixed layer inside the scroll container */
-#story, #endless, #daily {
+#story, #endless, #daily, #forge {
   background: transparent;
 }
 #tavern-bg {
   display: none; position: fixed; inset: 0; z-index: 49; pointer-events: none;
   background:
     linear-gradient(180deg, rgba(8, 24, 18, 0.80) 0%, rgba(10, 28, 21, 0.87) 55%, rgba(7, 19, 14, 0.94) 100%),
-    url("img/bg/tavern-interior.webp?v=u68") center top / cover no-repeat,
+    url("img/bg/tavern-interior.webp?v=u69") center top / cover no-repeat,
     #081812;
 }
 body.has-tavern-bg #tavern-bg { display: block; }
@@ -1658,4 +1658,132 @@ body.has-tavern-bg #tavern-bg { display: block; }
 }
 @media (max-width: 600px) {
   .ot-portrait-lg { width: 54px; height: 54px; }
+}
+
+/* OT² 7.2 (u69): O'Neill's Arcade Forge — SC2-Style Custom Map & Trigger Builder (0% red, mobile-first) */
+#custom-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+  border-radius: 999px; border: 1px solid rgba(217, 181, 102, 0.55);
+  background: rgba(10, 34, 24, 0.92); color: #f6dc98;
+  font-size: .74rem; font-weight: 700; letter-spacing: .02em; white-space: nowrap;
+}
+#custom-pill[hidden] { display: none; }
+
+#forge .sheet.wide { max-width: 820px; width: 100%; overflow-x: clip; }
+.fg-wrap {
+  background: rgba(9, 27, 19, 0.90); border: 1px solid rgba(217, 181, 102, 0.36);
+  border-radius: 14px; padding: 14px; color: #f1e7cf; touch-action: pan-y;
+}
+.fg-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.fg-title-blk h2 { margin: 2px 0 0; font-size: 1.25rem; color: #f6dc98; }
+.fg-head-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.fg-head-acts .btn { padding: 7px 11px; font-size: .8rem; min-height: 36px; }
+.fg-status {
+  margin: 0 0 10px; padding: 8px 11px; border-radius: 8px;
+  background: rgba(47, 179, 119, 0.16); border: 1px solid rgba(110, 212, 148, 0.45);
+  color: #c8f5dc; font-size: .82rem;
+}
+.fg-tabs {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 12px;
+}
+.fg-tab {
+  appearance: none; border: 1px solid rgba(217, 181, 102, 0.3); background: rgba(14, 39, 28, 0.85);
+  color: #c7d9cc; border-radius: 8px; padding: 8px 6px; font-size: .78rem; font-weight: 700;
+  cursor: pointer; text-align: center;
+}
+.fg-tab.on { background: linear-gradient(180deg, #27684b, #174430); border-color: #d9b566; color: #fff4cf; }
+
+.fg-sec { margin-bottom: 16px; }
+.fg-sec h3, .fg-sec-head h3 { margin: 0 0 8px; font-size: .95rem; color: #f0d48e; letter-spacing: .03em; }
+.fg-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.fg-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.fg-card {
+  background: rgba(12, 35, 25, 0.92); border: 1px solid rgba(217, 181, 102, 0.28);
+  border-radius: 10px; padding: 11px;
+}
+.fg-card-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.fg-card-top b { color: #fff4cf; font-size: .95rem; margin-right: 6px; }
+.fg-card-top small { color: #a9c6b4; font-size: .74rem; }
+.fg-pill {
+  display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: .68rem; font-weight: 700;
+  background: rgba(217, 181, 102, 0.18); border: 1px solid rgba(217, 181, 102, 0.45); color: #f6dc98;
+}
+.fg-desc { margin: 6px 0 9px; font-size: .8rem; color: #cfe0d4; line-height: 1.38; }
+.fg-card-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.fg-card-acts .btn { padding: 6px 10px; font-size: .78rem; min-height: 34px; }
+.fg-empty, .fg-note { margin: 4px 0 8px; font-size: .8rem; color: #b6cdb9; }
+.fg-textarea {
+  width: 100%; box-sizing: border-box; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px;
+  background: #07150f; border: 1px solid rgba(217, 181, 102, 0.35); color: #e8f3ec;
+  font-family: ui-monospace, monospace; font-size: .75rem; resize: vertical;
+}
+
+.fg-toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; align-items: center; }
+.fg-tool-grp { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.fg-chip {
+  appearance: none; border: 1px solid rgba(217, 181, 102, 0.32); background: rgba(14, 41, 29, 0.9);
+  color: #d6e6dc; border-radius: 7px; padding: 5px 9px; font-size: .74rem; font-weight: 600; cursor: pointer;
+}
+.fg-chip.on { background: #1f5c41; border-color: #f0d48e; color: #fff4cf; }
+.fg-chip:disabled { opacity: .45; cursor: default; }
+.fg-coord-bar {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  font-size: .76rem; color: #f0d48e; margin-bottom: 6px; padding: 4px 8px;
+  background: rgba(8, 22, 16, 0.85); border-radius: 7px; border: 1px solid rgba(217, 181, 102, 0.2);
+}
+.fg-pick-bar {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;
+  padding: 8px 10px; border-radius: 8px; background: rgba(217, 181, 102, 0.2); border: 1px solid #f0d48e;
+  color: #fff4cf; font-size: .8rem; font-weight: 600;
+}
+.fg-canvas-wrap {
+  width: 100%; border-radius: 10px; overflow: hidden; border: 1px solid rgba(217, 181, 102, 0.35);
+  background: #081711; margin-bottom: 10px;
+}
+#forge-canvas {
+  display: block; width: 100%; height: auto; touch-action: none; user-select: none; cursor: crosshair;
+}
+.fg-cat-row, .fg-team-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; font-size: .78rem; color: #cfe0d4; }
+.fg-brushes { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 5px; }
+.fg-brush {
+  appearance: none; display: flex; align-items: center; gap: 6px; padding: 6px 7px;
+  border-radius: 7px; border: 1px solid rgba(217, 181, 102, 0.26); background: rgba(13, 38, 27, 0.88);
+  color: #e4efe7; font-size: .72rem; font-weight: 600; cursor: pointer; text-align: left;
+}
+.fg-brush i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; flex-shrink: 0; border: 1px solid rgba(255,244,207,0.35); }
+.fg-brush.on { background: #215e43; border-color: #f0d48e; color: #fff4cf; }
+
+.fg-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.fg-field { display: flex; flex-direction: column; gap: 4px; font-size: .78rem; color: #d8e7dd; }
+.fg-field.fg-full { grid-column: 1 / -1; }
+.fg-field span { font-weight: 700; color: #f0d48e; }
+.fg-field small { color: #a9c6b4; font-size: .72rem; }
+.fg-field input, .fg-field select, .fg-tr-card input, .fg-tr-card select {
+  width: 100%; box-sizing: border-box; padding: 7px 9px; border-radius: 7px;
+  background: #081912; border: 1px solid rgba(217, 181, 102, 0.34); color: #f1e7cf; font-size: .8rem;
+}
+
+.fg-tpl-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; font-size: .76rem; color: #b6cdb9; }
+.fg-tr-list { display: flex; flex-direction: column; gap: 10px; }
+.fg-tr-card {
+  background: rgba(12, 35, 25, 0.92); border: 1px solid rgba(217, 181, 102, 0.32);
+  border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px;
+}
+.fg-tr-card.off { opacity: .6; }
+.fg-tr-head { display: flex; gap: 6px; align-items: center; }
+.fg-tr-name { flex: 1 1 140px; font-weight: 700; }
+.fg-tr-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; }
+.fg-tag {
+  display: inline-block; padding: 4px 7px; border-radius: 6px; font-size: .68rem; font-weight: 800;
+  background: rgba(217, 181, 102, 0.22); color: #f6dc98; letter-spacing: .05em;
+}
+.fg-tr-row > select { width: auto; flex: 1 1 140px; }
+.fg-mini { display: flex; flex-direction: column; gap: 2px; font-size: .7rem; color: #b6cdb9; min-width: 60px; }
+.fg-mini input[type="number"] { width: 66px; }
+.fg-mini.fg-grow { flex: 1 1 180px; }
+
+@media (max-width: 520px) {
+  .fg-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fg-form { grid-template-columns: 1fr; }
+  .fg-head-acts .btn { flex: 1 1 auto; }
 }

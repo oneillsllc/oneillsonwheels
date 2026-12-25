@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
 <link rel="preload" href="../assets/fonts/cinzel-decorative-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/cinzel-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="onyx.css?v=u68">
+<link rel="stylesheet" href="onyx.css?v=u69">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -71,6 +71,7 @@
   <span id="boonhud" hidden title="Troll's Boon"></span>
   <div id="slbar" role="group" aria-label="Save and load"><button type="button" class="sl-pill" id="btn-save" data-slopen="save" aria-label="Save game"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 4v5h7V4M8 20v-6h8v6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>Save</span></button><button type="button" class="sl-pill sl-open-load" id="btn-load" data-slopen="load" aria-label="Load game"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h6l2 2h8v10H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 11v5m-2.2-2.2L12 16l2.2-2.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Load</span></button></div>
   <div id="skscore" hidden><span id="sk-turn">Turn 1/18</span><span class="sk-sc" title="Your score"><i>You</i> <b id="sk-me">0</b></span><span class="sk-sc" title="Their score"><i>Them</i> <b id="sk-them">0</b></span></div>
+  <div id="custom-pill" hidden></div>
 </div>
 <div id="cpv" class="game-ui" hidden role="dialog" aria-label="Combat preview"></div>
 <div id="boon" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="boon-title">
@@ -93,7 +94,7 @@
     <button type="button" class="btn gold" data-go="stats-close">Back to the table</button>
   </div>
 </div>
-<div id="mombacard" hidden role="dialog" aria-label="Warrior Black Momba joins"><div class="mc-in"><img src="img/momba-mini.webp?v=u68" alt="" loading="lazy" decoding="async"><div><small>A champion kneels</small><b>Warrior Black Momba</b><span class="mc-army">joins your army</span><i>Respawn him at your Tavern for 100 gold if he falls.</i></div></div></div>
+<div id="mombacard" hidden role="dialog" aria-label="Warrior Black Momba joins"><div class="mc-in"><img src="img/momba-mini.webp?v=u69" alt="" loading="lazy" decoding="async"><div><small>A champion kneels</small><b>Warrior Black Momba</b><span class="mc-army">joins your army</span><i>Respawn him at your Tavern for 100 gold if he falls.</i></div></div></div>
 <div id="endwarn" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="ew-title">
   <div class="modal-card">
     <h3 id="ew-title">Units still ready</h3>
@@ -131,7 +132,7 @@
 <section id="title" class="screen open">
   <div class="title-wrap">
     <figure class="t-hero">
-      <img src="img/tavern-hero.webp?v=u68" srcset="img/tavern-hero-640.webp?v=u68 720w, img/tavern-hero.webp?v=u68 1024w" sizes="(min-width: 900px) and (min-height: 561px) min(560px, 44vw), min(340px, 86vw)" alt="The O'Neills tavern at dusk, flying the O'Neills on Wheels Tavern Tactics flag" width="1024" height="1024" decoding="async" fetchpriority="high">
+      <img src="img/tavern-hero.webp?v=u69" srcset="img/tavern-hero-640.webp?v=u69 720w, img/tavern-hero.webp?v=u69 1024w" sizes="(min-width: 900px) and (min-height: 561px) min(560px, 44vw), min(340px, 86vw)" alt="The O'Neills tavern at dusk, flying the O'Neills on Wheels Tavern Tactics flag" width="1024" height="1024" decoding="async" fetchpriority="high">
     </figure>
     <h1><span>O'Neills</span> Tavern Tactics</h1>
     <p class="t-sub">A tabletop skirmish of dice, heroes and hot suppers</p>
@@ -157,6 +158,7 @@
     <button class="btn gold sub-btn" data-go="story">Story Campaign <small>Tavern Hub &amp; chapters</small></button>
     <button class="btn gold end-title-btn sub-btn" id="btn-endless-title" data-go="endless">Endless Tavern Run <small class="t-quick" id="endless-badge" hidden></small></button>
     <button class="btn gold end-title-btn sub-btn" id="btn-daily-solo" data-go="daily">Daily Tavern Challenge <small class="t-quick" id="daily-badge">Today's Ready</small></button>
+    <button class="btn gold sub-btn" id="btn-forge-solo" data-go="forge">Map Forge &amp; Arcade <small>Build SC2-style maps, triggers &amp; play Arcade</small></button>
     <button class="btn gold sub-btn" data-go="new">Versus Computer</button>
     <button class="btn gold sub-btn" data-go="skirmish">Skirmish <small class="t-quick">10 min</small></button>
     <button class="btn gold sub-btn" data-go="missions">Missions</button>
@@ -262,7 +264,7 @@
 <!-- difficulty -->
 <section id="lastcall" class="screen">
   <div class="sheet lc-sheet">
-    <img class="lc-art" src="img/lc/title.webp?v=u68" loading="lazy" decoding="async" alt="O'Neills boarded up at night in a bayou town, survivors on the porch and the dead coming up the road" width="1280" height="720">
+    <img class="lc-art" src="img/lc/title.webp?v=u69" loading="lazy" decoding="async" alt="O'Neills boarded up at night in a bayou town, survivors on the porch and the dead coming up the road" width="1280" height="720">
     <h2>OT²: Last Call</h2>
     <p class="lead">The power is out across the parish and the dead are walking. Board up O'Neills, scavenge the town, and hold out until dawn, or get the radio working and call the chopper.</p>
     <p class="t-note">Players: who's with you?</p>
@@ -607,6 +609,11 @@
   <div class="sheet wide" id="daily-root"></div>
 </section>
 
+<!-- custom map, scenario & trigger builder (OT² 7.2) -->
+<section id="forge" class="screen">
+  <div class="sheet wide" id="forge-root"></div>
+</section>
+
 <!-- result -->
 <section id="result" class="screen">
   <div class="sheet small">
@@ -618,6 +625,7 @@
     <button class="btn gold" data-go="restart">Play again</button>
     <button class="btn gold" id="btn-endless" data-go="endless" hidden>Return to Endless Tavern</button>
     <button class="btn gold" id="btn-daily" data-go="daily" hidden>Return to Daily Challenge</button>
+    <button class="btn gold" id="btn-forge-res" data-go="forge" hidden>Return to Map Forge</button>
     <button class="btn gold" id="btn-story" data-go="story-next" hidden>Continue the story</button>
     <button class="btn" id="btn-missions" data-go="missions" hidden>Missions</button>
     <button class="btn" data-go="new">Change difficulty</button>
@@ -626,23 +634,24 @@
 </section>
 
 <!-- 5.4.1: Supabase realtime SDK is lazy-loaded by js/net.js only when entering an online room -->
-<script src="js/juice.js?v=u68"></script>
-<script src="js/audio.js?v=u68"></script>
-<script src="js/dice.js?v=u68"></script>
-<script src="js/art.js?v=u68"></script>
-<script src="js/terrain3d.js?v=u68"></script>
-<script src="js/figs.js?v=u68"></script>
-<script src="js/battle.js?v=u68"></script>
-<script src="js/fx43.js?v=u68"></script>
-<script src="js/net.js?v=u68"></script>
-<script src="js/pad.js?v=u68"></script>
-<script src="js/tavern-time.js?v=u68"></script>
-<script src="js/tavern-hub.js?v=u68"></script>
-<script src="js/saveslots.js?v=u68"></script>
-<script src="js/endless.js?v=u68"></script>
-<script src="js/daily.js?v=u68"></script>
-<script src="js/game.js?v=u68"></script>
-<script src="js/guide.js?v=u68"></script>
-<script src="js/guide-ui.js?v=u68"></script>
+<script src="js/juice.js?v=u69"></script>
+<script src="js/audio.js?v=u69"></script>
+<script src="js/dice.js?v=u69"></script>
+<script src="js/art.js?v=u69"></script>
+<script src="js/terrain3d.js?v=u69"></script>
+<script src="js/figs.js?v=u69"></script>
+<script src="js/battle.js?v=u69"></script>
+<script src="js/fx43.js?v=u69"></script>
+<script src="js/net.js?v=u69"></script>
+<script src="js/pad.js?v=u69"></script>
+<script src="js/tavern-time.js?v=u69"></script>
+<script src="js/tavern-hub.js?v=u69"></script>
+<script src="js/saveslots.js?v=u69"></script>
+<script src="js/endless.js?v=u69"></script>
+<script src="js/daily.js?v=u69"></script>
+<script src="js/forge.js?v=u69"></script>
+<script src="js/game.js?v=u69"></script>
+<script src="js/guide.js?v=u69"></script>
+<script src="js/guide-ui.js?v=u69"></script>
 </body>
 </html>

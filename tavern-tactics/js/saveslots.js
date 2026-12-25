@@ -4,7 +4,7 @@
   "use strict";
   const KEY = "onyx-saves-v1";
   const SLOTS = [1, 2, 3, 4];
-  const MODES = ["bayou", "story", "mission", "pass", "skirmish", "endless", "daily"];
+  const MODES = ["bayou", "story", "mission", "pass", "skirmish", "endless", "daily", "custom"];
   const ls = (store) => store || (typeof localStorage !== "undefined" ? localStorage : null);
 
   function readStore(store) {

@@ -834,7 +834,7 @@
   function wxAt(turn) {
     if (G && G.lc) return lcWx(turn);
     if (!rv7()) return { night: false, w: "clear" };
-    const t = Math.max(1, turn | 0), blk = Math.floor((t - 1) / 3), night = !!G.wxo.dn && blk % 3 === 2;
+    const t = Math.max(1, turn | 0), blk = Math.floor((t - 1) / 3); let night = !!G.wxo.dn && blk % 3 === 2; if (G && G.custom && G.custom.lighting === "day") night = false; else if (G && G.custom && G.custom.lighting === "night") night = true;
     if (!G.wxo.w || blk === 0) return { night, w: "clear" };
     const x = wxHash(G.wx >>> 0, blk) % 100;
     return { night, w: x < 55 ? "clear" : x < 80 ? "rain" : "fog" };
@@ -1711,7 +1711,7 @@
   let vis = new Uint8Array(COLS * ROWS), fogDirty = true;
   function computeVis() {
     vis = new Uint8Array(COLS * ROWS);
-    if ((G && G.endless && G.endless.mod === "fogless") || (G && Array.isArray(G.muts) && G.muts.includes("fogless"))) {
+    if ((G && G.endless && G.endless.mod === "fogless") || (G && Array.isArray(G.muts) && G.muts.includes("fogless")) || (G && G.custom && G.custom.fog === false)) {
       vis.fill(1);
       if (G.explored) G.explored.fill(1);
       fogDirty = true;
@@ -2304,6 +2304,27 @@
       if (d.captive) { await missionEnd(false, "Wren the Ranger has fallen."); return; }
       if (d.type === "hero" && d.side === "p") { G.mission.fell = true; if (D.goal === "notavern") { await missionEnd(false, "The Warden falls in the Thornwood, with no Tavern to patch them up."); return; } }
     }
+    if (G.custom && !G.over) {
+      const isBossOrEHero = !!(d.boss || d.type === "trollking" || (d.type === "hero" && d.side === "e" && !G.units.some((x) => x.boss)));
+      if (isBossOrEHero) {
+        await fireCustomTriggers("unit_die", { d, a, isBossOrEnemyHero: true });
+        if (G.over) return;
+        if (G.custom.winMode === "bosshunt") {
+          G.custom.endReason = (uname(d) || "The Boss") + " has fallen! Victory is yours!";
+          await endGame("p");
+          return;
+        }
+      }
+      if (G.custom.winMode === "survival" && d.side === "p" && !G.units.some((x) => x.side === "p" && (x.type === "hero" || x.type === "heart"))) {
+        G.custom.endReason = "Your Hero and Tavern have fallen before dawn!";
+        await endGame("e");
+        return;
+      }
+      if (G.custom.winMode === "conquest" && d.type === "hero" && !G.units.some((x) => x.side === d.side && x.type === "heart")) {
+        await endGame(team(d.side) === "e" ? "p" : "e");
+        return;
+      }
+    }
     if (d.type === "heart") {
       if (isTeams()) {
         const allyLeft = G.units.some((x) => x.type === "heart" && team(x.side) === team(d.side));
@@ -2467,7 +2488,22 @@
       u.c = c; u.r = r; u.moved = true;
     }
     capture(u);
-    if (rv23()) pickupLoot(u);
+    const _gotRelic = rv23() ? pickupLoot(u) : false;
+    if (G.custom && !G.over && team(u.side) === "p") {
+      if (_gotRelic) {
+        G.custom.relicsClaimed = (G.custom.relicsClaimed || 0) + 1;
+        await fireCustomTriggers("relic_claim", { u, c: u.c, r: u.r });
+        if (!G.over && G.custom.winMode === "relicrush" && G.custom.relicsClaimed >= (G.custom.winTarget || 3)) {
+          G.custom.endReason = "Claimed " + G.custom.relicsClaimed + " Relics on the battlefield!";
+          await endGame("p");
+          return true;
+        }
+      }
+      if (!G.over) {
+        await fireCustomTriggers("hex_enter", { u, c: u.c, r: u.r });
+        if (G.over) return true;
+      }
+    }
     if (rv2()) {
       const T1 = G.units.find((x) => x.type === "watch" && x.c === c && x.r === r);
       if (T1 && T1.side === u.side && !T1.g) { T1.g = u.id; u.tw = T1.id; if (unitSeen(u)) { ring(c, r, "#f0d48e"); if (isFriend(u)) log(`${uname(u)} climbs the Watchtower: +2 range.`, "good"); } }
@@ -3223,6 +3259,7 @@
       log(G.lc ? lcIncLine(inc) : `Turn ${G.turn}: +${inc.g} gold, +${inc.p} provisions.`);
     }
     if (G.mission && !resumed) { await missionTurn(); if (G.over) return; }
+    if (G.custom && !resumed && G.side === "p") { await customTurnCheck(); if (G.over) return; }
     if (G.lc && !resumed) { await lcAfterStart(me()); if (G.over) return; updateUI(); }
     if (G.sk && G.turn === 1 && !resumed) log(`<b>Skirmish.</b> A quick table: ${G.cap} turns, then the highest score wins (tavern HP + pieces + gold). Topple the other tavern to win at once.`, "quest");
     if (G.sk && G.cap && G.turn === G.cap && !resumed) log(`<b>Last round!</b> Turn ${G.cap} is the final turn. Spend your gold and strike while you can.`, "warn");
@@ -3258,6 +3295,14 @@
         return;
       }
       if (G.lc) { await lcEndTurn(); return; }
+      if (G.mode === "local") {
+        const nextLocal = G.localSide === "p" ? "e" : "p";
+        if (nextLocal === "p") G.turn++;
+        G.localSide = nextLocal;
+        G.side = nextLocal;
+        await beginPlayerTurn();
+        return;
+      }
       await enemyPhase();
       if (G.over) return;
       G.turn++;
@@ -3295,7 +3340,7 @@
     try { v4Results(winner); } catch (e) { console.error(e); }
     if (G.lc) { lcResults(winner, iWon); show("result"); updateUI(); return; }
     const mbtn = $("#btn-missions"); if (mbtn) mbtn.hidden = !G.mission;
-    { const sb = $("#btn-story"); if (sb) sb.hidden = true; const eb = $("#btn-endless"); if (eb) eb.hidden = true; const db = $("#btn-daily"); if (db) db.hidden = true; }
+    { const sb = $("#btn-story"); if (sb) sb.hidden = true; const eb = $("#btn-endless"); if (eb) eb.hidden = true; const db = $("#btn-daily"); if (db) db.hidden = true; const fb = $("#btn-forge-res"); if (fb) fb.hidden = !G.custom; }
     if (G.mission) {
       const D = mdef(), stars = iWon ? 1 + (G.turn <= D.par ? 1 : 0) + (G.turn <= D.par && !G.mission.fell ? 1 : 0) : 0;
       if (iWon && !G.story) mprogSet(D.id, stars);
@@ -3317,6 +3362,14 @@
       const hero = G.P[me()] && G.P[me()].hero;
       const rewLi = hubRew ? ("<li><b>+" + hubRew.gold + "g</b> Campaign Gold" + (hubRew.win ? (" · +" + hubRew.xp + " XP") : " (regroup)") + "</li>") : "";
       $("#result-stats").innerHTML = "<li><b>" + D.name + "</b></li><li><b>" + G.turn + "</b> turns (par " + D.par + ")</li><li><b>" + s.kills + "</b> foes defeated</li><li><b>" + (s.hired || 0) + "</b> hired</li><li>Hero level <b>" + (hero ? hero.lv : 1) + "</b></li><li>" + (iWon ? ("<b>" + stars + "</b> of 3 stars") : "Try again") + "</li>" + rewLi;
+      $("#result").classList.toggle("win", iWon);
+      show("result"); updateUI(); return;
+    }
+    if (G.custom) {
+      const hero = G.P[me()] && G.P[me()].hero;
+      $("#result-title").textContent = iWon ? (G.custom.name + " · Victory!") : (G.custom.name + " · Defeat");
+      $("#result-sub").textContent = G.custom.endReason || (iWon ? "You conquered the custom Arcade scenario!" : "The rival warband claimed the table.");
+      $("#result-stats").innerHTML = "<li><b>" + G.turn + "</b> turns</li><li><b>" + mins + "</b> min</li><li><b>" + s.kills + "</b> foes defeated</li><li><b>" + (G.custom.relicsClaimed || 0) + "</b> relics claimed</li><li>Hero Lv. <b>" + (hero ? hero.lv : 1) + "</b></li>";
       $("#result").classList.toggle("win", iWon);
       show("result"); updateUI(); return;
     }
@@ -4127,7 +4180,7 @@
   function ensureGameArt() {
     if (gameArtLoaded) return;
     gameArtLoaded = true;
-    Art.load({ tavern: "img/tavern-mini.webp?v=u68", flag: "img/oneills-flag-logo.webp?v=u68", smithy: "img/smithy-mini.webp?v=u68", cellar: "img/cellar-mini.webp?v=u68", momba: "img/momba-mini.webp?v=u68", ntav: "img/roadside-tavern-mini.webp?v=u68" });
+    Art.load({ tavern: "img/tavern-mini.webp?v=u69", flag: "img/oneills-flag-logo.webp?v=u69", smithy: "img/smithy-mini.webp?v=u69", cellar: "img/cellar-mini.webp?v=u69", momba: "img/momba-mini.webp?v=u69", ntav: "img/roadside-tavern-mini.webp?v=u69" });
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
@@ -5207,6 +5260,11 @@
       rb.classList.toggle("has", mineTurn && ready > 0);
       rb.setAttribute("aria-label", mineTurn ? `${ready} unit${ready === 1 ? "" : "s"} with actions left. Tap to jump to the next one.` : "Not your turn");
     }
+    const cp = $("#custom-pill");
+    if (cp) {
+      cp.hidden = !(G.custom && !G.over);
+      if (G.custom) cp.textContent = customObjectivePill(G.custom);
+    }
     const sb = $("#skscore");
     if (sb) {
       sb.hidden = !sk() || G.over;
@@ -5314,7 +5372,7 @@
       const isWrenUnit = !!(u.captive || /wren/i.test(uname(u)));
       const pKey = !G.lc && isWrenUnit ? "wren" : (!G.lc && u.type === "hero" ? (facOf(u.side) || "humans") : "");
       const img = pKey
-        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u68" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
+        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u69" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
         : (u.type === "heart" ? "" : tokenImg(u.side, u.type));
       h = `<div class="p-head">${img}<div><h3>${uname(u)}</h3><p class="sub role-line">${roleTxt(u)}</p><p class="sub">${who}${status}${lvl}</p></div></div>${mine && !isBld(u) ? maLine(u) : ""}${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
       if (rv23() && u.relic && RELICS[u.relic]) { const RL = RELICS[u.relic]; h += `<p class="relic-line"><b>◆ ${RL.name}</b> (${RL.kind}) <i>${RL.desc}</i></p>`; }
@@ -5608,21 +5666,21 @@
   let curScreen = "title";
   // 6.4.1 (u60): remember which Title sub-menu (Play Solo / Multiplayer / Guide & Settings) a screen was opened from,
   // so its Back button returns there instead of jumping straight to the Title screen.
-  const MENU_HOME = { setup: "menu-solo", skirmish: "menu-solo", missions: "menu-solo", endless: "menu-solo", daily: "menu-solo", story: "menu-solo", online: "menu-multi", online4: "menu-multi", howto: "menu-more", ladder: "menu-more" };
+  const MENU_HOME = { setup: "menu-solo", skirmish: "menu-solo", missions: "menu-solo", endless: "menu-solo", daily: "menu-solo", story: "menu-solo", forge: "menu-solo", online: "menu-multi", online4: "menu-multi", howto: "menu-more", ladder: "menu-more" };
   const MENU_SCREENS = ["menu-solo", "menu-multi", "menu-more"];
   const menuFrom = {};
   function menuBackTarget(id) { const p = menuFrom[id]; return MENU_SCREENS.includes(p) ? p : "title"; }
   function show(id) {
     if (id && MENU_HOME[id]) menuFrom[id] = MENU_HOME[curScreen] && MENU_SCREENS.includes(menuFrom[curScreen]) ? menuFrom[curScreen] : curScreen;
     if (id === "audio" && curScreen !== "credits") menuFrom.audio = curScreen;
-    if (window.OnyxT3 && OnyxT3.ensureAssets) { if (id === "lc") OnyxT3.ensureAssets(true); else if (id === "setup" || id === "skirmish" || id === "missions" || id === "story" || id === "endless" || id === "daily") OnyxT3.ensureAssets(false); }
+    if (window.OnyxT3 && OnyxT3.ensureAssets) { if (id === "lc") OnyxT3.ensureAssets(true); else if (id === "setup" || id === "skirmish" || id === "missions" || id === "story" || id === "endless" || id === "daily" || id === "forge") OnyxT3.ensureAssets(false); }
     if (id) { renderFacPicks(); renderMapSizePicks(); renderMutPicks(); dailyRefreshBadge(); }
     if (id === "audio") renderAudio();
     curScreen = id || null;
     document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("open", s.id === id));
     document.body.classList.toggle("in-game", !id && !!G);
     // 7.0.2 (u66): the painted Tavern interior lives on #tavern-bg, a fixed sibling OUTSIDE every scrolling .screen
-    document.body.classList.toggle("has-tavern-bg", id === "story" || id === "endless" || id === "daily");
+    document.body.classList.toggle("has-tavern-bg", id === "story" || id === "endless" || id === "daily" || id === "forge");
     if (Snd.music) Snd.music(musicFor(id || null));
   }
   let audioFrom = "title";
@@ -5648,6 +5706,7 @@
     if (go === "new") show("setup");
     if (go === "endless") { renderEndless(); show("endless"); return; }
     if (go === "daily") { renderDaily(); show("daily"); return; }
+    if (go === "forge") { if (window.OnyxForge) window.OnyxForge.open(); show("forge"); return; }
     if (go === "daily-play") { startDaily(); return; }
     if (go.startsWith("mut-")) { toggleMut(go.slice(4)); return; }
     if (go === "lastcall" || go.startsWith("lc-")) { lcGo(go); return; }
@@ -5694,7 +5753,7 @@
     if (go === "quick") { Dice.quick = !Dice.quick; document.querySelectorAll(".quick-label").forEach((x) => (x.textContent = Dice.quick ? "Dice: Quick" : "Dice: Full roll")); }
     if (go === "menu") { if (G && !G.busy) { const rs = $("#btn-restart"); if (rs) rs.hidden = isOnline(); const sn = $("#save-note"); if (sn) sn.textContent = isOnline() ? "This match is saved in the cloud. Reopen the link if you drop off." : "Your game saves at the start of every turn."; show("menu"); } }
     if (go === "resume") show(null);
-    if (go === "restart") { if (isOnline()) return; if (G && G.lc) { lcStart(lcOpts()); return; } if (G && G.daily) { startDaily(G.daily.dateKey); return; } if (G && G.endless) { renderEndless(); show("endless"); return; } if (G && G.story) { startStory(G.story.f, G.story.i); return; } if (G && G.mission) { startMission(G.mission.id); return; } const d = G ? G.diff : "adventurer"; const fo = G && G.fac && FAC[G.fac.p] && FAC[G.fac.e] ? { fac: G.fac.p, foeFac: G.fac.e } : {}; if (G && G.hcls && HCL[G.hcls.p] && HCL[G.hcls.e]) Object.assign(fo, { cls: G.hcls.p, foeCls: G.hcls.e }); if (G && G.grand) fo.grand = 1; if (G && Array.isArray(G.muts) && G.muts.length) fo.muts = G.muts.slice(); start(d, Object.assign(fo, G && G.sk ? { sk: 1 } : {})); }
+    if (go === "restart") { if (isOnline()) return; if (G && G.lc) { lcStart(lcOpts()); return; } if (G && G.custom && G.custom.scenario && window.OnyxForgeLaunch) { window.OnyxForgeLaunch(G.custom.scenario, { mode: G.mode }); return; } if (G && G.daily) { startDaily(G.daily.dateKey); return; } if (G && G.endless) { renderEndless(); show("endless"); return; } if (G && G.story) { startStory(G.story.f, G.story.i); return; } if (G && G.mission) { startMission(G.mission.id); return; } const d = G ? G.diff : "adventurer"; const fo = G && G.fac && FAC[G.fac.p] && FAC[G.fac.e] ? { fac: G.fac.p, foeFac: G.fac.e } : {}; if (G && G.hcls && HCL[G.hcls.p] && HCL[G.hcls.e]) Object.assign(fo, { cls: G.hcls.p, foeCls: G.hcls.e }); if (G && G.grand) fo.grand = 1; if (G && Array.isArray(G.muts) && G.muts.length) fo.muts = G.muts.slice(); start(d, Object.assign(fo, G && G.sk ? { sk: 1 } : {})); }
     if (go.startsWith("map-")) { setMapSize(go.slice(4)); return; }
     if (go.startsWith("sk-")) start(go.slice(3), { sk: 1, grand: mapSizePref() === "grand" ? 1 : 0, muts: mutsPref() });
     if (go === "skirmish") show("skirmish");
@@ -5934,6 +5993,229 @@
     const mutNames = ch.muts.map((id) => (window.OnyxDaily.MUT_MAP[id] && window.OnyxDaily.MUT_MAP[id].name) || id);
     log("<b>Daily Tavern Challenge (" + ch.dateKey + "):</b> " + FAC[ch.fac].name + " vs " + FAC[ch.foeFac].name + (ch.grand ? " on Grand Realm (19×23)" : "") + " · Mutators: <b>" + mutNames.join(", ") + "</b>.", "good");
   }
+
+  // ---------------- OT² 7.2: O'Neill's Arcade Forge (Custom Map, Scenario & Trigger Engine) ----------------
+  function customObjectiveDesc(cu) {
+    if (!cu) return "Defeat the enemy force.";
+    if (cu.winMode === "survival") return "Hold the Tavern for " + (cu.winTarget || 8) + " turns.";
+    if (cu.winMode === "bosshunt") return "Slay the marked Enemy Boss to win.";
+    if (cu.winMode === "relicrush") return "Claim " + (cu.winTarget || 3) + " Relics on the battlefield.";
+    if (cu.winMode === "koth") return "Hold an Objective Beacon for " + (cu.winTarget || 4) + " turns.";
+    return "Defeat the enemy Keep or Hero." + (cu.turnLimit ? " (Turn limit: " + cu.turnLimit + ")" : "");
+  }
+  function customObjectivePill(cu) {
+    if (!cu) return "";
+    if (cu.winMode === "survival") return "Hold Tavern: Turn " + Math.min(G.turn, cu.winTarget || 8) + "/" + (cu.winTarget || 8);
+    if (cu.winMode === "bosshunt") return "Boss Hunt: Slay the Boss";
+    if (cu.winMode === "relicrush") return "Relics: " + (cu.relicsClaimed || 0) + "/" + (cu.winTarget || 3);
+    if (cu.winMode === "koth") return "Beacon: " + (cu.kothTurns || 0) + "/" + (cu.winTarget || 4) + " Turns";
+    return cu.turnLimit ? ("Turn " + G.turn + "/" + cu.turnLimit) : ("Arcade · " + cu.name);
+  }
+  function customOpenHexNear(c, r) {
+    let best = null, bestD = 1e9;
+    for (const t of G.map) {
+      if (!t || !TER[t.t] || TER[t.t].cost >= 9 || unitAt(t.c, t.r)) continue;
+      const d = hexDist({ c, r }, t);
+      if (d < bestD) { bestD = d; best = t; }
+    }
+    return best;
+  }
+  async function fireCustomTriggers(evType, ctx) {
+    if (!G || !G.custom || G.over || !Array.isArray(G.custom.triggers)) return;
+    if (!G.custom.fired) G.custom.fired = {};
+    for (const tr of G.custom.triggers) {
+      if (G.over) return;
+      if (!tr || tr.enabled === false) continue;
+      if (tr.once !== false && G.custom.fired[tr.id]) continue;
+      const w = tr.when || {};
+      let match = false;
+      if (evType === "turn" && w.type === "turn") {
+        const tn = Math.max(1, w.turn | 0);
+        match = tr.once !== false ? (G.turn === tn) : (G.turn >= tn && G.turn % tn === 0);
+      } else if (evType === "hex_enter" && w.type === "hex_enter" && ctx) {
+        match = ctx.c === (w.c | 0) && ctx.r === (w.r | 0);
+      } else if (evType === "unit_die" && w.type === "unit_die" && ctx) {
+        match = !!ctx.isBossOrEnemyHero;
+      } else if (evType === "relic_claim" && w.type === "relic_claim") {
+        match = true;
+      }
+      if (!match) continue;
+      if (tr.once !== false) G.custom.fired[tr.id] = true;
+      const th = tr.then || {};
+      if (th.type === "spawn") {
+        const count = Math.max(1, Math.min(4, th.count | 0));
+        const sd = ["p", "e", "n"].includes(th.side) ? th.side : "e";
+        const ut = UT[th.unitType] ? th.unitType : "shield";
+        let spawned = 0;
+        for (let k = 0; k < count; k++) {
+          const sp = customOpenHexNear(th.c | 0, th.r | 0);
+          if (!sp) break;
+          const nu = makeUnit(sd, ut, sp.c, sp.r);
+          if (nu) {
+            if (ut === "trollking") nu.boss = true;
+            if (ut === "peddler") nu.stock = peddlerStock();
+            ring(sp.c, sp.r, sd === "p" ? "#88e6a8" : "#c79bf2");
+            spawned++;
+          }
+        }
+        if (spawned) {
+          computeVis();
+          log("<b>" + (tr.name || "Trigger") + ":</b> " + spawned + "× " + (UT[ut].names && (UT[ut].names[sd] || UT[ut].names.p || UT[ut].names.n) || ut) + " enters the table!", sd === "p" ? "good" : "warn");
+        }
+      } else if (th.type === "banner") {
+        const msg = String(th.text || "A scenario event unfolds!");
+        log("<b>" + (tr.name || "Event") + ":</b> " + msg, "quest");
+        await banner(tr.name || "Scenario Event", msg, 1250);
+      } else if (th.type === "gold") {
+        const amt = Math.max(1, th.amount | 0);
+        G.P.p.gold += amt;
+        Snd.play("coin");
+        log("<b>" + (tr.name || "Treasure") + ":</b> +" + amt + " gold granted!", "good");
+      } else if (th.type === "relic") {
+        const rk = RELICS[th.relic] ? th.relic : "sunblade";
+        let t = tileAt(th.c | 0, th.r | 0);
+        if (!t || !TER[t.t] || TER[t.t].cost >= 9) t = customOpenHexNear(th.c | 0, th.r | 0);
+        if (t) {
+          t.loot = rk;
+          ring(t.c, t.r, "#f0d48e");
+          floatText(t.c, t.r, RELICS[rk].name, "#f6dc98", true);
+          log("<b>" + RELICS[rk].name + "</b> appears at (" + t.c + ", " + t.r + ")!", "good");
+        }
+      } else if (th.type === "fog") {
+        if (th.mode === "off") G.custom.fog = false;
+        else if (th.mode === "on") G.custom.fog = true;
+        else if (th.mode === "day") G.custom.lighting = "day";
+        else if (th.mode === "night") G.custom.lighting = "night";
+        computeVis();
+        log("<b>" + (tr.name || "Atmosphere") + ":</b> Battlefield visibility shifts (" + th.mode + ").", "quest");
+      } else if (th.type === "victory" || th.type === "defeat") {
+        G.custom.endReason = String(th.text || (th.type === "victory" ? "Scenario victory triggered!" : "Scenario defeat triggered!"));
+        await endGame(th.type === "victory" ? "p" : "e");
+        return;
+      }
+    }
+  }
+  async function customTurnCheck() {
+    if (!G || !G.custom || G.over) return;
+    const cu = G.custom;
+    if (cu.winMode === "survival" && G.turn > (cu.winTarget || 8)) {
+      cu.endReason = "You held the Tavern through all " + (cu.winTarget || 8) + " turns!";
+      await endGame("p");
+      return;
+    }
+    if (cu.winMode === "koth") {
+      const held = G.map.some((t) => t.obj && G.units.some((u) => u.side === "p" && u.c === t.c && u.r === t.r));
+      if (held) {
+        cu.kothTurns = (cu.kothTurns || 0) + 1;
+        log("<b>King of the Hill:</b> Objective Beacon held (" + cu.kothTurns + "/" + (cu.winTarget || 4) + " turns).", "good");
+        if (cu.kothTurns >= (cu.winTarget || 4)) {
+          cu.endReason = "You held the Objective Beacon for " + cu.kothTurns + " turns!";
+          await endGame("p");
+          return;
+        }
+      }
+    }
+    if (cu.turnLimit > 0 && G.turn > cu.turnLimit) {
+      cu.endReason = "Turn limit (" + cu.turnLimit + ") reached before the objective was completed.";
+      await endGame("e");
+      return;
+    }
+    await fireCustomTriggers("turn", { turn: G.turn });
+  }
+  function newCustomGame(rawSc, opts) {
+    const sc = window.OnyxForge && window.OnyxForge.sanitizeScenario ? window.OnyxForge.sanitizeScenario(rawSc) : rawSc;
+    const rr = sc.rules || {};
+    idSeq = 1;
+    setDims(sc.cols || 15, sc.rows || 17);
+    const diff = DIFF[rr.diff] ? rr.diff : "adventurer";
+    G = {
+      v: 1, rv: 23, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, diff,
+      turn: 1, side: "p", over: false, busy: false,
+      mode: opts && opts.mode === "local" ? "local" : "ai", localSide: "p",
+      map: [], units: [], P: {}, explored: [], log: [], quests: [],
+      stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() },
+      rumor: Math.floor(Math.random() * RUMORS.length)
+    };
+    if (COLS >= 19) G.grand = 1;
+    G.fac = { p: FAC[rr.pFac] ? rr.pFac : myFac(), e: FAC[rr.eFac] ? rr.eFac : aiFac() };
+    G.hcls = { p: myCls(), e: aiCls() };
+    undoReset();
+    const startG = rr.gold != null ? rr.gold : 80;
+    const startP = rr.prov != null ? rr.prov : 25;
+    G.P.p = { gold: startG, prov: startP, forge: false, hall: false, heroDown: 0, hero: null };
+    G.P.e = { gold: startG, prov: startP, forge: false, hall: false, heroDown: 0, hero: null };
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const ch = (sc.tiles && sc.tiles[r * COLS + c]) || ".";
+        G.map.push({ c, r, t: TER[ch] ? ch : ".", owner: null, searched: false });
+      }
+    }
+    for (const ov of (sc.overlays || [])) {
+      const tile = tileAt(ov.c, ov.r);
+      if (!tile) continue;
+      if (ov.kind === "tav") tile.tav = true;
+      else if (ov.kind === "beacon") tile.obj = true;
+      else if (ov.kind === "shrine") { tile.t = "r"; tile.shrine = true; }
+      else if (ov.kind === "road") tile.road = true;
+    }
+    G.explored = new Array(COLS * ROWS).fill(0);
+    for (const u of (sc.units || [])) {
+      if (!UT[u.type]) continue;
+      const sd = ["p", "e", "n"].includes(u.side) ? u.side : "p";
+      const nu = makeUnit(sd, u.type, u.c, u.r);
+      if (!nu) continue;
+      if (u.boss || u.type === "trollking") nu.boss = true;
+      if (u.type === "hero" && G.P[sd] && !G.P[sd].hero) G.P[sd].hero = nu;
+      if (u.type === "peddler") nu.stock = peddlerStock();
+    }
+    for (const rl of (sc.relics || [])) {
+      const tile = tileAt(rl.c, rl.r);
+      if (tile && RELICS[rl.relic]) tile.loot = rl.relic;
+    }
+    if (Array.isArray(rr.muts) && rr.muts.length) {
+      G.muts = rr.muts.slice();
+      if (G.muts.includes("gold_rush")) { G.P.p.gold += 40; G.P.e.gold += 40; }
+      if (G.muts.includes("iron_heroes")) {
+        for (const sd of ["p", "e"]) {
+          const hh = G.P[sd] && G.P[sd].hero;
+          if (hh) { hh.mhp += 8; hh.hp = hh.mhp; }
+        }
+      }
+      if (G.muts.includes("swift_march")) {
+        for (const u of G.units) {
+          if (UT[u.type].bld) continue;
+          u.buff.mv = (u.buff.mv || 0) + 1;
+          u._mutT1mv = true;
+        }
+      }
+      if (G.muts.includes("relic_hunt")) {
+        const mid = Math.floor((ROWS - 1) / 2);
+        const pool = ["sunblade", "aegis", "hawkeye", "lantern"];
+        for (const pc of [Math.max(2, Math.floor(COLS * 0.25)), Math.min(COLS - 3, Math.floor(COLS * 0.75))]) {
+          const sp = customOpenHexNear(pc, mid);
+          if (sp) {
+            const g = makeUnit("n", "guardian", sp.c, sp.r);
+            if (g) equipRelic(g, pool[Math.floor(Math.random() * pool.length)], { noHeal: true });
+          }
+        }
+      }
+    }
+    G.custom = {
+      id: sc.id, name: sc.name, author: sc.author, desc: sc.desc,
+      winMode: rr.winMode || "conquest", winTarget: rr.winTarget || 8,
+      turnLimit: rr.turnLimit || 0, fog: rr.fog !== false, lighting: rr.lighting || "cycle",
+      triggers: JSON.parse(JSON.stringify(sc.triggers || [])),
+      fired: {}, relicsClaimed: 0, kothTurns: 0, endReason: "", scenario: sc
+    };
+    G.quests = [{ id: "custom", name: sc.name, desc: customObjectiveDesc(G.custom), reward: "Victory", done: false }];
+  }
+  window.OnyxForgeLaunch = async function (scenario, opts) {
+    stopWatch();
+    newCustomGame(scenario, opts || {});
+    show(null);
+    await boot(false);
+  };
+
   async function start(diff, o) {
     stopWatch(); newGame(diff, o); G.mode = "ai"; G.localSide = "p"; show(null); await boot(false);
     if (G && Array.isArray(G.muts) && G.muts.length && window.OnyxDaily) {
@@ -5957,6 +6239,15 @@
     resize(); computeVis(); updateUI(); initialCam(); buildBoard();
     if (resumed) { log(`Welcome back. Turn ${G.turn}.`); await banner(`Turn ${G.turn}`, G.lc ? lcWho() : "Your move, adventurer", 900); return; }
     if (G.lc) { await lcBoot(); return; }
+    if (G.custom) {
+      await run(async () => {
+        log("<b>" + G.custom.name + ".</b>" + (G.custom.desc ? ' <span class="rumor">' + G.custom.desc + "</span>" : ""));
+        log("<b>Objective:</b> " + customObjectiveDesc(G.custom), "quest");
+        await banner(G.custom.name, customObjectiveDesc(G.custom), 1400);
+        await beginPlayerTurn(true);
+      });
+      return;
+    }
     if (G.mission) {
       const D = mdef();
       await run(async () => {
@@ -7047,7 +7338,7 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u68", smithy: "img/smithy-mini.webp?v=u68", larder: "img/cellar-mini.webp?v=u68" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u69", smithy: "img/smithy-mini.webp?v=u69", larder: "img/cellar-mini.webp?v=u69" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================
@@ -8732,6 +9023,7 @@
   function slModeOf(g) {
     if (!g) return "skirmish";
     if (g.lc) return "bayou";
+    if (g.custom) return "custom";
     if (g.daily) return "daily";
     if (g.endless) return "endless";
     if (g.story) return "story";
@@ -8739,10 +9031,11 @@
     if (g.pass || g.mode === "hot" || g.mode === "pass") return "pass";
     return "skirmish";
   }
-  const SL_MODE_NAME = { bayou: "Last Call", daily: "Daily", endless: "Endless Run", story: "Story", mission: "Mission", pass: "Pass & Play", skirmish: "Skirmish" };
+  const SL_MODE_NAME = { bayou: "Last Call", custom: "Arcade", daily: "Daily", endless: "Endless Run", story: "Story", mission: "Mission", pass: "Pass & Play", skirmish: "Skirmish" };
   function slLabel(g) {
     const m = slModeOf(g);
     if (m === "bayou") { const lm = g.lc && g.lc.mode; return "Last Call · " + (lm === "hot" ? "Pass & Play" : lm === "ai" ? "You + AI ally" : "Solo") + (g.lc && g.lc.night ? " · Night " + g.lc.night : ""); }
+    if (m === "custom") return "Arcade · " + ((g.custom && g.custom.name) || "Custom Map");
     if (m === "daily") {
       const a = g.fac && facName(g.fac.p), b = g.fac && facName(g.fac.e);
       return "Daily · " + ((g.daily && g.daily.dateKey) || "Today") + (a && b ? " · " + a + " vs " + b : "");
