@@ -23,6 +23,19 @@
 
   const PATCH_NOTES = [
     {
+      id: "u72", version: "7.3", date: "2026-12-26", title: "OT² 7.3: Choose Where Your Recruits Step Out", tag: "Feature",
+      summary: "Recruiting at O'Neill's Tavern or a Barracks now lets you tap the exact open hex where the new troop deploys, up to 2 hexes away, even when Foragers crowd the ring right next to it.",
+      bullets: [
+        "<b>Tap to deploy:</b> Tap a recruit card at your <b>Tavern</b> or a <b>Barracks</b> and every open hex you can deploy on glows emerald and antique gold with a small chevron (sapphire blue for Player 2 in Last Call co-op). Tap one to deploy there.",
+        "<b>2 hexes deep:</b> Deployment spots include <b>both</b> the ring next to the Tavern or Barracks <b>and</b> the ring 2 hexes out, so you can still recruit when Foragers or Scavengers crowd the hexes right beside it.",
+        "<b>Nothing spent until you pick:</b> <b>Cancel</b>, Escape, or tapping any other hex backs out without spending gold or provisions. If only one open hex is left, the troop deploys there right away.",
+        "<b>Respawns &amp; hires too:</b> Respawning <b>Warrior Black Momba</b>, hiring mercenaries at a Roadside Tavern and sellswords at the Sellsword Inn also let you pick the hex, and a <b>Hero</b> returning to the Tavern can be moved to another open hex within 2.",
+        "<b>Every mode:</b> Works in Solo, Story, Endless, Daily, Arcade Forge, Pass &amp; Play, Last Call Solo and <b>Last Call 2-player co-op</b>, where Player 2 picks a hex at the shared Tavern and pays from Player 2's own stash. The computer still recruits on its own.",
+        "Rules stay OT² v23 / Last Call v19. Saves, replays, online rooms and the Title screen (5 choices) are unchanged.",
+      ],
+      lesson: "basics", step: 3,
+    },
+    {
       id: "u71", version: "7.2.2", date: "2026-12-26", title: "OT² 7.2.2: Player 2 Can Use O'Neill's Tavern in Last Call Co-op", tag: "Fix",
       summary: "In Last Call 2-player co-op, Player 2 can now tap the shared O'Neill's Tavern on their turn to recruit survivors and build or upgrade, paying from their own stash.",
       bullets: [
@@ -694,6 +707,7 @@
         { title: "The goal", body: "Guard <b>your Tavern</b> (your heart) and topple the enemy's. If your heart falls, the kitchen closes and you lose. Every piece can <b>move once</b> and <b>act once</b> each turn, in either order. When you're done, tap <b>End Turn</b>.", tip: "The Ready counter and <b>Next unit</b> button find pieces that still have a move or action." },
         { title: "Moving", body: "Tap one of your pieces. <b>Gold hexes</b> show where it can go and <b>dashed rings</b> mark foes in reach. Forest and hills cost 2 move; water and crags block the way. Changed your mind? <b>Undo</b> (or <b>U</b> / <b>Ctrl+Z</b>) takes back a move.", tip: "Tap any empty hex to read the ground it stands on." },
         { title: "Gold & provisions", body: "Park a piece on a <b>gold mine</b> or <b>farmstead</b> to claim it; it pays a little every turn. The real money comes from <b>Foragers</b>: next to a mine they pick up gold each turn, then walk it home to your Tavern or a <b>Larder</b> to unload into your purse." },
+        { title: "Choose where recruits deploy (7.3)", added: "u72", body: "Tap your <b>Tavern</b> (or a <b>Barracks</b>) and pick a troop to recruit. If more than one hex is open, the open hexes <b>up to 2 hexes away</b> glow and the panel says <b>Tap a highlighted hex to deploy</b>. Tap the hex you want, closer to where that troop is needed. This works even when Foragers bringing materials home crowd the hexes right next to the Tavern, because the ring 2 hexes out counts too. Nothing is spent until you tap a hex; <b>Cancel</b> or tapping elsewhere backs out. Respawning Black Momba, hiring mercenaries and sellswords, and a returning Hero work the same way.", tip: "If only one open hex is left, the troop deploys there right away." },
         { title: "Supply & Provision Cellars", body: "Gold and provisions buy troops, but <b>supply</b> (the tankard) caps how many you can field. On new tables the cap is <b>50</b>, and every <b>Provision Cellar</b> your Forager builds adds <b>+6</b>.", tip: "Skirmish is a quick 18-turn table: highest score wins if no heart falls." },
         { title: "Winning", body: "Topple the enemy heart to win on the spot. Wild camps, ruins and the <b>Moss Troll</b> pay gold and hero XP along the way. From turn 31 it's <b>last orders</b>: every piece hits a little harder so long games end." },
         { title: "The title menu", body: "The Title screen has <b>5 choices</b>. <b>Play Solo</b> holds <b>Continue Your Game</b> (when a game is waiting), <b>Story Campaign</b> (Tavern Hub), <b>Endless Tavern Run</b>, <b>Versus Computer</b>, <b>Skirmish</b>, <b>Missions</b> and <b>Load Game</b>. <b>Multiplayer</b> holds <b>1v1 Online</b>, <b>2v2 Teams</b> and <b>3v1 Siege</b>. <b>Last Call</b> opens the zombie survival mode. <b>Load Game</b> opens your autosaves and manual save slots, with a gold count of saved games. <b>Guide &amp; Settings</b> holds <b>How to Play</b>, the <b>Tutorial</b>, <b>Patch Notes</b>, the <b>Leaderboard</b> and <b>Sound &amp; Music</b>. Tap <b>← Back</b> in any menu to return to the Title screen.", added: "u60" },

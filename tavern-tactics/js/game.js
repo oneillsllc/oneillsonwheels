@@ -716,6 +716,8 @@
 
   // ---------------- state ----------------
   let G = null, sel = null, mode = null, reachInfo = null, idSeq = 1;
+  let spawnMode = null; // 7.3: { kind: "train"|"btrain"|"momba"|"merc"|"hire"|"hero", type, at, elem, k, inn, spots, label, hero }
+  let heroBackPend = null; // 7.3: a Hero that just stepped back out of the Tavern and may be moved to another open hex within 2
   let pace = "normal", actor = null, netStop = null, netSeq = 0, recEvents = [];
   try { if (localStorage.getItem("onyx-pace") === "fast") pace = "fast"; } catch (e) {}
   const me = () => (G && G.localSide) || "p";
@@ -2856,6 +2858,21 @@
     }
     return null;
   }
+  // 7.3: every open hex 1 OR 2 hexes from the Tavern (or a Barracks) where a new troop may step out.
+  // Same ground rules as spawnSpot / barracksSpot (no water or crags, nothing standing there), but both rings at once,
+  // so a ring of Foragers unloading at the Tavern no longer blocks recruiting.
+  function spawnSpots(side, at, type) {
+    const a = at || heart(side); if (!a) return [];
+    const out = [];
+    for (let d = 1; d <= 2; d++) {
+      const opts = G.map.filter((t) => hexDist(t, a) === d && TER[t.t] && TER[t.t].cost < 9 && !unitAt(t.c, t.r));
+      if (at) opts.sort((x, y) => x.r - y.r || x.c - y.c);
+      else opts.sort((x, y) => (team(side) === "p" ? x.r - y.r : y.r - x.r) || x.c - y.c);
+      out.push(...opts);
+    }
+    return out;
+  }
+  const nearSpots = (a, maxd, minD) => G.map.filter((t) => hexDist(t, a) >= (minD || 0) && hexDist(t, a) <= maxd && TER[t.t] && TER[t.t].cost < 9 && !unitAt(t.c, t.r)).sort((x, y) => hexDist(x, a) - hexDist(y, a) || x.r - y.r || x.c - y.c);
   // ---- neutral camps (rules v4): hire at the Sellsword Inn, befriend the Hamlet and the Lodge
   function freeNear(a, maxd, pref) {
     for (let d = 1; d <= (maxd || 3); d++) {
@@ -2879,10 +2896,12 @@
     if (!freeNear(inn, 2)) return "No room by the inn";
     return "";
   }
-  function hire(side, inn, type, ev) {
-    if (!ev && hireWhy(side, inn, type)) return null;
+  const hireWhy2 = (side, inn, type) => { const w = hireWhy(side, inn, type); return w === "No room by the inn" && nearSpots(inn, 2, 1).length ? "" : w; };
+  function hire(side, inn, type, ev, pickSpot) {
+    if (!ev && hireWhy(side, inn, type) && !(pickSpot && !hireWhy2(side, inn, type))) return null;
     const cost = hireCost(side, type), P = G.P[side];
-    const spot = ev ? tileAt(ev.c, ev.r) : freeNear(inn, 2, (a, b) => Math.min(...G.units.filter((u) => u.side === side).map((u) => hexDist(u, a))) - Math.min(...G.units.filter((u) => u.side === side).map((u) => hexDist(u, b))));
+    let spot = ev ? tileAt(ev.c, ev.r) : freeNear(inn, 2, (a, b) => Math.min(...G.units.filter((u) => u.side === side).map((u) => hexDist(u, a))) - Math.min(...G.units.filter((u) => u.side === side).map((u) => hexDist(u, b))));
+    if (!ev && pickSpot) { const ps = nearSpots(inn, 2, 1).find((x) => x.c === pickSpot.c && x.r === pickSpot.r); if (ps) spot = ps; }
     if (!spot || unitAt(spot.c, spot.r)) return null;
     P.gold -= cost[0]; P.prov -= cost[1]; gOut(side, cost[0]); { const s16 = stOf(side); if (s16) s16.raised++; }
     inn.last = Object.assign({}, inn.last || {}, { [side]: G.turn });
@@ -2946,13 +2965,15 @@
     if (!unitAt(Rt, mid) && TER[tileAt(Rt, mid).t].cost < 9) addCamp("hamlet", Rt, mid);
   }
   function canAfford(side, cost) { const P = G.P[side]; return P.gold >= cost[0] && P.prov >= cost[1]; }
-  function train(side, type, at, elem) {
+  function train(side, type, at, elem, pickSpot) {
     const b = ub(side, type), P = G.P[side];
     if (!canAfford(side, b.cost)) return null;
     if (!reqOk(side, b)) return null;
     if (supplyUsed(side) + b.sup > supplyCap(side)) return null;
     if (at && (at.type !== "barracks" || at.side !== side || !G.units.includes(at) || type === "forager")) return null;
-    const spot = at ? barracksSpot(at) : spawnSpot(side); if (!spot) return null;
+    let spot = at ? barracksSpot(at) : spawnSpot(side);
+    if (pickSpot) { const ps = spawnSpots(side, at, type).find((t) => t.c === pickSpot.c && t.r === pickSpot.r); if (ps) spot = ps; else if (!spot) return null; }
+    if (!spot) return null;
     P.gold -= b.cost[0]; P.prov -= b.cost[1]; gOut(side, b.cost[0]);
     const u = makeUnit(side, type, spot.c, spot.r, { moved: true, acted: true });
     if (rv21() && type === "mage") u.elem = (elem && MAGE_ELEMS.includes(elem)) ? elem : (side === me() ? trainMageElem : aiPickElem(side));
@@ -3147,6 +3168,7 @@
         if (s) {
           const hr = P.hero; hr.hp = hr.mhp; hr.c = s.c; hr.r = s.r; hr.moved = hr.acted = false; hr.buff = {}; hr.cd = {}; hr.stun = 0;
           G.units.push(hr);
+          if (side === me() && !isBot(side) && !G.replaying) heroBackPend = hr;
           if (sideFriend(side)) { log(`${heroName(side)} is back on their feet.`, "good"); ring(s.c, s.r, "#f0d48e"); }
         } else P.heroDown = 1;
       }
@@ -3277,12 +3299,13 @@
     const who = G.lc ? lcWho() : clanOf(me()) ? `Your move, ${clanOf(me())}` : team(me()) === "p" ? "Your move, adventurer" : "Your move, Gourmand";
     await banner(`Turn ${G.turn}`, who, 1000);
     if (rv12() && G.P[me()] && G.P[me()].boonPend) { await resolveBoon(me()); if (isNetRoom()) netSave(); }
+    offerHeroSpot();
     if (autoplayP) setTimeout(() => autoTurn(), 30);
   }
   async function endTurn() {
     if (!G || G.busy || G.over || G.side !== me()) return;
     undoReset("Your turn is over.");
-    sel = null; mode = null; reachInfo = null; tileInfo = null;
+    sel = null; mode = null; spawnMode = null; heroBackPend = null; reachInfo = null; tileInfo = null;
     await run(async () => {
       await structuresFire(me());
       if (G.over) { await netMaybeFinish(); return; }
@@ -4187,7 +4210,7 @@
   function ensureGameArt() {
     if (gameArtLoaded) return;
     gameArtLoaded = true;
-    Art.load({ tavern: "img/tavern-mini.webp?v=u71", flag: "img/oneills-flag-logo.webp?v=u71", smithy: "img/smithy-mini.webp?v=u71", cellar: "img/cellar-mini.webp?v=u71", momba: "img/momba-mini.webp?v=u71", ntav: "img/roadside-tavern-mini.webp?v=u71" });
+    Art.load({ tavern: "img/tavern-mini.webp?v=u72", flag: "img/oneills-flag-logo.webp?v=u72", smithy: "img/smithy-mini.webp?v=u72", cellar: "img/cellar-mini.webp?v=u72", momba: "img/momba-mini.webp?v=u72", ntav: "img/roadside-tavern-mini.webp?v=u72" });
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
@@ -4676,6 +4699,22 @@
       else for (const o of habTargets(sel, mode.ab)) ovAt(o.c, o.r, () => { const p = center(o.c, o.r); hexOutline(p.x, p.y, R - 4, `rgba(127,227,162,${0.16 + 0.14 * pulse})`, "rgba(0,0,0,0.55)", 4.5); hexOutline(p.x, p.y, R - 4, null, "rgba(159,240,190,0.95)", 2.2); });
     }
     if (mode && mode.kind === "build") for (const t of buildSpots()) ovAt(t.c, t.r, () => { const p = center(t.c, t.r); hexOutline(p.x, p.y, R - 4, `rgba(210,172,92,${0.16 + 0.14 * pulse})`, "rgba(0,0,0,0.55)", 4.5); hexOutline(p.x, p.y, R - 4, null, "rgba(240,212,142,0.95)", 2.2); });
+    if (spawnMode && G.side === me()) {
+      const sap = me() === "q" && !!(G.lc || G.teams); // Player 2 in Last Call co-op / team games: sapphire blue
+      const fill = sap ? `rgba(47,111,214,${0.26 + 0.14 * pulse})` : `rgba(46,160,104,${0.24 + 0.14 * pulse})`;
+      const rim = sap ? `rgba(150,196,255,${0.75 + 0.25 * pulse})` : `rgba(127,227,162,${0.75 + 0.25 * pulse})`;
+      for (const t of spawnMode.spots) ovAt(t.c, t.r, () => {
+        const p = center(t.c, t.r);
+        hexOutline(p.x, p.y, R - 3, fill, "rgba(0,0,0,0.55)", 5);
+        hexOutline(p.x, p.y, R - 3, null, "rgba(240,212,142,0.95)", 3.2);
+        hexOutline(p.x, p.y, R - 7, null, rim, 2);
+        // small deployment chevron (down arrow), no shadowBlur
+        const cy = p.y + 1, w = Math.max(5, R * 0.22);
+        ctx.beginPath(); ctx.moveTo(p.x - w, cy - w * 0.7); ctx.lineTo(p.x, cy + w * 0.5); ctx.lineTo(p.x + w, cy - w * 0.7);
+        ctx.lineWidth = 4.5; ctx.strokeStyle = "rgba(6,10,8,0.8)"; ctx.lineJoin = "round"; ctx.stroke();
+        ctx.lineWidth = 2.4; ctx.strokeStyle = "#fff4cf"; ctx.stroke();
+      });
+    }
     const myTurn = G.side === me() && !G.busy;
     if (sel && reachInfo && myTurn) for (const [k] of reachInfo.res) { const c = k % COLS, r = (k / COLS) | 0; ovAt(c, r, () => { const p = center(c, r); hexOutline(p.x, p.y, R - 4, "rgba(240,212,142,0.34)", "rgba(0,0,0,0.5)", 4.5); hexOutline(p.x, p.y, R - 4, null, "rgba(255,236,170,0.98)", 2.4); }); }
     const tgts = sel && isMine(sel) && !sel.acted && myTurn && UT[sel.type].atk && !isBld(sel) ? (mode && mode.kind === "hab" ? (habFoes(sel, mode.ab) ? habTargets(sel, mode.ab) : []) : mode && mode.kind === "uab" ? uabTargets(sel, mode.ab) : targetsFrom(sel)) : [];
@@ -5151,9 +5190,76 @@
     if (b.dataset.cp === "cancel") { hidePreview(); Snd.play("click"); return; }
     if (G && !G.busy && G.side === me() && G.units.includes(a) && G.units.includes(d) && !a.acted && targetsFrom(a).includes(d)) confirmAttack(a, d); else hidePreview();
   }, true);
+  // ---------------- 7.3: tap-to-choose deployment hex ----------------
+  const spawnAnchor = (sm) => sm.kind === "btrain" ? sm.at : sm.kind === "merc" ? G.map.find((x) => key(x.c, x.r) === sm.k) : sm.kind === "hire" ? sm.inn : heart(me());
+  function spawnLabel(type, side) { const b = UT[type]; return b ? nameFor(ub(side, type) || b, side) : type; }
+  function deploySpots(kind, type, at, k, inn) {
+    if (kind === "merc") { const t = G.map.find((x) => key(x.c, x.r) === k); return t ? mercSpots(t) : []; }
+    if (kind === "hire") return inn ? nearSpots(inn, 2, 1) : [];
+    return spawnSpots(me(), kind === "btrain" ? at : null, type);
+  }
+  function finishDeploy(u, sm) {
+    spawnMode = null;
+    if (u && G.units.includes(u)) { sel = u; tileInfo = null; reachInfo = null; focus(u.c, u.r); }
+    updateUI();
+    if (isNetRoom()) netSave();
+  }
+  function placeSpawn(sm, spot) {
+    const side = me();
+    let u = null;
+    if (sm.kind === "train") { lockUndo("You trained a troop since then, so earlier moves are locked in."); u = train(side, sm.type, null, sm.elem, spot); }
+    else if (sm.kind === "btrain") { const b = byId(sm.atId); if (b) { lockUndo("You trained a troop since then, so earlier moves are locked in."); u = train(side, sm.type, b, sm.elem, spot); } }
+    else if (sm.kind === "momba") { lockUndo("You called Black Momba back since then."); u = mombaRespawn(side, spot); }
+    else if (sm.kind === "merc") { lockUndo("You hired a tavern mercenary since then."); u = hireMerc(side, sm.type, sm.k, null, spot); }
+    else if (sm.kind === "hire") { const inn = byId(sm.innId); if (inn) { lockUndo("You hired a sellsword since then, so earlier moves are locked in."); u = hire(side, inn, sm.type, null, spot); } }
+    else if (sm.kind === "hero") {
+      const hr = sm.hero;
+      if (hr && G.units.includes(hr) && spot && (spot.c === hr.c && spot.r === hr.r || !unitAt(spot.c, spot.r))) { hr.c = spot.c; hr.r = spot.r; ring(spot.c, spot.r, "#f0d48e"); computeVis(); }
+      u = hr;
+    }
+    finishDeploy(u, sm);
+    return u;
+  }
+  // Human pressed a recruit / respawn / hire button. Nothing is spent until a hex is chosen.
+  function beginSpawn(kind, type, opt) {
+    opt = opt || {};
+    spawnMode = null; mode = null; heroBackPend = null;
+    const side = me();
+    const spots = deploySpots(kind, type, opt.at, opt.k, opt.inn);
+    const label = kind === "momba" ? "Warrior Black Momba" : spawnLabel(type, side);
+    const sm = { kind, type, at: opt.at || null, atId: opt.at ? opt.at.id : undefined, elem: opt.elem, k: opt.k, inn: opt.inn || null, innId: opt.inn ? opt.inn.id : undefined, spots, label };
+    if (!spots.length) { log("No open hex within 2 of the " + (kind === "btrain" ? "Barracks" : kind === "hire" ? "inn" : "Tavern") + " to deploy <b>" + label + "</b>.", "warn"); updateUI(); return null; }
+    if (spots.length === 1) return placeSpawn(sm, spots[0]);
+    sel = null; reachInfo = null; tileInfo = null;
+    spawnMode = sm;
+    const a = spawnAnchor(sm); if (a) focus(a.c, a.r);
+    Snd.play("select");
+    updateUI();
+    return null;
+  }
+  function offerHeroSpot() {
+    const hr = heroBackPend; heroBackPend = null;
+    if (!hr || !G || G.over || !G.units.includes(hr) || hr.side !== me() || isBot(me()) || autoplayP) return;
+    const spots = spawnSpots(me()).filter((t) => !(t.c === hr.c && t.r === hr.r));
+    const here = tileAt(hr.c, hr.r); if (here) spots.unshift(here);
+    if (spots.length < 2) return;
+    mode = null; sel = null; reachInfo = null; tileInfo = null;
+    spawnMode = { kind: "hero", type: "hero", hero: hr, spots, label: heroName(me()) };
+    focus(hr.c, hr.r);
+    updateUI();
+  }
+  function spawnTap(h) {
+    const sm = spawnMode;
+    if (!sm || !G || G.side !== me()) { spawnMode = null; return; }
+    const spot = h && sm.spots.find((t) => t.c === h.c && t.r === h.r && (sm.kind === "hero" && sm.hero && t.c === sm.hero.c && t.r === sm.hero.r || !unitAt(t.c, t.r)));
+    if (spot) { placeSpawn(sm, spot); return; }
+    spawnMode = null; Snd.play("click"); updateUI(); // tapped elsewhere: cancel, nothing spent
+  }
+
   async function tap(sx, sy, hx) {
     const pv = cpv; if (cpv) hidePreview();
     if (!G || G.over || G.side !== me()) {
+      spawnMode = null;
       if (G && !G.over && !G.busy) {
         const w = toWorld(sx, sy), h = hx || pick(w.x, w.y);
         if (!h) { selectUnit(null); return; }
@@ -5165,6 +5271,7 @@
     }
     if (G.busy) return;
     const w = toWorld(sx, sy), h = hx || pick(w.x, w.y);
+    if (spawnMode) { spawnTap(h); return; }
     if (!h) { selectUnit(null); return; }
     const t = tileAt(h.c, h.r);
     let o = unitAt(h.c, h.r);
@@ -5219,7 +5326,7 @@
       padTo(c, r);
     },
     async cursorTap() { if (!padCur) { padCur = padHome(); padTo(padCur.c, padCur.r); return; } const p = center(padCur.c, padCur.r), sc = toScreen(p.x, p.y); await tap(sc.x, sc.y); if (sel && G.units.includes(sel)) padCur = { c: sel.c, r: sel.r }; },
-    cancelOrUndo() { if (mode) { mode = null; updateUI(); return; } if (sel) { selectUnit(null); return; } if (!undoMove() && typeof undoTip === "function") undoTip(); },
+    cancelOrUndo() { if (spawnMode) { spawnMode = null; updateUI(); return; } if (mode) { mode = null; updateUI(); return; } if (sel) { selectUnit(null); return; } if (!undoMove() && typeof undoTip === "function") undoTip(); },
     nextReady() { if (!G || G.busy) return; nextUnit(); if (sel) padCur = { c: sel.c, r: sel.r }; },
     endTurn() { if (G && !G.busy && G.side === me()) askEndTurn(); },
     cycle(d) { if (!G || G.busy) return; const L = padMyUnits(); if (!L.length) return; const i = sel ? L.indexOf(sel) : -1, u = L[((i + d) % L.length + L.length) % L.length]; selectUnit(u); padCur = { c: u.c, r: u.r }; const p = center(u.c, u.r); camTween(p.x, p.y); },
@@ -5371,7 +5478,12 @@
       ? (isOnline() ? `${armyName(them())} moves` : `${folk("e")} moves`)
       : (G.busy ? "Rolling…" : (isOnline() ? "Waiting for your opponent…" : `${folk("e")} moves`));
     const waitSub = isBot(G.side) ? (G.busy || G.replaying ? "The computer is taking the table." : "Waiting for the computer…") : awayNow ? "They look away from the table. They can rejoin by reopening the link." : G.busy || G.replaying ? "Watch the table." : (isTeams() ? (sideFriend(G.side) ? "Your ally is planning. You're up after the rivals." : "You'll move in turn.") : "You'll move when they end their turn.");
-    if (mode && mode.kind === "build") {
+    if (spawnMode && G.side === me()) {
+      const sm = spawnMode, where = sm.kind === "btrain" ? "Barracks" : sm.kind === "hire" ? "inn" : "Tavern";
+      h = sm.kind === "hero"
+        ? `<div class="p-head"><div><h3>${sm.label} is back on their feet</h3><p class="sub spawn-prompt">Tap a highlighted hex within 2 of the Tavern to place <b>${sm.label}</b>, or keep where they stand.</p></div></div><div class="acts"><button data-act="spawn-cancel">Keep this spot</button></div>`
+        : `<div class="p-head"><div><h3>Deploy ${sm.label}</h3><p class="sub spawn-prompt">Tap a highlighted hex to deploy <b>${sm.label}</b>. Open hexes up to 2 away from the ${where} glow. Nothing is spent until you pick.</p></div></div><div class="acts"><button data-act="spawn-cancel">Cancel</button></div>`;
+    } else if (mode && mode.kind === "build") {
       h = `<div class="p-head"><div><h3>Place the ${nameFor(UT[mode.type], me())}</h3><p class="sub">Tap a glowing hex near your heart.</p></div></div><div class="acts"><button data-act="cancel">Cancel</button></div>`;
     } else if (!u) {
       if (tileInfo) {
@@ -5407,7 +5519,7 @@
       const isWrenUnit = !!(u.captive || /wren/i.test(uname(u)));
       const pKey = !G.lc && isWrenUnit ? "wren" : (!G.lc && u.type === "hero" ? (facOf(u.side) || "humans") : "");
       const img = pKey
-        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u71" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
+        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u72" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
         : (u.type === "heart" ? "" : tokenImg(u.side, u.type));
       h = `<div class="p-head">${img}<div><h3>${uname(u)}</h3><p class="sub role-line">${roleTxt(u)}${ownerPillHTML(u)}</p><p class="sub">${who}${status}${lvl}</p></div></div>${mine && !isBld(u) ? maLine(u) : ""}${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
       if (rv23() && u.relic && RELICS[u.relic]) { const RL = RELICS[u.relic]; h += `<p class="relic-line"><b>◆ ${RL.name}</b> (${RL.kind}) <i>${RL.desc}</i></p>`; }
@@ -5483,7 +5595,7 @@
       const near = nearCamp(my, u);
       h += `<p class="sub">${near ? "Your piece is at the door. Pick a sellsword:" : "Move one of your pieces next to the inn to hire."}${G.units.some((x) => x.type === "lodge" && x.ally === my) ? " Ranger Lodge friends pay 20% less." : ""}</p><div class="cards">`;
       for (const t of HIRES) {
-        const b = UT[t], why = myTurn ? hireWhy(my, u, t) : "Wait for your turn";
+        const b = UT[t], why = myTurn ? hireWhy2(my, u, t) : "Wait for your turn";
         h += `<button class="card" data-act="hire-${t}" ${why ? "disabled" : ""}>${tokenImg(my, t)}<span class="c-name">${nameFor(b, my)}</span><span class="c-cost">${costTxt(hireCost(my, t))} · ${icon("sup")}${b.sup}</span><span class="c-desc">${why && why !== "Move a piece next to the inn" ? `${why}. ` : ""}${b.desc}</span></button>`;
       }
       h += `</div>`;
@@ -5499,7 +5611,7 @@
     return h;
   }
   function trainCards(list, pre, at) {
-    const P = G.P[me()], spot = at ? barracksSpot(at) : true;
+    const P = G.P[me()], spot = at ? spawnSpots(me(), at).length > 0 : spawnSpots(me()).length > 0;
     let h = "";
     if (rv21() && list.includes("mage")) {
       h += `<div class="elem-pick in-panel" role="group" aria-label="Recruit mage element"><span class="elem-lbl">Mage Element (locked on hire):</span><div class="elem-pills">${MAGE_ELEMS.map((k) => `<button type="button" class="epill e-${k}${trainMageElem === k ? " on" : ""}" data-act="melem-${k}" aria-pressed="${trainMageElem === k}">${DTN[k]}</button>`).join("")}</div></div>`;
@@ -5510,7 +5622,7 @@
       if (rv5() && facOf(me())) { const g = b.req === "hall" ? "Great Hall" : b.req === "smithy" ? (isLC() ? "Workshop" : "Smithy") : b.req === "watch" ? "Watchtower" : "Basics"; if (g !== grp) { grp = g; h += `<p class="c-group">${g}${g === "Basics" ? "" : reqOk(me(), b) ? " · open" : " · locked"}</p>`; } }
       const full = supplyUsed(me()) + b.sup > supplyCap(me());
       const ok = !locked && !full && !!spot && canAfford(me(), b.cost) && !G.busy && G.side === me();
-      h += `<button class="card${locked ? " locked" : ""}" data-act="${pre}${t}" ${ok ? "" : "disabled"} title="${nameFor(b, me())}: ${b.desc || ""}">${tokenImg(me(), t)}<span class="c-name">${nameFor(b, me())}</span><span class="c-cost">${costTxt(b.cost)} · ${icon("sup")}${b.sup}</span><span class="c-desc">${locked ? (b.req === "smithy" ? (isLC() ? "Needs the Workshop. " : "Needs a Smithy. ") : b.req === "watch" ? "Needs a Watchtower. " : "Needs the Great Hall. ") + (rv5() ? b.desc.replace(/ Needs (the Great Hall|a Smithy)\.$/, "") : "") : full ? "Not enough supply. Build a Larder." : !spot ? "No open hex next to the Barracks." : b.desc}</span></button>`;
+      h += `<button class="card${locked ? " locked" : ""}" data-act="${pre}${t}" ${ok ? "" : "disabled"} title="${nameFor(b, me())}: ${b.desc || ""}">${tokenImg(me(), t)}<span class="c-name">${nameFor(b, me())}</span><span class="c-cost">${costTxt(b.cost)} · ${icon("sup")}${b.sup}</span><span class="c-desc">${locked ? (b.req === "smithy" ? (isLC() ? "Needs the Workshop. " : "Needs a Smithy. ") : b.req === "watch" ? "Needs a Watchtower. " : "Needs the Great Hall. ") + (rv5() ? b.desc.replace(/ Needs (the Great Hall|a Smithy)\.$/, "") : "") : full ? "Not enough supply. Build a Larder." : !spot ? (at ? "No open hex within 2 of the Barracks." : "No open hex within 2 of the Tavern.") : b.desc}</span></button>`;
     }
     return h + `</div>`;
   }
@@ -5530,7 +5642,7 @@
     if (panelTab === "train") {
       h += trainCards(roster(me()), "train-", null);
       h += tavern44HTML();
-      if (rv16() && P.mb) { const ok = P.gold >= 100 && !G.busy && !!spawnSpot(me()); h += '<p class="c-group">Champion</p><div class="cards"><button class="card" data-act="momba-respawn" ' + (ok ? "" : "disabled") + ">" + tokenImg(me(), "momba") + '<span class="c-name">Warrior Black Momba</span><span class="c-cost">' + costTxt([100, 0]) + '</span><span class="c-desc">Respawn your champion at the Tavern. Ready next turn.</span></button></div>'; }
+      if (rv16() && P.mb) { const ok = P.gold >= 100 && !G.busy && spawnSpots(me()).length > 0; h += '<p class="c-group">Champion</p><div class="cards"><button class="card" data-act="momba-respawn" ' + (ok ? "" : "disabled") + ">" + tokenImg(me(), "momba") + '<span class="c-name">Warrior Black Momba</span><span class="c-cost">' + costTxt([100, 0]) + '</span><span class="c-desc">Respawn your champion at the Tavern. Ready next turn.</span></button></div>'; }
     } else if (panelTab === "build") {
       h += `<div class="cards">`;
       const spots = buildSpots().length;
@@ -5564,22 +5676,23 @@
     if (!b || b.disabled || !G || G.busy || G.side !== me()) return;
     const a = b.dataset.act;
     Snd.play("click");
-    if (a === "cancel") { mode = null; sel = heart(me()); updateUI(); return; }
-    if (a.startsWith("btrain-") && sel && sel.type === "barracks") { lockUndo("You trained a troop since then, so earlier moves are locked in."); train(me(), a.slice(7), sel); updateUI(); if (isNetRoom()) netSave(); return; }
-    if (a.startsWith("train-")) { lockUndo("You trained a troop since then, so earlier moves are locked in."); train(me(), a.slice(6)); updateUI(); if (isNetRoom()) netSave(); return; }
-    if (a.startsWith("build-")) { mode = { kind: "build", type: a.slice(6) }; reachInfo = null; sel = null; updateUI(); return; }
+    if (a === "spawn-cancel") { spawnMode = null; updateUI(); return; }
+    if (a === "cancel") { spawnMode = null; mode = null; sel = heart(me()); updateUI(); return; }
+    if (a.startsWith("btrain-") && sel && sel.type === "barracks") { beginSpawn("btrain", a.slice(7), { at: sel, elem: trainMageElem }); return; }
+    if (a.startsWith("train-")) { beginSpawn("train", a.slice(6), { elem: trainMageElem }); return; }
+    if (a.startsWith("build-")) { spawnMode = null; mode = { kind: "build", type: a.slice(6) }; reachInfo = null; sel = null; updateUI(); return; }
     if (a === "hall") { lockUndo("You opened the Great Hall since then."); upgradeHall(me()); updateUI(); if (isNetRoom()) netSave(); return; }
     if (a.startsWith("supsel-")) { supSel = a.slice(7); renderPanel(); return; }
     if (a.startsWith("supdt-")) { supDT = a.slice(6); renderPanel(); return; }
     if (a.startsWith("melem-")) { const ek = a.slice(6); if (MAGE_ELEMS.includes(ek)) trainMageElem = ek; renderPanel(); return; }
     if (a.startsWith("sup-")) { lockUndo("You bought a Smithy upgrade since then."); buySup(me(), supSel, a.slice(4), supDT); updateUI(); if (isNetRoom()) netSave(); return; }
     if (a.startsWith("lcbuy-")) { lcBuy(me(), a.slice(6)); updateUI(); return; }
-    if (a === "momba-respawn") { lockUndo("You called Black Momba back since then."); mombaRespawn(me()); updateUI(); if (isNetRoom()) netSave(); return; }
+    if (a === "momba-respawn") { beginSpawn("momba", "momba"); return; }
     if (a === "gtav") { lockUndo("You raised the Grand Tavern since then."); upgradeGT(me()); updateUI(); if (isNetRoom()) netSave(); return; }
     if (a === "round") { lockUndo("You bought a round since then."); buyRound(me()); updateUI(); if (isNetRoom()) netSave(); return; }
-    if (a.startsWith("merc-")) { lockUndo("You hired a tavern mercenary since then."); const pp = a.split("-"); hireMerc(me(), pp[1], +pp[2]); updateUI(); if (isNetRoom()) netSave(); return; }
+    if (a.startsWith("merc-")) { const pp = a.split("-"); beginSpawn("merc", pp[1], { k: +pp[2] }); return; }
     if (a.startsWith("tup-")) { lockUndo("You upgraded the tavern since then."); tavernUp(me(), a.slice(4)); updateUI(); if (isNetRoom()) netSave(); return; }
-    if (a.startsWith("hire-") && sel && isCamp(sel)) { lockUndo("You hired a sellsword since then, so earlier moves are locked in."); hire(me(), sel, a.slice(5)); updateUI(); if (isNetRoom()) netSave(); return; }
+    if (a.startsWith("hire-") && sel && isCamp(sel)) { beginSpawn("hire", a.slice(5), { inn: sel }); return; }
     if (a === "tribute" && sel && isCamp(sel)) { lockUndo("You befriended a camp since then, so earlier moves are locked in."); tribute(me(), sel); updateUI(); if (isNetRoom()) netSave(); return; }
     if (a.startsWith("visit-") && rv23()) { const nn = byId(+a.slice(6)); if (nn && nn.npc) { selectUnit(nn); } return; }
     if (a.startsWith("npc-pick-") && rv23() && sel && sel.npc) { npcPickUid = +a.slice(9); renderPanel(); return; }
@@ -5851,7 +5964,7 @@
     if (e.key === "u" || e.key === "U") { e.preventDefault(); if (!undoMove()) undoTip(); return; }
     if (e.key === "Enter") { e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); askEndTurn(); }
     if (e.key === "Tab" || e.key === "n" || e.key === "N") { e.preventDefault(); if (!G.busy) nextUnit(); }
-    if (e.key === "Escape") { mode = null; selectUnit(null); }
+    if (e.key === "Escape") { spawnMode = null; mode = null; selectUnit(null); }
     if (window.OnyxBattle && OnyxBattle.active) return;
     if (e.key === "+" || e.key === "=") { e.preventDefault(); zoomBy(1.25); }
     else if (e.key === "-" || e.key === "_") { e.preventDefault(); zoomBy(0.8); }
@@ -6878,10 +6991,20 @@
     const b = UT[type];
     return rv19() && !!t && !!t.tav && t.owner === side && MERCS.includes(type) && t.hT !== G.turn && canAfford(side, b.hire) && supplyUsed(side) + (b.sup || 0) <= supplyCap(side) && !!mercSpot(t);
   }
-  function hireMerc(side, type, k, R0) {
+  const mercSpots = (t) => nearSpots(t, 2);
+  // 7.3: same checks as mercOk, but room within 2 hexes counts
+  function mercOk2(side, type, t) {
+    const b = UT[type];
+    return rv19() && !!t && !!t.tav && t.owner === side && MERCS.includes(type) && t.hT !== G.turn && canAfford(side, b.hire) && supplyUsed(side) + (b.sup || 0) <= supplyCap(side) && !!mercSpots(t).length;
+  }
+  function hireMerc(side, type, k, R0, pickSpot) {
     const t = G.map.find((x) => key(x.c, x.r) === k);
-    if (!t || (!R0 && !mercOk(side, type, t))) return null;
-    const b = UT[type], sp = R0 ? { c: R0.c, r: R0.r } : mercSpot(t); if (!sp || unitAt(sp.c, sp.r)) return null;
+    if (!t) return null;
+    if (!R0 && !mercOk(side, type, t) && !(pickSpot && mercOk2(side, type, t))) return null;
+    const b = UT[type];
+    let sp = R0 ? { c: R0.c, r: R0.r } : mercSpot(t);
+    if (!R0 && pickSpot) { const ps = mercSpots(t).find((x) => x.c === pickSpot.c && x.r === pickSpot.r); if (ps) sp = ps; }
+    if (!sp || unitAt(sp.c, sp.r)) return null;
     const P = G.P[side]; P.gold -= b.hire[0]; P.prov -= b.hire[1]; gOut(side, b.hire[0]); t.hT = G.turn;
     const u = makeUnit(side, type, sp.c, sp.r, { moved: true, acted: true });
     rec({ type: "merc", side, typ: type, k, c: sp.c, r: sp.r, id: u.id });
@@ -7007,7 +7130,7 @@
     for (const t of G.map) if (t.tav && t.owner === me()) {
       const k = key(t.c, t.r);
       h += '<p class="c-group">Roadside Tavern mercenaries' + (t.hT === G.turn ? " · one hire a turn: come back next turn" : "") + '</p><div class="cards">';
-      for (const ty of MERCS) { const b = UT[ty], ok = mercOk(me(), ty, t) && !G.busy; h += '<button class="card" data-act="merc-' + ty + "-" + k + '" ' + (ok ? "" : "disabled") + ">" + tokenImg(me(), ty) + '<span class="c-name">' + nameFor(b, me()) + '</span><span class="c-cost">' + costTxt(b.hire) + '</span><span class="c-desc">' + b.desc + "</span></button>"; }
+      for (const ty of MERCS) { const b = UT[ty], ok = mercOk2(me(), ty, t) && !G.busy; h += '<button class="card" data-act="merc-' + ty + "-" + k + '" ' + (ok ? "" : "disabled") + ">" + tokenImg(me(), ty) + '<span class="c-name">' + nameFor(b, me()) + '</span><span class="c-cost">' + costTxt(b.hire) + '</span><span class="c-desc">' + b.desc + "</span></button>"; }
       h += "</div>";
     }
     return h;
@@ -7080,9 +7203,11 @@
     m.hidden = false; m.classList.remove("go"); void m.offsetWidth; m.classList.add("go");
     return new Promise((res) => { const done = () => { m.hidden = true; m.removeEventListener("click", done); res(); }; m.addEventListener("click", done); setTimeout(done, window.__onyxNoAnim ? 0 : pace === "fast" ? 1500 : 2600); });
   }
-  function mombaRespawn(side) {
+  function mombaRespawn(side, pickSpot) {
     const P = G.P[side]; if (!rv16() || !P.mb || P.gold < 100) return null;
-    const sp = spawnSpot(side); if (!sp) return null;
+    let sp = spawnSpot(side);
+    if (pickSpot) { const ps = spawnSpots(side).find((t) => t.c === pickSpot.c && t.r === pickSpot.r); if (ps) sp = ps; }
+    if (!sp) return null;
     P.gold -= 100; P.mb = 0; gOut(side, 100);
     const u = makeUnit(side, "momba", sp.c, sp.r, { moved: true, acted: true });
     mombaScale(u); u.hp = u.mhp;
@@ -7373,7 +7498,7 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u71", smithy: "img/smithy-mini.webp?v=u71", larder: "img/cellar-mini.webp?v=u71" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u72", smithy: "img/smithy-mini.webp?v=u72", larder: "img/cellar-mini.webp?v=u72" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================
@@ -8912,7 +9037,7 @@
       if (!a || !d) return;
       a.acted = true;
       await attack(a, d, { adv: ev.adv, extra: ev.extra, stun: ev.stun, pen: ev.pen, pin: ev.pin, ow: !!ev.ow, noCtr: !!ev.ow, ...(ev.x15 || {}), rec: ev });
-    } else if (ev.type === "ow") { const u = byId(ev.id); if (u) { focus(u.c, u.r); armOverwatch(u, true); await paceWait(); } } else if (ev.type === "train") { train(ev.side, ev.typ, ev.at ? byId(ev.at) : null, ev.elem); await paceWait(); }
+    } else if (ev.type === "ow") { const u = byId(ev.id); if (u) { focus(u.c, u.r); armOverwatch(u, true); await paceWait(); } } else if (ev.type === "train") { train(ev.side, ev.typ, ev.at ? byId(ev.at) : null, ev.elem, ev.c !== undefined ? { c: ev.c, r: ev.r } : null); await paceWait(); }
     else if (ev.type === "boon") { applyBoon(ev.side, ev.k); await paceWait(); }
     else if (ev.type === "sup") { buySup(ev.side, ev.typ, ev.k, ev.dt); await paceWait(); }
     else if (ev.type === "momba") { if (!unitAt(ev.c, ev.r)) { const u = makeUnit(ev.side, "momba", ev.c, ev.r, { moved: true, acted: true }); mombaScale(u); u.hp = u.mhp; if (G.P[ev.side]) G.P[ev.side].mb = 0; focus(ev.c, ev.r); ring(ev.c, ev.r, "#f0d48e"); } await paceWait(); }
@@ -9008,6 +9133,7 @@
       if (sel && isMine(sel) && !sel.acted && myTurn && UT[sel.type].atk && !isBld(sel)) o.tgt = mode && mode.kind === "hab" ? (habFoes(sel, mode.ab) ? habTargets(sel, mode.ab) : []) : mode && mode.kind === "uab" ? uabTargets(sel, mode.ab) : targetsFrom(sel);
       if (mode && mode.kind === "fbuild" && sel && G.units.includes(sel)) for (const t of fbSpots(sel, mode.type)) o.gold.push(key(t.c, t.r));
       if (mode && mode.kind === "build") for (const t of buildSpots()) o.gold.push(key(t.c, t.r));
+      if (spawnMode && G.side === me()) for (const t of spawnMode.spots) o.green.push(key(t.c, t.r));
       if (mode && mode.kind === "hab" && sel && isMine(sel) && G.units.includes(sel) && !habFoes(sel, mode.ab)) {
         const A15 = abilDef(sel, mode.ab);
         if (A15.mode === "hex") for (const t of habSpots(sel, A15)) o.gold.push(key(t.c, t.r));
@@ -9027,6 +9153,7 @@
 
   // Test hooks only when ?test=1 is on the URL (not in normal play).
   if (/[?&]test=1(?:&|$)/.test(location.search) || (function () { try { return sessionStorage.getItem("onyx-test") === "1"; } catch (e) { return false; } })()) {
+    window.__onyxOW73 = { get spawnMode() { return spawnMode; }, spawnSpots, beginSpawn, tap, train, barracksSpot, spawnSpot, mombaRespawn, mercSpots, nearSpots };
     window.__onyxOW = { rvOW, rv21, rv22, rv23, RELICS, equipRelic, pickupLoot, placeNPCs, npcBuyRelic, npcBuyAlchemist, npcSageBless, mapSizePref, setMapSize, canOverwatch, armOverwatch, owCanTrigger, setHeroElem, myHeroElem, dtOf, train, setTrainElem: (e) => { if (MAGE_ELEMS.includes(e)) trainMageElem = e; } };
   window.__onyx = {
       get G() { return G; }, endTurn, start, nextUnit, heart, kill, endGame, center, toScreen, reach, unitAt, cam,
