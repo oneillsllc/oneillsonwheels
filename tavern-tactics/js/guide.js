@@ -23,6 +23,18 @@
 
   const PATCH_NOTES = [
     {
+      id: "u70", version: "7.2.1", date: "2026-12-26", title: "OT² 7.2.1: Tell Player 1 & Player 2 Apart in Last Call Co-op", tag: "Fix",
+      summary: "In Last Call 2-player co-op and every team game, Player 2 is now vivid sapphire blue instead of teal-green, and each piece carries a P1 / P2 owner badge.",
+      bullets: [
+        "<b>Player 2 is sapphire blue:</b> Player 2's survivors, bases, base rings and health bars are now vivid <b>sapphire / cobalt blue</b> instead of the old teal that looked almost the same as Player 1's emerald green. Player 1 stays emerald green, the horde stays murky and lilac, and neutrals stay slate and ivory.",
+        "<b>P1 / P2 owner badges:</b> In Last Call co-op (AI ally or hot-seat), 2v2 and 3v1, every piece shows a small <b>P1</b>, <b>P2</b>, <b>P3</b> or <b>P4</b> badge right beside its health bar, so you can see who controls each survivor at a glance.",
+        "<b>Owner pill in the unit panel:</b> Tap a piece and its faction line shows the same coloured <b>P1</b> / <b>P2</b> pill (for example <i>Survivors · P2</i>).",
+        "<b>Sapphire accents everywhere:</b> Player 2's miniature bases get a cool sapphire-silver rim, and Player 2's seat pip, turn banner and battle-scene plates use the same sapphire blue.",
+        "Rules stay OT² v23 / Last Call v19. Saves, online rooms and the Title screen (5 choices) are unchanged.",
+      ],
+      lesson: "lastcall",
+    },
+    {
       id: "u69", version: "7.2", date: "2026-12-24", title: "OT² 7.2: O'Neill's Arcade Forge (SC2-Style Map & Trigger Builder)", tag: "New",
       summary: "Build, script, play, and share StarCraft II-style custom maps, win conditions, and When → Then triggers right from your phone inside Play Solo → Map Forge & Arcade.",
       bullets: [
@@ -819,6 +831,7 @@
     {
       id: "lastcall", icon: "moon", title: "Last Call: Zombie Mode", blurb: "Survive the night at O'Neills: 19 classes, recruiting, bites, amputation, the vaccine and the radio", added: "4.1",
       steps: [
+        { title: "Who controls which survivor?", added: "u70", body: "In <b>Last Call co-op</b> (an AI ally or hot-seat with a friend), <b>Player 1</b> stands on <b>emerald green</b> bases and <b>Player 2</b> on vivid <b>sapphire blue</b> bases, with matching health bars. Every survivor also wears a small <b>P1</b> or <b>P2</b> badge beside its health bar, and the unit panel shows the same pill next to <i>Survivors</i>. The same badges appear in 2v2 and 3v1 team games." },
         { title: "Open the doors", body: "Tap <b>Last Call: Zombie Mode</b> on the title screen. Pick your <b>hero's class</b> (19 to choose from), who's with you (<b>Solo</b>, an <b>AI ally</b> or <b>hot-seat</b> with a friend), how many nights to survive (5, 7 or 10), the map and how bad it is out there.", tip: "Last Call has its own save slot. Your regular game's save is safe." },
         { title: "Eight classes", body: "<b>Soldier</b> (rifle, saves ammo), <b>Medic</b> (heals, cures bites), <b>Mechanic</b> (turrets, half-price barricades), <b>Scavenger</b> (fast, +50% loot), <b>Hunter</b> (bow, longer shooters), <b>Firefighter</b> (tough, fireproof crew), <b>Preacher</b> (holy light, steady at night) and <b>Chef</b>. Each class is a hero with 5 moves, plus a perk for every troop you raise." },
         { title: "The Chef's kitchen", body: "<b>Bayou Gumbo</b> heals everyone within 2 and gives bitten friends one more turn. <b>Jambalaya</b> gives the whole crew +2 damage. <b>Café Noir &amp; Beignets</b> give +2 to hit and +1 move. A <b>Crawfish Boil</b> gives +10 food, heals 6 and makes the crew Well Fed (+1 Armor). <b>Chef's Kiss</b> lands a guaranteed critical. The Chef also stretches breakfast: the crew eats half as much.", tip: "Gumbo on a bitten friend buys a turn to get them to O'Neill's Tavern for a cure kit." },

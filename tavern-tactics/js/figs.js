@@ -315,14 +315,16 @@
     }
     // outer metallic antique-gold beveled rim
     const mg = X.createLinearGradient(-r, -r, r, r);
-    mg.addColorStop(0, "#fff2c2"); mg.addColorStop(0.28, "#e2bf6b"); mg.addColorStop(0.65, "#9c7932"); mg.addColorStop(1, "#3f2e10");
+    // 7.2.1: Player 2 (q) gets a cool sapphire-silver rim so its base reads apart from Player 1's antique gold at phone zoom
+    if (s === "q") { mg.addColorStop(0, "#f2f9ff"); mg.addColorStop(0.28, "#b9dcff"); mg.addColorStop(0.65, "#5f86b8"); mg.addColorStop(1, "#14284a"); }
+    else { mg.addColorStop(0, "#fff2c2"); mg.addColorStop(0.28, "#e2bf6b"); mg.addColorStop(0.65, "#9c7932"); mg.addColorStop(1, "#3f2e10"); }
     X.fillStyle = mg; X.beginPath(); X.ellipse(0, 1, r * 1.02, r * 0.94, 0, 0, 7); X.fill();
     // crisp top-left specular gleam on rim
-    X.strokeStyle = "rgba(255,248,218,0.82)"; X.lineWidth = 1.1; X.beginPath(); X.ellipse(0, 0.7, r * 0.97, r * 0.89, 0, Math.PI * 1.05, Math.PI * 1.78); X.stroke();
+    X.strokeStyle = s === "q" ? "rgba(170,220,255,0.9)" : "rgba(255,248,218,0.82)"; X.lineWidth = 1.1; X.beginPath(); X.ellipse(0, 0.7, r * 0.97, r * 0.89, 0, Math.PI * 1.05, Math.PI * 1.78); X.stroke();
     // recessed inner groove
     X.strokeStyle = "rgba(12,10,6,0.72)"; X.lineWidth = 1.2; X.beginPath(); X.ellipse(0, 0.5, r * 0.86, r * 0.79, 0, 0, 7); X.stroke();
-    // crisp team-color inner enamel medallion (0% red: emerald you, lilac foe, teal ally, ivory neutral)
-    const EN = { p: ["#58b878", "#226b42", "#0b2617"], e: ["#a278cc", "#523278", "#1d0f2e"], n: ["#8e968c", "#48504b", "#181d1b"], q: ["#6ad2b6", "#237d6b", "#0b2e28"], f: ["#b696e0", "#644496", "#26143e"], m: ["#c29c56", "#6c4e24", "#261909"] }[s];
+    // crisp team-color inner enamel medallion (0% red: emerald you, lilac foe, sapphire-blue Player 2, ivory neutral)
+    const EN = { p: ["#58b878", "#226b42", "#0b2617"], e: ["#a278cc", "#523278", "#1d0f2e"], n: ["#8e968c", "#48504b", "#181d1b"], q: ["#70bfff", "#2364cc", "#0a2150"], f: ["#b696e0", "#644496", "#26143e"], m: ["#c29c56", "#6c4e24", "#261909"] }[s];
     const ri = r * 0.81, g = X.createRadialGradient(-ri * 0.35, -ri * 0.4, ri * 0.08, 0, 0, ri * 1.12); g.addColorStop(0, EN[0]); g.addColorStop(0.55, EN[1]); g.addColorStop(1, EN[2]);
     X.fillStyle = g; X.beginPath(); X.ellipse(0, 0.2, ri, ri * 0.9, 0, 0, 7); X.fill();
     X.save(); X.beginPath(); X.ellipse(0, 0.2, ri, ri * 0.9, 0, 0, 7); X.clip(); X.globalAlpha = 0.22; X.globalCompositeOperation = "overlay"; X.drawImage(Art.noise(), 0, 0, 50, 50, -ri, -ri, ri * 2, ri * 2); X.restore();
@@ -371,7 +373,7 @@
     a.img.decoding = "async";
     a.img.onload = () => { a.ok = true; for (const k in cache) delete cache[k]; F.rev++; try { window.dispatchEvent(new Event("onyx-figs")); } catch (e) { /* old browsers */ } };
     a.img.onerror = () => { a.fail = true; };
-    a.img.src = F.base + (fac === "summons" ? "hero-summons" : fac.startsWith("h_") ? "heroes-" + fac.slice(2) : fac) + ".webp?v=u69";
+    a.img.src = F.base + (fac === "summons" ? "hero-summons" : fac.startsWith("h_") ? "heroes-" + fac.slice(2) : fac) + ".webp?v=u70";
     return a;
   };
   F.ready = (fac) => !!(AT[fac] && AT[fac].ok);
@@ -472,7 +474,7 @@
         if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("onyx-figs", { detail: { fac: "port_" + fac } }));
       };
       im.onerror = () => { HERO_PORT_BUSY[fac] = false; };
-      im.src = "img/portraits/" + fac + ".webp?v=u69";
+      im.src = "img/portraits/" + fac + ".webp?v=u70";
     }
     return null;
   }

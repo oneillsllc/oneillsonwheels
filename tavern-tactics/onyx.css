@@ -155,6 +155,7 @@ body.their-turn #panel { opacity: .85; }
   text-shadow: 0 2px 0 #3a2c10, 0 4px 18px rgba(0,0,0,.9);
   background: radial-gradient(closest-side, rgba(6,10,8,.85), rgba(6,10,8,0)); }
 .b-small { font: italic 500 1.2rem var(--body); color: var(--cream); text-shadow: 0 2px 8px #000; }
+#banner.bq .b-big { color: #9fd0ff; } #banner.bq .b-small { color: #d6ecff; }
 .b-big::before, .b-big::after { content: ""; display: inline-block; width: 26px; height: 26px; background: url("../assets/img/knot.png") center/contain no-repeat; vertical-align: middle; margin: 0 12px; opacity: .9; }
 #tip { position: fixed; left: 12px; right: 12px; bottom: calc(var(--dock-h, 190px) + 10px); z-index: 30; justify-content: center; pointer-events: none; opacity: 0; transition: opacity .2s; }
 #tip { padding: 10px 14px; border-radius: 8px; background: rgba(15,28,20,.97); border: 1px solid var(--gold); color: var(--cream); font-size: 1.02rem; }
@@ -195,10 +196,10 @@ body.their-turn #panel { opacity: .85; }
 .title-wrap { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; max-width: 520px; width: 100%; margin: auto; }
 /* epic tavern hero: a gilt-framed painting of the O'Neills tavern flying the logo flag, with the same dusk scene glowing softly behind the title */
 /* 7.0.2: absolute (not fixed) so no scrolling .screen holds a fixed layer that tears on Android momentum scroll */
-#title::after { content: ""; position: absolute; inset: 0; background: url("img/tavern-hero-640.webp?v=u69") center 30%/cover no-repeat; filter: blur(26px) saturate(1.15) brightness(.42); opacity: .55; pointer-events: none; z-index: -1; transform: translateZ(0); }
+#title::after { content: ""; position: absolute; inset: 0; background: url("img/tavern-hero-640.webp?v=u70") center 30%/cover no-repeat; filter: blur(26px) saturate(1.15) brightness(.42); opacity: .55; pointer-events: none; z-index: -1; transform: translateZ(0); }
 /* 7.0.1: phones skip the heavy 26px blur; a soft dark-emerald wash over the same painting looks nearly identical and costs nothing while scrolling */
 @media (max-width: 768px) {
-  #title::after { filter: none; opacity: 1; background: linear-gradient(180deg, rgba(6, 16, 11, 0.62) 0%, rgba(5, 12, 8, 0.74) 60%, rgba(3, 6, 4, 0.86) 100%), url("img/tavern-hero-640.webp?v=u69") center 30%/cover no-repeat; }
+  #title::after { filter: none; opacity: 1; background: linear-gradient(180deg, rgba(6, 16, 11, 0.62) 0%, rgba(5, 12, 8, 0.74) 60%, rgba(3, 6, 4, 0.86) 100%), url("img/tavern-hero-640.webp?v=u70") center 30%/cover no-repeat; }
 }
 #title { isolation: isolate; }
 #title::before { z-index: -1; }
@@ -327,7 +328,8 @@ h1 span { display: block; font-size: .5em; letter-spacing: .12em; }
 .seat small { display: block; font-size: .92rem; font-style: italic; color: var(--gold); }
 .seat .dot, #seatbar .pip { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #d2ac5c; background: #2f5a3d; }
 .s-p .dot, #seatbar .s-p { background: radial-gradient(circle at 35% 30%, #4fa573, #1f3a29); border-color: #d2ac5c; }
-.s-q .dot, #seatbar .s-q { background: radial-gradient(circle at 35% 30%, #8fd7aa, #2f7a55); border-color: #f0d48e; }
+.s-q .dot, #seatbar .s-q { background: radial-gradient(circle at 35% 30%, #6cb8ff, #1d4fa8); border-color: #aadcff; color: #eef7ff; }
+#seatbar .seat-now.sq { color: #9fd0ff; }
 .s-e .dot, #seatbar .s-e { background: radial-gradient(circle at 35% 30%, #9a78c4, #2e1d42); border-color: #b8b0c2; }
 .s-f .dot, #seatbar .s-f { background: radial-gradient(circle at 35% 30%, #c0a8e0, #4a3270); border-color: #e6e0ea; }
 #seatbar { position: fixed; left: 50%; transform: translateX(-50%); top: calc(var(--vv-top, 0px) + var(--hud-h, 52px) + 4px); z-index: 9; display: none; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; padding: 4px 10px; border-radius: 999px; background: rgba(15,28,20,.88); border: 1px solid var(--gm); pointer-events: none; max-width: calc(100% - 16px); box-sizing: border-box; }
@@ -1340,7 +1342,14 @@ body.in-game #fx43light:not(.off) { display: block; }
 .t31-who small { display: block; font-size: .8rem; font-style: italic; color: var(--gold); }
 .t31-dot { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid #d2ac5c; background: #2f5a3d; }
 .t31-dot.s-p { background: radial-gradient(circle at 35% 30%, #4fa573, #1f3a29); border-color: #d2ac5c; }
-.t31-dot.s-q { background: radial-gradient(circle at 35% 30%, #8fd7aa, #2f7a55); border-color: #f0d48e; }
+.t31-dot.s-q { background: radial-gradient(circle at 35% 30%, #6cb8ff, #1d4fa8); border-color: #aadcff; }
+/* 7.2.1: owner pills (P1 emerald, P2 sapphire blue, P3 amber, foes lilac) - 0% red */
+.owner-pill { display: inline-block; padding: 0 6px; margin-left: 4px; border-radius: 999px; border: 1.5px solid #f0d48e; font: 700 .68rem/1.35 var(--cin, sans-serif); letter-spacing: .06em; vertical-align: 1px; background: #14361f; color: #eafff0; }
+.owner-pill.p { background: #14361f; border-color: #f0d48e; color: #eafff0; }
+.owner-pill.q { background: #102a54; border-color: #70bfff; color: #eef7ff; }
+.owner-pill.m { background: #3d2c10; border-color: #e8c46a; color: #fff4cf; }
+.owner-pill.e { background: #2e1d42; border-color: #c0a8e0; color: #f2ecfa; }
+.owner-pill.f { background: #3a2860; border-color: #d8c8f0; color: #f6f2fc; }
 .t31-dot.s-e { background: radial-gradient(circle at 35% 30%, #d2ac5c, #5c451c); border-color: #f0d48e; }
 .t31-dot.s-f { background: radial-gradient(circle at 35% 30%, #98c7a9, #27553b); border-color: #d2ac5c; }
 .t31-tog { display: inline-flex; gap: 4px; flex: none; }
@@ -1648,7 +1657,7 @@ body.in-game #fx43light:not(.off) { display: block; }
   display: none; position: fixed; inset: 0; z-index: 49; pointer-events: none;
   background:
     linear-gradient(180deg, rgba(8, 24, 18, 0.80) 0%, rgba(10, 28, 21, 0.87) 55%, rgba(7, 19, 14, 0.94) 100%),
-    url("img/bg/tavern-interior.webp?v=u69") center top / cover no-repeat,
+    url("img/bg/tavern-interior.webp?v=u70") center top / cover no-repeat,
     #081812;
 }
 body.has-tavern-bg #tavern-bg { display: block; }

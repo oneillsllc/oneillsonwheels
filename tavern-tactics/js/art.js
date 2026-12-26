@@ -447,7 +447,7 @@
   }
 
   // ---------- built structures: stone wall and watchtower (side-coloured banner) ----------
-  const BAN = { p: ["#4f9a68", "#1f5a39"], q: ["#7fc58f", "#2f8159"], e: ["#7d5aa0", "#432a5e"], f: ["#a98bd2", "#5c3f88"], n: ["#69736d", "#373f3b"], m: ["#c9a24f", "#7a5a26"] };
+  const BAN = { p: ["#4f9a68", "#1f5a39"], q: ["#70bfff", "#2364cc"], e: ["#7d5aa0", "#432a5e"], f: ["#a98bd2", "#5c3f88"], n: ["#69736d", "#373f3b"], m: ["#c9a24f", "#7a5a26"] };
   // neutral camps: a timbered inn with a tankard sign, a round halfling hut, a log lodge with antlers. The banner shows who they side with.
   Art.campSprite = function (kind, side, scale) {
     const key = "camp" + kind + side + scale;
@@ -555,7 +555,7 @@
     p: ["#fff4cf", "#d2ac5c", "#6f5522", "#9a7735", "#f0d48e"],
     e: ["#ece6f2", "#9f97a8", "#3d3646", "#6d6578", "#cfc7d6"],
     n: ["#efe8d6", "#b0a68e", "#4f4838", "#7d7462", "#d8cfb8"],
-    q: ["#fffbe6", "#e6d08a", "#8a7436", "#b79f55", "#fff0b8"],
+    q: ["#eef7ff", "#a9d2ff", "#2c4f86", "#6f9fd6", "#d6ecff"],
     f: ["#f4eefa", "#b7aec3", "#4a4256", "#82788f", "#ddd5e6"],
     m: ["#fff0c8", "#c9a24f", "#5e4320", "#9a7735", "#e8cf8e"],
     // faction rims (rules v5): elves moon-silver, orcs bronze, undead bone
@@ -571,7 +571,7 @@
     p: ["#4f9a68", "#1f5a39", "#0b2416"],
     e: ["#7d5aa0", "#432a5e", "#1a0f27"],
     n: ["#69736d", "#373f3b", "#151a18"],
-    q: ["#7fc58f", "#2f8159", "#0e3a28"],
+    q: ["#70bfff", "#2b72db", "#133978"],
     f: ["#a98bd2", "#5c3f88", "#25143a"],
     m: ["#a6844a", "#5e4524", "#231709"],
   };

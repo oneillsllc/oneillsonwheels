@@ -1910,6 +1910,7 @@
   function banner(big, small, ms) {
     const b = $("#banner");
     b.innerHTML = `<div class="b-big">${big}</div>${small ? `<div class="b-small">${small}</div>` : ""}`;
+    b.classList.toggle("bq", !!(G && multiSeat() && G.side === "q")); // 7.2.1: Player 2's turn banner in sapphire blue
     b.classList.remove("show"); void b.offsetWidth; b.classList.add("show");
     return sleep(ms || 1100);
   }
@@ -1975,7 +1976,7 @@
   let curMotU = null;
   async function battleScene(a, d, R) {
     const speed = (pace === "fast" ? 2 : 1) * sceneSpd * (R.o.pen || R.o.half || R.o.plus || R.o.quick ? 1.7 : 1) * (isBot(a.side) && !isFriend(a) ? 1.3 : 1);
-    const unitInfo = (u, hp0, hp1) => ({ name: uname(u), sub: roleTxt(u), team: u.side === "n" || u.peace ? "n" : team(u.side), mhp: u.mhp, hp0: Math.max(0, hp0), hp1: Math.max(0, hp1), art: sceneArt(u), face: natFace(u), big: u.type === "momba" || u.type === "troll" || u.type === "trollking" || u.type === "brute" });
+    const unitInfo = (u, hp0, hp1) => ({ name: uname(u), sub: roleTxt(u), team: u.side === "n" || u.peace ? "n" : team(u.side), seat: u.side, mhp: u.mhp, hp0: Math.max(0, hp0), hp1: Math.max(0, hp1), art: sceneArt(u), face: natFace(u), big: u.type === "momba" || u.type === "troll" || u.type === "trollking" || u.type === "brute" });
     const after = d.hp - (R.hit ? R.dmg : 0);
     const info = {
       a: unitInfo(a, a.hp, a.hp), d: unitInfo(d, d.hp, after), kind: R.kind, dmg: R.dmg, crit: R.crit, killed: R.hit && after <= 0,
@@ -2148,7 +2149,7 @@
     const line = (o.adv ? `${r1} & ${r2}, keep ${roll}` : auto ? "Natural Twenty" : `${roll}`) + ` ${sgn} ${Math.abs(bonus)} = ${roll + bonus} vs AC ${ac}` + (notes.length ? ` <i>(${notes.join(", ")})</i>` : "");
     const verdict = crit ? `Critical! ${dmg} damage` : fumble ? "Fumble!" : hit ? (S.py ? `Parried · ${dmg} damage` : `Hit · ${dmg} damage`) : "Miss";
     rec({ type: "attack", aid: a.id, did: d.id, r1, r2, roll, dmg, auto, adv: !!o.adv, extra: !!o.extra, stun: !!o.stun, pen: o.pen || 0, pin: !!o.pin, ow: !!o.ow, x15: o.weak || o.frail || o.steal || o.exec || o.ap || o.acc ? { weak: o.weak ? 1 : 0, frail: o.frail ? 1 : 0, steal: o.steal || 0, exec: o.exec ? 1 : 0, ap: o.ap || 0, acc: o.acc || 0 } : undefined, py: S.py ? 1 : 0, ct: K ? { r1: K.r1, roll: K.roll, dmg: K.dmg, auto: K.auto, py: K.py ? 1 : 0 } : undefined });
-    const tintOf = (u) => (team(u.side) === "e" ? (u.side === "f" ? [122, 84, 168] : [92, 60, 128]) : u.side === "n" ? [84, 96, 90] : u.side === "q" ? [52, 128, 98] : null);
+    const tintOf = (u) => (team(u.side) === "e" ? (u.side === "f" ? [122, 84, 168] : [92, 60, 128]) : u.side === "n" ? [84, 96, 90] : u.side === "q" ? [43, 114, 219] : null);
     if (show) {
       actor = a;
       focus(d.c, d.r);
@@ -4180,7 +4181,7 @@
   function ensureGameArt() {
     if (gameArtLoaded) return;
     gameArtLoaded = true;
-    Art.load({ tavern: "img/tavern-mini.webp?v=u69", flag: "img/oneills-flag-logo.webp?v=u69", smithy: "img/smithy-mini.webp?v=u69", cellar: "img/cellar-mini.webp?v=u69", momba: "img/momba-mini.webp?v=u69", ntav: "img/roadside-tavern-mini.webp?v=u69" });
+    Art.load({ tavern: "img/tavern-mini.webp?v=u70", flag: "img/oneills-flag-logo.webp?v=u70", smithy: "img/smithy-mini.webp?v=u70", cellar: "img/cellar-mini.webp?v=u70", momba: "img/momba-mini.webp?v=u70", ntav: "img/roadside-tavern-mini.webp?v=u70" });
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
@@ -4271,7 +4272,35 @@
     c.w = W; c.h = h + top; return (tavernStill.c = c);
   }
   const HPC = (f) => { const a = [210, 172, 92], b = [106, 166, 111], k = clamp(f, 0, 1); return `rgb(${(a[0] + (b[0] - a[0]) * k) | 0},${(a[1] + (b[1] - a[1]) * k) | 0},${(a[2] + (b[2] - a[2]) * k) | 0})`; };
-  function hpBar(x, y, w, f) {
+  // 7.2.1: multi-seat / team matches (2v2, 3v1, and Last Call 2-player co-op, whose order is p, q, e) show who owns each piece
+  const multiSeat = () => !!(G && (isTeams() || (G.lc && G.lc.mode && G.lc.mode !== "solo")));
+  const OWN_TAG = { p: "P1", q: "P2", e: "P3", f: "P4", m: "P3" };
+  const OWN_HP = { p: "#3fae68", q: "#4f9cf0", e: "#a98bd2", f: "#bda4e6", m: "#d8b25e" };
+  const OWN_PILL = {
+    p: ["#14361f", "#f0d48e", "#eafff0"], q: ["#102a54", "#9fd4ff", "#eef8ff"], e: ["#2e1d42", "#c0a8e0", "#f2ecfa"],
+    f: ["#3a2860", "#d8c8f0", "#f6f2fc"], m: ["#3d2c10", "#e8c46a", "#fff4cf"],
+  };
+  function ownerSide(u) {
+    if (!u || !multiSeat() || u.peace || !OWN_TAG[u.side]) return null;
+    if (G.lc && (u.side === "e" || isZ(u) || u.type === "heart")) return null; // the horde and the shared Tavern have no owner
+    return u.side;
+  }
+  function ownerBadge(u, x, y) {
+    const sd = ownerSide(u); if (!sd) return;
+    const C = OWN_PILL[sd], label = OWN_TAG[sd], w = 19, h = 12.5;
+    const bx = x + Math.max(21, R * 0.5), by = y + R * (T3 ? 0.62 : 0.78) - 3.5; // right beside the HP bar
+    ctx.save();
+    ctx.fillStyle = C[0]; ctx.strokeStyle = C[1]; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.roundRect(bx, by, w, h, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = C[2]; ctx.font = "bold 9.5px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(label, bx + w / 2, by + h / 2 + 0.5);
+    ctx.restore();
+  }
+  function ownerPillHTML(u) {
+    const sd = ownerSide(u); if (!sd) return "";
+    return ` <span class="owner-pill ${sd}" title="Controlled by ${OWN_TAG[sd]}">${OWN_TAG[sd]}</span>`;
+  }
+  function hpBar(x, y, w, f, own) {
     // 5.2: sleek high-contrast antique-gold capsule HP bar with crisp quarter segments (0% red)
     const x0 = x - w / 2, h = 5.5, fillW = w * clamp(f, 0, 1);
     ctx.save();
@@ -4279,7 +4308,7 @@
     ctx.strokeStyle = "rgba(232,196,112,0.78)"; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.roundRect(x0 - 1, y - 1, w + 2, h + 2, 2.5); ctx.stroke();
     ctx.fillStyle = "#121510"; ctx.beginPath(); ctx.roundRect(x0, y, w, h, 2); ctx.fill();
     if (fillW > 0.5) {
-      ctx.fillStyle = HPC(f); ctx.beginPath(); ctx.roundRect(x0, y, fillW, h, 2); ctx.fill();
+      ctx.fillStyle = (own && OWN_HP[own]) || HPC(f); ctx.beginPath(); ctx.roundRect(x0, y, fillW, h, 2); ctx.fill();
       ctx.fillStyle = "rgba(255,250,232,0.34)"; ctx.fillRect(x0 + 1, y + 0.5, Math.max(0, fillW - 2), 1.6);
     }
     ctx.fillStyle = "rgba(4,8,6,0.52)"; for (let i = 1; i < 4; i++) ctx.fillRect(x0 + (w * i) / 4 - 0.5, y, 1, h);
@@ -4293,7 +4322,7 @@
     const tm = team(side);
     ctx.strokeStyle = tm === "p" ? "#d2ac5c" : "#b8b0c2"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py + 20); ctx.stroke();
     const g = ctx.createLinearGradient(px, py, px + 14, py + 10);
-    if (tm === "p") { g.addColorStop(0, side === "q" ? "#6fc28e" : "#3c8a5a"); g.addColorStop(1, side === "q" ? "#2a6a47" : "#1f3a29"); } else { g.addColorStop(0, side === "f" ? "#9a78c4" : "#7d5aa0"); g.addColorStop(1, side === "f" ? "#3a2457" : "#2e1d42"); }
+    if (tm === "p") { g.addColorStop(0, side === "q" ? "#5aa6f0" : "#3c8a5a"); g.addColorStop(1, side === "q" ? "#1d4fa8" : "#1f3a29"); } else { g.addColorStop(0, side === "f" ? "#9a78c4" : "#7d5aa0"); g.addColorStop(1, side === "f" ? "#3a2457" : "#2e1d42"); }
     ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + 15, py + 4); ctx.lineTo(px, py + 9); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = tm === "p" ? "rgba(240,212,142,0.8)" : "rgba(220,212,230,0.7)"; ctx.lineWidth = 0.8; ctx.stroke();
   }
@@ -4410,7 +4439,7 @@
   }
   // 4.3: a team-coloured rim round every piece's base (emerald, lilac, teal or ivory: never red) and a gold chevron
   // on the rim pointing the way the piece faces, so facing reads even zoomed right out
-  const RIMC = { p: ["47,170,104", "240,212,142"], e: ["150,110,200", "214,196,240"], q: ["44,160,150", "190,240,226"], n: ["200,196,180", "246,240,220"] };
+  const RIMC = { p: ["47,170,104", "240,212,142"], e: ["150,110,200", "214,196,240"], q: ["56,132,232", "176,220,255"], n: ["200,196,180", "246,240,220"] };
   function teamRim(u, x, y) {
     const tm = u.side === "n" || u.peace ? "n" : u.side === "q" ? "q" : team(u.side), C = RIMC[tm] || RIMC.n;
     const r = (G.lc ? R * 0.62 : (u.type === "hero" || u.type === "troll" ? 26 : 21) + 4), ry = r * (G.lc ? 0.5 : 0.6), cy = y + 1.5;
@@ -4651,7 +4680,7 @@
     const drawU = (u) => {
       const base = center(u.c, u.r), x = u.ax !== undefined ? u.ax : base.x, y = (u.ay !== undefined ? u.ay : base.y) - (u.tw && u.ay === undefined ? 38 : 0), k = pieceK(u);
       ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.translate(-x, -y);
-      try { drawU0(u); } finally { ctx.restore(); }
+      try { drawU0(u); ownerBadge(u, x, y); } finally { ctx.restore(); }
     };
     const drawU0 = (u) => {
       const base = center(u.c, u.r), x = u.ax !== undefined ? u.ax : base.x, y = (u.ay !== undefined ? u.ay : base.y) - (u.tw && u.ay === undefined ? 38 : 0);
@@ -4684,7 +4713,7 @@
             ctx.drawImage(sp, x - sp.ox, y - sp.oy - 6, sp.width / TS, sp.height / TS);
           }
         }
-        hpBar(x, y + R * 0.74, 58, u.hp / u.mhp);
+        hpBar(x, y + R * 0.74, 58, u.hp / u.mhp, ownerSide(u));
         if (rv19()) drawTierSign(u, x, y, now);
         if (clanOf(u.side) || facOf(u.side)) PLQL.push([x, y - R * (team(u.side) === "p" && Art.images.tavern ? 2.62 : 2.25), folk(u.side), team(u.side)]); // drawn over the terrain, after the pieces
         const hf = facOf(u.side);
@@ -4700,26 +4729,26 @@
       }
       if (u.type === "cturret" && window.OnyxFigs) {
         OnyxFigs.draw(ctx, figDesc(u.side, "cturret"), x, y - 2, 21, TS, null);
-        hpBar(x, y + R * (T3 ? 0.62 : 0.78), 40, u.hp / u.mhp);
+        hpBar(x, y + R * (T3 ? 0.62 : 0.78), 40, u.hp / u.mhp, ownerSide(u));
         return;
       }
       if (u.type === "barracks") {
         const bd = BKD[u.side + (facOf(u.side) || "")] || (BKD[u.side + (facOf(u.side) || "")] = { ...figDesc(u.side, "barracks"), noBase: true });
         OnyxFigs.draw(ctx, bd, x, y + 4, 31, TS, null);
-        hpBar(x, y + R * (T3 ? 0.62 : 0.78), 50, u.hp / u.mhp);
+        hpBar(x, y + R * (T3 ? 0.62 : 0.78), 50, u.hp / u.mhp, ownerSide(u));
         return;
       }
       if (UT[u.type].tt) {
         const fac = facOf(u.side), art = window.OnyxFigs && fac && OnyxFigs.has(u.type, fac);
         if (art) { OnyxFigs.draw(ctx, figDesc(u.side, u.type), x, y - 2, figR(u), TS, null); }
         else { const sp = Art.towerSprite(u.side, TS), k = 0.8; ctx.drawImage(sp, x - sp.ox * k, y - sp.oy * k, sp.w * k, sp.h * k); }
-        hpBar(x, y + R * (T3 ? 0.55 : 0.74), art ? 48 : 34, u.hp / u.mhp);
+        hpBar(x, y + R * (T3 ? 0.55 : 0.74), art ? 48 : 34, u.hp / u.mhp, ownerSide(u));
         return;
       }
       if (u.type === "wall" || u.type === "watch") {
         const sp = u.type === "wall" ? Art.wallSprite(u.side, TS) : Art.towerSprite(u.side, TS), k = u.type === "watch" ? 0.8 : 0.9;
         ctx.drawImage(sp, x - sp.ox * k, y - sp.oy * k, sp.w * k, sp.h * k);
-        if (u.hp < u.mhp || u === sel) hpBar(x, y + R * 0.6, 34, u.hp / u.mhp);
+        if (u.hp < u.mhp || u === sel) hpBar(x, y + R * 0.6, 34, u.hp / u.mhp, ownerSide(u));
         return;
       }
       if (u.type === "momba" && Art.images.momba) { mombaPiece(u, x, y, isMine(u) && G.side === me() && !G.over ? uState(u) : null); return; }
@@ -4846,7 +4875,7 @@
         ctx.restore();
       }
       if (u.buff && u.buff.nat20) { ctx.strokeStyle = `rgba(255,244,207,${0.4 + 0.5 * pulse})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y - 2, r + 4, 0, 7); ctx.stroke(); }
-      if (u.hp < u.mhp || u === sel) hpBar(x, y + r * (T3 ? 0.66 : 1) + (T3 ? 3 : -1), big ? 40 : 32, u.hp / u.mhp);
+      if (u.hp < u.mhp || u === sel) hpBar(x, y + r * (T3 ? 0.66 : 1) + (T3 ? 3 : -1), big ? 40 : 32, u.hp / u.mhp, ownerSide(u));
         };
     if (T3) {
       if (!rv7() || wxNow().w !== "fog") waterShimmer(now);
@@ -5291,7 +5320,7 @@
       const ai = net4 && net4.sides ? net4.sides.indexOf(sd) : -1;
       const cls = ["pip", "s-" + sd, G.side === sd ? "on" : "", sd === me() ? "me" : "", isOut(sd) ? "out" : "", isBot(sd) ? "bot" : "", ai >= 0 && away[ai] ? "away" : ""].join(" ");
       return `<span class="${cls}" title="${heroName(sd)}${sd === me() ? " (you)" : isBot(sd) ? " (computer)" : ""}${ai >= 0 && away[ai] ? " (away)" : ""}">${i + 1}</span>`;
-    }).join("") + `<span class="seat-now">${G.side === me() ? "Your turn" : heroName(G.side).replace(/^The /, "")}</span>`;
+    }).join("") + `<span class="seat-now${G.side === "q" ? " sq" : ""}">${G.side === me() ? "Your turn" : heroName(G.side).replace(/^The /, "")}</span>`;
   }
   function maLine(u) {
     const mv = !u.moved && !(u.stun > 0), ac = !u.acted, k = actKind(u);
@@ -5372,9 +5401,9 @@
       const isWrenUnit = !!(u.captive || /wren/i.test(uname(u)));
       const pKey = !G.lc && isWrenUnit ? "wren" : (!G.lc && u.type === "hero" ? (facOf(u.side) || "humans") : "");
       const img = pKey
-        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u69" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
+        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u70" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
         : (u.type === "heart" ? "" : tokenImg(u.side, u.type));
-      h = `<div class="p-head">${img}<div><h3>${uname(u)}</h3><p class="sub role-line">${roleTxt(u)}</p><p class="sub">${who}${status}${lvl}</p></div></div>${mine && !isBld(u) ? maLine(u) : ""}${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
+      h = `<div class="p-head">${img}<div><h3>${uname(u)}</h3><p class="sub role-line">${roleTxt(u)}${ownerPillHTML(u)}</p><p class="sub">${who}${status}${lvl}</p></div></div>${mine && !isBld(u) ? maLine(u) : ""}${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
       if (rv23() && u.relic && RELICS[u.relic]) { const RL = RELICS[u.relic]; h += `<p class="relic-line"><b>◆ ${RL.name}</b> (${RL.kind}) <i>${RL.desc}</i></p>`; }
       if (u.sageAc > 0) h += `<p class="sub"><b>Sage's Blessing</b>: +2 Armor (${u.sageAc} turn${u.sageAc === 1 ? "" : "s"} left).</p>`;
       if (u.items.length) h += `<p class="items">${u.items.map((i) => `<span>${ITEMS[i].name} <i>${ITEMS[i].desc}</i></span>`).join("")}</p>`;
@@ -5480,7 +5509,7 @@
     return h + `</div>`;
   }
   function barracksPanel(u) {
-    let h = `<div class="p-head">${tokenImg(u.side, "barracks")}<div><h3>${uname(u)}</h3><p class="sub role-line">${roleTxt(u)}</p><p class="sub">Supply ${supplyUsed(me())}/${supplyCap(me())} · troops step out next to it, ready next turn.</p></div></div>${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
+    let h = `<div class="p-head">${tokenImg(u.side, "barracks")}<div><h3>${uname(u)}</h3><p class="sub role-line">${roleTxt(u)}${ownerPillHTML(u)}</p><p class="sub">Supply ${supplyUsed(me())}/${supplyCap(me())} · troops step out next to it, ready next turn.</p></div></div>${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
     if (G.side !== me() || G.busy) return h + `<p class="sub">${UT.barracks.desc}</p>`;
     return h + `<p class="c-group">Train at the Barracks</p>` + trainCards(barracksRoster(me()), "btrain-", u);
   }
@@ -6528,7 +6557,7 @@
     const adj = adjNPCUnits(u, my);
     let target = adj.find((x) => x.id === npcPickUid) || adj[0] || null;
     if (target) npcPickUid = target.id;
-    let h = `<div class="p-head">${tokenImg("m", u.type)}<div><h3>${uname(u)}</h3><p class="sub role-line">${roleTxt(u)}</p><p class="sub">Peaceful Neutral NPC</p></div></div><p class="sub">${UT[u.type].desc}</p>`;
+    let h = `<div class="p-head">${tokenImg("m", u.type)}<div><h3>${uname(u)}</h3><p class="sub role-line">${roleTxt(u)}${ownerPillHTML(u)}</p><p class="sub">Peaceful Neutral NPC</p></div></div><p class="sub">${UT[u.type].desc}</p>`;
     if (!adj.length) {
       h += `<div class="npc-card"><p class="sub">Move any non-building unit adjacent to <b>${uname(u)}</b> to interact.</p></div>`;
       return h;
@@ -7078,12 +7107,12 @@
     if (us === "spent") ctx.globalAlpha = 0.65;
     if (flip) { ctx.translate(x, 0); ctx.scale(-1, 1); ctx.translate(-x, 0); }
     ctx.drawImage(im, x - w / 2, y + 4 - h, w, h); ctx.restore();
-    hpBar(x, y + R * (T3 ? 0.62 : 0.78), 46, u.hp / u.mhp);
+    hpBar(x, y + R * (T3 ? 0.62 : 0.78), 46, u.hp / u.mhp, ownerSide(u));
   }
   function miniBld(u, x, y) {
     const im = u.type === "smithy" ? Art.images.smithy : Art.images.cellar, h = R * 2.0, w = (h * im.width) / im.height;
     ctx.drawImage(im, x - w / 2, y + R * 0.3 - h, w, h);
-    if (u.hp < u.mhp || u === sel) hpBar(x, y + R * 0.6, 40, u.hp / u.mhp);
+    if (u.hp < u.mhp || u === sel) hpBar(x, y + R * 0.6, 40, u.hp / u.mhp, ownerSide(u));
   }
   // ---- Ben Hameen: invisible, wanders, a d20 at your elbow ----
   function benWander() {
@@ -7338,7 +7367,7 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u69", smithy: "img/smithy-mini.webp?v=u69", larder: "img/cellar-mini.webp?v=u69" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u70", smithy: "img/smithy-mini.webp?v=u70", larder: "img/cellar-mini.webp?v=u70" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================
@@ -8229,12 +8258,12 @@
         stampGlow(x, y - 8, rr8, rr8, [[0, night ? (G.lc.lights ? "rgba(255,214,130,0.42)" : "rgba(120,170,130,0.18)") : "rgba(60,170,105,0.25)"], [1, "rgba(255,214,130,0)"]], 4 / rr8);
       }
       ctx.drawImage(im, x - w / 2, y + R * 0.3 - h, w, h);
-      if (u.hp < u.mhp || u === sel || u.type === "heart") hpBar(x, y + R * 0.6, u.type === "heart" ? 46 : 38, u.hp / u.mhp);
+      if (u.hp < u.mhp || u === sel || u.type === "heart") hpBar(x, y + R * 0.6, u.type === "heart" ? 46 : 38, u.hp / u.mhp, ownerSide(u));
       return true;
     }
     const us = isMine(u) && G.side === me() && !G.over ? uState(u) : null;
-    const col = isZ(u) ? "74,92,70" : u.side === "q" ? "52,128,98" : "47,154,92";
-    ctx.save(); ctx.fillStyle = "rgba(" + col + ",0.88)"; ctx.strokeStyle = isZ(u) ? "#8fbf72" : "#e2c06e"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y + 1, R * 0.6, R * 0.3, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore();
+    const col = isZ(u) ? "74,92,70" : u.side === "q" ? "43,114,219" : "47,154,92"; // 7.2.1: Player 2 survivors stand on sapphire blue
+    ctx.save(); ctx.fillStyle = "rgba(" + col + ",0.88)"; ctx.strokeStyle = isZ(u) ? "#8fbf72" : u.side === "q" ? "#b9dcff" : "#e2c06e"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y + 1, R * 0.6, R * 0.3, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore();
     if (us && !G.busy && (us === "ready" || us === "part")) groundRing(x, y, 22, us, 0.5 + 0.5 * Math.sin(performance.now() / 300), 0, 7);
     const h = R * (u.type === "hero" ? 2.0 : u.type === "zbrute" ? 2.05 : u.type === "rider" ? 1.75 : 1.8), w = (h * im.width) / im.height;
     const nf = lcFace(u), fw = FACEM[u.id], flip = nf === 0 ? false : fw ? fw !== nf : false, turn = nf === 0 && fw ? fw : 0;
@@ -8247,7 +8276,7 @@
     else ctx.drawImage(im, x - w / 2, y + 4 - h, w, h);
     ctx.restore();
     if (isZ(u) && night) { ctx.fillStyle = "rgba(160,255,128,0.92)"; ctx.beginPath(); ctx.arc(x - 2.2, y + 4 - h * 0.86, 1.5, 0, 7); ctx.arc(x + 2.2, y + 4 - h * 0.86, 1.5, 0, 7); ctx.fill(); }
-    hpBar(x, y + R * (T3 ? 0.62 : 0.78), 40, u.hp / u.mhp);
+    hpBar(x, y + R * (T3 ? 0.62 : 0.78), 40, u.hp / u.mhp, ownerSide(u));
     if (u.amp && (u.amp.leg || u.amp.arm)) lcAmpBadge(u, x - R * 0.58, y - h * 0.7);
     if (lc18() && lcSurv(u) && !bitKnown(u) && (u.scr > 0)) { ctx.save(); ctx.fillStyle = "#5d6b4a"; ctx.strokeStyle = "#e9e2b8"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x + R * 0.55, y - h * 0.7, 7, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#fff8dc"; ctx.font = "bold 10px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("?", x + R * 0.55, y - h * 0.7 + 0.5); ctx.restore(); }
     if (u.cargo && u.cargo.length) { ctx.save(); ctx.fillStyle = "#2f6b4a"; ctx.strokeStyle = "#f0d48e"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y - h * 0.98, 7, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#fff4cf"; ctx.font = "bold 9px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("+" + u.cargo.length, x, y - h * 0.98 + 0.5); ctx.restore(); }
