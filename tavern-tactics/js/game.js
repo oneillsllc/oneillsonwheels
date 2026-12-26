@@ -774,6 +774,12 @@
   // the piece on a hex; an archer inside a watchtower sits on top of it
   const unitAt = (c, r) => { let f = null; for (const u of G.units) if (u.c === c && u.r === r) { if (u.tw) return u; if (!f) f = u; } return f; };
   const heart = (side) => G.units.find((u) => u.type === "heart" && u.side === side) || (G.lc && side === "q" ? G.units.find((u) => u.type === "heart" && u.side === "p") : undefined);
+  // 7.2.2: in Last Call co-op both survivors share O'Neill's Tavern (it belongs to side "p"), so Player 2 can use it on their turn too
+  const isSharedTavern = (u) => !!(G && G.lc && u && u.type === "heart" && u.side === "p" && (me() === "p" || me() === "q"));
+  const canUseHeart = (u) => isMine(u) || isSharedTavern(u);
+  // 7.2.2: a Workshop built by either co-op survivor unlocks Workshop recruits for both (each still pays from their own stash)
+  const lcCoopForge = (side) => !!(G && G.lc && G.lc.mode && G.lc.mode !== "solo" && (side === "p" || side === "q") && G.units.some((x) => x.type === "smithy" && (x.side === "p" || x.side === "q")));
+  const hasForge = (side) => !!(G.P[side] && G.P[side].forge) || lcCoopForge(side);
   const isBld = (u) => !!UT[u.type].bld;
   const rv2 = () => !!(G && G.rv >= 2);
   const rv3 = () => !!(G && G.rv >= 3);
@@ -931,7 +937,7 @@
     if (c) { Object.assign(m, HCL[c].mods(m)); if (c === "healer" && rv8()) { m.hp += 2; m.aura = (m.aura || 0) + 1; } if (rv8() && CLS8[c]) m.hp += CLS8[c].hp; if (elfR) m.rng = 4; }
     return (UBC[k] = m);
   }
-  const reqOk = (side, b) => !b.req || (b.req === "hall" ? !!G.P[side].hall : b.req === "smithy" ? !!G.P[side].forge : b.req === "watch" ? G.units.some((x) => x.type === "watch" && team(x.side) === team(side)) : true);
+  const reqOk = (side, b) => !b.req || (b.req === "hall" ? !!G.P[side].hall : b.req === "smithy" ? hasForge(side) : b.req === "watch" ? G.units.some((x) => x.type === "watch" && team(x.side) === team(side)) : true);
   const ROSTER12 = ["forager", "shield", "polearm", "bow", "cook", "mage", "rider", "flyer", "brute", "siege"];
   const roster = (side) => (isLC() ? (G.rv >= 18 ? LCT18 : LC_ROSTER) : rv12() && facOf(side) ? ROSTER12 : rv5() && facOf(side) ? ROSTER : rv2() ? ["forager", "shield", "bow", "cook", "mage", "rider"] : ["shield", "bow", "mage", "rider"]);
   const heroTitle = (s) => { const c = clsOf(s); return c ? HCL[c].title[facOf(s) || "humans"] : ""; };
@@ -4181,7 +4187,7 @@
   function ensureGameArt() {
     if (gameArtLoaded) return;
     gameArtLoaded = true;
-    Art.load({ tavern: "img/tavern-mini.webp?v=u70", flag: "img/oneills-flag-logo.webp?v=u70", smithy: "img/smithy-mini.webp?v=u70", cellar: "img/cellar-mini.webp?v=u70", momba: "img/momba-mini.webp?v=u70", ntav: "img/roadside-tavern-mini.webp?v=u70" });
+    Art.load({ tavern: "img/tavern-mini.webp?v=u71", flag: "img/oneills-flag-logo.webp?v=u71", smithy: "img/smithy-mini.webp?v=u71", cellar: "img/cellar-mini.webp?v=u71", momba: "img/momba-mini.webp?v=u71", ntav: "img/roadside-tavern-mini.webp?v=u71" });
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
@@ -5382,7 +5388,7 @@
           ? `<div class="p-head"><div><h3>${mdef().name}</h3><p class="sub"><b>Objective:</b> ${mdef().obj}</p><p class="sub">${missionStatus()}</p></div></div>`
           : `<div class="p-head"><div><h3>Your move</h3><p class="sub">Tap a piece to command it. Tap your heart to train troops and build.</p>${facOf(me()) ? `<p class="sub fac-line"><b>${folk(me())}</b>${clanOf(me()) ? ` (${FAC[facOf(me())].name})` : ""} · ${FAC[facOf(me())].perk}: ${ftxt(facOf(me()), "perkDesc")}${clsOf(me()) ? ` Hero: <b>${HCL[clsOf(me())].name}</b> (${heroTitle(me())}).` : ""}</p>` : ""}</div></div>`;
       }
-    } else if (u.type === "heart" && isMine(u)) {
+    } else if (u.type === "heart" && canUseHeart(u)) {
       h = tavernPanel(u);
     } else if (u.type === "barracks" && isMine(u) && rv12()) {
       h = barracksPanel(u);
@@ -5401,7 +5407,7 @@
       const isWrenUnit = !!(u.captive || /wren/i.test(uname(u)));
       const pKey = !G.lc && isWrenUnit ? "wren" : (!G.lc && u.type === "hero" ? (facOf(u.side) || "humans") : "");
       const img = pKey
-        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u70" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
+        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u71" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
         : (u.type === "heart" ? "" : tokenImg(u.side, u.type));
       h = `<div class="p-head">${img}<div><h3>${uname(u)}</h3><p class="sub role-line">${roleTxt(u)}${ownerPillHTML(u)}</p><p class="sub">${who}${status}${lvl}</p></div></div>${mine && !isBld(u) ? maLine(u) : ""}${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
       if (rv23() && u.relic && RELICS[u.relic]) { const RL = RELICS[u.relic]; h += `<p class="relic-line"><b>◆ ${RL.name}</b> (${RL.kind}) <i>${RL.desc}</i></p>`; }
@@ -5530,7 +5536,7 @@
       const spots = buildSpots().length;
       for (const t of isLC() ? ["larder", "smithy", "radio", "watch", "wall"].concat(G.rv >= 18 ? ["lab", "plot", "efence"] : []) : rv2() ? ["larder", "smithy"] : ["larder", "tower", "smithy"]) {
         const b = UT[t];
-        const lim = isLC() && t === "radio" && lcHasRadio() ? "Already built." : isLC() && t === "lab" && G.units.some((x) => x.type === "lab" && lcSurv(x)) ? "Already built." : isLC() && t === "lab" && !lcLabSpots().length ? "Needs an open street hex next to O'Neill's Tavern." : t === "smithy" && P.forge ? "Already built." : t === "larder" && supplyCap(me()) >= supMax() ? "Supply is maxed." : !spots ? "No room near your heart." : "";
+        const lim = isLC() && t === "radio" && lcHasRadio() ? "Already built." : isLC() && t === "lab" && G.units.some((x) => x.type === "lab" && lcSurv(x)) ? "Already built." : isLC() && t === "lab" && !lcLabSpots().length ? "Needs an open street hex next to O'Neill's Tavern." : t === "smithy" && hasForge(me()) ? "Already built." : t === "larder" && supplyCap(me()) >= supMax() ? "Supply is maxed." : !spots ? "No room near your heart." : "";
         const ok = !lim && canAfford(me(), bCost(me(), t)) && !G.busy;
         h += `<button class="card" data-act="build-${t}" ${ok ? "" : "disabled"}>${tokenImg(me(), t)}<span class="c-name">${nameFor(b, me())}</span><span class="c-cost">${costTxt(bCost(me(), t))}</span><span class="c-desc">${lim || b.desc}</span></button>`;
       }
@@ -6386,7 +6392,7 @@
   function supTypes(side) { const L = roster(side).filter((t) => t !== "forager"); return ["hero"].concat(L.filter((t) => t !== "hero")); }
   function supCost(side, type, k) { const U = (G.P[side].sup || {})[type] || {}, n = (k === "a" ? U.a : k === "d" ? U.d : U.rt) || 0; return n >= 3 ? null : SUPC[n]; }
   function buySup(side, type, k, dt) {
-    const P = G.P[side]; if (!rv16() || !P.forge) return false;
+    const P = G.P[side]; if (!rv16() || !hasForge(side)) return false;
     const c = supCost(side, type, k); if (!c || !canAfford(side, c)) return false;
     P.sup = P.sup || {}; const U = P.sup[type] || (P.sup[type] = {});
     if (k === "r") { if (U.r && dt && U.r !== dt) return false; U.r = U.r || dt || "slash"; U.rt = (U.rt || 0) + 1; } else U[k] = (U[k] || 0) + 1;
@@ -6400,7 +6406,7 @@
     if (!rv16()) return "";
     const P = G.P[side];
     let h = '<p class="c-group">Smithy upgrades</p>';
-    if (!P.forge) return h + '<p class="hint">Build a <b>Smithy</b> to buy Attack, Armor and Resistance upgrades for each troop type.</p>';
+    if (!hasForge(side)) return h + '<p class="hint">Build a <b>Smithy</b> to buy Attack, Armor and Resistance upgrades for each troop type.</p>';
     const T = supTypes(side); if (!supSel || !T.includes(supSel)) supSel = T[0];
     h += '<div class="sup-types">' + T.map((t) => '<button class="sup-t' + (t === supSel ? " on" : "") + '" data-act="supsel-' + t + '">' + tokenImg(side, t) + "<span>" + (t === "hero" ? "Hero" : nameFor(UT[t], side)) + "</span></button>").join("") + "</div>";
     const U = (P.sup || {})[supSel] || {};
@@ -7367,7 +7373,7 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u70", smithy: "img/smithy-mini.webp?v=u70", larder: "img/cellar-mini.webp?v=u70" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u71", smithy: "img/smithy-mini.webp?v=u71", larder: "img/cellar-mini.webp?v=u71" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================
