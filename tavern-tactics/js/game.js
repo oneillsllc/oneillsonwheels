@@ -4504,7 +4504,7 @@
   function ensureGameArt() {
     if (gameArtLoaded) return;
     gameArtLoaded = true;
-    Art.load({ tavern: "img/tavern-mini.webp?v=u74", flag: "img/oneills-flag-logo.webp?v=u74", smithy: "img/smithy-mini.webp?v=u74", cellar: "img/cellar-mini.webp?v=u74", momba: "img/momba-mini.webp?v=u74", ntav: "img/roadside-tavern-mini.webp?v=u74" });
+    Art.load({ tavern: "img/tavern-mini.webp?v=u75", flag: "img/oneills-flag-logo.webp?v=u75", smithy: "img/smithy-mini.webp?v=u75", cellar: "img/cellar-mini.webp?v=u75", momba: "img/momba-mini.webp?v=u75", ntav: "img/roadside-tavern-mini.webp?v=u75" });
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
@@ -5778,7 +5778,13 @@
   }
   // when a figure art sheet arrives, refresh the panel tokens once (the board redraws on its own)
   let figsRefresh = 0;
-  window.addEventListener("onyx-terrain", () => { if (G && T3 && boardImg) { boardKey = ""; fogDirty = true; scene3d = null; } });
+  // 7.5.1 (u75): coalesce terrain-image arrivals. Tile, prop and atlas images can land in separate 80ms batches,
+  // and each batch used to repaint the whole cached board (costly on a Grand Realm 19x23 Daily table on phones).
+  let terrainRebuildT = 0;
+  window.addEventListener("onyx-terrain", () => {
+    if (terrainRebuildT) return;
+    terrainRebuildT = setTimeout(() => { terrainRebuildT = 0; if (G && T3 && boardImg) { boardKey = ""; fogDirty = true; scene3d = null; } }, 220);
+  });
   window.addEventListener("onyx-figs", () => { if (figsRefresh) return; figsRefresh = requestAnimationFrame(() => { figsRefresh = 0; try { if (G) renderPanel(); } catch (e) { /* panel not ready */ } }); });
   let bgPrimed = false;
   function renderPanel() {
@@ -5836,7 +5842,7 @@
       const isWrenUnit = !!(u.captive || /wren/i.test(uname(u)));
       const pKey = !G.lc && isWrenUnit ? "wren" : (!G.lc && u.type === "hero" ? (facOf(u.side) || "humans") : "");
       const img = pKey
-        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u74" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
+        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u75" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
         : (u.type === "heart" ? "" : tokenImg(u.side, u.type));
       const eqTitle = u.type === "hero" && mine && window.OnyxHall && OnyxHall.equippedTitle ? OnyxHall.equippedTitle() : "";
       h = `<div class="p-head">${img}<div><h3>${uname(u)}</h3>${eqTitle ? `<p class="sub hero-eq-title">⚜ ${eqTitle}</p>` : ""}<p class="sub role-line">${roleTxt(u)}${ownerPillHTML(u)}</p><p class="sub">${who}${status}${lvl}</p></div></div>${mine && !isBld(u) ? maLine(u) : ""}${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
@@ -6177,11 +6183,11 @@
     Snd.play("click");
     if (go === "new") show("setup");
     if (go === "endless") { renderEndless(); show("endless"); return; }
-    if (go === "daily") { renderDaily(); show("daily"); return; }
+    if (go === "daily") { renderDaily(); dailyPreloadArt(window.OnyxDaily ? window.OnyxDaily.challengeFor() : null); show("daily"); return; }
     if (go === "forge") { if (window.OnyxForge) window.OnyxForge.open(); show("forge"); return; }
     if (go === "hall") { if (window.OnyxHall) window.OnyxHall.open(); show("hall"); return; }
     if (go === "hall-back") { show(menuBackTarget("hall")); return; }
-    if (go === "daily-play") { startDaily(); return; }
+    if (go === "daily-play") { startDaily(undefined, b.matches && b.matches("#daily-root [data-go='daily-play']") ? b : null); return; }
     if (go.startsWith("mut-")) { toggleMut(go.slice(4)); return; }
     if (go.startsWith("bfwx-")) { setBfWeatherPref(go.slice(5)); return; }
     if (go === "lastcall" || go.startsWith("lc-")) { lcGo(go); return; }
@@ -6455,18 +6461,74 @@
     window.OnyxDaily.render({ FAC, HCL, DIFF, DTN, dateKey });
     dailyRefreshBadge();
   }
-  async function startDaily(dateKey) {
-    if (!window.OnyxDaily) return;
-    const ch = window.OnyxDaily.challengeFor(dateKey);
-    stopWatch();
+  // 7.5.1 (u75): Daily Challenge startup feedback. Starting a Daily match builds the board synchronously
+  // (Grand Realm 19x23 on many days) and the painted terrain can rebuild it again as its images arrive, so on a
+  // phone the Play button could sit unchanged for a noticeable moment and look frozen. Now the button and a
+  // "Setting today's table..." card update immediately, the browser gets a chance to paint them, and only then
+  // does the heavy setup run. A re-entry guard ignores extra taps while the match is starting.
+  let dailyStarting = false;
+  function dailyNextPaint() {
+    return new Promise((resolve) => {
+      let done = false;
+      const fin = () => { if (!done) { done = true; resolve(); } };
+      try { requestAnimationFrame(() => requestAnimationFrame(fin)); } catch (e) { /* no rAF */ }
+      setTimeout(fin, 60); // fallback if rAF is throttled (background tab / battery saver)
+    });
+  }
+  function dailyPreloadArt(ch) {
+    try {
+      if (window.OnyxT3 && OnyxT3.ensureAssets) OnyxT3.ensureAssets(false);
+      const F = window.OnyxFigs;
+      if (F && F.load) {
+        const keys = ["buildings", "relics", "npcs", "neutral"];
+        if (ch) for (const f of [ch.fac, ch.foeFac]) if (f) keys.push(f, "h_" + f);
+        for (const k of keys) { try { F.load(k); } catch (e) { /* art is optional */ } }
+      }
+    } catch (e) { /* preload is best-effort */ }
+  }
+  function dailyLoadingUI(on, btn) {
+    const ov = document.getElementById("daily-loading");
+    if (ov) ov.hidden = !on;
+    const b = btn || document.querySelector('#daily-root [data-go="daily-play"]');
+    if (!b) return;
+    if (on) {
+      if (b.dataset.label == null) b.dataset.label = b.innerHTML;
+      b.disabled = true;
+      b.setAttribute("aria-busy", "true");
+      b.classList.add("dly-starting");
+      b.textContent = "Setting today's table\u2026";
+    } else {
+      b.disabled = false;
+      b.removeAttribute("aria-busy");
+      b.classList.remove("dly-starting");
+      if (b.dataset.label != null) { b.innerHTML = b.dataset.label; delete b.dataset.label; }
+    }
+  }
+  async function startDaily(dateKey, btn) {
+    if (!window.OnyxDaily || dailyStarting) return;
+    dailyStarting = true;
+    const playBtn = btn || document.querySelector('#daily-root [data-go="daily-play"]');
+    dailyLoadingUI(true, playBtn);
+    try {
+      await dailyNextPaint();
+      const ch = window.OnyxDaily.challengeFor(dateKey);
+      dailyPreloadArt(ch);
+      stopWatch();
     newGame(ch.diff, { fac: ch.fac, foeFac: ch.foeFac, cls: ch.cls, grand: ch.grand ? 1 : 0, muts: ch.muts });
     G.mode = "ai"; G.localSide = "p";
     G.daily = { dateKey: ch.dateKey, title: window.OnyxDaily.formatTitle(ch, FAC) };
     if (ch.cls === "mage" && G.P.p && G.P.p.hero) G.P.p.hero.elem = ch.mageElem;
     show(null);
     await boot(false);
-    const mutNames = ch.muts.map((id) => (window.OnyxDaily.MUT_MAP[id] && window.OnyxDaily.MUT_MAP[id].name) || id);
+    const mutNames = (ch.muts || []).map((id) => (window.OnyxDaily.MUT_MAP[id] && window.OnyxDaily.MUT_MAP[id].name) || id);
     log("<b>Daily Tavern Challenge (" + ch.dateKey + "):</b> " + FAC[ch.fac].name + " vs " + FAC[ch.foeFac].name + (ch.grand ? " on Grand Realm (19×23)" : "") + " · Mutators: <b>" + mutNames.join(", ") + "</b>.", "good");
+    } catch (e) {
+      console.error(e);
+      try { renderDaily(); show("daily"); } catch (e2) { /* stay where we are */ }
+    } finally {
+      dailyLoadingUI(false, playBtn);
+      dailyStarting = false;
+    }
   }
 
   // ---------------- OT² 7.2: O'Neill's Arcade Forge (Custom Map, Scenario & Trigger Engine) ----------------
@@ -6741,7 +6803,9 @@
     await run(async () => {
       await banner("Roll for initiative", DIFF[G.diff].name + " difficulty", 1000);
       let a, b;
-      do { a = d20(); b = d20(); } while (a === b);
+      let initGuard = 0; // 7.5.1: bounded so a stuck RNG can never spin forever
+      do { a = d20(); b = d20(); } while (a === b && ++initGuard < 64);
+      if (a === b) b = a === 20 ? 19 : a + 1;
       await Dice.roll({ value: a, title: `Initiative · ${heroName("p")}`, line: `You rolled ${a}`, verdict: a > b ? "You act first" : "", kind: a > b ? "hit" : "check" });
       await Dice.roll({ value: b, title: `Initiative · ${heroName("e")}`, line: `They rolled ${b}`, verdict: b > a ? `${folk("e")} strikes first` : "You keep the first move", kind: "check", tint: [92, 60, 128], quick: true });
       log(`<span class="rumor">${RUMORS[G.rumor]}</span>`);
@@ -7836,7 +7900,7 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u74", smithy: "img/smithy-mini.webp?v=u74", larder: "img/cellar-mini.webp?v=u74" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u75", smithy: "img/smithy-mini.webp?v=u75", larder: "img/cellar-mini.webp?v=u75" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================

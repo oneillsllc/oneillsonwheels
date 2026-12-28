@@ -73,8 +73,20 @@
     };
   }
 
+  // 7.5.1 (u75): normalize any date key to a real YYYY-MM-DD calendar day (falls back to today),
+  // so a malformed key can never feed NaN/odd seeds or labels into the Daily Challenge.
+  function safeDateKey(dateKey) {
+    if (typeof dateKey !== "string") return localDateKey();
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey);
+    if (!m) return localDateKey();
+    const y = +m[1], mo = +m[2], d = +m[3];
+    const dt = new Date(y, mo - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return localDateKey();
+    return dateKey;
+  }
+
   function challengeFor(dateKey) {
-    const dk = dateKey || localDateKey();
+    const dk = safeDateKey(dateKey);
     const rng = mulberry32(hashStr("OT2-DAILY-" + dk));
     const facIdx = Math.floor(rng() * FACS_LIST.length);
     const fac = FACS_LIST[facIdx];
@@ -152,7 +164,7 @@
   }
 
   function recordResult(dateKey, info, store) {
-    const dk = dateKey || localDateKey();
+    const dk = safeDateKey(dateKey);
     const st = load(store);
     const won = !!(info && info.won);
     const turns = Math.max(1, +(info && info.turns) || 1);
@@ -200,7 +212,7 @@
   }
 
   function badgeText(dateKey, store) {
-    const dk = dateKey || localDateKey();
+    const dk = safeDateKey(dateKey);
     const st = load(store);
     const entry = st.completed[dk];
     if (entry && entry.won) {
@@ -221,7 +233,7 @@
     const HCL = (ctx && ctx.HCL) || {};
     const DIFF = (ctx && ctx.DIFF) || {};
     const DTN = (ctx && ctx.DTN) || { fire: "Fire", frost: "Frost", light: "Lightning", holy: "Holy", shadow: "Shadow" };
-    const dk = (ctx && ctx.dateKey) || localDateKey();
+    const dk = safeDateKey(ctx && ctx.dateKey);
     const ch = challengeFor(dk);
     const st = load();
     const today = st.completed[dk] || null;
@@ -244,7 +256,7 @@
 
     el.innerHTML =
       '<div class="dly-head">' +
-        '<div class="ot-head-flex"><img class="ot-portrait ot-portrait-lg" src="img/portraits/' + esc(ch.fac) + '.webp?v=u74" alt="' + esc(facName) + ' Hero" loading="lazy" onerror="this.style.display=\'none\'">' +
+        '<div class="ot-head-flex"><img class="ot-portrait ot-portrait-lg" src="img/portraits/' + esc(ch.fac) + '.webp?v=u75" alt="' + esc(facName) + ' Hero" loading="lazy" onerror="this.style.display=\'none\'">' +
         '<div><span class="dly-kicker">Daily Tavern Challenge · ' + esc(dk) + '</span>' +
         '<h2>' + esc(fullTitle) + '</h2></div></div>' +
         '<span class="dly-status' + (cleared ? ' cleared' : '') + '">' + (cleared ? '✓ Cleared Today' : 'Ready to Play') + '</span>' +
@@ -286,6 +298,7 @@
     calcScore: calcScore,
     recordResult: recordResult,
     badgeText: badgeText,
+    safeDateKey: safeDateKey,
     render: render
   };
 })(typeof window !== "undefined" ? window : globalThis);

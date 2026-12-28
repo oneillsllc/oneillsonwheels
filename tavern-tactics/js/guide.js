@@ -23,6 +23,17 @@
 
   const PATCH_NOTES = [
     {
+      id: "u75", version: "7.5.1", date: "2026-12-28", title: "OT² 7.5.1: Daily Tavern Challenge Starts Without the Freeze", tag: "Fix",
+      summary: "Fixed the Daily Tavern Challenge feeling frozen on phones: the Play button now answers instantly with a 'Setting today's table…' message while the match loads, and the Daily board is prepared with less repeated work.",
+      bullets: [
+        "<b>Instant feedback on Play Today's Challenge:</b> Tapping <b>Play Today's Challenge</b> now immediately changes the button to <b>Setting today's table…</b> and shows a small emerald-and-gold loading card, so your phone never looks frozen while the Daily match is being set up.",
+        "<b>Lighter Daily startup:</b> Many Daily Challenges are played on the big Grand Realm (19×23) table. The painted terrain used to repaint that whole board again each time another terrain picture finished loading; those repaints are now combined into one, and the Daily screen starts loading the board, building, relic, and faction art as soon as you open it.",
+        "<b>Extra safety:</b> Extra taps while the Daily match is starting are ignored, a failed start returns you to the Daily Challenge screen instead of leaving a stuck screen, odd saved dates fall back to today, and the opening initiative roll is safely bounded.",
+        "Daily streaks, scores, mutators, and the Title screen's 5 buttons are unchanged."
+      ],
+      lesson: "daily-mutators"
+    },
+    {
       id: "u74", version: "7.5", date: "2026-12-27", title: "OT² 7.5: Storm & Steel — Hero Perks, Battlefield Weather & Painted Buildings", tag: "Feature",
       summary: "Customize your Hero on every level-up with a 2-choice tactical perk picker, fight through shifting Battlefield Weather (Clear Skies, Tavern Mist, Emerald Storm, Moonlit Siege), and admire newly painted emerald-and-gold tabletop miniatures for Buildings and Relics.",
       bullets: [
@@ -957,7 +968,7 @@
   TUTORIAL_LESSONS.push({
     id: "daily-mutators", icon: "flag", title: "Daily Tavern Challenge & Skirmish Mutators", blurb: "Seeded daily trials, streaks, and 5 mix-and-match battle mutators.", added: "u63",
     steps: [
-      { title: "Daily Tavern Challenge", added: "u63", body: "Open <b>Play Solo → Daily Tavern Challenge</b> to see today's seeded match. Every player gets the exact same Faction, Hero, Opponent, Table Size, Difficulty, and Mutators each calendar day. Win to build your <b>Daily Streak</b> and replay anytime to beat your high score!", tip: "Check the gold badge on Play Solo to see whether Today's Challenge is ready or cleared." },
+      { title: "Daily Tavern Challenge", added: "u75", body: "Open <b>Play Solo → Daily Tavern Challenge</b> to see today's seeded match. Every player gets the exact same Faction, Hero, Opponent, Table Size, Difficulty, and Mutators each calendar day. Win to build your <b>Daily Streak</b> and replay anytime to beat your high score!", tip: "Check the gold badge on Play Solo to see whether Today's Challenge is ready or cleared. After you tap <b>Play Today's Challenge</b>, the button says <b>Setting today's table…</b> while the match loads — give it a moment, extra taps are ignored." },
       { title: "5 Mix-and-Match Skirmish Mutators", added: "u63", body: "In <b>Versus Computer</b> or <b>Skirmish</b>, toggle any combination of the 5 <b>Match Mutators</b> right below Map Size: <b>Gold Rush</b> (+40g start &amp; +2g mine hauls), <b>Relic Hunt</b> (+2 Relic Guardians), <b>Fogless Blitz</b> (full map visible from Turn 1), <b>Ironclad Heroes</b> (both Heroes +8 Max HP &amp; +1 Armor), and <b>Swift March</b> (+1 Move on Turn 1).", tip: "Mutators save automatically for Skirmish &amp; Vs Computer and never affect Story Campaign or Endless Run." }
     ],
   });
