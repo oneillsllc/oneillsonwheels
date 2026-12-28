@@ -319,6 +319,46 @@
     return chat;
   }
 
+
+  function openTavernArc(regId, store) {
+    if (!root.OnyxTavernTime) return { ok: false };
+    const st = load(store);
+    const run = st.run;
+    if (!run || run.ended) return { ok: false };
+    run.tt = root.OnyxTavernTime.ensureState(run.tt);
+    const res = root.OnyxTavernTime.openArc(run.tt, regId);
+    save(st, store);
+    return res;
+  }
+
+  function closeTavernArc(store) {
+    if (!root.OnyxTavernTime) return { ok: false };
+    const st = load(store);
+    const run = st.run;
+    if (!run || run.ended) return { ok: false };
+    run.tt = root.OnyxTavernTime.ensureState(run.tt);
+    root.OnyxTavernTime.closeArc(run.tt);
+    save(st, store);
+    return { ok: true };
+  }
+
+  function resolveTavernArc(regId, choiceId, store, rng) {
+    if (!root.OnyxTavernTime) return { ok: false };
+    const st = load(store);
+    const run = st.run;
+    if (!run || run.ended) return { ok: false };
+    run.tt = root.OnyxTavernTime.ensureState(run.tt, rng);
+    const res = root.OnyxTavernTime.resolveArcChoice(run.tt, regId, choiceId, { heroCls: run.cls, rng: rng });
+    if (!res.ok) return res;
+    run.gold = Math.max(0, run.gold + (res.goldDelta || 0));
+    if (res.heroXp > 0) {
+      run.heroXp = Math.min(MAX_XP, (+run.heroXp || 0) + res.heroXp);
+      if (run.tt.nextBattle) run.tt.nextBattle.heroXp = 0;
+    }
+    save(st, store);
+    return Object.assign({ run: run }, res);
+  }
+
   function prepareLaunch(store, rng) {
     const st = load(store);
     const run = st.run;
@@ -509,7 +549,7 @@
 
       html =
         '<div class="end-wrap">' +
-        '<div class="end-head"><div class="ot-head-flex"><img class="ot-portrait ot-portrait-lg" src="img/portraits/' + esc(setupFac) + '.webp?v=u72" alt="' + esc(facName(setupFac)) + ' Hero" loading="lazy" onerror="this.style.display=\'none\'"><div><span class="end-kicker">O&#39;Neill&#39;s Tavern · Roguelike Streak</span><h2>Endless Tavern Run</h2></div></div>' +
+        '<div class="end-head"><div class="ot-head-flex"><img class="ot-portrait ot-portrait-lg" src="img/portraits/' + esc(setupFac) + '.webp?v=u73" alt="' + esc(facName(setupFac)) + ' Hero" loading="lazy" onerror="this.style.display=\'none\'"><div><span class="end-kicker">O&#39;Neill&#39;s Tavern · Roguelike Streak</span><h2>Endless Tavern Run</h2></div></div>' +
         '<div class="end-head-acts"><button type="button" class="btn ghost end-sm" data-go="story">Campaign</button><button type="button" class="btn ghost end-sm" data-go="title">Title</button></div></div>' +
         '<p class="end-lead">Push an escalating streak of tavern skirmishes. Keep your Hero XP, held Relic, recruited allies, Boons, and Smithy forged steel between rounds — face a <b>★ Boss Round</b> on Grand Realm every 3rd round!</p>' +
         '<div class="end-best-bar"><span>⚜ <b>' + esc(bestTxt) + '</b></span><span>Total Endless Wins: <b>' + (+st.best.totalWins || 0) + '</b></span></div>' +
@@ -605,7 +645,7 @@
 
       html =
         '<div class="end-wrap">' +
-        '<div class="end-head"><div class="ot-head-flex"><img class="ot-portrait ot-portrait-lg" src="img/portraits/' + esc(run.fac) + '.webp?v=u72" alt="' + esc(facName(run.fac)) + ' Hero" loading="lazy" onerror="this.style.display=\'none\'"><div><span class="end-kicker">Endless Tavern Run · ' + esc(facName(run.fac)) + '</span><h2>Round ' + run.round + (prev.isBoss ? " · ★ Boss Round" : "") + '</h2></div></div>' +
+        '<div class="end-head"><div class="ot-head-flex"><img class="ot-portrait ot-portrait-lg" src="img/portraits/' + esc(run.fac) + '.webp?v=u73" alt="' + esc(facName(run.fac)) + ' Hero" loading="lazy" onerror="this.style.display=\'none\'"><div><span class="end-kicker">Endless Tavern Run · ' + esc(facName(run.fac)) + '</span><h2>Round ' + run.round + (prev.isBoss ? " · ★ Boss Round" : "") + '</h2></div></div>' +
         '<div class="end-head-acts">' + abandonHtml + '<button type="button" class="btn ghost end-sm" data-go="title">Title</button></div></div>' +
         '<div class="end-pills">' +
           '<div class="end-pill gold"><span>◈</span><b>' + run.gold + 'g</b><small>Run Gold</small></div>' +
@@ -655,6 +695,24 @@
         if (tact.startsWith("choice:")) {
           const r = resolveTavernChoice(tact.slice(7));
           if (r.ok && c.playSfx) c.playSfx(r.outcome && r.outcome.tier === "setback" ? "click" : "level");
+          render();
+          return;
+        }
+        if (tact.startsWith("arc-open:")) {
+          openTavernArc(tact.slice(9));
+          if (c.playSfx) c.playSfx("click");
+          render();
+          return;
+        }
+        if (tact === "arc-close") {
+          closeTavernArc();
+          render();
+          return;
+        }
+        if (tact.startsWith("arc-choice:")) {
+          const pts = tact.slice(11).split(":");
+          const r = resolveTavernArc(pts[0], pts[1]);
+          if (r.ok && c.playSfx) c.playSfx(r.heirloom ? "win" : "level");
           render();
           return;
         }

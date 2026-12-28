@@ -79,7 +79,7 @@
   B.base = "img/scenes/";
   function bgImg(t) {
     const n = LCB ? BG_LC[t] || "lc-street" : BG[t] || "meadow";
-    if (!BGI[n] && !window.__onyxNoArt) { const im = new Image(); im.decoding = "async"; BGI[n] = { im, ok: false }; im.onload = () => { BGI[n].ok = true; }; im.onerror = () => { BGI[n].fail = true; }; im.src = B.base + n + ".webp?v=u72"; }
+    if (!BGI[n] && !window.__onyxNoArt) { const im = new Image(); im.decoding = "async"; BGI[n] = { im, ok: false }; im.onload = () => { BGI[n].ok = true; }; im.onerror = () => { BGI[n].fail = true; }; im.src = B.base + n + ".webp?v=u73"; }
     return BGI[n] && BGI[n].ok ? BGI[n].im : null;
   }
   B.prime = (ts) => { (ts || Object.keys(LCB ? BG_LC : BG)).forEach(bgImg); };
@@ -199,7 +199,7 @@
     c.fillStyle = T[0]; fitText(c, U.name, tx, ph ? 29 : 26, w - 40);
     c.font = `600 ${Math.round(14 * pf)}px 'Cormorant Garamond', Georgia, serif`;
     c.fillStyle = "rgba(0,0,0,0.72)"; fitText(c, U.sub || "", tx + 1, (ph ? 51 : 45) + 1, w - 34);
-    c.fillStyle = "rgba(240,232,210,0.92)"; fitText(c, U.sub || "", tx, ph ? 51 : 45, w - 34);
+    c.fillStyle = U.goldSub ? "#f0d48e" : "rgba(240,232,210,0.92)"; fitText(c, U.sub || "", tx, ph ? 51 : 45, w - 34);
     const nw = ph ? 70 : 64, bx = flip ? 14 + nw : 14, bw = w - 28 - nw, by = h - (ph ? 22 : 19), bh = ph ? 11 : 10;
     c.fillStyle = "rgba(0,0,0,0.65)"; rr(c, bx, by, bw, bh, 4); c.fill(); c.strokeStyle = "rgba(240,212,142,0.45)"; c.lineWidth = 1; rr(c, bx, by, bw, bh, 4); c.stroke();
     return { img: cvp, w: w + pad * 2, h: h + pad * 2, pad, ph, h0: h, bx, bw, by, bh, pf };

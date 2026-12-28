@@ -495,6 +495,47 @@
     return chat;
   }
 
+
+  function openTavernArc(fac, regId, opts) {
+    if (!window.OnyxTavernTime) return { ok: false };
+    let res = { ok: false };
+    updateState(fac, function (s) {
+      s.tt = window.OnyxTavernTime.ensureState(s.tt);
+      res = window.OnyxTavernTime.openArc(s.tt, regId);
+    }, opts);
+    if (res.ok && _ctx && _ctx.playSfx) _ctx.playSfx("click");
+    if (_ctx) render(_ctx);
+    return res;
+  }
+
+  function closeTavernArc(fac, opts) {
+    if (!window.OnyxTavernTime) return { ok: false };
+    updateState(fac, function (s) {
+      s.tt = window.OnyxTavernTime.ensureState(s.tt);
+      window.OnyxTavernTime.closeArc(s.tt);
+    }, opts);
+    if (_ctx) render(_ctx);
+    return { ok: true };
+  }
+
+  function resolveTavernArc(fac, regId, choiceId, opts) {
+    if (!window.OnyxTavernTime) return { ok: false };
+    let res = { ok: false };
+    updateState(fac, function (s) {
+      s.tt = window.OnyxTavernTime.ensureState(s.tt, opts && opts.rng);
+      res = window.OnyxTavernTime.resolveArcChoice(s.tt, regId, choiceId, { heroCls: s.heroCls || "warrior", rng: opts && opts.rng });
+      if (!res.ok) return;
+      s.gold = Math.max(0, s.gold + (res.goldDelta || 0));
+      if (res.heroXp > 0) {
+        s.heroXp = Math.min(420, (s.heroXp || 0) + res.heroXp);
+        if (s.tt.nextBattle) s.tt.nextBattle.heroXp = 0;
+      }
+    }, opts);
+    if (res.ok && _ctx && _ctx.playSfx) _ctx.playSfx(res.heirloom ? "win" : "level");
+    if (_ctx) render(_ctx);
+    return res;
+  }
+
   function setStation(st) {
     if (["board", "tavern", "hearth", "smithy", "table"].includes(st)) {
       activeStation = st; playSfx("click"); if (_ctx) render(_ctx);
@@ -580,7 +621,7 @@
         ? '<span class="thub-ordered-tag">✓ Celebratory round claimed</span>'
         : '<button type="button" class="btn gold thub-sm thub-claim" data-hub="claim">' + esc(g.claim) + "</button>";
       const guestPort = fac === "elves" ? "wren" : fac;
-      guest = '<div class="thub-guest"><div class="thub-guest-top"><img class="ot-portrait ot-portrait-md" src="img/portraits/' + esc(guestPort) + '.webp?v=u72" alt="' + esc(g.who) + '" loading="lazy" onerror="this.style.display=\'none\'"><div><b>' + esc(g.who) + '</b><small>' + esc(g.role) + '</small></div></div>' +
+      guest = '<div class="thub-guest"><div class="thub-guest-top"><img class="ot-portrait ot-portrait-md" src="img/portraits/' + esc(guestPort) + '.webp?v=u73" alt="' + esc(g.who) + '" loading="lazy" onerror="this.style.display=\'none\'"><div><b>' + esc(g.who) + '</b><small>' + esc(g.role) + '</small></div></div>' +
         '<blockquote>“' + esc(g.line) + '”</blockquote>' +
         '<div class="thub-ally-badge">' + esc(g.badge) + '</div>' +
         '<div class="thub-card-act">' + btn + '</div></div>';
@@ -626,7 +667,7 @@
     const rankTitle = renownRank(st.renown);
     const bannerRank = (st.upgrades && st.upgrades.banner) || 0;
     const totalUpRanks = UPGRADES.reduce(function (a, u) { return a + ((st.upgrades && st.upgrades[u.id]) || 0); }, 0);
-    const bgUrl = "img/bg/tavern-interior.webp?v=u72";
+    const bgUrl = "img/bg/tavern-interior.webp?v=u73";
 
     const facTabsHtml = Object.keys(STORY).map(function (f) {
       const fDone = prog[f] || 0;
@@ -783,7 +824,7 @@
     const heroSub = st.heroCls === "mage" ? esc(MAGE_ELEM_LABELS[st.mageElem] || "Fire") : esc(FAC[storyFac].name);
     root.innerHTML =
       '<div class="thub-banner" style="background-image: linear-gradient(180deg, rgba(6,16,11,.22) 0%, rgba(6,16,11,.76) 66%, rgba(7,19,13,.98) 100%), url(\'' + bgUrl + '\')">' +
-      '<div class="thub-banner-top"><div class="ot-head-flex"><img class="ot-portrait ot-portrait-lg" src="img/portraits/' + esc(storyFac) + '.webp?v=u72" alt="' + esc(FAC[storyFac].name) + ' Hero" loading="lazy" onerror="this.style.display=\'none\'"><div><span class="thub-eyebrow">O\'Neill\'s Tavern · Campaign Hub</span><h2>' + esc(S.name) + '</h2></div></div><div class="thub-banner-acts">' + '<button type="button" class="btn gold thub-endless" data-go="endless" aria-label="Open Endless Tavern Run">Endless Run</button>' + (ctx.slSaved ? '<button type="button" class="btn thub-load sl-open-load" data-slopen="load" aria-label="Load a saved game">Load</button>' : '') + '<button type="button" class="btn ghost thub-back" data-go="title">Title</button></div></div>' +
+      '<div class="thub-banner-top"><div class="ot-head-flex"><img class="ot-portrait ot-portrait-lg" src="img/portraits/' + esc(storyFac) + '.webp?v=u73" alt="' + esc(FAC[storyFac].name) + ' Hero" loading="lazy" onerror="this.style.display=\'none\'"><div><span class="thub-eyebrow">O\'Neill\'s Tavern · Campaign Hub</span><h2>' + esc(S.name) + '</h2></div></div><div class="thub-banner-acts">' + '<button type="button" class="btn gold thub-endless" data-go="endless" aria-label="Open Endless Tavern Run">Endless Run</button>' + (ctx.slSaved ? '<button type="button" class="btn thub-load sl-open-load" data-slopen="load" aria-label="Load a saved game">Load</button>' : '') + '<button type="button" class="btn ghost thub-back" data-go="title">Title</button></div></div>' +
       quickHtml +
       '<div class="thub-res-bar">' +
       '<div class="thub-pill gold"><span>◈</span><b>' + st.gold + "g</b><small>Gold</small></div>" +
@@ -804,6 +845,9 @@
         if (tact === "round") { buyTavernRound(storyFac); return; }
         if (tact.startsWith("chat:")) { chatTavernRegular(storyFac, tact.slice(5)); return; }
         if (tact.startsWith("choice:")) { resolveTavernChoice(storyFac, tact.slice(7)); return; }
+        if (tact.startsWith("arc-open:")) { openTavernArc(storyFac, tact.slice(9)); return; }
+        if (tact === "arc-close") { closeTavernArc(storyFac); return; }
+        if (tact.startsWith("arc-choice:")) { const pts = tact.slice(11).split(":"); resolveTavernArc(storyFac, pts[0], pts[1]); return; }
       }
       const btn = e.target.closest("[data-hub]");
       if (!btn) return;
@@ -826,7 +870,7 @@
     getState: getState, renownRank: renownRank, heroLevel: heroLevel,
     prepareLaunch: prepareLaunch, recordResult: recordResult,
     buffSummaryList: buffSummaryList, setStation: setStation,
-    orderMeal: orderMeal, buyUpgrade: buyUpgrade, resolveTavernChoice: resolveTavernChoice, buyTavernRound: buyTavernRound, chatTavernRegular: chatTavernRegular,
+    orderMeal: orderMeal, buyUpgrade: buyUpgrade, resolveTavernChoice: resolveTavernChoice, buyTavernRound: buyTavernRound, chatTavernRegular: chatTavernRegular, openTavernArc: openTavernArc, closeTavernArc: closeTavernArc, resolveTavernArc: resolveTavernArc,
     pickHeroClass: pickHeroClass, pickMageElem: pickMageElem,
     render: render
   };

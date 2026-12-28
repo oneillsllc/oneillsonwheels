@@ -672,6 +672,435 @@
     }
   ];
 
+
+  // 7.4 (u73): 5 Signature Heirlooms unlocked by completing each Regular's 3-Part Story Arc
+  const HEIRLOOMS = {
+    bram_tankard: {
+      id: "bram_tankard",
+      regId: "bram",
+      icon: "🍺",
+      name: "Bram's Oak Tankard",
+      short: "+4 Hero HP & +15 Morale",
+      desc: "Hero starts every battle with +4 max HP & +15 Tavern Morale."
+    },
+    wren_quiver: {
+      id: "wren_quiver",
+      regId: "wren",
+      icon: "🏹",
+      name: "Wren's Moon-Fletched Quiver",
+      short: "+1 Ranged ATK (T1–2) & +1 Hero Sight",
+      desc: "Player ranged units gain +1 ATK on Turn 1–2 and +1 Sight on Hero."
+    },
+    hilda_hammer: {
+      id: "hilda_hammer",
+      regId: "hilda",
+      icon: "⚒",
+      name: "Hilda's Runed Hammer",
+      short: "+1 Hero AC & +1 Hero Melee DMG",
+      desc: "Hero starts with +1 AC and +1 melee DMG."
+    },
+    pip_die: {
+      id: "pip_die",
+      regId: "pip",
+      icon: "🎲",
+      name: "Pip's Emerald Die",
+      short: "+20g & +1 ATK/Crit on First Strike",
+      desc: "+20 bonus starting Gold each battle & +1 ATK / +1 crit luck on Hero's first strike."
+    },
+    sera_vial: {
+      id: "sera_vial",
+      regId: "sera",
+      icon: "⚗",
+      name: "Sera's Sun-Distilled Vial",
+      short: "+2 HP All Units & +3 Hero Heal T2",
+      desc: "All player units start battle with +2 HP & Hero heals +3 HP at start of Turn 2."
+    }
+  };
+
+  // 7.4 (u73): 5 Tavern Regular 3-Chapter Personal Story Arcs (15 chapters total)
+  const STORY_ARCS = {
+    bram: {
+      regId: "bram",
+      arcTitle: "The Missing Ledger of '98",
+      heirloomId: "bram_tankard",
+      chapters: [
+        {
+          ch: 1,
+          title: "Ch. 1 · The Cellar Key",
+          text: "Bram slides a tarnished brass key across the bar. 'The Hollow Court's tax-reeve stole my '98 cask ledger right before the siege. Help me pry open the collapsed cellar vault before damp ruins the backup tally.'",
+          choices: [
+            {
+              id: "pry",
+              label: "Shoulder the oak beam aside",
+              desc: "Heave the fallen cellar timber clear and retrieve the brass strongbox.",
+              check: { stat: "Might", dc: 11, classes: ["warrior"], charId: "bram" },
+              success: { text: "The beam groans and gives way! Inside the strongbox lies Bram's coded receipt — pointing straight to a dockside factor.", gold: 15, morale: 6 },
+              fail: { text: "Splinters fly and you bruise a shoulder, but Bram slips his arm through the gap and hooks the receipt out anyway.", gold: 5, morale: 3 }
+            },
+            {
+              id: "decode",
+              label: "Inspect the cellar masonry for the hidden latch",
+              desc: "Trace Bram's old carpenter marks to open the vault cleanly.",
+              check: { stat: "Wits", dc: 11, classes: ["mage", "ranger"], charId: "bram" },
+              success: { text: "Click! A hidden stone pivots open, revealing the dry receipt and a forgotten pouch of silver.", gold: 20, morale: 5 },
+              fail: { text: "It takes an hour of tapping bricks, yet you still uncover the receipt tucked behind the mortar.", gold: 5, morale: 3 }
+            }
+          ]
+        },
+        {
+          ch: 2,
+          title: "Ch. 2 · The Dockside Debtor",
+          text: "The receipt leads to a lantern-lit river barge where a hooded broker holds Bram's '98 ledger hostage. Bram whispers: 'He owes O'Neill's forty barrels of stout — let's collect.'",
+          choices: [
+            {
+              id: "parley",
+              label: "Call his bluff across the gangplank",
+              desc: "Cite Bram's guild seal and demand the ledger on the spot.",
+              check: { stat: "Presence", dc: 13, classes: ["healer", "warrior"], charId: "bram" },
+              success: { text: "The broker pales as the dockhands side with O'Neill's. He tosses the ledger onto the pier with interest!", gold: 25, morale: 8, heroXp: 25 },
+              fail: { text: "The broker scrambles into a skiff, dropping half the ledger pages on the planks — enough for Bram to trace the final seal.", gold: 10, morale: 4 }
+            },
+            {
+              id: "snatch",
+              label: "Flank the barge from the timber pilings",
+              desc: "Drop silently onto the stern and lift the ledger before the guards turn.",
+              check: { stat: "Stealth", dc: 13, classes: ["ranger", "mage"], charId: "bram" },
+              success: { text: "Clean as a whistle! You swing back to the pier with the leather-bound ledger tucked under your cloak.", gold: 20, morale: 8, heroXp: 30 },
+              fail: { text: "A lantern splashes into the river and a scuffle breaks out, yet you still wrench the ledger free.", gold: 10, morale: 4 }
+            }
+          ]
+        },
+        {
+          ch: 3,
+          title: "Ch. 3 · The Toast of '98",
+          text: "Back at O'Neill's, Bram lays the restored ledger beside an ancient oak-and-brass tankard. 'Every debt in the parish is settled, captain. One last test — pour the ceremonial '98 stout without spilling a drop, and this heirloom is yours.'",
+          choices: [
+            {
+              id: "pour",
+              label: "Tap the reserve cask with steady hands",
+              desc: "Draw the legendary '98 reserve and lead the Tavern in a roaring toast.",
+              check: { stat: "Heart", dc: 14, classes: ["healer", "warrior"], charId: "bram" },
+              success: { text: "Amber foam crowns the rim! The whole tavern erupts in cheers as Bram presses Bram's Oak Tankard into your hands.", gold: 30, morale: 15, heroXp: 40 },
+              fail: { text: "A few joyful drops splash onto the oak counter, and Bram laughs heartily anyway: 'Still the finest toast since '98! Take the tankard, friend.'", gold: 15, morale: 15, heroXp: 25 }
+            },
+            {
+              id: "speech",
+              label: "Honor the fallen patrons in the ledger",
+              desc: "Read the old names aloud so the whole hearth marches with pride.",
+              check: { stat: "Lore", dc: 14, classes: ["mage", "ranger"], charId: "bram" },
+              success: { text: "A hushed reverence turns into thunderous applause. Bram wipes an eye and awards you Bram's Oak Tankard.", gold: 25, morale: 15, heroXp: 45 },
+              fail: { text: "Your voice cracks on the last line, yet the room raises every mug as one. Bram clasps your shoulder and hands over the heirloom.", gold: 15, morale: 15, heroXp: 25 }
+            }
+          ]
+        }
+      ]
+    },
+    wren: {
+      regId: "wren",
+      arcTitle: "Tracks in the Thornwood",
+      heirloomId: "wren_quiver",
+      chapters: [
+        {
+          ch: 1,
+          title: "Ch. 1 · Silver-Tipped Arrow",
+          text: "Wren lays a snapped silver-fletched shaft on the map table. 'One of my old Greenwood scouts left this warning at the treeline. Help me read the trail before tonight's rain washes it out.'",
+          choices: [
+            {
+              id: "track",
+              label: "Follow the bent fern trail at dusk",
+              desc: "Pace the treeline with Wren and map the outriders' camp.",
+              check: { stat: "Tracking", dc: 11, classes: ["ranger"], charId: "wren" },
+              success: { text: "You spot boot-prints circling an old watchtower — plus a hidden supply cache left by Wren's scout!", gold: 15, morale: 5, heroXp: 20 },
+              fail: { text: "The rain blurs half the tracks, but Wren catches a ribbon tied to a birch pointing north toward the tower.", gold: 5, morale: 3 }
+            },
+            {
+              id: "hawk",
+              label: "Climb the ridge oak for a high-ground sweep",
+              desc: "Spot the distant campfires from above the canopy.",
+              check: { stat: "Perception", dc: 11, classes: ["mage", "warrior"], charId: "wren" },
+              success: { text: "Three blue signal lanterns flicker on the far crag — Wren's scout is alive and waiting for extraction!", gold: 15, morale: 6 },
+              fail: { text: "Mist clings to the valley, though one faint lantern wink gives Wren the bearing she needs.", gold: 5, morale: 3 }
+            }
+          ]
+        },
+        {
+          ch: 2,
+          title: "Ch. 2 · The Hollow Watchtower",
+          text: "At the ruined watchtower, pale outriders patrol the stairwell while Wren's scout waits trapped in the belfry. 'Cover my climb or draw their lanterns off the road,' Wren whispers.",
+          choices: [
+            {
+              id: "decoy",
+              label: "Draw the patrol away with a fake horn call",
+              desc: "Lure the outriders into the ravine while Wren scales the ivy.",
+              check: { stat: "Cunning", dc: 13, classes: ["ranger", "mage"], charId: "wren" },
+              success: { text: "The patrol bolts down the wrong gully! Wren drops from the belfry with her scout and a captured dispatch.", gold: 25, morale: 8, heroXp: 30 },
+              fail: { text: "One sentry stays behind, forcing a tense sprint through the brambles — but everyone makes it clear.", gold: 10, morale: 4 }
+            },
+            {
+              id: "hold",
+              label: "Lock shields at the tower gate",
+              desc: "Hold the narrow arch while Wren lowers her scout by rope.",
+              check: { stat: "Grit", dc: 13, classes: ["warrior", "healer"], charId: "wren" },
+              success: { text: "Not a single blade passes the threshold! Wren's scout salutes and shares their scouting charts.", gold: 20, morale: 8, heroXp: 30 },
+              fail: { text: "You take a grazing blow on the retreat, yet the scout escapes safely into the pines.", gold: 10, morale: 4 }
+            }
+          ]
+        },
+        {
+          ch: 3,
+          title: "Ch. 3 · Moonlit Ambush",
+          text: "With the patrol's route in hand, Wren notches a moon-silver arrow beside a woven quiver. 'One clean volley breaks their ridge scouts for good — stand with me on the bluff, captain.'",
+          choices: [
+            {
+              id: "volley",
+              label: "Time the moonlit volley on Wren's whistle",
+              desc: "Loose together as the enemy column crosses the moonlit ford.",
+              check: { stat: "Aim", dc: 14, classes: ["ranger", "mage"], charId: "wren" },
+              success: { text: "Silver streaks through the mist! The scouts scatter in panic, and Wren buckles Wren's Moon-Fletched Quiver onto your pack.", gold: 30, morale: 10, heroXp: 45 },
+              fail: { text: "Wind tugs the second volley wide, yet the ambush still routs their outriders. Wren grins and gifts you her heirloom quiver.", gold: 15, morale: 6, heroXp: 25 }
+            },
+            {
+              id: "charge",
+              label: "Sweep the bluff as Wren covers from above",
+              desc: "Drive the outriders off the ridge under Wren's covering shafts.",
+              check: { stat: "Command", dc: 14, classes: ["warrior", "healer"], charId: "wren" },
+              success: { text: "Perfect pincer! The ridge belongs to O'Neill's, and Wren salutes you with Wren's Moon-Fletched Quiver.", gold: 30, morale: 10, heroXp: 40 },
+              fail: { text: "It's a muddy scramble up the scree, but the ridge falls all the same. Wren hands over her moon-fletched quiver with respect.", gold: 15, morale: 6, heroXp: 25 }
+            }
+          ]
+        }
+      ]
+    },
+    hilda: {
+      regId: "hilda",
+      arcTitle: "The Cold Forge's Secret",
+      heirloomId: "hilda_hammer",
+      chapters: [
+        {
+          ch: 1,
+          title: "Ch. 1 · Cracked Crucible",
+          text: "Hilda slams a glowing tong onto the anvil. 'My grandfather's rune-crucible cracked in the last bombardment. We need quartz-sand from the creek bed before the coals die down.'",
+          choices: [
+            {
+              id: "haul",
+              label: "Haul two heavy sacks of river quartz",
+              desc: "Sprint down to the ford and carry the pure white sand back fast.",
+              check: { stat: "Strength", dc: 11, classes: ["warrior"], charId: "hilda" },
+              success: { text: "You return before the bellows cool! Hilda patches the crucible cleanly and slips you her spare coin.", gold: 15, morale: 6 },
+              fail: { text: "One sack splits on the steps, yet there's still enough quartz to seal the seam.", gold: 5, morale: 3 }
+            },
+            {
+              id: "temper",
+              label: "Bind the crack with arcane flux",
+              desc: "Stabilize the crucible walls with a careful ward of heat.",
+              check: { stat: "Craft", dc: 11, classes: ["mage", "healer"], charId: "hilda" },
+              success: { text: "The runes flare emerald-gold! Hilda whistles in admiration at the seamless mend.", gold: 20, morale: 6, heroXp: 20 },
+              fail: { text: "Sparks pop like fireflies, leaving a rough scar that still holds the molten bronze.", gold: 5, morale: 3 }
+            }
+          ]
+        },
+        {
+          ch: 2,
+          title: "Ch. 2 · The Runed Ingot",
+          text: "Hilda unveils a frosty bar of star-iron salvaged from an old dwarven kiln. 'Strike too soft and the runes sleep; strike crooked and it shatters. Hold the tongs steady while I swing!'",
+          choices: [
+            {
+              id: "tongs",
+              label: "Brace the star-iron dead-center on the anvil",
+              desc: "Match Hilda's rhythm blow for thunderous blow.",
+              check: { stat: "Endurance", dc: 13, classes: ["warrior", "healer"], charId: "hilda" },
+              success: { text: "CLANG! A chorus of golden sparks rings through the tavern as the runes awaken across the steel.", gold: 25, morale: 8, heroXp: 30 },
+              fail: { text: "Your wrists ache from the shockwave, yet the ingot folds true enough for the final quench.", gold: 10, morale: 4 }
+            },
+            {
+              id: "bellows",
+              label: "Pump the twin bellows to exact white-heat",
+              desc: "Read the color of the coals so the star-iron never cools.",
+              check: { stat: "Precision", dc: 13, classes: ["ranger", "mage"], charId: "hilda" },
+              success: { text: "Pure white-gold fire! Hilda shapes the hammerhead in a single masterwork pass.", gold: 20, morale: 8, heroXp: 30 },
+              fail: { text: "A gust of soot coughs out of the flue, but Hilda catches the heat just in time.", gold: 10, morale: 4 }
+            }
+          ]
+        },
+        {
+          ch: 3,
+          title: "Ch. 3 · Tempering the Hearth",
+          text: "Only the final oil-and-ale quench remains. Hilda holds up a gleaming runed warhammer. 'Help me quench this blade-breaker in O'Neill's hearth-trough, and you'll carry my finest work into battle.'",
+          choices: [
+            {
+              id: "quench",
+              label: "Plunge the runed head into the spiced quench",
+              desc: "Keep the steel upright through the roaring plume of steam.",
+              check: { stat: "Resolve", dc: 14, classes: ["warrior", "healer"], charId: "hilda" },
+              success: { text: "Steam clears to reveal mirror-bright emerald runes! Hilda beams and presents Hilda's Runed Hammer.", gold: 30, morale: 10, heroXp: 45 },
+              fail: { text: "Steam singes your sleeve, yet the steel rings like a cathedral bell! Hilda laughs and hands you Hilda's Runed Hammer.", gold: 15, morale: 6, heroXp: 25 }
+            },
+            {
+              id: "etch",
+              label: "Inscribe the final hearth-ward rune",
+              desc: "Chisel the closing sigil while the metal still sings.",
+              check: { stat: "Arcana", dc: 14, classes: ["mage", "ranger"], charId: "hilda" },
+              success: { text: "The closing rune locks with a chime! Hilda salutes you and awards Hilda's Runed Hammer.", gold: 30, morale: 10, heroXp: 45 },
+              fail: { text: "The chisel slips once, adding a jagged flourish Hilda calls 'battle character.' The heirloom is yours!", gold: 15, morale: 6, heroXp: 25 }
+            }
+          ]
+        }
+      ]
+    },
+    pip: {
+      regId: "pip",
+      arcTitle: "The Stacked Table",
+      heirloomId: "pip_die",
+      chapters: [
+        {
+          ch: 1,
+          title: "Ch. 1 · Weighted Bone",
+          text: "Pip tugs your sleeve behind the dartboard. 'Some slick-haired cardsharp from the Pale Court swapped in weighted dice at our side table! Catch him mid-roll before he cleans out the kitchen staff.'",
+          choices: [
+            {
+              id: "spot",
+              label: "Watch his cuff during the high-stakes roll",
+              desc: "Catch the sleight-of-hand cold and slam the table.",
+              check: { stat: "Sleight", dc: 11, classes: ["ranger", "mage"], charId: "pip" },
+              success: { text: "Aha! A lead-filled ivory cube tumbles from his sleeve. He bolts out the door, leaving his pot behind!", gold: 20, morale: 6 },
+              fail: { text: "He hides the cube fast, but Pip nicks his coin-purse on the way out and spots where his syndicate meets.", gold: 10, morale: 3 }
+            },
+            {
+              id: "intimidate",
+              label: "Demand a fresh cup and tavern-certified dice",
+              desc: "Tower over the table until the sharp sweats.",
+              check: { stat: "Intimidation", dc: 11, classes: ["warrior", "healer"], charId: "pip" },
+              success: { text: "The sharp folds immediately and forfeits the pot to the kitchen crew!", gold: 18, morale: 6 },
+              fail: { text: "He blusters and leaves early, dropping a wax-sealed invitation to a back-alley game.", gold: 8, morale: 3 }
+            }
+          ]
+        },
+        {
+          ch: 2,
+          title: "Ch. 2 · The Back-Alley Wager",
+          text: "The syndicate's back-room dice pit is packed with smugglers holding Pip's prized Emerald Die as the grand pot. Pip grins: 'You keep the room looking left while I roll for the whole table.'",
+          choices: [
+            {
+              id: "double",
+              label: "Call a double-or-nothing blind roll",
+              desc: "Rattle the house roller with ice-cold nerves.",
+              check: { stat: "Luck", dc: 13, classes: ["ranger", "warrior"], charId: "pip" },
+              success: { text: "Double sixes! The pit boss groans as Pip sweeps the gold and grabs the velvet box.", gold: 30, morale: 8, heroXp: 25 },
+              fail: { text: "Snake eyes — chaos breaks out, yet Pip still slips the velvet box off the felt in the scramble!", gold: 10, morale: 4 }
+            },
+            {
+              id: "charm",
+              label: "Charm the pit boss into switching cups",
+              desc: "Spin a tall tale while swapping out the house's rigged shaker.",
+              check: { stat: "Charm", dc: 13, classes: ["healer", "mage"], charId: "pip" },
+              success: { text: "The pit boss laughs himself into losing three straight rounds! You walk out rich.", gold: 28, morale: 8, heroXp: 30 },
+              fail: { text: "The trick only buys one round, yet it's enough for Pip to snatch back the box.", gold: 10, morale: 4 }
+            }
+          ]
+        },
+        {
+          ch: 3,
+          title: "Ch. 3 · The Emerald Roll",
+          text: "Back at O'Neill's, Pip polishes a glowing translucent emerald die. 'They say this beauty only favors captains who trust their gut. Call high or low on one fair roll — win or lose, you earned it!'",
+          choices: [
+            {
+              id: "high",
+              label: "Call High and let it fly across the onyx table",
+              desc: "Roll for glory in front of the whole tavern crowd.",
+              check: { stat: "Fortune", dc: 14, classes: ["ranger", "warrior"], charId: "pip" },
+              success: { text: "A dazzling twenty gleams under the chandeliers! Pip tosses you Pip's Emerald Die plus a fat side-pot.", gold: 35, morale: 10, heroXp: 40 },
+              fail: { text: "It bounces off a mug and lands on twelve — Pip laughs: 'Close enough for O'Neill's! Keep Pip's Emerald Die, boss.'", gold: 20, morale: 6, heroXp: 25 }
+            },
+            {
+              id: "split",
+              label: "Split the house pot with the tavern regulars",
+              desc: "Turn the winning roll into a house celebration.",
+              check: { stat: "Generosity", dc: 14, classes: ["healer", "mage"], charId: "pip" },
+              success: { text: "Every patron cheers your name! Pip tips his hat and presses Pip's Emerald Die into your palm.", gold: 25, morale: 12, heroXp: 45 },
+              fail: { text: "Pip grumbles about 'giving away good margin,' then smiles and drops Pip's Emerald Die into your pocket.", gold: 15, morale: 8, heroXp: 25 }
+            }
+          ]
+        }
+      ]
+    },
+    sera: {
+      regId: "sera",
+      arcTitle: "The Sun-Distilled Draught",
+      heirloomId: "sera_vial",
+      chapters: [
+        {
+          ch: 1,
+          title: "Ch. 1 · Bog-Bloom Harvest",
+          text: "Sera adjusts her brass goggles. 'Golden bog-bloom only opens for twenty minutes at dawn. Help me gather three petals before the mire-frogs eat the lot!'",
+          choices: [
+            {
+              id: "wade",
+              label: "Wade into the mist-reed shallows",
+              desc: "Snip the glowing petals cleanly without bruising the stems.",
+              check: { stat: "Nature", dc: 11, classes: ["healer", "ranger"], charId: "sera" },
+              success: { text: "Five pristine golden petals! Sera beams and shares a spare purse of apothecary coin.", gold: 15, morale: 6, heroXp: 20 },
+              fail: { text: "A giant bullfrog steals one blossom, yet you still haul back enough petals for the first brew.", gold: 5, morale: 3 }
+            },
+            {
+              id: "ward",
+              label: "Cast a lantern-warmth ward over the reeds",
+              desc: "Coax the blooms open faster while keeping the frogs back.",
+              check: { stat: "Arcana", dc: 11, classes: ["mage", "warrior"], charId: "sera" },
+              success: { text: "The bog-blooms unfurl in unison like tiny suns! Sera fills her whole satchel.", gold: 18, morale: 6 },
+              fail: { text: "The ward flickers early, leaving you with two slightly damp petals — just enough.", gold: 5, morale: 3 }
+            }
+          ]
+        },
+        {
+          ch: 2,
+          title: "Ch. 2 · The Copper Still",
+          text: "Down in O'Neill's cellar, Sera's triple-coiled copper still hisses emerald steam. 'The pressure valve is jamming! Stabilize the condenser while I drop the quartz catalyst.'",
+          choices: [
+            {
+              id: "valve",
+              label: "Bleed the brass pressure valve by ear",
+              desc: "Keep the distillate shimmering gold without letting it boil over.",
+              check: { stat: "Focus", dc: 13, classes: ["healer", "mage"], charId: "sera" },
+              success: { text: "Liquid sunlight trickles into the crystal flask! Sera cheers and hands you a bonus tonic stipend.", gold: 25, morale: 8, heroXp: 30 },
+              fail: { text: "A puff of pine-scented foam coats your boots, yet the crystal flask fills clean.", gold: 10, morale: 4 }
+            },
+            {
+              id: "clamp",
+              label: "Clamp the rattling condenser coil",
+              desc: "Hold the hot copper steady with gloved hands.",
+              check: { stat: "Fortitude", dc: 13, classes: ["warrior", "ranger"], charId: "sera" },
+              success: { text: "Not a drop wasted! The elixir glows bright enough to light the whole cellar.", gold: 20, morale: 8, heroXp: 30 },
+              fail: { text: "The coil bucks hard, scorching a glove, yet the distillation completes.", gold: 10, morale: 4 }
+            }
+          ]
+        },
+        {
+          ch: 3,
+          title: "Ch. 3 · First Light Elixir",
+          text: "At sunrise on O'Neill's porch, Sera holds up a stoppered sun-gold vial. 'One drop of dawn dew seals the Sun-Distilled Draught forever. Catch the first ray with me, captain.'",
+          choices: [
+            {
+              id: "prism",
+              label: "Focus the dawn ray through Sera's quartz lens",
+              desc: "Seal the golden elixir at the exact moment the sun clears the trees.",
+              check: { stat: "Wisdom", dc: 14, classes: ["healer", "mage"], charId: "sera" },
+              success: { text: "A warm emerald-gold pulse ripples across the yard! Sera presents Sera's Sun-Distilled Vial.", gold: 30, morale: 10, heroXp: 45 },
+              fail: { text: "A passing cloud dims the beam for a heartbeat, yet the vial still glows warm. Sera smiles and gifts you the heirloom.", gold: 15, morale: 6, heroXp: 25 }
+            },
+            {
+              id: "share",
+              label: "Test a drop on the morning watch",
+              desc: "Prove the draught's vigor with the guards at the gate.",
+              check: { stat: "Vigor", dc: 14, classes: ["warrior", "ranger"], charId: "sera" },
+              success: { text: "The tired watchmen snap to attention full of fire! Sera laughs and pins Sera's Sun-Distilled Vial to your belt.", gold: 30, morale: 10, heroXp: 40 },
+              fail: { text: "One guard sneezes pine needles before grinning ear to ear — the brew works! Sera hands you the heirloom.", gold: 15, morale: 6, heroXp: 25 }
+            }
+          ]
+        }
+      ]
+    }
+  };
+
   function encounterById(id) {
     return ENCOUNTERS.find(function (e) { return e.id === id; }) || null;
   }
@@ -686,7 +1115,11 @@
       eventResolved: false,
       nextBattle: emptyNextBattle(),
       chatIdx: { bram: 0, wren: 0, hilda: 0, pip: 0, sera: 0 },
-      activeChat: null
+      activeChat: null,
+      arcs: { bram: 0, wren: 0, hilda: 0, pip: 0, sera: 0 },
+      heirlooms: [],
+      activeArc: null,
+      lastArcOutcome: null
     };
   }
 
@@ -720,6 +1153,12 @@
     if (!tt.nextBattle || typeof tt.nextBattle !== "object") tt.nextBattle = emptyNextBattle();
     if (!Array.isArray(tt.nextBattle.notes)) tt.nextBattle.notes = [];
     if (!tt.chatIdx || typeof tt.chatIdx !== "object") tt.chatIdx = {};
+    if (!tt.arcs || typeof tt.arcs !== "object") tt.arcs = {};
+    CHARACTERS.forEach(function (c) {
+      tt.arcs[c.id] = clamp(Math.floor(+tt.arcs[c.id] || 0), 0, 3);
+    });
+    if (!Array.isArray(tt.heirlooms)) tt.heirlooms = [];
+    tt.heirlooms = Array.from(new Set(tt.heirlooms.filter(function (id) { return !!HEIRLOOMS[id]; })));
     if (typeof tt.eventResolved !== "boolean") tt.eventResolved = false;
     if (!tt.activeEventId && !tt.eventResolved) {
       drawEvent(tt, rng);
@@ -874,6 +1313,102 @@
     };
   }
 
+
+  function nextArcChapter(tt, regId) {
+    ensureState(tt);
+    const arc = STORY_ARCS[regId];
+    if (!arc) return null;
+    const done = clamp(tt.arcs[regId] || 0, 0, 3);
+    if (done >= 3) return null;
+    const lv = clamp(tt.loyalty[regId] || 0, 0, 3);
+    const needLv = done + 1;
+    if (lv < needLv) return null;
+    return arc.chapters[done] || null;
+  }
+
+  function openArc(tt, regId) {
+    ensureState(tt);
+    const ch = nextArcChapter(tt, regId);
+    if (!ch) return { ok: false, error: "locked" };
+    tt.activeArc = { regId: regId, ch: ch.ch };
+    tt.lastArcOutcome = null;
+    return { ok: true, regId: regId, chapter: ch };
+  }
+
+  function closeArc(tt) {
+    ensureState(tt);
+    tt.activeArc = null;
+    return { ok: true };
+  }
+
+  function resolveArcChoice(tt, regId, choiceId, opts) {
+    ensureState(tt);
+    const o = opts || {};
+    const heroCls = o.heroCls || "warrior";
+    const rng = typeof o.rng === "function" ? o.rng : Math.random;
+    const arc = STORY_ARCS[regId];
+    const ch = nextArcChapter(tt, regId);
+    if (!arc || !ch) return { ok: false, error: "no_arc" };
+    const pick = ch.choices.find(function (c) { return c.id === choiceId; });
+    if (!pick) return { ok: false, error: "unknown_choice" };
+
+    const d20 = Math.floor(rng() * 20) + 1;
+    const bonus = checkBonus(tt, pick.check, heroCls);
+    const total = d20 + bonus;
+    const dc = pick.check ? pick.check.dc : 10;
+    const passed = d20 === 20 || (d20 !== 1 && total >= dc);
+    const tier = d20 === 20 ? "crit" : passed ? "success" : "setback";
+    const res = passed ? pick.success : pick.fail;
+
+    const goldDelta = res.gold || 0;
+    const moraleDelta = res.morale || 0;
+    if (moraleDelta) tt.morale = clamp(tt.morale + moraleDelta, 0, 100);
+    if (res.heroXp) tt.nextBattle.heroXp = (tt.nextBattle.heroXp || 0) + res.heroXp;
+
+    tt.arcs[regId] = ch.ch;
+    tt.activeArc = null;
+
+    let unlockedHeirloom = null;
+    if (ch.ch >= 3 && arc.heirloomId && HEIRLOOMS[arc.heirloomId]) {
+      if (tt.heirlooms.indexOf(arc.heirloomId) === -1) tt.heirlooms.push(arc.heirloomId);
+      unlockedHeirloom = HEIRLOOMS[arc.heirloomId];
+      if (root.OnyxHall && typeof root.OnyxHall.record === "function") {
+        root.OnyxHall.record("arc", { regular: regId, heirloom: arc.heirloomId });
+      }
+    }
+
+    const chips = [];
+    if (goldDelta) chips.push("+" + goldDelta + "g");
+    if (moraleDelta) chips.push("+" + moraleDelta + " Morale");
+    if (res.heroXp) chips.push("+" + res.heroXp + " Hero XP");
+    if (unlockedHeirloom) chips.push("★ Heirloom: " + unlockedHeirloom.name);
+
+    const spk = charById(regId);
+    tt.lastArcOutcome = {
+      regId: regId,
+      arcTitle: arc.arcTitle,
+      chTitle: ch.title,
+      ch: ch.ch,
+      speakerName: spk ? spk.name : regId,
+      choiceLabel: pick.label,
+      roll: { d20: d20, bonus: bonus, total: total, dc: dc, stat: pick.check ? pick.check.stat : "Check", tier: tier },
+      tier: tier,
+      text: res.text,
+      chips: chips,
+      heirloom: unlockedHeirloom
+    };
+
+    return {
+      ok: true,
+      goldDelta: goldDelta,
+      moraleDelta: moraleDelta,
+      heroXp: res.heroXp || 0,
+      chapterDone: ch.ch,
+      heirloom: unlockedHeirloom,
+      outcome: tt.lastArcOutcome
+    };
+  }
+
   function onBattleComplete(tt, rng) {
     ensureState(tt, rng);
     drawEvent(tt, rng);
@@ -906,6 +1441,12 @@
       relic: nb.relic || null,
       pipStarterRelic: false,
       pipWinGold: (loy.pip || 0) >= 2 ? 15 : 0,
+      rangedT12Atk: 0,
+      heroMeleeDmg: 0,
+      pipFirstStrike: false,
+      allUnitHp: 0,
+      seraTurn2Heal: 0,
+      heirlooms: (tt.heirlooms || []).slice(),
       summary: []
     };
 
@@ -934,6 +1475,34 @@
 
     if (Array.isArray(nb.notes) && nb.notes.length) {
       nb.notes.forEach(function (n) { mods.summary.push(n); });
+    }
+
+    // 7.4 (u73): Permanent Signature Heirloom bonuses
+    const hl = tt.heirlooms || [];
+    if (hl.indexOf("bram_tankard") !== -1) {
+      mods.heroHp += 4;
+      mods.morale = clamp(mods.morale + 15, 0, 100);
+      mods.summary.push("Bram's Oak Tankard (+4 Hero HP, +15 Morale)");
+    }
+    if (hl.indexOf("wren_quiver") !== -1) {
+      mods.rangedT12Atk += 1;
+      mods.heroSight += 1;
+      mods.summary.push("Wren's Moon-Fletched Quiver (+1 Ranged ATK T1–2, +1 Sight)");
+    }
+    if (hl.indexOf("hilda_hammer") !== -1) {
+      mods.heroArmor += 1;
+      mods.heroMeleeDmg += 1;
+      mods.summary.push("Hilda's Runed Hammer (+1 Hero AC, +1 Melee DMG)");
+    }
+    if (hl.indexOf("pip_die") !== -1) {
+      mods.gold += 20;
+      mods.pipFirstStrike = true;
+      mods.summary.push("Pip's Emerald Die (+20g, First Strike +1 ATK/Crit)");
+    }
+    if (hl.indexOf("sera_vial") !== -1) {
+      mods.allUnitHp += 2;
+      mods.seraTurn2Heal += 3;
+      mods.summary.push("Sera's Sun-Distilled Vial (+2 HP All Units, +3 Hero Heal T2)");
     }
 
     if (consume) {
@@ -1005,7 +1574,7 @@
           '</button>';
       }).join("");
 
-      const spkImg = spk ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + esc(spk.id) + '.webp?v=u72" alt="' + esc(spk.name) + '" loading="lazy" onerror="this.style.display=\'none\'">' : '<span class="tt-spk-ic">🍺</span>';
+      const spkImg = spk ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + esc(spk.id) + '.webp?v=u73" alt="' + esc(spk.name) + '" loading="lazy" onerror="this.style.display=\'none\'">' : '<span class="tt-spk-ic">🍺</span>';
       eventHtml =
         '<div class="tt-card">' +
           '<div class="tt-card-head">' +
@@ -1032,7 +1601,7 @@
       }).join("");
 
       const outSpk = ev && ev.speaker ? charById(ev.speaker) : null;
-      const outImg = outSpk ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + esc(outSpk.id) + '.webp?v=u72" alt="' + esc(outSpk.name) + '" loading="lazy" onerror="this.style.display=\'none\'">' : '<span class="tt-spk-ic">' + esc(out.speakerIcon) + '</span>';
+      const outImg = outSpk ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + esc(outSpk.id) + '.webp?v=u73" alt="' + esc(outSpk.name) + '" loading="lazy" onerror="this.style.display=\'none\'">' : '<span class="tt-spk-ic">' + esc(out.speakerIcon) + '</span>';
       eventHtml =
         '<div class="tt-card resolved tier-' + out.tier + '">' +
           '<div class="tt-card-head">' +
@@ -1057,15 +1626,82 @@
 
     // 4. Story Characters Roster
     const chatBox = tt.activeChat
-      ? '<div class="tt-chat-box"><img class="ot-portrait ot-portrait-sm" src="img/portraits/' + esc(tt.activeChat.id || "bram") + '.webp?v=u72" alt="' + esc(tt.activeChat.name) + '" loading="lazy" onerror="this.style.display=\'none\'"><div><b>' + esc(tt.activeChat.name) + '</b><p>“' + esc(tt.activeChat.line) + '”</p></div></div>'
+      ? '<div class="tt-chat-box"><img class="ot-portrait ot-portrait-sm" src="img/portraits/' + esc(tt.activeChat.id || "bram") + '.webp?v=u73" alt="' + esc(tt.activeChat.name) + '" loading="lazy" onerror="this.style.display=\'none\'"><div><b>' + esc(tt.activeChat.name) + '</b><p>“' + esc(tt.activeChat.line) + '”</p></div></div>'
       : "";
+
+    // 4a. Active Heirlooms Strip (7.4)
+    const heirloomsHtml = (tt.heirlooms && tt.heirlooms.length)
+      ? '<div class="tt-heirlooms"><span class="tt-kicker">★ Active Tavern Heirlooms (' + tt.heirlooms.length + '/5)</span><div class="tt-hl-grid">' +
+        tt.heirlooms.map(function (hid) {
+          const H = HEIRLOOMS[hid];
+          if (!H) return "";
+          return '<div class="tt-hl-chip"><span class="tt-hl-ic">' + H.icon + '</span><div><b>' + esc(H.name) + '</b><small>' + esc(H.short) + '</small></div></div>';
+        }).join("") +
+        '</div></div>'
+      : "";
+
+    // 4b. Active Story Arc Chapter Card OR Last Arc Outcome (7.4)
+    let arcModalHtml = "";
+    if (tt.activeArc && STORY_ARCS[tt.activeArc.regId]) {
+      const arc = STORY_ARCS[tt.activeArc.regId];
+      const ch = nextArcChapter(tt, tt.activeArc.regId);
+      const spk = charById(tt.activeArc.regId);
+      if (ch) {
+        const arcChoices = ch.choices.map(function (pick) {
+          const bon = checkBonus(tt, pick.check, heroCls);
+          const badge = '<span class="tt-dc">d20' + (bon > 0 ? " +" + bon : "") + ' vs DC ' + pick.check.dc + ' · ' + esc(pick.check.stat) + '</span>';
+          return '<button type="button" class="tt-choice" data-tt="arc-choice:' + esc(arc.regId) + ':' + esc(pick.id) + '">' +
+            '<div class="tt-ch-top"><b>' + esc(pick.label) + '</b>' + badge + '</div>' +
+            '<small>' + esc(pick.desc) + '</small>' +
+          '</button>';
+        }).join("");
+        arcModalHtml =
+          '<div class="tt-card tt-arc-card">' +
+            '<div class="tt-card-head">' +
+              '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + esc(arc.regId) + '.webp?v=u73" alt="' + esc(spk ? spk.name : arc.regId) + '" loading="lazy" onerror="this.style.display=\'none\'">' +
+              '<div><span class="tt-tag">★ Personal Story Arc · ' + esc(arc.arcTitle) + '</span><h3>' + esc(ch.title) + '</h3>' +
+              '<small>' + esc(spk ? spk.name : "") + ' · Chapter ' + ch.ch + ' of 3</small></div>' +
+            '</div>' +
+            '<p class="tt-prose">' + esc(ch.text) + '</p>' +
+            '<div class="tt-choices">' + arcChoices + '</div>' +
+            '<button type="button" class="btn ghost tt-arc-close" data-tt="arc-close">Save for Later</button>' +
+          '</div>';
+      }
+    } else if (tt.lastArcOutcome) {
+      const ao = tt.lastArcOutcome;
+      const r = ao.roll;
+      const tierLbl = r.tier === "crit" ? "★ CRITICAL!" : (r.tier === "success" ? "✓ SUCCESS" : "◌ GRITTY CLEAR");
+      arcModalHtml =
+        '<div class="tt-card resolved tt-arc-card tier-' + ao.tier + '">' +
+          '<div class="tt-card-head">' +
+            '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + esc(ao.regId) + '.webp?v=u73" alt="' + esc(ao.speakerName) + '" loading="lazy" onerror="this.style.display=\'none\'">' +
+            '<div><span class="tt-tag">Story Arc Complete · Ch. ' + ao.ch + '/3</span><h3>' + esc(ao.arcTitle) + '</h3>' +
+            '<small>' + esc(ao.chTitle) + ' · ' + esc(ao.choiceLabel) + '</small></div>' +
+          '</div>' +
+          '<div class="tt-roll tier-' + r.tier + '"><span>Rolled <b>d20 (' + r.d20 + ')</b>' + (r.bonus ? ' + ' + r.bonus : '') + ' = <b>' + r.total + '</b> vs DC ' + r.dc + ' (' + esc(r.stat) + ')</span><b class="tt-roll-res">' + tierLbl + '</b></div>' +
+          '<p class="tt-prose">' + esc(ao.text) + '</p>' +
+          '<div class="tt-chips">' + (ao.chips || []).map(function (ch) { return '<span class="tt-chip buff">' + esc(ch) + '</span>'; }).join("") + '</div>' +
+        '</div>';
+    }
 
     const rosterHtml = CHARACTERS.map(function (c) {
       const lv = clamp(tt.loyalty[c.id] || 0, 0, 3);
       const pips = "★".repeat(lv) + "☆".repeat(3 - lv);
+      const arc = STORY_ARCS[c.id];
+      const arcDone = clamp((tt.arcs && tt.arcs[c.id]) || 0, 0, 3);
+      const nextCh = nextArcChapter(tt, c.id);
+      const hlObj = arc && HEIRLOOMS[arc.heirloomId];
+      let arcBtnHtml = "";
+      if (arcDone >= 3 && hlObj) {
+        arcBtnHtml = '<div class="tt-arc-done">★ Heirloom: <b>' + esc(hlObj.name) + '</b></div>';
+      } else if (nextCh) {
+        arcBtnHtml = '<button type="button" class="btn gold tt-arc-btn" data-tt="arc-open:' + c.id + '">★ Story Arc Ready (Ch. ' + nextCh.ch + '/3)</button>';
+      } else {
+        arcBtnHtml = '<div class="tt-arc-lock">📜 ' + esc(arc ? arc.arcTitle : "Story Arc") + ' · Ch. ' + (arcDone + 1) + '/3 at Loyalty ' + (arcDone + 1) + '</div>';
+      }
       return '<div class="tt-char' + (lv >= 2 ? " trusted" : "") + (lv >= 3 ? " sworn" : "") + '">' +
         '<div class="tt-char-top">' +
-          '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + esc(c.id) + '.webp?v=u72" alt="' + esc(c.name) + '" loading="lazy" onerror="this.style.display=\'none\'">' +
+          '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + esc(c.id) + '.webp?v=u73" alt="' + esc(c.name) + '" loading="lazy" onerror="this.style.display=\'none\'">' +
           '<div class="tt-char-id"><b>' + esc(c.name) + '</b><small>' + esc(c.role) + '</small></div>' +
           '<span class="tt-loy"><span class="tt-pips">' + pips + '</span><small>' + esc(LOYALTY_LABELS[lv]) + '</small></span>' +
         '</div>' +
@@ -1073,12 +1709,15 @@
           '<div class="tt-perk' + (lv >= 2 ? " on" : "") + '">' + (lv >= 2 ? "✓" : "◇") + ' <b>Lv.2:</b> ' + esc(c.perk2) + '</div>' +
           '<div class="tt-perk' + (lv >= 3 ? " on" : "") + '">' + (lv >= 3 ? "★" : "◇") + ' <b>Lv.3:</b> ' + esc(c.perk3) + '</div>' +
         '</div>' +
+        arcBtnHtml +
         '<button type="button" class="btn ghost tt-chat-btn" data-tt="chat:' + c.id + '">💬 Chat</button>' +
       '</div>';
     }).join("");
 
     return '<div class="tt-wrap">' +
       moraleHtml +
+      heirloomsHtml +
+      arcModalHtml +
       eventHtml +
       summaryHtml +
       '<div class="tt-roster-head"><h4>O&#39;Neill&#39;s Tavern Regulars</h4><small>Build Loyalty through Tavern Time encounters to unlock permanent battle perks.</small></div>' +
@@ -1090,6 +1729,8 @@
   root.OnyxTavernTime = {
     CHARACTERS: CHARACTERS,
     ENCOUNTERS: ENCOUNTERS,
+    HEIRLOOMS: HEIRLOOMS,
+    STORY_ARCS: STORY_ARCS,
     LOYALTY_LABELS: LOYALTY_LABELS,
     BUY_ROUND_COST: BUY_ROUND_COST,
     BUY_ROUND_MORALE: BUY_ROUND_MORALE,
@@ -1103,6 +1744,10 @@
     buyRound: buyRound,
     chatWith: chatWith,
     resolveChoice: resolveChoice,
+    nextArcChapter: nextArcChapter,
+    openArc: openArc,
+    closeArc: closeArc,
+    resolveArcChoice: resolveArcChoice,
     onBattleComplete: onBattleComplete,
     battleMods: battleMods,
     renderSpotlight: renderSpotlight,

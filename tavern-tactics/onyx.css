@@ -196,10 +196,10 @@ body.their-turn #panel { opacity: .85; }
 .title-wrap { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; max-width: 520px; width: 100%; margin: auto; }
 /* epic tavern hero: a gilt-framed painting of the O'Neills tavern flying the logo flag, with the same dusk scene glowing softly behind the title */
 /* 7.0.2: absolute (not fixed) so no scrolling .screen holds a fixed layer that tears on Android momentum scroll */
-#title::after { content: ""; position: absolute; inset: 0; background: url("img/tavern-hero-640.webp?v=u72") center 30%/cover no-repeat; filter: blur(26px) saturate(1.15) brightness(.42); opacity: .55; pointer-events: none; z-index: -1; transform: translateZ(0); }
+#title::after { content: ""; position: absolute; inset: 0; background: url("img/tavern-hero-640.webp?v=u73") center 30%/cover no-repeat; filter: blur(26px) saturate(1.15) brightness(.42); opacity: .55; pointer-events: none; z-index: -1; transform: translateZ(0); }
 /* 7.0.1: phones skip the heavy 26px blur; a soft dark-emerald wash over the same painting looks nearly identical and costs nothing while scrolling */
 @media (max-width: 768px) {
-  #title::after { filter: none; opacity: 1; background: linear-gradient(180deg, rgba(6, 16, 11, 0.62) 0%, rgba(5, 12, 8, 0.74) 60%, rgba(3, 6, 4, 0.86) 100%), url("img/tavern-hero-640.webp?v=u72") center 30%/cover no-repeat; }
+  #title::after { filter: none; opacity: 1; background: linear-gradient(180deg, rgba(6, 16, 11, 0.62) 0%, rgba(5, 12, 8, 0.74) 60%, rgba(3, 6, 4, 0.86) 100%), url("img/tavern-hero-640.webp?v=u73") center 30%/cover no-repeat; }
 }
 #title { isolation: isolate; }
 #title::before { z-index: -1; }
@@ -1657,7 +1657,7 @@ body.in-game #fx43light:not(.off) { display: block; }
   display: none; position: fixed; inset: 0; z-index: 49; pointer-events: none;
   background:
     linear-gradient(180deg, rgba(8, 24, 18, 0.80) 0%, rgba(10, 28, 21, 0.87) 55%, rgba(7, 19, 14, 0.94) 100%),
-    url("img/bg/tavern-interior.webp?v=u72") center top / cover no-repeat,
+    url("img/bg/tavern-interior.webp?v=u73") center top / cover no-repeat,
     #081812;
 }
 body.has-tavern-bg #tavern-bg { display: block; }
@@ -1800,3 +1800,80 @@ body.has-tavern-bg #tavern-bg { display: block; }
 /* 7.3: tap-to-choose deployment prompt (emerald & antique gold, 0% red) */
 .spawn-prompt { color: #f0d48e; }
 .spawn-prompt b { color: #9ff0be; }
+
+/* ---------------- 7.4 (u73): Tavern Hall of Fame, Story Arcs, Hero Titles & Tap-Smithy ---------------- */
+#hall .hall-sheet { max-width: 720px; width: 100%; overflow-x: clip; }
+.hall-head h2 { margin-bottom: 4px; }
+.hall-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 14px; }
+.hall-tab { flex: 1 1 120px; padding: 9px 10px; border-radius: 9px; border: 1px solid rgba(210,172,92,.32); background: rgba(11,24,17,.78); color: #d8d0bc; font: 600 12px/1.2 Cinzel, Georgia, serif; cursor: pointer; transition: border-color .15s, background .15s, color .15s; }
+.hall-tab.on { background: linear-gradient(180deg, rgba(39,94,63,.92), rgba(20,56,36,.95)); border-color: #e6c373; color: #fff4cf; }
+.hall-hero-card { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(210,172,92,.42); background: linear-gradient(135deg, rgba(16,38,26,.9), rgba(10,22,16,.92)); margin-bottom: 14px; }
+.hall-hero-info { flex: 1; min-width: 0; }
+.hall-hero-info small { display: block; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #d2ac5c; }
+.hall-hero-info b { display: block; font: 700 17px/1.25 Cinzel, Georgia, serif; color: #fff4cf; margin: 2px 0; }
+.hall-hero-info span { display: block; font-size: 12px; color: #c7d4c9; }
+.hall-go-titles { width: auto; padding: 8px 12px; margin: 0; }
+.hall-stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; margin-bottom: 16px; }
+.hall-stat { padding: 10px 8px; border-radius: 10px; border: 1px solid rgba(210,172,92,.24); background: rgba(9,20,14,.76); text-align: center; }
+.hall-stat .hs-ic { display: block; font-size: 16px; margin-bottom: 2px; }
+.hall-stat b { display: block; font: 700 18px/1.15 Cinzel, Georgia, serif; color: #f6dc98; }
+.hall-stat small { display: block; font-size: 11px; color: #bdd0c2; margin-top: 2px; }
+.hall-sec-head { margin: 12px 0 8px; }
+.hall-sec-head h4 { margin: 0; font: 700 14px/1.2 Cinzel, Georgia, serif; color: #f0d48e; }
+.hall-sec-head small { color: #b7c8bc; font-size: 12px; }
+.hall-fac-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.hall-fac { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 9px; border: 1px solid rgba(210,172,92,.2); background: rgba(8,18,13,.7); color: #9eb3a5; font-size: 12px; }
+.hall-fac.won { border-color: rgba(136,230,168,.55); background: rgba(20,54,35,.82); color: #f4efd8; }
+.hall-fac i { margin-left: auto; font-style: normal; color: #f0d48e; font-weight: 700; }
+.hall-ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.hall-ach { display: flex; gap: 10px; padding: 11px 12px; border-radius: 11px; border: 1px solid rgba(210,172,92,.22); background: rgba(9,20,14,.78); }
+.hall-ach.done { border-color: rgba(240,212,142,.68); background: linear-gradient(135deg, rgba(22,56,36,.88), rgba(14,32,22,.92)); }
+.hall-ach .ha-ic { flex: 0 0 38px; height: 38px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 19px; background: rgba(210,172,92,.14); border: 1px solid rgba(210,172,92,.3); }
+.hall-ach.done .ha-ic { background: rgba(240,212,142,.24); border-color: #f0d48e; }
+.hall-ach .ha-body { flex: 1; min-width: 0; }
+.hall-ach .ha-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.hall-ach .ha-top b { font: 700 13px/1.25 Cinzel, Georgia, serif; color: #f6efdc; }
+.hall-ach .ha-seal { font-size: 11px; color: #d2ac5c; white-space: nowrap; }
+.hall-ach.done .ha-seal { color: #88e6a8; font-weight: 700; }
+.hall-ach p { margin: 4px 0 6px; font-size: 12px; color: #c4d3c8; line-height: 1.35; }
+.hall-ach .ha-rew { font-size: 11px; color: #f0d48e; margin-bottom: 5px; }
+.hall-ach .ha-bar { height: 6px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; }
+.hall-ach .ha-bar i { display: block; height: 100%; background: linear-gradient(90deg, #3ea66b, #f0d48e); border-radius: 4px; }
+.hall-title-note { padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(210,172,92,.28); background: rgba(11,25,18,.78); font-size: 13px; color: #dce6df; margin-bottom: 12px; }
+.hall-title-grid { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.hall-title-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 13px; border-radius: 10px; border: 1px solid rgba(210,172,92,.22); background: rgba(9,20,14,.76); }
+.hall-title-card.unlocked { border-color: rgba(136,230,168,.42); }
+.hall-title-card.equipped { border-color: #f0d48e; background: linear-gradient(135deg, rgba(24,62,40,.9), rgba(14,34,23,.92)); }
+.hall-title-card .htc-info b { display: block; font: 700 14px/1.2 Cinzel, Georgia, serif; color: #fff4cf; }
+.hall-title-card.locked .htc-info b { color: #96a89c; }
+.hall-title-card .htc-info small { display: block; font-size: 12px; color: #b7c8bc; margin-top: 2px; }
+.hall-title-card .htc-btn { width: auto; min-width: 96px; margin: 0; padding: 7px 12px; font-size: 12px; }
+.hall-title-card .htc-lock { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #8c9e93; padding: 5px 9px; border-radius: 7px; border: 1px solid rgba(255,255,255,.1); }
+.hall-back-btn { margin-top: 8px; }
+
+/* Live non-blocking golden Achievement Toast */
+#hall-toast { position: fixed; top: max(14px, env(safe-area-inset-top)); left: 50%; transform: translate(-50%, -18px); opacity: 0; pointer-events: none; z-index: 95; display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 12px; border: 1.5px solid #f0d48e; background: linear-gradient(135deg, rgba(16,46,29,.96), rgba(9,24,16,.96)); box-shadow: 0 10px 26px rgba(0,0,0,.55); transition: opacity .24s ease, transform .24s ease; max-width: min(92vw, 380px); }
+#hall-toast.show { opacity: 1; transform: translate(-50%, 0); }
+#hall-toast .ht-ic { font-size: 22px; }
+#hall-toast .ht-txt small { display: block; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #88e6a8; }
+#hall-toast .ht-txt b { display: block; font: 700 14px/1.2 Cinzel, Georgia, serif; color: #fff4cf; }
+#hall-toast .ht-txt i { display: block; font-style: normal; font-size: 11px; color: #f0d48e; margin-top: 1px; }
+
+/* Hero Equipped Title in bottom unit card */
+.hero-eq-title { color: #f0d48e !important; font-family: Cinzel, Georgia, serif; font-weight: 600; letter-spacing: .04em; margin: 1px 0 2px; }
+
+/* Tap-Smithy-to-Upgrade direct section inside #panel */
+.smithy-direct { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(210,172,92,.28); }
+
+/* Tavern Time Heirlooms & Regular Story Arcs */
+.tt-heirlooms { margin: 10px 0 12px; padding: 10px 12px; border-radius: 11px; border: 1px solid rgba(240,212,142,.42); background: linear-gradient(135deg, rgba(20,52,34,.86), rgba(10,24,16,.9)); }
+.tt-hl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 7px; margin-top: 7px; }
+.tt-hl-chip { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 8px; border: 1px solid rgba(240,212,142,.34); background: rgba(8,19,13,.75); }
+.tt-hl-chip .tt-hl-ic { font-size: 17px; }
+.tt-hl-chip b { display: block; font-size: 12px; color: #fff4cf; }
+.tt-hl-chip small { display: block; font-size: 11px; color: #88e6a8; }
+.tt-arc-card { border-color: rgba(240,212,142,.68) !important; background: linear-gradient(135deg, rgba(18,48,32,.94), rgba(9,22,15,.96)) !important; }
+.tt-arc-btn { width: 100%; margin: 6px 0 4px; padding: 8px 10px; font-size: 12px; }
+.tt-arc-close { margin-top: 8px; width: 100%; }
+.tt-arc-done { margin: 6px 0 4px; padding: 6px 9px; border-radius: 8px; border: 1px solid rgba(136,230,168,.45); background: rgba(20,56,36,.68); font-size: 11.5px; color: #88e6a8; }
+.tt-arc-lock { margin: 6px 0 4px; padding: 5px 8px; border-radius: 7px; background: rgba(255,255,255,.04); font-size: 11px; color: #a7bab0; }

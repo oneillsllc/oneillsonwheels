@@ -1160,9 +1160,12 @@
         if (tm.heroAtk) atk += tm.heroAtk;
         if (tm.heroArmor) ac += tm.heroArmor;
         if (tm.heroSight) sight += tm.heroSight;
+        if (tm.heroMeleeDmg && (b.rng || 1) <= 1 && dmg) dmg[2] += tm.heroMeleeDmg;
+        if (tm.pipFirstStrike && !u._pipUsed) atk += 1;
       } else if ((b.rng || 1) <= 1 && tm.meleeDmg && dmg) {
         dmg[2] += tm.meleeDmg;
       }
+      if (tm.rangedT12Atk && G.turn <= 2 && (b.rng || 1) > 1) atk += tm.rangedT12Atk;
     }
     if (G && Array.isArray(G.muts) && G.muts.includes("iron_heroes") && u.type === "hero") ac += 1;
     if ((rv23() || (G.story && u.relic)) && u.relic && RELICS[u.relic]) {
@@ -1378,9 +1381,20 @@
       heroArmor: tm.heroArmor || 0,
       heroSight: tm.heroSight || 0,
       meleeDmg: tm.meleeDmg || 0,
+      rangedT12Atk: tm.rangedT12Atk || 0,
+      heroMeleeDmg: tm.heroMeleeDmg || 0,
+      pipFirstStrike: !!tm.pipFirstStrike,
+      allUnitHp: tm.allUnitHp || 0,
+      seraTurn2Heal: tm.seraTurn2Heal || 0,
+      heirlooms: Array.isArray(tm.heirlooms) ? tm.heirlooms.slice() : [],
       moraleLabel: tm.moraleLabel || "Warm & Steady",
       summary: Array.isArray(tm.summary) ? tm.summary.slice() : []
     };
+    if (tm.allUnitHp > 0) {
+      for (const pu of G.units) {
+        if (pu.side === "p" && !isBld(pu)) { pu.mhp += tm.allUnitHp; pu.hp += tm.allUnitHp; }
+      }
+    }
     if (tm.gold) G.P.p.gold = Math.max(0, G.P.p.gold + tm.gold);
     const h = G.P.p.hero;
     if (h && tm.heroHp) { h.mhp = Math.max(10, h.mhp + tm.heroHp); h.hp = h.mhp; }
@@ -1984,7 +1998,7 @@
   let curMotU = null;
   async function battleScene(a, d, R) {
     const speed = (pace === "fast" ? 2 : 1) * sceneSpd * (R.o.pen || R.o.half || R.o.plus || R.o.quick ? 1.7 : 1) * (isBot(a.side) && !isFriend(a) ? 1.3 : 1);
-    const unitInfo = (u, hp0, hp1) => ({ name: uname(u), sub: roleTxt(u), team: u.side === "n" || u.peace ? "n" : team(u.side), seat: u.side, mhp: u.mhp, hp0: Math.max(0, hp0), hp1: Math.max(0, hp1), art: sceneArt(u), face: natFace(u), big: u.type === "momba" || u.type === "troll" || u.type === "trollking" || u.type === "brute" });
+    const unitInfo = (u, hp0, hp1) => { const eqT = u.type === "hero" && isMine(u) && window.OnyxHall && OnyxHall.equippedTitle ? OnyxHall.equippedTitle() : ""; return { name: uname(u), sub: eqT ? (eqT + " · " + roleTxt(u)) : roleTxt(u), goldSub: !!eqT, team: u.side === "n" || u.peace ? "n" : team(u.side), seat: u.side, mhp: u.mhp, hp0: Math.max(0, hp0), hp1: Math.max(0, hp1), art: sceneArt(u), face: natFace(u), big: u.type === "momba" || u.type === "troll" || u.type === "trollking" || u.type === "brute" }; };
     const after = d.hp - (R.hit ? R.dmg : 0);
     const info = {
       a: unitInfo(a, a.hp, a.hp), d: unitInfo(d, d.hp, after), kind: R.kind, dmg: R.dmg, crit: R.crit, killed: R.hit && after <= 0,
@@ -2027,7 +2041,7 @@
   const NOCTR = { siege: 1, cook: 1, forager: 1, cart: 1 };
   const PARRYT = { shield: 1, sellsword: 1, axeman: 1, brute: 1, polearm: 1, sgolem: 1 };
   const boonOf = (u) => (u && u.side !== "n" && G.P[u.side] && G.P[u.side].boon) || null;
-  function critOf(a, BA) { let c = rv5() && BA.crit ? BA.crit : 20; if (rv12() && !isBld(a) && hasBoon(a.side, "crit")) c -= 1; return c; }
+  function critOf(a, BA) { let c = rv5() && BA.crit ? BA.crit : 20; if (rv12() && !isBld(a) && hasBoon(a.side, "crit")) c -= 1; if (a && a.type === "hero" && a.side === "p" && G && G.ttMods && G.ttMods.pipFirstStrike && !a._pipUsed) c -= 1; return c; }
   function canParryT(u) { if (u.type === "shield" && rv14() && facOf(u.side) === "goblins") return false; return !!(PARRYT[u.type] || (u.type === "hero" && ["warrior", "healer"].includes(clsOf(u.side) || "warrior"))); }
   function canParry(d, a, C) { return rv12() && !isBld(d) && !isBld(a) && !C.rngd && !C.BA.magic && canParryT(d); }
   function atkCalc(a, d, o) {
@@ -2188,7 +2202,7 @@
         { const s16 = stOf(d.side); if (s16) s16.dmg += K.dmg; }
         if (rv16() && show) { const X = dmgMult(d, a, { counter: true }); if (X.tag) setTimeout(() => floatText(a.c, a.r, X.tag === "weak" ? "Weak!" : "Resisted", X.tag === "weak" ? "#f4cf5a" : "#d6c4ff", false, "tag"), 260); }
         if (lvOn(d) && !isBld(a) && G.units.includes(d)) gainXP(d, Math.max(1, Math.floor(K.dmg / 2)));
-        if (K.crit && isFriend(d)) G.stats.crits++;
+        if (K.crit && isFriend(d)) { G.stats.crits++; if (window.OnyxHall) OnyxHall.record("crit"); }
         if (show) { floatText(a.c, a.r, K.crit ? `CRIT -${K.dmg}!` : `-${K.dmg}`, K.crit ? "#f4cf5a" : isFriend(a) ? "#ffd27a" : "#fff4cf", K.crit, K.crit ? "crit" : "dmg"); if (!scened) Snd.play(K.crit ? "crit" : "hit"); else a.flash = performance.now() + 160; await juiceHit(d, a, K.crit, a.hp <= 0, scened); }
         if (K.py && show) { floatText(a.c, a.r, "BLOCKED", "#dfe9ee", true, "block"); if (!scened) Snd.play("parry"); sparkAt(a.c, a.r); if (J) { const Q = center(a.c, a.r); J.parry(Q.x, Q.y - 12); } }
         if (show && (isFriend(a) || isFriend(d))) log(`${uname(d)} strikes back at ${uname(a)} for ${K.dmg}${K.py ? " (parried)" : ""}.`, isFriend(d) ? "good" : "warn");
@@ -2203,7 +2217,8 @@
       { const s16 = stOf(a.side); if (s16) s16.dmg += dmg; }
       if (rv16() && show) { const X = dmgMult(a, d, o); if (X.tag) setTimeout(() => floatText(d.c, d.r, X.tag === "weak" ? "Weak!" : "Resisted", X.tag === "weak" ? "#f4cf5a" : "#d6c4ff", false, "tag"), 260); }
       if (lvOn(a) && !isBld(d) && G.units.includes(a)) gainXP(a, Math.max(1, Math.floor(dmg / 2)));
-      if (crit && isFriend(a)) G.stats.crits++;
+      if (a.type === "hero" && a.side === "p" && G && G.ttMods && G.ttMods.pipFirstStrike && !a._pipUsed) a._pipUsed = true;
+      if (crit && isFriend(a)) { G.stats.crits++; if (window.OnyxHall) OnyxHall.record("crit"); }
       if (show) { floatText(d.c, d.r, crit ? `CRIT -${dmg}!` : `-${dmg}`, crit ? "#f4cf5a" : isFriend(d) ? "#ffd27a" : "#fff4cf", crit, crit ? "crit" : "dmg"); if (!scened) Snd.play(crit ? "crit" : "hit"); else d.flash = performance.now() + 160; await juiceHit(a, d, crit, d.hp <= 0, scened); }
       if (S.py && show) { floatText(d.c, d.r, "BLOCKED", "#dfe9ee", true, "block"); if (!scened) Snd.play("parry"); sparkAt(d.c, d.r); if (J) { const Q = center(d.c, d.r); J.parry(Q.x, Q.y - 12); } }
       if (o.stun && d.hp > 0 && !isBld(d)) { d.stun = 1; if (show) floatText(d.c, d.r, "Stunned", "#f1e7cf"); }
@@ -2364,7 +2379,7 @@
         if (isFriend(a) || seenIt) log(`<b>The Moss Troll falls!</b> ${sideFriend(a.side) ? "You earn" : heroName(a.side) + " earns"} the Troll's Boon.`, isFriend(a) ? "good" : "warn");
         if (!(G.replaying && !G.recording)) await resolveBoon(a.side);
       }
-      if (isFriend(a)) { G.stats.kills++; if (d.side === "n") G.stats.creeps++; }
+      if (isFriend(a)) { G.stats.kills++; if (d.side === "n") G.stats.creeps++; if (window.OnyxHall) OnyxHall.record("kill"); }
     }
     if (isFriend(d) && !isBld(d) && !SUMT[d.type]) G.stats.lost++;
     if (d.side !== "n" && !isBld(d) && !SUMT[d.type]) { const s16 = stOf(d.side); if (s16) s16.lost++; }
@@ -3157,6 +3172,11 @@
     }
     if (rv15()) for (const x of G.units.filter((x) => x.side === side && SUMT[x.type] && x.ttl !== undefined && x.ttl <= 0)) { unsummon(x, true); if (sideFriend(side)) log(`Your ${uname(x)} fades away.`, "sys"); }
     const hh = P.hero;
+    if (side === "p" && G.turn === 2 && G.ttMods && G.ttMods.seraTurn2Heal > 0 && !G._seraT2Healed && hh && G.units.includes(hh)) {
+      G._seraT2Healed = true;
+      const amt = Math.min(G.ttMods.seraTurn2Heal, hh.mhp - hh.hp);
+      if (amt > 0) { heal(hh, amt, true); ring(hh.c, hh.r, "#88e6a8"); log("<b>Sera's Sun-Distilled Vial</b> restores +" + amt + " HP to " + uname(hh) + "!", "good"); }
+    }
     if (rv5() && hh && G.units.includes(hh) && ub(side, "hero").aura) {
       const amt = ub(side, "hero").aura + Math.floor(hh.lv / 2);
       for (const o of G.units) if (o !== hh && team(o.side) === team(side) && !isBld(o) && hexDist(o, hh) === 1 && o.hp < o.mhp) heal(o, amt, unitSeen(o));
@@ -3353,6 +3373,18 @@
     const alreadyOver = !!(G && G.over);
     G.over = true;
     G.winner = winner;
+    if (!alreadyOver && window.OnyxHall) {
+      const mMode = G.lc ? "lastcall" : G.custom ? "arcade" : G.daily ? "daily" : G.endless ? "endless" : G.story ? "story" : G.mission ? "mission" : G.sk ? "skirmish" : "versus";
+      if (G.endless && G.endless.round) OnyxHall.record("endless_round", { round: iWon ? G.endless.round + 1 : G.endless.round });
+      if (iWon) OnyxHall.record("win", {
+        faction: facOf(me()),
+        mode: mMode,
+        endlessRound: G.endless ? (G.endless.round + 1) : 0,
+        daily: !!G.daily,
+        lastCall: !!G.lc,
+        arcade: !!G.custom
+      });
+    }
     try { localStorage.removeItem(G && G.lc ? LC_SAVE : SAVE_KEY); } catch (e) {}
     if (winner === "p") { const q = G.quests.find((x) => x.id === "spire"); if (q) q.done = true; }
     let rkSes = null;
@@ -4210,7 +4242,7 @@
   function ensureGameArt() {
     if (gameArtLoaded) return;
     gameArtLoaded = true;
-    Art.load({ tavern: "img/tavern-mini.webp?v=u72", flag: "img/oneills-flag-logo.webp?v=u72", smithy: "img/smithy-mini.webp?v=u72", cellar: "img/cellar-mini.webp?v=u72", momba: "img/momba-mini.webp?v=u72", ntav: "img/roadside-tavern-mini.webp?v=u72" });
+    Art.load({ tavern: "img/tavern-mini.webp?v=u73", flag: "img/oneills-flag-logo.webp?v=u73", smithy: "img/smithy-mini.webp?v=u73", cellar: "img/cellar-mini.webp?v=u73", momba: "img/momba-mini.webp?v=u73", ntav: "img/roadside-tavern-mini.webp?v=u73" });
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
@@ -5519,9 +5551,10 @@
       const isWrenUnit = !!(u.captive || /wren/i.test(uname(u)));
       const pKey = !G.lc && isWrenUnit ? "wren" : (!G.lc && u.type === "hero" ? (facOf(u.side) || "humans") : "");
       const img = pKey
-        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u72" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
+        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u73" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
         : (u.type === "heart" ? "" : tokenImg(u.side, u.type));
-      h = `<div class="p-head">${img}<div><h3>${uname(u)}</h3><p class="sub role-line">${roleTxt(u)}${ownerPillHTML(u)}</p><p class="sub">${who}${status}${lvl}</p></div></div>${mine && !isBld(u) ? maLine(u) : ""}${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
+      const eqTitle = u.type === "hero" && mine && window.OnyxHall && OnyxHall.equippedTitle ? OnyxHall.equippedTitle() : "";
+      h = `<div class="p-head">${img}<div><h3>${uname(u)}</h3>${eqTitle ? `<p class="sub hero-eq-title">⚜ ${eqTitle}</p>` : ""}<p class="sub role-line">${roleTxt(u)}${ownerPillHTML(u)}</p><p class="sub">${who}${status}${lvl}</p></div></div>${mine && !isBld(u) ? maLine(u) : ""}${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
       if (rv23() && u.relic && RELICS[u.relic]) { const RL = RELICS[u.relic]; h += `<p class="relic-line"><b>◆ ${RL.name}</b> (${RL.kind}) <i>${RL.desc}</i></p>`; }
       if (u.sageAc > 0) h += `<p class="sub"><b>Sage's Blessing</b>: +2 Armor (${u.sageAc} turn${u.sageAc === 1 ? "" : "s"} left).</p>`;
       if (u.items.length) h += `<p class="items">${u.items.map((i) => `<span>${ITEMS[i].name} <i>${ITEMS[i].desc}</i></span>`).join("")}</p>`;
@@ -5583,6 +5616,11 @@
         else if (mode && mode.kind === "fbuild") h += `<p class="hint">Tap a glowing hex next to the ${uname(u)} to build there.</p>`;
         else if (u.type === "hero" && !u.acted && u.lv < 2) h += `<p class="hint">Press and hold an ability to read what it does.</p>`;
         else if (!u.acted && !u.moved) h += `<p class="hint">Gold hexes: where it can move. Dashed rings: foes in reach.</p>`;
+      }
+      // 7.4 (u73): Tap-Smithy-to-Upgrade directly on the hex board (Fantasy Smithy & Last Call 1P/2P Workshop)
+      const isFriendlySmithy = u.type === "smithy" && (mine || (G.lc && G.lc.mode && G.lc.mode !== "solo" && (me() === "p" || me() === "q") && (u.side === "p" || u.side === "q")));
+      if (isFriendlySmithy && rv16() && hasForge(me())) {
+        h += `<div class="smithy-direct">${smithyHTML(me())}</div>`;
       }
     }
     el.innerHTML = h;
@@ -5814,7 +5852,7 @@
   let curScreen = "title";
   // 6.4.1 (u60): remember which Title sub-menu (Play Solo / Multiplayer / Guide & Settings) a screen was opened from,
   // so its Back button returns there instead of jumping straight to the Title screen.
-  const MENU_HOME = { setup: "menu-solo", skirmish: "menu-solo", missions: "menu-solo", endless: "menu-solo", daily: "menu-solo", story: "menu-solo", forge: "menu-solo", online: "menu-multi", online4: "menu-multi", howto: "menu-more", ladder: "menu-more" };
+  const MENU_HOME = { setup: "menu-solo", skirmish: "menu-solo", missions: "menu-solo", endless: "menu-solo", daily: "menu-solo", story: "menu-solo", forge: "menu-solo", hall: "menu-solo", online: "menu-multi", online4: "menu-multi", howto: "menu-more", ladder: "menu-more" };
   const MENU_SCREENS = ["menu-solo", "menu-multi", "menu-more"];
   const menuFrom = {};
   function menuBackTarget(id) { const p = menuFrom[id]; return MENU_SCREENS.includes(p) ? p : "title"; }
@@ -5822,13 +5860,13 @@
     if (id && MENU_HOME[id]) menuFrom[id] = MENU_HOME[curScreen] && MENU_SCREENS.includes(menuFrom[curScreen]) ? menuFrom[curScreen] : curScreen;
     if (id === "audio" && curScreen !== "credits") menuFrom.audio = curScreen;
     if (window.OnyxT3 && OnyxT3.ensureAssets) { if (id === "lc") OnyxT3.ensureAssets(true); else if (id === "setup" || id === "skirmish" || id === "missions" || id === "story" || id === "endless" || id === "daily" || id === "forge") OnyxT3.ensureAssets(false); }
-    if (id) { renderFacPicks(); renderMapSizePicks(); renderMutPicks(); dailyRefreshBadge(); }
+    if (id) { renderFacPicks(); renderMapSizePicks(); renderMutPicks(); dailyRefreshBadge(); if (window.OnyxHall && OnyxHall.refreshBadge) OnyxHall.refreshBadge(); }
     if (id === "audio") renderAudio();
     curScreen = id || null;
     document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("open", s.id === id));
     document.body.classList.toggle("in-game", !id && !!G);
     // 7.0.2 (u66): the painted Tavern interior lives on #tavern-bg, a fixed sibling OUTSIDE every scrolling .screen
-    document.body.classList.toggle("has-tavern-bg", id === "story" || id === "endless" || id === "daily" || id === "forge");
+    document.body.classList.toggle("has-tavern-bg", id === "story" || id === "endless" || id === "daily" || id === "forge" || id === "hall");
     if (Snd.music) Snd.music(musicFor(id || null));
   }
   let audioFrom = "title";
@@ -5855,6 +5893,8 @@
     if (go === "endless") { renderEndless(); show("endless"); return; }
     if (go === "daily") { renderDaily(); show("daily"); return; }
     if (go === "forge") { if (window.OnyxForge) window.OnyxForge.open(); show("forge"); return; }
+    if (go === "hall") { if (window.OnyxHall) window.OnyxHall.open(); show("hall"); return; }
+    if (go === "hall-back") { show(menuBackTarget("hall")); return; }
     if (go === "daily-play") { startDaily(); return; }
     if (go.startsWith("mut-")) { toggleMut(go.slice(4)); return; }
     if (go === "lastcall" || go.startsWith("lc-")) { lcGo(go); return; }
@@ -6386,6 +6426,7 @@
     $("#log").innerHTML = "";
     resize(); computeVis(); updateUI(); initialCam(); buildBoard();
     if (resumed) { log(`Welcome back. Turn ${G.turn}.`); await banner(`Turn ${G.turn}`, G.lc ? lcWho() : "Your move, adventurer", 900); return; }
+    if (window.OnyxHall) OnyxHall.record("match");
     if (G.lc) { await lcBoot(); return; }
     if (G.custom) {
       await run(async () => {
@@ -6511,7 +6552,7 @@
     if (k === "r") { if (U.r && dt && U.r !== dt) return false; U.r = U.r || dt || "slash"; U.rt = (U.rt || 0) + 1; } else U[k] = (U[k] || 0) + 1;
     P.gold -= c[0]; P.prov -= c[1]; gOut(side, c[0]);
     rec({ type: "sup", side, typ: type, k, dt: U.r });
-    if (sideFriend(side)) { Snd.play("build"); const s = heart(side); if (s) ring(s.c, s.r, "#f0d48e"); log("The Smithy upgrades your <b>" + nameFor(UT[type], side) + "s</b>: " + (k === "a" ? "Attack " + SUPR[U.a - 1] : k === "d" ? "Armor " + SUPR[U.d - 1] : DTN[U.r] + " ward " + SUPR[U.rt - 1]) + ".", "good"); }
+    if (sideFriend(side)) { if (window.OnyxHall) OnyxHall.record("smithy", { type, k }); Snd.play("build"); const s = heart(side); if (s) ring(s.c, s.r, "#f0d48e"); log("The Smithy upgrades your <b>" + nameFor(UT[type], side) + "s</b>: " + (k === "a" ? "Attack " + SUPR[U.a - 1] : k === "d" ? "Armor " + SUPR[U.d - 1] : DTN[U.r] + " ward " + SUPR[U.rt - 1]) + ".", "good"); }
     return true;
   }
   let supSel = null, supDT = "slash";
@@ -6615,6 +6656,7 @@
       if (J && J.ring) { const Q = center(u.c, u.r); J.ring(Q.x, Q.y, "#f0d48e", 36, { double: true }); } // 7.1
       floatText(u.c, u.r, RELICS[newKey].name, "#f6dc98", true);
       Snd.play("coin");
+      if (isFriend(u) && window.OnyxHall) OnyxHall.record("relic", { key: newKey });
       log(`<b>${uname(u)}</b> claims <b>${RELICS[newKey].name}</b> (${RELICS[newKey].desc})${prev ? `, leaving ${RELICS[prev].name} on the hex` : ""}.`, isFriend(u) ? "good" : "warn");
     }
     computeVis();
@@ -6725,6 +6767,7 @@
     if (prev) { const t = tileAt(u.c, u.r); if (t) t.loot = prev; }
     npc.stock.splice(idx, 1);
     ring(u.c, u.r, "#f0d48e"); if (J && J.trade) { const Q = center(u.c, u.r); J.trade(Q.x, Q.y, "peddler"); } floatText(u.c, u.r, RL.name, "#f6dc98", true); Snd.play("coin");
+    if (sideFriend(side) && window.OnyxHall) OnyxHall.record("trade", { npc: "peddler" });
     log(`<b>${uname(u)}</b> buys <b>${RL.name}</b> from the Wandering Peddler for ${item.price} gold.`, "good");
     computeVis();
     return true;
@@ -6738,6 +6781,7 @@
       P.gold -= 15; gOut(side, 15);
       const amt = Math.min(10, u.mhp - u.hp);
       heal(u, amt, true); ring(u.c, u.r, "#88e6a8"); if (J && J.trade) { const Q = center(u.c, u.r); J.trade(Q.x, Q.y, "alchemist"); } Snd.play("heal");
+      if (sideFriend(side) && window.OnyxHall) OnyxHall.record("trade", { npc: "alchemist" });
       log(`<b>${uname(u)}</b> drinks a <b>Healing Salve</b> from the Hedge Alchemist (+${amt} HP).`, "good");
       return true;
     }
@@ -6748,6 +6792,7 @@
     const prev = equipRelic(u, kind);
     if (prev) { const t = tileAt(u.c, u.r); if (t) t.loot = prev; }
     ring(u.c, u.r, "#88e6a8"); if (J && J.trade) { const Q = center(u.c, u.r); J.trade(Q.x, Q.y, "alchemist"); } floatText(u.c, u.r, RL.name, "#f6dc98", true); Snd.play("coin");
+    if (sideFriend(side) && window.OnyxHall) OnyxHall.record("trade", { npc: "alchemist" });
     log(`<b>${uname(u)}</b> claims <b>${RL.name}</b> from the Hedge Alchemist for ${price} gold.`, "good");
     computeVis();
     return true;
@@ -6766,6 +6811,7 @@
     ring(npc.c, npc.r, "#f0d48e"); ring(u.c, u.r, "#88e6a8");
     if (J && J.trade) { const Q = center(npc.c, npc.r); J.trade(Q.x, Q.y, "sage"); }
     floatText(u.c, u.r, "+60 XP · +2 AC", "#f6dc98", true); Snd.play("level");
+    if (sideFriend(side) && window.OnyxHall) OnyxHall.record("trade", { npc: "sage" });
     log(`<b>Wayfarer Sage</b> blesses ${uname(u)}: <b>+60 Hero XP</b>, wide fog reveal, and <b>+2 Armor</b> for 2 turns!`, "good");
     return true;
   }
@@ -7182,7 +7228,7 @@
       u.mhp = d.mhp; u.hp = d.mhp;
       const s = stOf(a.side); if (s) s.kills++;
       G.P[a.side].gold += UT.momba.bounty; gIn(a.side, UT.momba.bounty);
-      if (isFriend(a)) { G.stats.kills++; G.stats.creeps++; }
+      if (isFriend(a)) { G.stats.kills++; G.stats.creeps++; if (window.OnyxHall) OnyxHall.record("kill"); }
       if (G.P[a.side].mb) G.P[a.side].mb = 0;
       const seenIt = isFriend(a) || seen(d.c, d.r);
       log("<b>Warrior Black Momba</b> kneels to " + armyName(a.side) + ". He fights for " + (sideFriend(a.side) ? "you" : "them") + " now!", sideFriend(a.side) ? "good" : "warn");
@@ -7498,7 +7544,7 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u72", smithy: "img/smithy-mini.webp?v=u72", larder: "img/cellar-mini.webp?v=u72" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u73", smithy: "img/smithy-mini.webp?v=u73", larder: "img/cellar-mini.webp?v=u73" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================
