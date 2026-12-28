@@ -838,6 +838,222 @@
   function wxSetOpts(o) { try { localStorage.setItem(WXK, JSON.stringify(Object.assign(wxOpts(), o))); } catch (e) {} }
   const wxSeed = () => ((Math.random() * 4294967296) >>> 0) | 1;
   const WXN = { clear: "Clear", rain: "Rain", fog: "Fog" };
+
+  // ---------------- 7.5: Hero Level-Up Skill Choices (8 emerald-and-gold perks) ----------------
+  const HERO_PERKS = {
+    cleave:    { id: "cleave",    icon: "⚔", name: "Cleave Strike",    desc: "Melee hits splash 2 emerald damage to 1 adjacent enemy." },
+    rally:     { id: "rally",     icon: "⚑", name: "Rallying Cry",     desc: "Adjacent friendly units deal +1 DMG while standing beside your Hero." },
+    arcane:    { id: "arcane",    icon: "✦", name: "Arcane Surge",     desc: "Hero +2 ATK and +1 Spell/Ranged damage with an emerald rune glow." },
+    stonewall: { id: "stonewall", icon: "⛨", name: "Stonewall Guard",  desc: "Hero +2 AC and +4 Max HP immediately (heals +4 HP)." },
+    forager:   { id: "forager",   icon: "◈", name: "Forager's Favor",  desc: "Earn +8 bonus Gold each time your Hero defeats a foe or claims a relic." },
+    swiftstep: { id: "swiftstep", icon: "»", name: "Swiftstep Stride", desc: "Hero +1 Movement and ignores rough terrain slow." },
+    vanguard:  { id: "vanguard",  icon: "❖", name: "Vanguard Shield",  desc: "First hit your Hero takes each turn deals 2 less damage." },
+    lucky:     { id: "lucky",     icon: "★", name: "Gilded Luck",      desc: "Hero crits on natural 19–20 and heals +2 HP on crit." },
+  };
+  const HERO_PERK_LIST = Object.keys(HERO_PERKS);
+  const hasPerk = (u, id) => !!(u && Array.isArray(u.perks) && u.perks.includes(id));
+  let perkQueue = [];
+  function perkChoicesFor(h) {
+    const owned = new Set(Array.isArray(h && h.perks) ? h.perks : []);
+    const avail = HERO_PERK_LIST.filter((id) => !owned.has(id));
+    for (let i = avail.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = avail[i]; avail[i] = avail[j]; avail[j] = tmp;
+    }
+    return avail.slice(0, 2);
+  }
+  function applyHeroPerk(h, id, silent) {
+    if (!h || !HERO_PERKS[id]) return false;
+    if (!Array.isArray(h.perks)) h.perks = [];
+    if (h.perks.includes(id)) return false;
+    h.perks.push(id);
+    if (id === "stonewall") { h.mhp += 4; h.hp = Math.min(h.mhp, h.hp + 4); }
+    const P = HERO_PERKS[id];
+    if (!silent) {
+      Snd.play("level");
+      if (G && G.units && G.units.includes(h)) {
+        ring(h.c, h.r, "#34d399");
+        if (J && J.ring) { const Q = center(h.c, h.r); J.ring(Q.x, Q.y, "#f3cf68", 38, { double: true }); }
+        floatText(h.c, h.r, P.name, "#f3cf68", true);
+      }
+      log(`<b>${heroName(h.side)}</b> chooses perk <b>${P.icon} ${P.name}</b> — ${P.desc}`, "good");
+    }
+    updateUI();
+    renderPanel();
+    return true;
+  }
+  function openNextPerkModal() {
+    const m = $("#perk-modal"), grid = $("#perk-grid");
+    if (!m || !grid) { perkQueue = []; return; }
+    if (!m.hidden) return;
+    while (perkQueue.length) {
+      const item = perkQueue.shift();
+      const h = item && item.h;
+      if (!h || !G || !G.units.includes(h)) continue;
+      const picks = perkChoicesFor(h);
+      if (!picks.length) continue;
+      const ttl = $("#perk-title"), sub = $("#perk-sub");
+      if (ttl) ttl.textContent = `${heroName(h.side)} · Level ${h.lv}`;
+      if (sub) sub.textContent = "Choose 1 of 2 tactical perks for your Hero:";
+      grid.innerHTML = picks.map((id) => {
+        const P = HERO_PERKS[id];
+        return `<button type="button" class="perk-opt" data-perk="${id}"><span class="perk-ic" aria-hidden="true">${P.icon}</span><b>${P.name}</b><span>${P.desc}</span></button>`;
+      }).join("");
+      m._perkHero = h;
+      m.hidden = false;
+      return;
+    }
+  }
+  function queueHeroPerk(side, h) {
+    if (!h) return;
+    const picks = perkChoicesFor(h);
+    if (!picks.length) return;
+    const local = side === me() && !isBot(side) && !autoplayP && !window.__onyxAutoPerk;
+    if (local) {
+      perkQueue.push({ side, h });
+      openNextPerkModal();
+    } else {
+      applyHeroPerk(h, picks[0], true);
+    }
+  }
+  document.addEventListener("click", (e) => {
+    const btn = e.target && e.target.closest && e.target.closest("#perk-grid .perk-opt");
+    if (!btn) return;
+    const m = $("#perk-modal");
+    const h = m && m._perkHero;
+    const id = btn.dataset.perk;
+    if (m) { m.hidden = true; m._perkHero = null; }
+    if (h && id) applyHeroPerk(h, id, false);
+    if (perkQueue.length) openNextPerkModal();
+  });
+
+  // ---------------- 7.5: Dynamic Battlefield Weather ----------------
+  const BF_WEATHER = {
+    clear:   { id: "clear",   icon: "☀", short: "Clear",   name: "Clear Skies",    rule: "Standard balanced battlefield conditions." },
+    mist:    { id: "mist",    icon: "🌫", short: "Mist",    name: "Tavern Mist",    rule: "Ranged attacks beyond range 2 take -1 ATK; units in Forest or Ruins gain +1 AC." },
+    storm:   { id: "storm",   icon: "⚡", short: "Storm",   name: "Emerald Storm",  rule: "Mages & Casters gain +1 ATK and +1 DMG; Cavalry & Flyers lose 1 Move on open ground (min 2)." },
+    moonlit: { id: "moonlit", icon: "🌙", short: "Moonlit", name: "Moonlit Siege",  rule: "Melee flanking (2+ allies beside target) deals +2 DMG; Heroes regenerate +1 HP at turn start." },
+  };
+  const BF_WEATHER_KEYS = ["clear", "mist", "storm", "moonlit"];
+  const BFWX_KEY = "onyx-bf-weather";
+  function bfWeatherPref() {
+    try {
+      const v = localStorage.getItem(BFWX_KEY);
+      return v === "dynamic" || BF_WEATHER[v] ? v : "dynamic";
+    } catch (e) { return "dynamic"; }
+  }
+  function setBfWeatherPref(v) {
+    const val = v === "dynamic" || BF_WEATHER[v] ? v : "dynamic";
+    try { localStorage.setItem(BFWX_KEY, val); } catch (e) {}
+    renderBfWeatherPicks();
+  }
+  function renderBfWeatherPicks() {
+    const cur = bfWeatherPref();
+    document.querySelectorAll(".bfwxpick .bfwx-btn").forEach((b) => {
+      const id = (b.dataset.go || "").slice(5);
+      const on = id === cur;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+  function bfWeather() {
+    return G && G.weather && BF_WEATHER[G.weather] ? G.weather : "clear";
+  }
+  function initBfWeather(pref) {
+    if (!G) return;
+    const mode = pref === "dynamic" || BF_WEATHER[pref] ? pref : bfWeatherPref();
+    G.weatherMode = mode;
+    G.weather = mode === "dynamic" ? "clear" : mode;
+  }
+  function setBattlefieldWeather(w, announce) {
+    if (!G || !BF_WEATHER[w]) return;
+    G.weather = w;
+    const W = BF_WEATHER[w];
+    if (announce) {
+      log(`<b>${W.icon} ${W.name}:</b> ${W.rule}`, "sys");
+      banner(`${W.icon} ${W.name}`, W.rule, 1600);
+    }
+    bfWeatherHud();
+  }
+  function rotateBattlefieldWeather() {
+    if (!G || G.weatherMode !== "dynamic") return;
+    const cur = bfWeather();
+    const idx = BF_WEATHER_KEYS.indexOf(cur);
+    const next = BF_WEATHER_KEYS[(idx + 1 + (Math.floor((G.turn || 1) / 4) % 2)) % BF_WEATHER_KEYS.length];
+    const picked = next === cur ? BF_WEATHER_KEYS[(idx + 1) % BF_WEATHER_KEYS.length] : next;
+    setBattlefieldWeather(picked, true);
+  }
+  function bfWeatherHud() {
+    const b = $("#hud-weather");
+    if (!b || !G) return;
+    const w = bfWeather(), W = BF_WEATHER[w];
+    b.dataset.bfw = w;
+    b.textContent = `${W.icon} ${W.short}`;
+    b.title = `${W.name}: ${W.rule}${G.weatherMode === "dynamic" ? " (Dynamic: shifts every 4 turns)" : ""}`;
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target && e.target.closest && e.target.closest("#hud-weather");
+    if (!b || !G) return;
+    const W = BF_WEATHER[bfWeather()];
+    const dyn = G.weatherMode === "dynamic" ? " · Shifts every 4 turns" : "";
+    banner(`${W.icon} ${W.name}`, W.rule + dyn, 2000);
+  });
+  // Pre-allocated zero-shadowBlur weather particle pools
+  const WX_MIST = Array.from({ length: 10 }, (_, i) => ({ x: (i * 0.13) % 1, y: 0.1 + ((i * 0.19) % 0.8), rx: 0.14 + (i % 3) * 0.05, ry: 0.05 + (i % 2) * 0.025, sp: 0.008 + (i % 4) * 0.003 }));
+  const WX_RAIN = Array.from({ length: 38 }, (_, i) => ({ x: (i * 0.073) % 1, y: (i * 0.117) % 1, len: 12 + (i % 4) * 5, sp: 0.42 + (i % 5) * 0.09, gold: i % 5 === 0 }));
+  const WX_MOON = Array.from({ length: 22 }, (_, i) => ({ x: (i * 0.091) % 1, y: (i * 0.137) % 1, r: 1.4 + (i % 3) * 0.9, sp: 0.018 + (i % 4) * 0.007, ph: i * 0.7, gold: i % 4 === 0 }));
+  function drawWeather(ctx, W, H, t) {
+    const w = bfWeather();
+    if (w === "clear" || !W || !H) return;
+    const sec = (t || 0) * 0.001;
+    ctx.save();
+    ctx.setTransform(view.dpr || 1, 0, 0, view.dpr || 1, 0, 0);
+    if (w === "mist") {
+      ctx.fillStyle = "rgba(16, 52, 40, 0.08)";
+      ctx.fillRect(0, 0, W, H);
+      for (let i = 0; i < WX_MIST.length; i++) {
+        const p = WX_MIST[i];
+        const px = ((p.x + sec * p.sp) % 1.25 - 0.125) * W;
+        const py = p.y * H + Math.sin(sec * 0.5 + i) * 10;
+        ctx.fillStyle = i % 2 ? "rgba(110, 231, 183, 0.075)" : "rgba(167, 243, 208, 0.06)";
+        ctx.beginPath();
+        ctx.ellipse(px, py, p.rx * W, p.ry * H, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (w === "storm") {
+      ctx.lineWidth = 1.3;
+      for (let i = 0; i < WX_RAIN.length; i++) {
+        const p = WX_RAIN[i];
+        const py = ((p.y + sec * p.sp) % 1) * (H + 30) - 15;
+        const px = ((p.x - sec * p.sp * 0.28 + 10) % 1) * (W + 40) - 20;
+        ctx.strokeStyle = p.gold ? "rgba(243, 207, 104, 0.28)" : "rgba(110, 231, 183, 0.34)";
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(px - p.len * 0.32, py + p.len);
+        ctx.stroke();
+      }
+      const cyc = sec % 7.5;
+      if (cyc < 0.18) {
+        const fa = Math.sin((cyc / 0.18) * Math.PI) * 0.11;
+        ctx.fillStyle = `rgba(167, 243, 208, ${fa.toFixed(3)})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+    } else if (w === "moonlit") {
+      ctx.fillStyle = "rgba(8, 28, 26, 0.11)";
+      ctx.fillRect(0, 0, W, H);
+      for (let i = 0; i < WX_MOON.length; i++) {
+        const p = WX_MOON[i];
+        const py = ((p.y - sec * p.sp + 10) % 1) * H;
+        const px = (p.x * W) + Math.sin(sec * 0.9 + p.ph) * 14;
+        const a = 0.22 + 0.28 * (0.5 + 0.5 * Math.sin(sec * 1.7 + p.ph));
+        ctx.fillStyle = p.gold ? `rgba(243, 207, 104, ${a.toFixed(3)})` : `rgba(186, 245, 224, ${a.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(px, py, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
   function wxHash(a, b) { let h = (a ^ Math.imul(b + 0x9e37, 0x85ebca6b)) >>> 0; h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0; h = Math.imul(h ^ (h >>> 12), 0x297a2d39) >>> 0; return (h ^ (h >>> 15)) >>> 0; }
   function wxAt(turn) {
     if (G && G.lc) return lcWx(turn);
@@ -1179,6 +1395,29 @@
       if (u.relic === "lantern" && !b.bld && G.map.length) { const tt = tileAt(u.c, u.r); if (tt && (tt.t === "f" || tt.t === "h")) ac += 1; }
     }
     if (u.sageAc > 0) ac += 2;
+    // 7.5: Hero Perks
+    if (u.type === "hero") {
+      if (hasPerk(u, "arcane")) { atk += 2; if ((rng > 1 || b.magic) && dmg) dmg[2] += 1; }
+      if (hasPerk(u, "stonewall")) ac += 2;
+      if (hasPerk(u, "swiftstep")) mv += 1;
+    } else if (!b.bld && u.side !== "n" && dmg && G && G.units) {
+      if (G.units.some((fh) => fh.type === "hero" && fh.hp > 0 && team(fh.side) === team(u.side) && hasPerk(fh, "rally") && hexDist(u, fh) === 1)) dmg[2] += 1;
+    }
+    // 7.5: Dynamic Battlefield Weather
+    if (!b.bld && G && G.weather && G.weather !== "clear") {
+      const bfw = bfWeather();
+      if (bfw === "mist" && G.map.length) {
+        const tt = tileAt(u.c, u.r);
+        if (tt && (tt.t === "f" || tt.t === "r")) ac += 1;
+      } else if (bfw === "storm") {
+        const isCaster = !!(b.magic || u.type === "mage" || (u.type === "hero" && ["mage", "healer", "summoner"].includes(clsOf(u.side) || "")));
+        if (isCaster) { atk += 1; if (dmg) dmg[2] += 1; }
+        if ((u.type === "rider" || b.fly) && G.map.length) {
+          const tt = tileAt(u.c, u.r);
+          if (tt && (tt.t === "." || tt.t === "p" || tt.t === "g")) mv = Math.max(2, mv - 1);
+        }
+      }
+    }
     if (G.lc) return lcSt(u, { atk, dmg, ac, mv, rng, sight });
     return { atk, dmg, ac, mv, rng, sight };
   }
@@ -1246,7 +1485,8 @@
     const skm = !!(o && o.sk);
     const grand = !!(o && o.grand);
     idSeq = 1; setDims(grand ? 19 : skm ? 11 : 13, grand ? 23 : skm ? 15 : 21);
-    G = { v: 1, rv: 23, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G = { v: 1, rv: 23, wx: wxSeed(), wxo: wxOpts(), weather: "clear", weatherMode: "dynamic", cols: COLS, rows: ROWS, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    initBfWeather(o && o.weather ? o.weather : bfWeatherPref());
     if (skm) { G.sk = 1; G.cap = SK.cap; }
     if (grand) G.grand = 1;
     G.fac = { p: FAC[o && o.fac] ? o.fac : myFac(), e: FAC[o && o.foeFac] ? o.foeFac : (o && o.online ? "?" : aiFac()) };
@@ -1333,7 +1573,8 @@
     const skm = !!(o && o.sk);
     idSeq = 1; setDims(skm ? 15 : 17, skm ? 15 : 21);
     const diff = (typeof net4 !== "undefined" && net4 && net4.diff) || "adventurer";
-    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 23, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 23, wx: wxSeed(), wxo: wxOpts(), weather: "clear", weatherMode: "dynamic", cols: COLS, rows: ROWS, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    initBfWeather(o && o.weather ? o.weather : bfWeatherPref());
     { const s31 = typeof netSes === "function" ? netSes() : null; if (s31 && s31.m31) { G.m31 = 1; const bl = typeof net4 !== "undefined" && net4 && net4.sides ? net4.sides.filter((sd, k) => net4.bots && net4.bots[k]) : []; const pb = ["e", "f"].filter((x) => bl.includes(x)); G.solo = pb.length === 1 ? pb[0] : "e"; } }
     { const s31b = typeof netSes === "function" ? netSes() : null; if (s31b && s31b.m31 && G.m31 && teams31 && validTeams31(teams31)) applyTeams31(teams31); }
     if (skm) { G.sk = 1; G.cap = SK.cap; }
@@ -1770,6 +2011,7 @@
       if (d > best.get(key(c, r))) continue;
       for (const [nc, nr] of nbrs(c, r)) {
         const t = tileAt(nc, nr); let cost = fly ? 1 : elf && t.t === "f" ? 1 : liz && WET[t.t] ? 1 : TER[t.t].cost;
+        if (cost < 9 && u.type === "hero" && hasPerk(u, "swiftstep")) cost = 1;
         if (lcw && LC_WET[t.t] && (lcw === 2 || t.t !== "w")) cost = 1;
         if (cost > 9) continue;
         const o0 = unitAt(nc, nr), o = o0 && o0.tw ? byId(o0.tw) || o0 : o0;
@@ -2041,7 +2283,7 @@
   const NOCTR = { siege: 1, cook: 1, forager: 1, cart: 1 };
   const PARRYT = { shield: 1, sellsword: 1, axeman: 1, brute: 1, polearm: 1, sgolem: 1 };
   const boonOf = (u) => (u && u.side !== "n" && G.P[u.side] && G.P[u.side].boon) || null;
-  function critOf(a, BA) { let c = rv5() && BA.crit ? BA.crit : 20; if (rv12() && !isBld(a) && hasBoon(a.side, "crit")) c -= 1; if (a && a.type === "hero" && a.side === "p" && G && G.ttMods && G.ttMods.pipFirstStrike && !a._pipUsed) c -= 1; return c; }
+  function critOf(a, BA) { let c = rv5() && BA.crit ? BA.crit : 20; if (rv12() && !isBld(a) && hasBoon(a.side, "crit")) c -= 1; if (a && a.type === "hero" && a.side === "p" && G && G.ttMods && G.ttMods.pipFirstStrike && !a._pipUsed) c -= 1; if (a && a.type === "hero" && hasPerk(a, "lucky")) c = Math.min(c, 19); return c; }
   function canParryT(u) { if (u.type === "shield" && rv14() && facOf(u.side) === "goblins") return false; return !!(PARRYT[u.type] || (u.type === "hero" && ["warrior", "healer"].includes(clsOf(u.side) || "warrior"))); }
   function canParry(d, a, C) { return rv12() && !isBld(d) && !isBld(a) && !C.rngd && !C.BA.magic && canParryT(d); }
   function atkCalc(a, d, o) {
@@ -2065,6 +2307,7 @@
       if (W.w === "rain" && rngd && !(fa === "lizardfolk" && rv14())) { bonus += fa === "elves" ? 1 : -1; notes.push("rain"); }
       if (W.w === "fog" && fa === "orcs" && unseenBy(a, d)) { bonus += 2; notes.push("ambush"); } }
     if (a.hid && rv15() && !o.counter) { bonus += 2; notes.push("from hiding"); }
+    if (bfWeather() === "mist" && rngd && hexDist(a, d) > 2) { bonus -= 1; notes.push("tavern mist"); }
     if (o.acc) bonus += o.acc;
     let ac = D.ac;
     if (td.t === "f" && !isBld(d) && !BA.magic && !(rv5() && BD.fly)) { ac += facOf(d.side) === "elves" ? 3 : 2; notes.push("forest cover"); }
@@ -2082,12 +2325,17 @@
     if (o.plus) x += o.plus;
     if (rv11() && !isBld(a) && facOf(a.side) === "orcs" && hexDist(a, d) === 1 && G.units.some((u) => u.type === "drum" && team(u.side) === team(a.side) && hexDist(u, a) === 1)) { x += 1; notes.push("war drum"); }
     if (rv12() && C.BA.vsCav && d.type === "rider") { x += C.BA.vsCav; notes.push("vs cavalry"); }
+    if (bfWeather() === "moonlit" && !C.rngd && hexDist(a, d) === 1 && !isBld(a)) {
+      const flankers = G.units.filter((u) => u.hp > 0 && !isBld(u) && team(u.side) === team(a.side) && hexDist(u, d) === 1).length;
+      if (flankers >= 2) { x += 2; notes.push("moonlit flank"); }
+    }
     return x;
   }
   function finishDmg(v, a, d, o, C, notes) {
     if (rv5() && C.BA.siege && isBld(d)) { v *= 2; notes.push("siege"); }
     if (rv16()) { const X = dmgMult(a, d, o); if (X.m !== 1) { v = Math.round(v * X.m); notes.push((X.tag === "weak" ? "weak to " : "resists ") + DTN[X.dt].toLowerCase()); } const U = upOf(d); if (U && U.d && !isBld(d)) { v -= U.d; notes.push("smithy armor"); } }
     if (G.lc) v = lcDmg(v, a, d, o, notes);
+    if (d && d.type === "hero" && hasPerk(d, "vanguard") && !d._vgUsed) { v -= 2; d._vgUsed = true; notes.push("vanguard shield"); }
     v = Math.max(1, v);
     if (o.half) v = Math.max(1, Math.ceil(v / 2));
     return v;
@@ -2224,7 +2472,16 @@
       if (o.stun && d.hp > 0 && !isBld(d)) { d.stun = 1; if (show) floatText(d.c, d.r, "Stunned", "#f1e7cf"); }
       if (o.pin && d.hp > 0 && !isBld(d)) { d.pin = 1; if (show) floatText(d.c, d.r, rv11() && isBld(a) ? "Rooted" : "Pinned", "#f1e7cf"); }
       if (rv15()) hit15(a, d, o, S, show);
+      if (crit && a.type === "hero" && hasPerk(a, "lucky") && a.hp > 0 && a.hp < a.mhp) heal(a, 2, show);
       if (d.hp <= 0) await kill(d, a);
+      if (!C.rngd && hexDist(a, d) === 1 && a.type === "hero" && hasPerk(a, "cleave") && !G.over && G.units.includes(a)) {
+        const adj = G.units.find((x) => x !== d && x.hp > 0 && !isBld(x) && foe(a, x) && hexDist(a, x) === 1);
+        if (adj) {
+          adj.hp -= 2;
+          if (show) { floatText(adj.c, adj.r, "-2 Cleave", "#34d399"); ring(adj.c, adj.r, "#34d399"); }
+          if (adj.hp <= 0) await kill(adj, a);
+        }
+      }
       if (rv14() && !G.over && G.units.includes(a)) await raceHit(a, d, show);
     } else if (show && !fsCut) { floatText(d.c, d.r, fumble ? "FUMBLE" : "MISS", "#d6c4ff", false, "miss"); if (!scened) Snd.play("miss"); }
     if (show && fumble && isFriend(a)) log(`${uname(a)} fumbles. The dice gods are not amused.`);
@@ -2374,6 +2631,7 @@
       if (xp) grantXP(a.side, a.type === "hero" ? xp : Math.round(xp * 0.5));
       if (xp && lvOn(a) && G.units.includes(a)) gainXP(a, xp);
       if (b.bounty) { G.P[a.side].gold += b.bounty; gIn(a.side, b.bounty); if (isFriend(a) && seenIt) { floatText(d.c, d.r, `+${b.bounty} ${G.lc ? "scrap" : "gold"}`, "#d2ac5c"); Snd.play("coin"); } }
+      if (a.type === "hero" && hasPerk(a, "forager") && G.P[a.side]) { G.P[a.side].gold += 8; gIn(a.side, 8); if (isFriend(a) && seenIt) { floatText(d.c, d.r, "+8g Forager", "#f3cf68"); Snd.play("coin"); } }
       if (rv12() && d.type === "troll" && G.P[a.side] && !G.P[a.side].boon && !G.P[a.side].boonPend) {
         G.P[a.side].boonPend = 1;
         if (isFriend(a) || seenIt) log(`<b>The Moss Troll falls!</b> ${sideFriend(a.side) ? "You earn" : heroName(a.side) + " earns"} the Troll's Boon.`, isFriend(a) ? "good" : "warn");
@@ -2408,8 +2666,9 @@
   function grantXP(side, amt) {
     const h = G.P[side].hero; if (!h || !amt) return;
     h.xp += amt;
+    let gained = 0;
     while (h.lv < 5 && h.xp >= LEVELS[h.lv]) {
-      h.lv++; h.mhp += 6; h.hp = Math.min(h.mhp, h.hp + 10);
+      h.lv++; h.mhp += 6; h.hp = Math.min(h.mhp, h.hp + 10); gained++;
       const hm = heroMoves(h).find((v) => v.lv === h.lv), ab = hm ? [hm.id, hm] : null;
       if (sideFriend(side)) {
         log(`<b>Level ${h.lv}!</b> ${heroName(side)} grows stronger${ab ? `: <b>${abName(ab[1], side, ab[0])}</b> learned` : ""}.`, "good");
@@ -2417,6 +2676,7 @@
         if (G.units.includes(h)) { ring(h.c, h.r, "#f0d48e"); floatText(h.c, h.r, `Level ${h.lv}`, "#fff4cf", true); }
       }
     }
+    for (let i = 0; i < gained; i++) queueHeroPerk(side, h);
   }
   // troop XP: kills (the victim's XP value) and damage dealt (half the damage). Cooks earn from healing, foragers from hauling.
   function gainXP(u, amt) {
@@ -3143,6 +3403,7 @@
   function startTurn(side) {
     G.side = side;
     if (rv7() && side === order()[0] && G.turn > 1) { const W = wxNow(), W0 = wxAt(G.turn - 1); if (!wxSame(W, W0)) { log(`${W.night !== W0.night ? (W.night ? "Night falls over the table." : "Dawn breaks.") : ""} ${W.w !== W0.w ? (W.w === "clear" ? "The skies clear." : W.w === "rain" ? "Rain sweeps in." : "Fog rolls in.") : ""}`.trim() + " Tap the sky badge to see who it helps.", "sys"); fogDirty = true; } }
+    if (side === order()[0] && G.weatherMode === "dynamic" && G.turn > 1 && (G.turn - 1) % 4 === 0) rotateBattlefieldWeather();
     const P = G.P[side];
     const h = heart(side);
     for (const x of G.units) if (x.taunt && x.taunt.by === side) delete x.taunt;
@@ -3150,7 +3411,8 @@
     if (rv12()) for (const x of G.units) if (x.side !== side && x.ctr) x.ctr = 0;
     for (const u of G.units) {
       if (u.side !== side) continue;
-      u.moved = false; u.acted = false; u.movedDist = 0; u.buff = {}; if (u.gat) u.gat = false; if (u.ow) delete u.ow;
+      u.moved = false; u.acted = false; u.movedDist = 0; u.buff = {}; u._vgUsed = false; if (u.gat) u.gat = false; if (u.ow) delete u.ow;
+      if (u.type === "hero" && bfWeather() === "moonlit" && u.hp > 0 && u.hp < u.mhp) { heal(u, 1, unitSeen(u)); }
       if (u._hubT1mv && (G.story || G.endless) && G.turn === 1) u.buff.mv = (u.buff.mv || 0) + (typeof u._hubT1mv === "number" ? u._hubT1mv : 1); // 6.2 signature dish, 6.3 Spiced Road Ale & 6.5 Tavern Time
       if (u._mutT1mv && Array.isArray(G.muts) && G.muts.includes("swift_march") && G.turn === 1) u.buff.mv = (u.buff.mv || 0) + 1; // 6.7 Swift March mutator
       if (u._hubT1atk && G.story && G.turn === 1) u.buff.hubAtk = 1; // 6.3 Arcane Cider Turn-1 Attack fix
@@ -4242,7 +4504,7 @@
   function ensureGameArt() {
     if (gameArtLoaded) return;
     gameArtLoaded = true;
-    Art.load({ tavern: "img/tavern-mini.webp?v=u73", flag: "img/oneills-flag-logo.webp?v=u73", smithy: "img/smithy-mini.webp?v=u73", cellar: "img/cellar-mini.webp?v=u73", momba: "img/momba-mini.webp?v=u73", ntav: "img/roadside-tavern-mini.webp?v=u73" });
+    Art.load({ tavern: "img/tavern-mini.webp?v=u74", flag: "img/oneills-flag-logo.webp?v=u74", smithy: "img/smithy-mini.webp?v=u74", cellar: "img/cellar-mini.webp?v=u74", momba: "img/momba-mini.webp?v=u74", ntav: "img/roadside-tavern-mini.webp?v=u74" });
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
@@ -4412,6 +4674,7 @@
   }
   let frames = 0;
   function wxHud() {
+    bfWeatherHud();
     const wb = $("#wx"); if (!wb) return;
     const on = rv7(); wb.hidden = !on; document.body.classList.toggle("wx-on", on); if (!on) { const pop = $("#wxpop"); if (pop) pop.hidden = true; return; }
     const W = wxNow(), nx = wxNext();
@@ -4709,13 +4972,15 @@
       ovAt(t.c, t.r, () => {
         const p = center(t.c, t.r), sc = 1 + 0.08 * pulse;
         hexOutline(p.x, p.y, R - 7, `rgba(240,212,142,${0.12 + 0.1 * pulse})`, `rgba(246,220,152,${0.65 + 0.3 * pulse})`, 2);
-        ctx.save(); ctx.translate(p.x, p.y - 2); ctx.scale(sc, sc);
-        // antique-gold loot chest / relic diamond (0% red, no shadowBlur)
-        ctx.fillStyle = "#123226"; ctx.strokeStyle = "#f0d48e"; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(10, 0); ctx.lineTo(0, 11); ctx.lineTo(-10, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#fff4cf";
-        ctx.beginPath(); ctx.moveTo(0, -5.5); ctx.lineTo(5, 0); ctx.lineTo(0, 5.5); ctx.lineTo(-5, 0); ctx.closePath(); ctx.fill();
-        ctx.restore();
+        if (!(window.OnyxFigs && OnyxFigs.drawRelic && OnyxFigs.drawRelic(ctx, t.loot, p.x, p.y - 5, R * 1.18 * sc))) {
+          ctx.save(); ctx.translate(p.x, p.y - 2); ctx.scale(sc, sc);
+          // antique-gold loot chest / relic diamond fallback (0% red, no shadowBlur)
+          ctx.fillStyle = "#123226"; ctx.strokeStyle = "#f0d48e"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(10, 0); ctx.lineTo(0, 11); ctx.lineTo(-10, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#fff4cf";
+          ctx.beginPath(); ctx.moveTo(0, -5.5); ctx.lineTo(5, 0); ctx.lineTo(0, 5.5); ctx.lineTo(-5, 0); ctx.closePath(); ctx.fill();
+          ctx.restore();
+        }
       });
       LATE[t.r].push(() => {
         const p = center(t.c, t.r);
@@ -4772,7 +5037,9 @@
         const pKeep = !G.lc && T3 && T3.propImg && T3.propImg("keep");
         if (team(u.side) === "p") {
           stampGlow(x, y - 6, R * 1.5, R * 1.5, [[0, "rgba(60,170,105,1)"], [1, "rgba(60,170,105,0)"]], 4 / (R * 1.5), 0.26 + 0.14 * pulse);
-          if (pTav) {
+          if (window.OnyxFigs && OnyxFigs.drawBuilding && OnyxFigs.drawBuilding(ctx, "tavern", x, y + R * 0.34, R * 2.2)) {
+            /* 7.5 painted O'Neill's Tavern miniature */
+          } else if (pTav) {
             const sz = R * 2.25;
             ctx.fillStyle = "rgba(4,12,8,0.42)"; ctx.beginPath(); ctx.ellipse(x + 3, y + R * 0.26, sz * 0.42, sz * 0.18, 0, 0, Math.PI * 2); ctx.fill();
             ctx.drawImage(pTav, x - sz / 2, y - sz * 0.74, sz, sz);
@@ -4810,8 +5077,10 @@
         return;
       }
       if (u.type === "barracks") {
-        const bd = BKD[u.side + (facOf(u.side) || "")] || (BKD[u.side + (facOf(u.side) || "")] = { ...figDesc(u.side, "barracks"), noBase: true });
-        OnyxFigs.draw(ctx, bd, x, y + 4, 31, TS, null);
+        if (!(window.OnyxFigs && OnyxFigs.drawBuilding && OnyxFigs.drawBuilding(ctx, "barracks", x, y + R * 0.34, R * 2.0))) {
+          const bd = BKD[u.side + (facOf(u.side) || "")] || (BKD[u.side + (facOf(u.side) || "")] = { ...figDesc(u.side, "barracks"), noBase: true });
+          OnyxFigs.draw(ctx, bd, x, y + 4, 31, TS, null);
+        }
         hpBar(x, y + R * (T3 ? 0.62 : 0.78), 50, u.hp / u.mhp, ownerSide(u));
         return;
       }
@@ -4823,12 +5092,18 @@
         return;
       }
       if (u.type === "wall" || u.type === "watch") {
-        const sp = u.type === "wall" ? Art.wallSprite(u.side, TS) : Art.towerSprite(u.side, TS), k = u.type === "watch" ? 0.8 : 0.9;
-        ctx.drawImage(sp, x - sp.ox * k, y - sp.oy * k, sp.w * k, sp.h * k);
+        if (!(u.type === "watch" && window.OnyxFigs && OnyxFigs.drawBuilding && OnyxFigs.drawBuilding(ctx, "tower", x, y + R * 0.34, R * 2.08))) {
+          const sp = u.type === "wall" ? Art.wallSprite(u.side, TS) : Art.towerSprite(u.side, TS), k = u.type === "watch" ? 0.8 : 0.9;
+          ctx.drawImage(sp, x - sp.ox * k, y - sp.oy * k, sp.w * k, sp.h * k);
+        }
         if (u.hp < u.mhp || u === sel) hpBar(x, y + R * 0.6, 34, u.hp / u.mhp, ownerSide(u));
         return;
       }
       if (u.type === "momba" && Art.images.momba) { mombaPiece(u, x, y, isMine(u) && G.side === me() && !G.over ? uState(u) : null); return; }
+      if (u.type === "smithy" && window.OnyxFigs && OnyxFigs.drawBuilding && OnyxFigs.drawBuilding(ctx, G.lc ? "workshop" : "smithy", x, y + R * 0.34, R * 2.0)) {
+        if (u.hp < u.mhp || u === sel) hpBar(x, y + R * 0.6, 40, u.hp / u.mhp, ownerSide(u));
+        return;
+      }
       if ((u.type === "smithy" && Art.images.smithy) || (u.type === "larder" && Art.images.cellar)) { miniBld(u, x, y); return; }
       const big = u.type === "hero" || u.type === "troll";
       const r = big ? 26 : u.tw ? 15 : 21;
@@ -4884,6 +5159,15 @@
         ctx.fillStyle = "#f0d48e"; ctx.font = "600 9px Cinzel, Georgia, serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(u.cg + u.cp, px, py + 0.5);
       }
       if (u.stun > 0) for (let i = 0; i < 3; i++) { const a = now / 300 + (i * Math.PI * 2) / 3; ctx.fillStyle = "#f0d48e"; ctx.beginPath(); ctx.arc(x + Math.cos(a) * 13, y - r - 4 + Math.sin(a) * 4, 2.2, 0, 7); ctx.fill(); }
+      // 7.5: Arcane Surge emerald rune ring (zero shadowBlur)
+      if (u.type === "hero" && hasPerk(u, "arcane") && !isBld(u)) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(52,211,153,${0.55 + 0.35 * pulse})`; ctx.lineWidth = 2.2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.ellipse(x, y + 1, r * 1.46, r * 1.46 * KZ, 0, 0, 7); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
       // 5.3: unmistakable Hero antique-gold halo ring + rising golden motes
       if (u.type === "hero" && !isBld(u)) {
         const ha = 0.56 + 0.32 * pulse;
@@ -5023,6 +5307,7 @@
       }
     }
     if (rv7()) wxDraw(now);
+    drawWeather(ctx, view.w, view.h, now);
     if (T3) hearthLight(now);
     if (window.OnyxFX43 && T3) fx43(now, d);
     // 7.0: Living board atmosphere — warm antique-gold lantern halos + drifting emerald-teal mire mist (0% red, zero shadowBlur)
@@ -5551,11 +5836,12 @@
       const isWrenUnit = !!(u.captive || /wren/i.test(uname(u)));
       const pKey = !G.lc && isWrenUnit ? "wren" : (!G.lc && u.type === "hero" ? (facOf(u.side) || "humans") : "");
       const img = pKey
-        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u73" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
+        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u74" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
         : (u.type === "heart" ? "" : tokenImg(u.side, u.type));
       const eqTitle = u.type === "hero" && mine && window.OnyxHall && OnyxHall.equippedTitle ? OnyxHall.equippedTitle() : "";
       h = `<div class="p-head">${img}<div><h3>${uname(u)}</h3>${eqTitle ? `<p class="sub hero-eq-title">⚜ ${eqTitle}</p>` : ""}<p class="sub role-line">${roleTxt(u)}${ownerPillHTML(u)}</p><p class="sub">${who}${status}${lvl}</p></div></div>${mine && !isBld(u) ? maLine(u) : ""}${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
       if (rv23() && u.relic && RELICS[u.relic]) { const RL = RELICS[u.relic]; h += `<p class="relic-line"><b>◆ ${RL.name}</b> (${RL.kind}) <i>${RL.desc}</i></p>`; }
+      if (u.type === "hero" && Array.isArray(u.perks) && u.perks.length) { h += `<div class="hero-perks">${u.perks.map((id) => HERO_PERKS[id] ? `<span class="hp-pill" title="${HERO_PERKS[id].desc}">${HERO_PERKS[id].icon} ${HERO_PERKS[id].name}</span>` : "").join("")}</div>`; }
       if (u.sageAc > 0) h += `<p class="sub"><b>Sage's Blessing</b>: +2 Armor (${u.sageAc} turn${u.sageAc === 1 ? "" : "s"} left).</p>`;
       if (u.items.length) h += `<p class="items">${u.items.map((i) => `<span>${ITEMS[i].name} <i>${ITEMS[i].desc}</i></span>`).join("")}</p>`;
       if (u.nac && rv19()) h += '<p class="sub">' + NACDESC + "</p>";
@@ -5617,7 +5903,7 @@
         else if (u.type === "hero" && !u.acted && u.lv < 2) h += `<p class="hint">Press and hold an ability to read what it does.</p>`;
         else if (!u.acted && !u.moved) h += `<p class="hint">Gold hexes: where it can move. Dashed rings: foes in reach.</p>`;
       }
-      // 7.4 (u73): Tap-Smithy-to-Upgrade directly on the hex board (Fantasy Smithy & Last Call 1P/2P Workshop)
+      // 7.4 (u74): Tap-Smithy-to-Upgrade directly on the hex board (Fantasy Smithy & Last Call 1P/2P Workshop)
       const isFriendlySmithy = u.type === "smithy" && (mine || (G.lc && G.lc.mode && G.lc.mode !== "solo" && (me() === "p" || me() === "q") && (u.side === "p" || u.side === "q")));
       if (isFriendlySmithy && rv16() && hasForge(me())) {
         h += `<div class="smithy-direct">${smithyHTML(me())}</div>`;
@@ -5860,7 +6146,7 @@
     if (id && MENU_HOME[id]) menuFrom[id] = MENU_HOME[curScreen] && MENU_SCREENS.includes(menuFrom[curScreen]) ? menuFrom[curScreen] : curScreen;
     if (id === "audio" && curScreen !== "credits") menuFrom.audio = curScreen;
     if (window.OnyxT3 && OnyxT3.ensureAssets) { if (id === "lc") OnyxT3.ensureAssets(true); else if (id === "setup" || id === "skirmish" || id === "missions" || id === "story" || id === "endless" || id === "daily" || id === "forge") OnyxT3.ensureAssets(false); }
-    if (id) { renderFacPicks(); renderMapSizePicks(); renderMutPicks(); dailyRefreshBadge(); if (window.OnyxHall && OnyxHall.refreshBadge) OnyxHall.refreshBadge(); }
+    if (id) { renderFacPicks(); renderMapSizePicks(); renderMutPicks(); renderBfWeatherPicks(); dailyRefreshBadge(); if (window.OnyxHall && OnyxHall.refreshBadge) OnyxHall.refreshBadge(); }
     if (id === "audio") renderAudio();
     curScreen = id || null;
     document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("open", s.id === id));
@@ -5897,6 +6183,7 @@
     if (go === "hall-back") { show(menuBackTarget("hall")); return; }
     if (go === "daily-play") { startDaily(); return; }
     if (go.startsWith("mut-")) { toggleMut(go.slice(4)); return; }
+    if (go.startsWith("bfwx-")) { setBfWeatherPref(go.slice(5)); return; }
     if (go === "lastcall" || go.startsWith("lc-")) { lcGo(go); return; }
     if (go.startsWith("fac-ai-")) setFac(go.slice(7), true);
     else if (go.startsWith("fac-")) setFac(go.slice(4), false);
@@ -6269,6 +6556,10 @@
           floatText(t.c, t.r, RELICS[rk].name, "#f6dc98", true);
           log("<b>" + RELICS[rk].name + "</b> appears at (" + t.c + ", " + t.r + ")!", "good");
         }
+      } else if (th.type === "weather") {
+        const nw = BF_WEATHER[th.weather] ? th.weather : "storm";
+        G.weatherMode = nw;
+        setBattlefieldWeather(nw, true);
       } else if (th.type === "fog") {
         if (th.mode === "off") G.custom.fog = false;
         else if (th.mode === "on") G.custom.fog = true;
@@ -6317,7 +6608,7 @@
     setDims(sc.cols || 15, sc.rows || 17);
     const diff = DIFF[rr.diff] ? rr.diff : "adventurer";
     G = {
-      v: 1, rv: 23, wx: wxSeed(), wxo: wxOpts(), cols: COLS, rows: ROWS, diff,
+      v: 1, rv: 23, wx: wxSeed(), wxo: wxOpts(), weather: (rr.weather && BF_WEATHER[rr.weather]) ? rr.weather : "clear", weatherMode: rr.weather || "clear", cols: COLS, rows: ROWS, diff,
       turn: 1, side: "p", over: false, busy: false,
       mode: opts && opts.mode === "local" ? "local" : "ai", localSide: "p",
       map: [], units: [], P: {}, explored: [], log: [], quests: [],
@@ -6657,6 +6948,7 @@
       floatText(u.c, u.r, RELICS[newKey].name, "#f6dc98", true);
       Snd.play("coin");
       if (isFriend(u) && window.OnyxHall) OnyxHall.record("relic", { key: newKey });
+      if (u.type === "hero" && hasPerk(u, "forager") && G.P[u.side]) { G.P[u.side].gold += 8; gIn(u.side, 8); floatText(u.c, u.r, "+8g Forager", "#f3cf68"); }
       log(`<b>${uname(u)}</b> claims <b>${RELICS[newKey].name}</b> (${RELICS[newKey].desc})${prev ? `, leaving ${RELICS[prev].name} on the hex` : ""}.`, isFriend(u) ? "good" : "warn");
     }
     computeVis();
@@ -7544,7 +7836,7 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u73", smithy: "img/smithy-mini.webp?v=u73", larder: "img/cellar-mini.webp?v=u73" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u74", smithy: "img/smithy-mini.webp?v=u74", larder: "img/cellar-mini.webp?v=u74" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================
@@ -9199,6 +9491,7 @@
 
   // Test hooks only when ?test=1 is on the URL (not in normal play).
   if (/[?&]test=1(?:&|$)/.test(location.search) || (function () { try { return sessionStorage.getItem("onyx-test") === "1"; } catch (e) { return false; } })()) {
+    window.__onyx75 = { HERO_PERKS, HERO_PERK_LIST, hasPerk, applyHeroPerk, perkChoicesFor, queueHeroPerk, openNextPerkModal, BF_WEATHER, BF_WEATHER_KEYS, bfWeather, bfWeatherPref, setBfWeatherPref, setBattlefieldWeather, rotateBattlefieldWeather, bfWeatherHud, drawWeather, critOf, dmgMods, finishDmg, atkCalc };
     window.__onyxOW73 = { get spawnMode() { return spawnMode; }, spawnSpots, beginSpawn, tap, train, barracksSpot, spawnSpot, mombaRespawn, mercSpots, nearSpots };
     window.__onyxOW = { rvOW, rv21, rv22, rv23, RELICS, equipRelic, pickupLoot, placeNPCs, npcBuyRelic, npcBuyAlchemist, npcSageBless, mapSizePref, setMapSize, canOverwatch, armOverwatch, owCanTrigger, setHeroElem, myHeroElem, dtOf, train, setTrainElem: (e) => { if (MAGE_ELEMS.includes(e)) trainMageElem = e; } };
   window.__onyx = {

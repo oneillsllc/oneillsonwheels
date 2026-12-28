@@ -23,6 +23,16 @@
 
   const PATCH_NOTES = [
     {
+      id: "u74", version: "7.5", date: "2026-12-27", title: "OT² 7.5: Storm & Steel — Hero Perks, Battlefield Weather & Painted Buildings", tag: "Feature",
+      summary: "Customize your Hero on every level-up with a 2-choice tactical perk picker, fight through shifting Battlefield Weather (Clear Skies, Tavern Mist, Emerald Storm, Moonlit Siege), and admire newly painted emerald-and-gold tabletop miniatures for Buildings and Relics.",
+      bullets: [
+        "Hero Level-Up Skill Choices: whenever your Hero levels up, pick 1 of 2 emerald-and-gold tactical perks from an 8-perk pool (Cleave Strike, Rallying Cry, Arcane Surge, Stonewall Guard, Forager's Favor, Swiftstep Stride, Vanguard Shield, Gilded Luck) — shown right on your Hero's unit card.",
+        "Dynamic Battlefield Weather: 4 tactical weather states (Clear Skies, Tavern Mist, Emerald Storm, Moonlit Siege) with lightweight canvas particles, a clickable HUD weather badge, Dynamic 4-turn rotation, and weather pickers in Skirmish setup and Arcade Forge (including a weather trigger action).",
+        "Painted Buildings & Relics (Art Pass 2): O'Neill's Tavern, Barracks, Smithy, Watchtower, Last Call Workshop, and all 6 board Relics upgraded into crisp painted emerald-and-gold tabletop miniatures."
+      ],
+      lesson: "perks-weather"
+    },
+    {
       id: "u73", version: "7.4", date: "2026-12-27", title: "OT² 7.4: Legends of O'Neill's Tavern — Hall of Fame, Story Arcs & Tap-Smithy", tag: "Feature",
       summary: "Track your career in the new Tavern Hall of Fame with 18 Achievements and 8 equippable Hero Titles, play 3-chapter personal Story Arcs for all 5 Tavern Regulars to earn permanent Heirlooms, and tap any friendly Smithy right on the hex board to buy upgrades.",
       bullets: [
@@ -981,6 +991,34 @@
       { title: "5 Tavern Regular Story Arcs & Heirlooms", added: "u73", body: "Inside <b>Tavern Time</b> (in both <b>Story Campaign</b> and <b>Endless Tavern Run</b>), <b>Bram</b>, <b>Wren</b>, <b>Hilda</b>, <b>Pip</b>, and <b>Sera</b> each have a <b>3-chapter personal Story Arc</b> unlocking at Loyalty 1, 2, and 3. Tap <b>★ Story Arc Ready</b> on their card to play branching d20 chapters and earn their permanent <b>Signature Heirloom</b>!", tip: "All 5 Heirlooms — Bram's Oak Tankard, Wren's Moon-Fletched Quiver, Hilda's Runed Hammer, Pip's Emerald Die, and Sera's Sun-Distilled Vial — stack automatically in every battle of that run." },
       { title: "Tap-Smithy-to-Upgrade on the Board", added: "u73", body: "Once you build a <b>Smithy</b> (or a <b>Workshop</b> in Last Call), you no longer need to hunt through O'Neill's Tavern tabs to forge upgrades. Just <b>tap your Smithy right on the hex board</b> and the troop selector plus Attack, Armor, and Damage-Ward upgrade buttons appear directly in the bottom unit panel.", tip: "In Last Call 2-player co-op, both Player 1 and Player 2 can tap a friendly Workshop and buy upgrades using their own separate stash." }
     ],
+  });
+
+  TUTORIAL_LESSONS.push({
+    id: "perks-weather",
+    icon: "act-staff",
+    title: "Hero Perks, Weather & Painted Miniatures",
+    blurb: "Build your Hero on level-up and adapt to shifting Battlefield Weather",
+    added: "u74",
+    steps: [
+      {
+        title: "Hero Level-Up Skill Choices",
+        added: "u74",
+        body: "Every time your Hero gains a level in battle, a <b>2-choice emerald-and-gold perk picker</b> pops up. Pick from 8 tactical perks including <b>Cleave Strike</b> (melee splash), <b>Rallying Cry</b> (+1 DMG to adjacent allies), <b>Arcane Surge</b> (+2 ATK &amp; +1 ranged/spell DMG), <b>Stonewall Guard</b> (+2 AC &amp; +4 HP), <b>Forager's Favor</b> (+8g on kills/relics), <b>Swiftstep Stride</b> (+1 Move &amp; ignores rough terrain), <b>Vanguard Shield</b> (-2 DMG on first hit each turn), and <b>Gilded Luck</b> (19–20 crits &amp; +2 HP on crit).",
+        tip: "Check the antique-gold perk pills on your Hero's unit card anytime to review your active build."
+      },
+      {
+        title: "Dynamic Battlefield Weather",
+        added: "u74",
+        body: "Tap the <b>Weather pill</b> in the top bar to see the active tactical rule:<br>• <b>Clear Skies:</b> Balanced conditions.<br>• <b>Tavern Mist:</b> Ranged attacks beyond range 2 take -1 ATK; units in Forest or Ruins gain +1 AC.<br>• <b>Emerald Storm:</b> Mages &amp; Casters gain +1 ATK and +1 DMG; Cavalry &amp; Flyers lose 1 Move on open ground (min 2).<br>• <b>Moonlit Siege:</b> Melee flanking (2+ allies beside a foe) deals +2 bonus DMG, and Heroes heal +1 HP at the start of their turn.",
+        tip: "Pick Dynamic (shifts every 4 turns) or lock a favorite weather in Skirmish setup or Arcade Forge."
+      },
+      {
+        title: "Painted Buildings & Relics",
+        added: "u74",
+        body: "O'Neill's Tavern, Barracks, Smithy, Watchtower, the Last Call Workshop, and all 6 board Relics (<b>Sunforged Blade</b>, <b>Hawk-Eye Scope</b>, <b>Aegis Charm</b>, <b>Haste Draught</b>, <b>Trollblood Vial</b>, and <b>Wayfarer Lantern</b>) now appear as painted emerald-and-gold tabletop miniatures right on the hex board.",
+        tip: "Claim dropped Relics with your Hero — especially with Forager's Favor for an instant +8 Gold bonus!"
+      }
+    ]
   });
 
   window.TT_GUIDE = { PATCH_NOTES, TUTORIAL_LESSONS, NEW_WINDOW: 3 };

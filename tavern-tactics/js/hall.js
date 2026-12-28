@@ -1,4 +1,4 @@
-// O'Neills Tavern Tactics 7.4 (u73): Tavern Hall of Fame, 18 Achievements & 8 Unlockable Hero Titles.
+// O'Neills Tavern Tactics 7.4 (u74): Tavern Hall of Fame, 18 Achievements & 8 Unlockable Hero Titles.
 // Persistent career ledger (localStorage key: "onyx-hall-v1"), live golden in-match achievement toasts,
 // and equippable Hero Titles displayed on your Hero's unit card and battle scene nameplate.
 (function (root) {
@@ -402,14 +402,14 @@
     const facChips = FACTION_META.map(function (f) {
       const won = s.factionsWon.indexOf(f.id) !== -1;
       return '<div class="hall-fac' + (won ? " won" : "") + '">' +
-        '<img class="ot-portrait ot-portrait-sm" src="img/portraits/' + esc(f.id) + '.webp?v=u73" alt="' + esc(f.name) + '" loading="lazy" onerror="this.style.display=\'none\'">' +
+        '<img class="ot-portrait ot-portrait-sm" src="img/portraits/' + esc(f.id) + '.webp?v=u74" alt="' + esc(f.name) + '" loading="lazy" onerror="this.style.display=\'none\'">' +
         '<span>' + esc(f.name) + '</span>' +
         '<i>' + (won ? "✓" : "◇") + '</i>' +
       '</div>';
     }).join("");
 
     return '<div class="hall-hero-card">' +
-        '<img class="ot-portrait ot-portrait-md" src="img/portraits/bram.webp?v=u73" alt="Tavern Crest" loading="lazy" onerror="this.style.display=\'none\'">' +
+        '<img class="ot-portrait ot-portrait-md" src="img/portraits/bram.webp?v=u74" alt="Tavern Crest" loading="lazy" onerror="this.style.display=\'none\'">' +
         '<div class="hall-hero-info">' +
           '<small>Equipped Hero Title</small>' +
           '<b>' + esc(eq ? eq.name : "No Title Equipped") + '</b>' +

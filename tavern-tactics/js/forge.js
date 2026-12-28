@@ -17,6 +17,8 @@
   };
   const VALID_DIFFS = ["apprentice", "adventurer", "legend"];
   const VALID_WINS = ["conquest", "survival", "bosshunt", "relicrush", "koth"];
+  const VALID_WEATHERS = ["dynamic", "clear", "mist", "storm", "moonlit"];
+  const WEATHER_LABELS = { dynamic: "Dynamic (shifts every 4 turns)", clear: "Clear Skies", mist: "Tavern Mist", storm: "Emerald Storm", moonlit: "Moonlit Siege" };
   const WIN_META = {
     conquest:  { name: "Standard Conquest", desc: "Defeat the enemy Keep or Hero.", hasTarget: false },
     survival:  { name: "Hold the Tavern",   desc: "Survive N turns against scripted waves.", hasTarget: true, targetLabel: "Turns to Survive", min: 3, max: 30, def: 8 },
@@ -124,7 +126,7 @@
     if (wType === "turn") when.turn = clamp(w.turn || 3, 1, 50);
     if (wType === "hex_enter") { when.c = clamp(w.c || 0, 0, cols - 1); when.r = clamp(w.r || 0, 0, rows - 1); }
 
-    const thType = ["spawn", "banner", "gold", "relic", "fog", "victory", "defeat"].includes(th.type) ? th.type : "banner";
+    const thType = ["spawn", "banner", "gold", "relic", "fog", "weather", "victory", "defeat"].includes(th.type) ? th.type : "banner";
     const then = { type: thType };
     if (thType === "spawn") {
       then.side = ["p", "e", "n"].includes(th.side) ? th.side : "e";
@@ -142,6 +144,8 @@
       then.r = clamp(th.r != null ? th.r : Math.floor(rows / 2), 0, rows - 1);
     } else if (thType === "fog") {
       then.mode = ["off", "on", "day", "night"].includes(th.mode) ? th.mode : "off";
+    } else if (thType === "weather") {
+      then.weather = ["clear", "mist", "storm", "moonlit"].includes(th.weather) ? th.weather : "storm";
     }
 
     return {
@@ -206,6 +210,7 @@
       turnLimit: rr.turnLimit ? clamp(rr.turnLimit, 5, 50) : 0,
       fog: rr.fog !== false,
       lighting: ["cycle", "day", "night"].includes(rr.lighting) ? rr.lighting : "cycle",
+      weather: VALID_WEATHERS.includes(rr.weather) ? rr.weather : "clear",
       muts: Array.isArray(rr.muts) ? [...new Set(rr.muts.filter((m) => VALID_MUTS.includes(m)))] : []
     };
     const triggers = Array.isArray(s.triggers) ? s.triggers.slice(0, 24).map((tr, i) => sanitizeTrigger(tr, cols, rows, i)) : [];
@@ -994,6 +999,7 @@
         '<option value="on"' + (r.fog ? " selected" : "") + '>On (Classic Fog)</option>' +
         '<option value="off"' + (!r.fog ? " selected" : "") + '>Off (Full Visibility)</option>' +
       '</select></label>' +
+      '<label class="fg-field"><span>Battlefield Weather</span><select data-fg-in="rules.weather">' + VALID_WEATHERS.map((w) => '<option value="' + w + '"' + ((r.weather || "clear") === w ? " selected" : "") + '>' + esc(WEATHER_LABELS[w]) + '</option>').join("") + '</select></label>' +
       '<label class="fg-field"><span>Lighting</span><select data-fg-in="rules.lighting">' +
         '<option value="cycle"' + (r.lighting === "cycle" ? " selected" : "") + '>Day / Night Cycle</option>' +
         '<option value="day"' + (r.lighting === "day" ? " selected" : "") + '>Always Day</option>' +
@@ -1046,6 +1052,8 @@
           '<label class="fg-mini"><span>Col</span><input type="number" min="0" max="' + (sc.cols - 1) + '" data-tr-id="' + esc(tr.id) + '" data-tr-k="then.c" value="' + (th.c || 0) + '"></label>' +
           '<label class="fg-mini"><span>Row</span><input type="number" min="0" max="' + (sc.rows - 1) + '" data-tr-id="' + esc(tr.id) + '" data-tr-k="then.r" value="' + (th.r || 0) + '"></label>' +
           '<button type="button" class="fg-chip" data-fg="pick:' + esc(tr.id) + ':then">Pick Hex</button>';
+      } else if (th.type === "weather") {
+        thInputs = '<label class="fg-mini"><span>Weather</span><select data-tr-id="' + esc(tr.id) + '" data-tr-k="then.weather">' + ["clear", "mist", "storm", "moonlit"].map((w) => '<option value="' + w + '"' + ((th.weather || "storm") === w ? " selected" : "") + '>' + esc(WEATHER_LABELS[w]) + '</option>').join("") + '</select></label>';
       } else if (th.type === "fog") {
         thInputs =
           '<label class="fg-mini"><span>Change</span><select data-tr-id="' + esc(tr.id) + '" data-tr-k="then.mode">' +
@@ -1078,6 +1086,7 @@
             '<option value="gold"' + (th.type === "gold" ? " selected" : "") + '>Grant Gold</option>' +
             '<option value="relic"' + (th.type === "relic" ? " selected" : "") + '>Drop Relic</option>' +
             '<option value="fog"' + (th.type === "fog" ? " selected" : "") + '>Toggle Fog / Night</option>' +
+            '<option value="weather"' + (th.type === "weather" ? " selected" : "") + '>Shift Battlefield Weather</option>' +
             '<option value="victory"' + (th.type === "victory" ? " selected" : "") + '>Trigger Victory</option>' +
             '<option value="defeat"' + (th.type === "defeat" ? " selected" : "") + '>Trigger Defeat</option>' +
           '</select>' + thInputs +
@@ -1287,6 +1296,7 @@
         else if (k === "rules.turnLimit") S.sc.rules.turnLimit = +v ? clamp(+v, 5, 50) : 0;
         else if (k === "rules.fog") S.sc.rules.fog = v !== "off";
         else if (k === "rules.lighting") S.sc.rules.lighting = v;
+        else if (k === "rules.weather") S.sc.rules.weather = VALID_WEATHERS.includes(v) ? v : "clear";
         return;
       }
       if (el.hasAttribute("data-tr-id")) {
@@ -1301,7 +1311,7 @@
         else if (k === "when.c") tr.when.c = clamp(+v || 0, 0, S.sc.cols - 1);
         else if (k === "when.r") tr.when.r = clamp(+v || 0, 0, S.sc.rows - 1);
         else if (k === "then.type") {
-          tr.then = { type: v, side: "e", unitType: "shield", count: 2, c: Math.floor(S.sc.cols / 2), r: Math.floor(S.sc.rows / 2), text: "A scenario event unfolds!", amount: 40, relic: "sunblade", mode: "off" };
+          tr.then = { type: v, side: "e", unitType: "shield", count: 2, c: Math.floor(S.sc.cols / 2), r: Math.floor(S.sc.rows / 2), text: "A scenario event unfolds!", amount: 40, relic: "sunblade", mode: "off", weather: "storm" };
           renderForge();
         }
         else if (k === "then.side") tr.then.side = v;
@@ -1313,6 +1323,7 @@
         else if (k === "then.amount") tr.then.amount = clamp(+v || 5, 5, 500);
         else if (k === "then.relic") tr.then.relic = v;
         else if (k === "then.mode") tr.then.mode = v;
+        else if (k === "then.weather") tr.then.weather = ["clear", "mist", "storm", "moonlit"].includes(v) ? v : "storm";
       }
     };
     mount.addEventListener("change", onInput);
