@@ -33,6 +33,57 @@
     ".g..w..f...f..w..g.",
     "..x..c...G...c..x..",
   ];
+  // 7.6 (u76): Grand Realm 4-corner (19 x 23) — 10-char left half mirrored to 19 cols
+  const GRANDH4 = [
+    "xx...f....",
+    "x....p..g.",
+    "..T...g...",
+    "....f...h.",
+    ".h..p..r..",
+    "f..g..f..c",
+    "..w.f...h.",
+    ".g...r...g",
+    "..f..c..f.",
+    "h.p...h..r",
+    ".g..w..f..",
+    "..x..c...G",
+  ].map((l) => l + l.slice(0, 9).split("").reverse().join(""));
+  // 7.6 (u76): Epic Realm (25 x 29 = 725 hexes) — 15 half-rows, row 14 is middle; top half mirrors bottom.
+  const EPICH = [
+    "xxxx..f...........f..xxxx",
+    "xx.p...g....h....g...p.xx",
+    "x..g........T........p..x",
+    ".....f....h...h....f.....",
+    "..h..p..r.......r..g..h..",
+    ".f..g..f....c....f..p..f.",
+    "...w.f....h...h....f.w...",
+    "..g...r.....g.....r...g..",
+    "...f..c..f.....f..c..f...",
+    ".h.p...h....r....h...p.h.",
+    "..g..w..f.......f..w..g..",
+    ".f....h...g...g...h....f.",
+    "..r..f..c.......c..f..r..",
+    ".h..p....f..h..f....p..h.",
+    "..x..g..c...G...c..g..x..",
+  ];
+  // 7.6 (u76): Epic Realm 4-corner (25 x 29 = 725 hexes) — 13-char left half mirrored 4 ways to 25 cols
+  const EPICH4 = [
+    "xx.....f.....",
+    "x......p...g.",
+    "...T....g....",
+    "......f....h.",
+    ".h..p...r....",
+    "f..g..f....c.",
+    "..w.f....h...",
+    ".g...r.....g.",
+    "..f..c..f....",
+    "h.p...h....r.",
+    ".g..w..f.....",
+    "f....h...g...",
+    ".r..f..c.....",
+    "h..p....f..h.",
+    ".x..g..c....G",
+  ].map((l) => l + l.slice(0, 12).split("").reverse().join(""));
   const $ = (s) => document.querySelector(s);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const rand = (n) => 1 + Math.floor(Math.random() * n);
@@ -709,7 +760,11 @@
     return h;
   }
   function rowStr(r) {
-    const H = G && G.grand ? GRANDH : G && G.sk ? (COLS === 15 ? SKH4 : SKH) : G && G.rv >= 2 ? (COLS === 17 ? HALF42 : HALF2) : (COLS === 15 ? HALF4 : HALF);
+    const H = G && G.epic ? (isTeams() ? EPICH4 : EPICH)
+      : G && G.grand ? (isTeams() ? GRANDH4 : GRANDH)
+      : G && G.sk ? (COLS === 15 ? SKH4 : SKH)
+      : G && G.rv >= 2 ? (COLS === 17 ? HALF42 : HALF2)
+      : (COLS === 15 ? HALF4 : HALF);
     const n = H.length * 2 - 1, mid = H.length - 1;
     return r >= mid ? H[n - 1 - r] : H[r].split("").reverse().join("").replace(/T/g, "S");
   }
@@ -721,7 +776,7 @@
   let pace = "normal", actor = null, netStop = null, netSeq = 0, recEvents = [];
   try { if (localStorage.getItem("onyx-pace") === "fast") pace = "fast"; } catch (e) {}
   const me = () => (G && G.localSide) || "p";
-  const team = (s) => (G && G.teams && (s === "p" || s === "q" || s === "e" || s === "f") && (G.teams[s] === "p" || G.teams[s] === "e") ? G.teams[s] : G && G.m31 && G.solo && (s === "p" || s === "q" || s === "e" || s === "f") ? (s === G.solo ? "e" : "p") : s === "p" || s === "q" ? "p" : s === "e" || s === "f" ? "e" : s);
+  const team = (s) => (G && G.ffa && (s === "p" || s === "q" || s === "e" || s === "f") ? s : G && G.teams && (s === "p" || s === "q" || s === "e" || s === "f") && (G.teams[s] === "p" || G.teams[s] === "e") ? G.teams[s] : G && G.m31 && G.solo && (s === "p" || s === "q" || s === "e" || s === "f") ? (s === G.solo ? "e" : "p") : s === "p" || s === "q" ? "p" : s === "e" || s === "f" ? "e" : s);
   const sideFriend = (s) => team(s) === team(me());
   const isFriend = (u) => !!(u && u.side !== "n" && sideFriend(u.side));
   const isTeams = () => !!(G && G.order && G.order.length === 4);
@@ -765,7 +820,7 @@
   const nameFor = (b, s) => {
     if (G && G.lc && b.key === "heart") return "O'Neill's Tavern";
     const f = s && s !== "n" ? facOf(s) : null;
-    if (f && b.key && FAC[f].names[b.key] && !(b.key === "heart" && team(s) === "p")) return FAC[f].names[b.key];
+    if (f && b.key && FAC[f].names[b.key] && !(b.key === "heart" && (G && G.ffa ? s === me() : team(s) === "p"))) return FAC[f].names[b.key];
     return b.names[s] || b.names[team(s)] || b.names.p || b.names.n;
   };
   const homeHeart = () => heart(me()) || G.units.find((u) => u.type === "heart" && isFriend(u)) || (G.P[me()] && G.P[me()].hero && G.units.includes(G.P[me()].hero) ? G.P[me()].hero : null) || G.units.find((u) => u.side === me()) || G.units[0];
@@ -1219,6 +1274,12 @@
     return n;
   }
   function skWinner() {
+    if (G && G.ffa) {
+      const alive = order().filter((sd) => !isOut(sd));
+      const hp = (t) => G.units.filter((u) => u.type === "heart" && team(u.side) === t).reduce((x, u) => x + u.hp, 0);
+      alive.sort((a, b) => skScore(b) - skScore(a) || hp(b) - hp(a));
+      return alive[0] || "p";
+    }
     const a = skScore("p"), b = skScore("e");
     if (a !== b) return a > b ? "p" : "e";
     const hp = (t) => G.units.filter((u) => u.type === "heart" && team(u.side) === t).reduce((x, u) => x + u.hp, 0);
@@ -1261,7 +1322,7 @@
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     if (go) endTurn();
   }
-  async function skFinish() { G.skEnd = { p: skScore("p"), e: skScore("e") }; await endGame(skWinner()); }
+  async function skFinish() { G.skEnd = G && G.ffa ? Object.fromEntries(order().map((sd) => [sd, skScore(sd)])) : { p: skScore("p"), e: skScore("e") }; await endGame(skWinner()); }
   const isCamp = (u) => !!(u && UT[u.type] && UT[u.type].camp);
   const mdef = () => (G && G.mission ? MDEF[G.mission.id] : null);
   const lvOn = (u) => rv3() && u.side !== "n" && LVTYPES.includes(u.type);
@@ -1483,12 +1544,14 @@
 
   function newGame(diff, o) {
     const skm = !!(o && o.sk);
-    const grand = !!(o && o.grand);
-    idSeq = 1; setDims(grand ? 19 : skm ? 11 : 13, grand ? 23 : skm ? 15 : 21);
+    const epic = !!(o && o.epic);
+    const grand = !epic && !!(o && o.grand);
+    idSeq = 1; setDims(epic ? 25 : grand ? 19 : skm ? 11 : 13, epic ? 29 : grand ? 23 : skm ? 15 : 21);
     G = { v: 1, rv: 23, wx: wxSeed(), wxo: wxOpts(), weather: "clear", weatherMode: "dynamic", cols: COLS, rows: ROWS, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     initBfWeather(o && o.weather ? o.weather : bfWeatherPref());
     if (skm) { G.sk = 1; G.cap = SK.cap; }
     if (grand) G.grand = 1;
+    if (epic) G.epic = 1;
     G.fac = { p: FAC[o && o.fac] ? o.fac : myFac(), e: FAC[o && o.foeFac] ? o.foeFac : (o && o.online ? "?" : aiFac()) };
     if (!(o && o.online)) { const cp = clanPref(false), ce = clanPref(true); if (cp || ce) { G.clan = {}; if (cp) G.clan.p = cp; if (ce) G.clan.e = ce; } }
     G.hcls = { p: HCL[o && o.cls] ? o.cls : myCls(), e: HCL[o && o.foeCls] ? o.foeCls : (o && o.online ? "?" : aiCls()) };
@@ -1563,7 +1626,7 @@
   // skirmish extras: one more shield, one more bow and a second forager, set down beside the tavern
   function skExtras(sd) {
     const T = heart(sd); if (!T) return;
-    const back = team(sd) === "p" ? 1 : -1;
+    const back = (sd === "p" || sd === "q") ? 1 : -1;
     for (const t of ["shield", "bow", "forager"]) {
       const sp = freeNear(T, 2, (a, b) => Math.abs(a.r - (T.r + back)) - Math.abs(b.r - (T.r + back)));
       if (sp) makeUnit(sd, t, sp.c, sp.r);
@@ -1571,16 +1634,36 @@
   }
   function newGame4(o) {
     const skm = !!(o && o.sk);
-    idSeq = 1; setDims(skm ? 15 : 17, skm ? 15 : 21);
-    const diff = (typeof net4 !== "undefined" && net4 && net4.diff) || "adventurer";
-    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 23, wx: wxSeed(), wxo: wxOpts(), weather: "clear", weatherMode: "dynamic", cols: COLS, rows: ROWS, order: ["p", "e", "q", "f"], out: [], bots: botsFromNet(typeof net4 !== "undefined" ? net4 : null), map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    const ffa = !!(o && o.ffa);
+    const epic = !!(o && o.epic);
+    const grand = !epic && !!(o && o.grand);
+    idSeq = 1; setDims(epic ? 25 : grand ? 19 : skm ? 15 : 17, epic ? 29 : grand ? 23 : skm ? 15 : 21);
+    const diff = (o && o.diff && DIFF[o.diff]) ? o.diff : ((typeof net4 !== "undefined" && net4 && net4.diff) || "adventurer");
+    const seats = ffa ? ["p", "q", "e", "f"] : ["p", "e", "q", "f"];
+    const bots = ffa ? ["q", "e", "f"] : botsFromNet(typeof net4 !== "undefined" ? net4 : null);
+    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 23, wx: wxSeed(), wxo: wxOpts(), weather: "clear", weatherMode: "dynamic", cols: COLS, rows: ROWS, order: seats, out: [], bots, map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    if (ffa) G.ffa = 1;
+    if (grand) G.grand = 1;
+    if (epic) G.epic = 1;
     initBfWeather(o && o.weather ? o.weather : bfWeatherPref());
-    { const s31 = typeof netSes === "function" ? netSes() : null; if (s31 && s31.m31) { G.m31 = 1; const bl = typeof net4 !== "undefined" && net4 && net4.sides ? net4.sides.filter((sd, k) => net4.bots && net4.bots[k]) : []; const pb = ["e", "f"].filter((x) => bl.includes(x)); G.solo = pb.length === 1 ? pb[0] : "e"; } }
-    { const s31b = typeof netSes === "function" ? netSes() : null; if (s31b && s31b.m31 && G.m31 && teams31 && validTeams31(teams31)) applyTeams31(teams31); }
+    if (!ffa) {
+      { const s31 = typeof netSes === "function" ? netSes() : null; if (s31 && s31.m31) { G.m31 = 1; const bl = typeof net4 !== "undefined" && net4 && net4.sides ? net4.sides.filter((sd, k) => net4.bots && net4.bots[k]) : []; const pb = ["e", "f"].filter((x) => bl.includes(x)); G.solo = pb.length === 1 ? pb[0] : "e"; } }
+      { const s31b = typeof netSes === "function" ? netSes() : null; if (s31b && s31b.m31 && G.m31 && teams31 && validTeams31(teams31)) applyTeams31(teams31); }
+    }
     if (skm) { G.sk = 1; G.cap = SK.cap; }
-    { const ses0 = typeof netSes === "function" ? netSes() : null, host = (ses0 && ses0.side) || "p"; G.fac = {}; G.hcls = {}; for (const sd of G.order) { G.fac[sd] = isBot(sd) ? randFac() : sd === host ? myFac() : "?"; G.hcls[sd] = isBot(sd) ? randCls() : sd === host ? myCls() : "?"; } }
+    if (ffa) {
+      const pFac = FAC[o && o.fac] ? o.fac : myFac();
+      const pool = Object.keys(FAC).filter((k) => k !== pFac).sort(() => Math.random() - 0.5);
+      G.fac = { p: pFac, q: pool[0] || randFac(), e: pool[1] || randFac(), f: pool[2] || randFac() };
+      G.hcls = { p: HCL[o && o.cls] ? o.cls : myCls(), q: randCls(), e: randCls(), f: randCls() };
+      const cp = clanPref(false); if (cp) G.clan = { p: cp };
+    } else {
+      const ses0 = typeof netSes === "function" ? netSes() : null, host = (ses0 && ses0.side) || "p";
+      G.fac = {}; G.hcls = {};
+      for (const sd of G.order) { G.fac[sd] = isBot(sd) ? randFac() : sd === host ? myFac() : "?"; G.hcls[sd] = isBot(sd) ? randCls() : sd === host ? myCls() : "?"; }
+    }
     undoReset();
-    for (const sd of G.order) G.P[sd] = { gold: (isBot(sd) ? (DIFF[G.diff] || DIFF.adventurer).start + (skm ? SK.goldE : 0) : (skm ? SK.gold - 20 : 60)), prov: skm ? SK.prov : 20, forge: false, hall: false, heroDown: 0, hero: null };
+    for (const sd of G.order) G.P[sd] = { gold: (isBot(sd) ? (DIFF[G.diff] || DIFF.adventurer).start + (skm ? SK.goldE : 0) : (skm ? SK.gold - 20 : 70)), prov: skm ? SK.prov : 20, forge: false, hall: false, heroDown: 0, hero: null };
     for (let r = 0; r < ROWS; r++) {
       const row = rowStr(r);
       for (let c = 0; c < COLS; c++) {
@@ -1595,7 +1678,7 @@
     G.explored = new Array(COLS * ROWS).fill(0);
     for (const sd of G.order) {
       const T = heart(sd);
-      if (team(sd) === "p") {
+      if (sd === "p" || sd === "q") {
         G.P[sd].hero = makeUnit(sd, "hero", T.c, T.r - 1); if (rv21() && clsOf(sd) === "mage") G.P[sd].hero.elem = isBot(sd) ? aiPickElem(sd) : myHeroElem();
         makeUnit(sd, "shield", T.c - 1, T.r - 1); makeUnit(sd, "shield", T.c + 1, T.r); makeUnit(sd, "bow", T.c - 1, T.r);
       } else {
@@ -1608,6 +1691,32 @@
     placeCamps();
     if (G.m31) setup31();
     placeV4();
+    if (rv23() && (G.ffa || G.grand || G.epic)) placeNPCs();
+    if (o && Array.isArray(o.muts) && o.muts.length) {
+      const validIds = window.OnyxDaily ? window.OnyxDaily.MUT_IDS : ["gold_rush", "relic_hunt", "fogless", "iron_heroes", "swift_march"];
+      const muts = [...new Set(o.muts.filter((id) => validIds.includes(id)))];
+      if (muts.length) {
+        G.muts = muts;
+        if (muts.includes("gold_rush")) for (const sd of G.order) G.P[sd].gold += 40;
+        if (muts.includes("relic_hunt")) {
+          const mid = Math.floor((ROWS - 1) / 2), pool = ["sunblade", "aegis", "hawkeye", "lantern"];
+          for (const pc of [Math.max(2, Math.floor(COLS * 0.25)), Math.min(COLS - 3, Math.floor(COLS * 0.75))]) {
+            const sp = npcSpot(pc, mid, 4);
+            if (sp) { const g = makeUnit("n", "guardian", sp.c, sp.r); if (g) equipRelic(g, pool[Math.floor(Math.random() * pool.length)], { noHeal: true }); }
+          }
+        }
+        if (muts.includes("iron_heroes")) for (const sd of G.order) { const hh = G.P[sd] && G.P[sd].hero; if (hh) { hh.mhp += 8; hh.hp = hh.mhp; } }
+        if (muts.includes("swift_march")) for (const u of G.units) { if (UT[u.type].bld) continue; u.buff.mv = (u.buff.mv || 0) + 1; u._mutT1mv = true; }
+      }
+    }
+    if (ffa) {
+      G.quests = [
+        { id: "mines", name: "The Hungry Mine", desc: "Hold 3 gold mines at once.", reward: "+50 gold", done: false },
+        { id: "creeps", name: "Wolves at the Larder", desc: "Defeat 3 wild beasts (wights, wolves or the troll).", reward: "+40 provisions, +50 hero XP", done: false },
+        { id: "ruins", name: "The Lost Recipe", desc: "Search 2 old ruins.", reward: "The Gilded Ladle (+2 hero damage)", done: false },
+        { id: "spire", name: "Last Tavern Standing", desc: "Outlast all 3 rival realms to claim the table.", reward: "Victory", done: false },
+      ];
+    }
   }
 
   // ---------------- missions ----------------
@@ -2419,7 +2528,7 @@
     const line = (o.adv ? `${r1} & ${r2}, keep ${roll}` : auto ? "Natural Twenty" : `${roll}`) + ` ${sgn} ${Math.abs(bonus)} = ${roll + bonus} vs AC ${ac}` + (notes.length ? ` <i>(${notes.join(", ")})</i>` : "");
     const verdict = crit ? `Critical! ${dmg} damage` : fumble ? "Fumble!" : hit ? (S.py ? `Parried · ${dmg} damage` : `Hit · ${dmg} damage`) : "Miss";
     rec({ type: "attack", aid: a.id, did: d.id, r1, r2, roll, dmg, auto, adv: !!o.adv, extra: !!o.extra, stun: !!o.stun, pen: o.pen || 0, pin: !!o.pin, ow: !!o.ow, x15: o.weak || o.frail || o.steal || o.exec || o.ap || o.acc ? { weak: o.weak ? 1 : 0, frail: o.frail ? 1 : 0, steal: o.steal || 0, exec: o.exec ? 1 : 0, ap: o.ap || 0, acc: o.acc || 0 } : undefined, py: S.py ? 1 : 0, ct: K ? { r1: K.r1, roll: K.roll, dmg: K.dmg, auto: K.auto, py: K.py ? 1 : 0 } : undefined });
-    const tintOf = (u) => (team(u.side) === "e" ? (u.side === "f" ? [122, 84, 168] : [92, 60, 128]) : u.side === "n" ? [84, 96, 90] : u.side === "q" ? [43, 114, 219] : null);
+    const tintOf = (u) => (u.side === "f" ? [208, 152, 42] : u.side === "e" ? [128, 72, 214] : u.side === "n" ? [84, 96, 90] : u.side === "q" ? [43, 114, 219] : null);
     if (show) {
       actor = a;
       focus(d.c, d.r);
@@ -2607,6 +2716,29 @@
       }
     }
     if (d.type === "heart") {
+      if (G.ffa) {
+        if (!G.out.includes(d.side)) G.out.push(d.side);
+        for (const x of G.units.filter((x) => x.side === d.side)) { ring(x.c, x.r, "#f1e7cf"); }
+        G.units = G.units.filter((x) => x.side !== d.side);
+        for (const t of G.map) if (t.owner === d.side) t.owner = null;
+        G.P[d.side].heroDown = 0;
+        const alive = order().filter((sd) => !isOut(sd) && G.units.some((x) => x.type === "heart" && x.side === sd));
+        const remTxt = alive.length === 1 ? "1 faction remains." : `${alive.length} factions remain.`;
+        log(`<b>${folk(d.side)} has fallen!</b> ${remTxt}`, d.side === me() ? "warn" : "good");
+        computeVis();
+        if (d.side === me()) {
+          const champ = (a && a.side !== "n" && a.side !== me() && !isOut(a.side)) ? a.side : (alive[0] || "e");
+          await endGame(champ);
+          return;
+        }
+        if (alive.length <= 1) {
+          await endGame(alive[0] || me());
+          return;
+        }
+        Snd.play("win");
+        await banner(`${folk(d.side)} has fallen!`, remTxt, pace === "fast" ? 700 : 1200);
+        return;
+      }
       if (isTeams()) {
         const allyLeft = G.units.some((x) => x.type === "heart" && team(x.side) === team(d.side));
         if (allyLeft) {
@@ -3129,7 +3261,7 @@
     const h = heart(side); if (!h) return null;
     for (let d = 1; d <= 2; d++) {
       const opts = G.map.filter((t) => hexDist(t, h) === d && TER[t.t].cost < 9 && !unitAt(t.c, t.r));
-      if (opts.length) { opts.sort((a, b) => (team(side) === "p" ? a.r - b.r : b.r - a.r)); return opts[0]; }
+      if (opts.length) { opts.sort((a, b) => ((side === "p" || side === "q") ? a.r - b.r : b.r - a.r)); return opts[0]; }
     }
     return null;
   }
@@ -3142,7 +3274,7 @@
     for (let d = 1; d <= 2; d++) {
       const opts = G.map.filter((t) => hexDist(t, a) === d && TER[t.t] && TER[t.t].cost < 9 && !unitAt(t.c, t.r));
       if (at) opts.sort((x, y) => x.r - y.r || x.c - y.c);
-      else opts.sort((x, y) => (team(side) === "p" ? x.r - y.r : y.r - x.r) || x.c - y.c);
+      else opts.sort((x, y) => ((side === "p" || side === "q") ? x.r - y.r : y.r - x.r) || x.c - y.c);
       out.push(...opts);
     }
     return out;
@@ -3521,6 +3653,22 @@
     if (rv19() && !rv22() && !G.over) await nacRoam();
   }
   async function enemyPhase() {
+    if (G.ffa) {
+      const rivals = order().filter((sd) => sd !== me() && !isOut(sd));
+      for (const sd of rivals) {
+        if (G.over || isOut(sd)) continue;
+        startTurn(sd);
+        updateUI();
+        await banner(`${folk(sd)} stirs`, "Rival realm's move…", pace === "fast" ? 280 : 560);
+        await aiPlay(sd);
+        if (G.over) return;
+        await structuresFire(sd);
+        if (G.over) return;
+      }
+      await creepsAct();
+      actor = null;
+      return;
+    }
     startTurn("e");
     if (G.mission) missionRaid();
     updateUI();
@@ -3736,14 +3884,20 @@
       show("result"); updateUI(); return;
     }
     if (G.skEnd) {
-      const my = G.skEnd[team(me())], th = G.skEnd[team(me()) === "p" ? "e" : "p"];
+      const my = G.skEnd[team(me())] || 0;
+      const th = G.ffa ? Math.max(...order().filter((sd) => sd !== me()).map((sd) => G.skEnd[sd] || 0)) : G.skEnd[team(me()) === "p" ? "e" : "p"];
       $("#result-title").textContent = iWon ? "Victory on Points" : "Beaten on Points";
-      $("#result-sub").textContent = iWon ? `Last orders are called and ${clanOf(me()) || "your table"} holds the most. Supper is served.` : `Last orders are called and ${rv5() ? folk(team(me()) === "p" ? "e" : "p") : "the Hollow Court"} holds more. Dust off the dice and roll again.`;
-      $("#result-stats").innerHTML = `<li><b>${my}</b> your score</li><li><b>${th}</b> their score</li><li><b>${G.cap}</b> turns</li><li><b>${mins}</b> min</li><li><b>${s.kills}</b> foes defeated</li>`;
+      $("#result-sub").textContent = iWon ? `Last orders are called and ${clanOf(me()) || "your table"} holds the most. Supper is served.` : `Last orders are called and ${rv5() ? folk(G.ffa ? winner : (team(me()) === "p" ? "e" : "p")) : "the Hollow Court"} holds more. Dust off the dice and roll again.`;
+      $("#result-stats").innerHTML = `<li><b>${my}</b> your score</li><li><b>${th}</b> top rival</li><li><b>${G.cap}</b> turns</li><li><b>${mins}</b> min</li><li><b>${s.kills}</b> foes defeated</li>`;
       $("#result").classList.toggle("win", iWon);
       show("result"); updateUI(); return;
     }
-    if (isOnline()) {
+    if (G.ffa) {
+      $("#result-title").textContent = iWon ? "Last Tavern Standing!" : "The Tavern Falls";
+      $("#result-sub").textContent = iWon
+        ? `All 3 rival realms have fallen. ${clanOf(me()) || folk(me())} claims the ${G.epic ? "Epic Realm" : "table"}. Supper is served!`
+        : `${folk(winner)} outlasted your realm on the ${G.epic ? "Epic Realm" : "4-player table"}. Dust off the dice and roll again.`;
+    } else if (isOnline()) {
       $("#result-title").textContent = iWon ? "Victory" : "Defeat";
       $("#result-sub").textContent = iWon
         ? `${names[winner]} holds the table. Supper is served.`
@@ -3804,6 +3958,14 @@
     const hearts = () => known((u) => u.type === "heart");
     // where to look for the enemy base when it has not been found yet
     function guess(from) {
+      if (G && G.ffa) {
+        const corners = [
+          { c: COLS - 1 - from.c, r: from.r },
+          { c: from.c, r: ROWS - 1 - from.r },
+          { c: COLS - 1 - from.c, r: ROWS - 1 - from.r }
+        ].sort((a, b) => hexDist(from, a) - hexDist(from, b));
+        for (const m of corners) if (!exp(m)) return m;
+      }
       const m = { c: COLS - 1 - from.c, r: ROWS - 1 - from.r };
       if (!exp(m)) return m;
       let best = null, bd = 1e9;
@@ -4312,7 +4474,7 @@
   function save() {
     try {
       const s = Object.assign({}, G, { busy: false });
-      s.heroObjs = G.lc ? { p: G.P.p.hero, q: G.P.q ? G.P.q.hero : null } : { p: G.P.p.hero, e: G.P.e.hero };
+      s.heroObjs = G.lc ? { p: G.P.p.hero, q: G.P.q ? G.P.q.hero : null } : (G.order && G.order.length === 4 ? Object.fromEntries(G.order.map((sd) => [sd, G.P[sd] ? G.P[sd].hero : null])) : { p: G.P.p.hero, e: G.P.e.hero });
       localStorage.setItem(G.lc ? LC_SAVE : SAVE_KEY, JSON.stringify(s));
     } catch (e) {}
   }
@@ -4504,7 +4666,7 @@
   function ensureGameArt() {
     if (gameArtLoaded) return;
     gameArtLoaded = true;
-    Art.load({ tavern: "img/tavern-mini.webp?v=u75", flag: "img/oneills-flag-logo.webp?v=u75", smithy: "img/smithy-mini.webp?v=u75", cellar: "img/cellar-mini.webp?v=u75", momba: "img/momba-mini.webp?v=u75", ntav: "img/roadside-tavern-mini.webp?v=u75" });
+    Art.load({ tavern: "img/tavern-mini.webp?v=u76", flag: "img/oneills-flag-logo.webp?v=u76", smithy: "img/smithy-mini.webp?v=u76", cellar: "img/cellar-mini.webp?v=u76", momba: "img/momba-mini.webp?v=u76", ntav: "img/roadside-tavern-mini.webp?v=u76" });
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
@@ -4598,10 +4760,10 @@
   // 7.2.1: multi-seat / team matches (2v2, 3v1, and Last Call 2-player co-op, whose order is p, q, e) show who owns each piece
   const multiSeat = () => !!(G && (isTeams() || (G.lc && G.lc.mode && G.lc.mode !== "solo")));
   const OWN_TAG = { p: "P1", q: "P2", e: "P3", f: "P4", m: "P3" };
-  const OWN_HP = { p: "#3fae68", q: "#4f9cf0", e: "#a98bd2", f: "#bda4e6", m: "#d8b25e" };
+  const OWN_HP = { p: "#34d399", q: "#4f9cf0", e: "#c084fc", f: "#f3cf68", m: "#d8b25e" };
   const OWN_PILL = {
-    p: ["#14361f", "#f0d48e", "#eafff0"], q: ["#102a54", "#9fd4ff", "#eef8ff"], e: ["#2e1d42", "#c0a8e0", "#f2ecfa"],
-    f: ["#3a2860", "#d8c8f0", "#f6f2fc"], m: ["#3d2c10", "#e8c46a", "#fff4cf"],
+    p: ["#062e1e", "#34d399", "#eafff0"], q: ["#0a2150", "#70bfff", "#eef8ff"], e: ["#2e1065", "#c084fc", "#f5ecff"],
+    f: ["#3d2606", "#f3cf68", "#fff8de"], m: ["#3d2c10", "#e8c46a", "#fff4cf"],
   };
   function ownerSide(u) {
     if (!u || !multiSeat() || u.peace || !OWN_TAG[u.side]) return null;
@@ -4642,10 +4804,12 @@
   function pennant(x, y, side) {
     const px = x + R * 0.42, py = y - R * 0.62;
     ctx.strokeStyle = "rgba(0,0,0,0.6)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(px + 1, py + 2); ctx.lineTo(px + 1, py + 22); ctx.stroke();
-    const tm = team(side);
-    ctx.strokeStyle = tm === "p" ? "#d2ac5c" : "#b8b0c2"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py + 20); ctx.stroke();
+    ctx.strokeStyle = side === "q" ? "#9fd4ff" : side === "e" ? "#d8b4fe" : "#e2c06e"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py + 20); ctx.stroke();
     const g = ctx.createLinearGradient(px, py, px + 14, py + 10);
-    if (tm === "p") { g.addColorStop(0, side === "q" ? "#5aa6f0" : "#3c8a5a"); g.addColorStop(1, side === "q" ? "#1d4fa8" : "#1f3a29"); } else { g.addColorStop(0, side === "f" ? "#9a78c4" : "#7d5aa0"); g.addColorStop(1, side === "f" ? "#3a2457" : "#2e1d42"); }
+    if (side === "q") { g.addColorStop(0, "#70bfff"); g.addColorStop(1, "#1d4fa8"); }
+    else if (side === "e") { g.addColorStop(0, "#c084fc"); g.addColorStop(1, "#4c1d95"); }
+    else if (side === "f") { g.addColorStop(0, "#f3cf68"); g.addColorStop(1, "#8c5a10"); }
+    else { g.addColorStop(0, "#34d399"); g.addColorStop(1, "#0e5a38"); }
     ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + 15, py + 4); ctx.lineTo(px, py + 9); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = tm === "p" ? "rgba(240,212,142,0.8)" : "rgba(220,212,230,0.7)"; ctx.lineWidth = 0.8; ctx.stroke();
   }
@@ -4763,9 +4927,9 @@
   }
   // 4.3: a team-coloured rim round every piece's base (emerald, lilac, teal or ivory: never red) and a gold chevron
   // on the rim pointing the way the piece faces, so facing reads even zoomed right out
-  const RIMC = { p: ["47,170,104", "240,212,142"], e: ["150,110,200", "214,196,240"], q: ["56,132,232", "176,220,255"], n: ["200,196,180", "246,240,220"] };
+  const RIMC = { p: ["52,211,153", "240,212,142"], e: ["192,132,252", "226,204,255"], q: ["112,191,255", "186,228,255"], f: ["243,207,104", "255,240,180"], n: ["200,196,180", "246,240,220"] };
   function teamRim(u, x, y) {
-    const tm = u.side === "n" || u.peace ? "n" : u.side === "q" ? "q" : team(u.side), C = RIMC[tm] || RIMC.n;
+    const tm = u.side === "n" || u.peace ? "n" : (RIMC[u.side] ? u.side : team(u.side)), C = RIMC[tm] || RIMC.n;
     const r = (G.lc ? R * 0.62 : (u.type === "hero" || u.type === "troll" ? 26 : 21) + 4), ry = r * (G.lc ? 0.5 : 0.6), cy = y + 1.5;
     ctx.save();
     ctx.lineWidth = 3.6; ctx.strokeStyle = "rgba(4,10,6,0.52)"; ctx.beginPath(); ctx.ellipse(x, cy, r, ry, 0, 0, 7); ctx.stroke();
@@ -4907,6 +5071,116 @@
     if (night) for (const t of G.map) { if ((t.t === "g" || t.t === "G") && vis[key(t.c, t.r)]) { const p = center(t.c, t.r); glow(p.x, p.y - 8, R * 1.3, 0.3 * fl(t.c + t.r), "255,190,110"); } }
     ctx.restore();
   }
+  // 7.6 (u76): Compute visible hex bounds with 2-hex margin for viewport culling (zero allocations)
+  function cullBounds() {
+    if (!view.w || !view.h || !cam.z) return { cMin: 0, cMax: Math.max(0, COLS - 1), rMin: 0, rMax: Math.max(0, ROWS - 1) };
+    const vw = view.w / cam.z, vh = view.h / cam.z;
+    const padX = SQ3 * R * 2.2, padY = R * 2.8 * KZ + TOPZ + 96;
+    const vx0 = cam.x - vw / 2 - padX, vx1 = cam.x + vw / 2 + padX;
+    const vy0 = cam.y - vh / 2 - padY, vy1 = cam.y + vh / 2 + padY;
+    const stepX = SQ3 * R, stepY = 1.5 * R * KZ;
+    return {
+      cMin: clamp(Math.floor((vx0 - MG) / stepX) - 1, 0, Math.max(0, COLS - 1)),
+      cMax: clamp(Math.ceil((vx1 - MG) / stepX) + 1, 0, Math.max(0, COLS - 1)),
+      rMin: clamp(Math.floor((vy0 - MG - TOPZ - R * KZ) / stepY) - 2, 0, Math.max(0, ROWS - 1)),
+      rMax: clamp(Math.ceil((vy1 - MG - TOPZ - R * KZ) / stepY) + 2, 0, Math.max(0, ROWS - 1)),
+    };
+  }
+  // 7.6 (u76): Compact emerald-and-gold tap-to-jump Mini-Map (auto-shown on Grand & Epic Realms, toggleable anytime)
+  let mmOpen = false, mmUserSet = false, mmLast = 0, mmDrag = false;
+  const MM_TER = { ".": "#244731", f: "#163523", h: "#4d5640", w: "#163b4c", x: "#272d29", g: "#c8a045", G: "#f3cf68", p: "#4e7a48", r: "#6e6958", m: "#223b2c", d: "#504a3d", s: "#3e4643" };
+  const MM_SEAT = { p: "#34d399", q: "#70bfff", e: "#c084fc", f: "#f3cf68", n: "#d9d4c2" };
+  function syncMinimapVis(autoInit) {
+    const wrap = $("#minimap-wrap"), btn = $("#btn-minimap");
+    if (!wrap) return;
+    if (autoInit) { mmUserSet = false; mmOpen = !!(G && (G.epic || G.grand || COLS >= 19)); }
+    const showIt = !!(G && !G.over && mmOpen);
+    wrap.hidden = !showIt;
+    if (btn) { btn.classList.toggle("on", showIt); btn.setAttribute("aria-pressed", showIt ? "true" : "false"); }
+    if (showIt) drawMinimap(performance.now(), true);
+  }
+  function toggleMinimap(force) {
+    mmUserSet = true;
+    mmOpen = typeof force === "boolean" ? force : !mmOpen;
+    syncMinimapVis(false);
+  }
+  function minimapJump(nx, ny) {
+    if (!G || !WW || !WH) return;
+    const fx = clamp(nx, 0, 1), fy = clamp(ny, 0, 1);
+    camAnim = null; camZT = null;
+    cam.x = fx * WW;
+    cam.y = fy * WH;
+    clampCam();
+  }
+  function drawMinimap(now, force) {
+    if (!G || !mmOpen) return;
+    if (!force && now - mmLast < 66) return;
+    mmLast = now;
+    const mc = $("#minimap"); if (!mc) return;
+    const mctx = mc.getContext && mc.getContext("2d"); if (!mctx) return;
+    const tw = 128, th = Math.max(84, Math.min(180, Math.round((tw * WH) / Math.max(1, WW))));
+    if (mc.width !== tw || mc.height !== th) { mc.width = tw; mc.height = th; }
+    mctx.fillStyle = "#06110c";
+    mctx.fillRect(0, 0, tw, th);
+    const sx = tw / Math.max(1, WW), sy = th / Math.max(1, WH);
+    const cw = Math.max(2.6, (SQ3 * R) * sx * 0.92), ch = Math.max(2.6, (1.55 * R * KZ) * sy * 0.95);
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const k = key(c, r), t = G.map[k]; if (!t) continue;
+        const p = flatC(c, r), mx = p.x * sx, my = p.y * sy;
+        if (!G.explored[k]) {
+          mctx.fillStyle = "#0a1610";
+          mctx.fillRect(mx - cw / 2, my - ch / 2, cw, ch);
+          continue;
+        }
+        mctx.fillStyle = MM_TER[t.t] || "#244731";
+        mctx.fillRect(mx - cw / 2, my - ch / 2, cw, ch);
+        if (!vis[k]) {
+          mctx.fillStyle = "rgba(4,10,7,0.46)";
+          mctx.fillRect(mx - cw / 2, my - ch / 2, cw, ch);
+        }
+        if (t.loot && RELICS[t.loot]) {
+          mctx.fillStyle = "#fff1b8";
+          mctx.fillRect(mx - 1.5, my - 1.5, 3, 3);
+        }
+      }
+    }
+    for (const u of G.units) {
+      if (!unitSeen(u)) continue;
+      const p = flatC(u.c, u.r), mx = p.x * sx, my = p.y * sy;
+      const col = MM_SEAT[u.side] || "#e8e0cc";
+      if (u.type === "heart") {
+        mctx.fillStyle = "#040a07";
+        mctx.fillRect(mx - 4, my - 4, 8, 8);
+        mctx.fillStyle = col;
+        mctx.fillRect(mx - 3, my - 3, 6, 6);
+        mctx.strokeStyle = "#fff7d6";
+        mctx.lineWidth = 0.9;
+        mctx.strokeRect(mx - 3, my - 3, 6, 6);
+      } else if (u.type === "hero") {
+        mctx.fillStyle = col;
+        mctx.beginPath(); mctx.arc(mx, my, 2.7, 0, Math.PI * 2); mctx.fill();
+        mctx.strokeStyle = "#fff7d6"; mctx.lineWidth = 0.8; mctx.stroke();
+      } else if (!isCamp(u)) {
+        mctx.fillStyle = col;
+        mctx.fillRect(mx - 1.6, my - 1.6, 3.2, 3.2);
+      }
+    }
+    // Crisp white/gold camera viewport rectangle
+    if (view.w && view.h && cam.z) {
+      const vw = (view.w / cam.z) * sx, vh = (view.h / cam.z) * sy;
+      const rx = clamp(cam.x * sx - vw / 2, 0.5, tw - 1.5);
+      const ry = clamp(cam.y * sy - vh / 2, 0.5, th - 1.5);
+      const rw = Math.min(tw - rx - 0.5, Math.max(6, vw));
+      const rh = Math.min(th - ry - 0.5, Math.max(6, vh));
+      mctx.strokeStyle = "rgba(4,10,7,0.75)";
+      mctx.lineWidth = 2.4;
+      mctx.strokeRect(rx, ry, rw, rh);
+      mctx.strokeStyle = "#f6dc98";
+      mctx.lineWidth = 1.2;
+      mctx.strokeRect(rx, ry, rw, rh);
+    }
+  }
   function frame(now) {
     requestAnimationFrame(frame);
     if (window.OnyxBattle && window.OnyxBattle.active) return; // 5.4.2: pause world-map draws during battle scenes
@@ -4934,23 +5208,33 @@
     } else ctx.drawImage(boardImg, 0, 0, WW, WH);
     const pulse = 0.5 + 0.5 * Math.sin(now / 320);
     PLQL.length = 0;
+    // 7.6 (u76): Viewport culling — skip off-screen hexes, props & units on large boards (19x23, 25x29)
+    const CB = cullBounds();
+    const { cMin, cMax, rMin, rMax } = CB;
+    const inView = (c, r) => c >= cMin && c <= cMax && r >= rMin && r <= rMax;
     const OV = [], LATE = []; for (let i = 0; i < ROWS; i++) { OV.push([]); LATE.push([]); }
     // tiles whose raised blocks and props must be laid again over what this frame draws (pieces, highlights)
     const dirty = new Uint8Array(COLS * ROWS);
-    const mark = (c, r) => { for (let rr = Math.max(0, r); rr <= Math.min(ROWS - 1, r + 2); rr++) for (let cc = Math.max(0, c - 1); cc <= Math.min(COLS - 1, c + 1); cc++) dirty[key(cc, rr)] = 1; };
-    const ovAt = (c, r, f) => { OV[r].push(f); mark(c, r); };
-    for (const t of G.map) {
-      if (!t.owner || !G.explored[key(t.c, t.r)]) continue;
-      ovAt(t.c, t.r, () => {
-        const p = center(t.c, t.r);
-        hexOutline(p.x, p.y, R - 4, null, "rgba(0,0,0,0.6)", 4.5);
-        hexOutline(p.x, p.y, R - 4, null, team(t.owner) === "p" ? "rgba(240,212,142,0.95)" : "rgba(196,160,236,0.95)", 2.4);
-      });
-      LATE[t.r].push(() => { const p = center(t.c, t.r); pennant(p.x, p.y, t.owner); });
+    const mark = (c, r) => { for (let rr = Math.max(rMin, r); rr <= Math.min(rMax, r + 2); rr++) for (let cc = Math.max(cMin, c - 1); cc <= Math.min(cMax, c + 1); cc++) dirty[key(cc, rr)] = 1; };
+    const ovAt = (c, r, f) => { if (!inView(c, r)) return; OV[r].push(f); mark(c, r); };
+    const ownCol = (sd) => sd === "q" ? "rgba(112,191,255,0.95)" : sd === "e" ? "rgba(192,132,252,0.95)" : sd === "f" ? "rgba(243,207,104,0.95)" : "rgba(240,212,142,0.95)";
+    for (let r = rMin; r <= rMax; r++) {
+      for (let c = cMin; c <= cMax; c++) {
+        const k = key(c, r), t = G.map[k];
+        if (!t || !G.explored[k]) continue;
+        if (t.owner) {
+          ovAt(c, r, () => {
+            const p = center(c, r);
+            hexOutline(p.x, p.y, R - 4, null, "rgba(0,0,0,0.6)", 4.5);
+            hexOutline(p.x, p.y, R - 4, null, ownCol(t.owner), 2.4);
+          });
+          LATE[r].push(() => { const p = center(c, r); pennant(p.x, p.y, t.owner); });
+        }
+        if (rv19() && t.tav) ovAt(c, r, () => drawNeutralTav(t, now));
+        if (t.t === "r" && t.searched) ovAt(c, r, () => { const p = center(c, r); ctx.fillStyle = "rgba(0,0,0,0.35)"; hexP(ctx, p.x, p.y, R - 4); ctx.fill(); });
+      }
     }
-    if (rv19()) for (const t of G.map) if (t.tav && G.explored[key(t.c, t.r)]) ovAt(t.c, t.r, () => drawNeutralTav(t, now));
-    for (const t of G.map) if (t.t === "r" && t.searched && G.explored[key(t.c, t.r)]) ovAt(t.c, t.r, () => { const p = center(t.c, t.r); ctx.fillStyle = "rgba(0,0,0,0.35)"; hexP(ctx, p.x, p.y, R - 4); ctx.fill(); });
-    for (const t of G.map) if (t.raise && G.explored[key(t.c, t.r)]) {
+    for (const t of G.map) if (t.raise && inView(t.c, t.r) && G.explored[key(t.c, t.r)]) {
       ovAt(t.c, t.r, () => { const p = center(t.c, t.r); hexOutline(p.x, p.y, R - 6, "rgba(106,166,111,0.16)", "rgba(159,213,154,0.7)", 1.5); });
       LATE[t.r].push(() => {
         const p = center(t.c, t.r);
@@ -5242,14 +5526,16 @@
       if (!rv7() || wxNow().w !== "fog") waterShimmer(now);
       const UB = []; for (let i = 0; i < ROWS; i++) UB.push([]);
       for (const u of list) {
+        const anim = u.ax !== undefined && u.ay !== undefined;
+        if (!anim && !inView(u.c, u.r)) continue;
         let rr = u.r; mark(u.c, u.r);
-        if (u.ax !== undefined && u.ay !== undefined) { const h = pickBlock(u.ax, u.ay); if (h) { mark(h.c, h.r); rr = Math.max(rr, h.r); } }
+        if (anim) { const h = pickBlock(u.ax, u.ay); if (h) { mark(h.c, h.r); rr = Math.max(rr, h.r); } }
         UB[clamp(rr, 0, ROWS - 1)].push(u);
       }
       // painter's order, row by row, over the cached scene: raised blocks, ground highlights, back props, pieces, front canopy, labels.
-      // Only tiles near something drawn this frame are laid again; the rest already sit in the cached scene.
-      const lay = (r, fn) => { for (let c = 0; c < COLS; c++) { const k = key(c, r); if (dirty[k] && vis[k]) fn(c, r); } };
-      for (let r = 0; r < ROWS; r++) {
+      // Only visible tiles near something drawn this frame are laid again; off-screen rows/cols are culled.
+      const lay = (r, fn) => { for (let c = cMin; c <= cMax; c++) { const k = key(c, r); if (dirty[k] && vis[k]) fn(c, r); } };
+      for (let r = rMin; r <= rMax; r++) {
         lay(r, (c) => { const b = boardImg.bodies[c + "," + r]; if (b) { const f = flatC(c, r); ctx.drawImage(b, f.x - b.ox, f.y - elevOf(c, r) - b.oy, b.w, b.h); } });
         for (const f of OV[r]) f();
         lay(r, (c) => propAt(c, r, "back", ctx));
@@ -5307,6 +5593,7 @@
       }
     }
     if (rv7()) wxDraw(now);
+    drawMinimap(now);
     drawWeather(ctx, view.w, view.h, now);
     if (T3) hearthLight(now);
     if (window.OnyxFX43 && T3) fx43(now, d);
@@ -5730,7 +6017,8 @@
       if (sk()) {
         const t = team(me()), o = t === "p" ? "e" : "p", cap = G.cap || SK.cap;
         $("#sk-turn").textContent = `Turn ${Math.min(G.turn, cap)}/${cap}`;
-        const a = skScore(t), b = skScore(o);
+        const a = skScore(t);
+        const b = G.ffa ? Math.max(...order().filter((sd) => sd !== me() && !isOut(sd)).map((sd) => skScore(sd)), 0) : skScore(o);
         $("#sk-me").textContent = a; $("#sk-them").textContent = b;
         sb.classList.toggle("lead", a > b); sb.classList.toggle("trail", a < b);
         sb.title = "Score: tavern HP + your pieces + half your gold. At the turn cap the highest score wins.";
@@ -5746,11 +6034,13 @@
     if (!isTeams() || G.over) { el.hidden = true; return; }
     el.hidden = false;
     const away = (net4 && net4.sides && net4.away) || [];
+    const aliveN = G.ffa ? G.order.filter((sd) => !isOut(sd)).length : 0;
+    const sCls = G.side === "q" ? " sq" : G.side === "e" ? " se" : G.side === "f" ? " sf" : "";
     el.innerHTML = G.order.map((sd, i) => {
       const ai = net4 && net4.sides ? net4.sides.indexOf(sd) : -1;
       const cls = ["pip", "s-" + sd, G.side === sd ? "on" : "", sd === me() ? "me" : "", isOut(sd) ? "out" : "", isBot(sd) ? "bot" : "", ai >= 0 && away[ai] ? "away" : ""].join(" ");
-      return `<span class="${cls}" title="${heroName(sd)}${sd === me() ? " (you)" : isBot(sd) ? " (computer)" : ""}${ai >= 0 && away[ai] ? " (away)" : ""}">${i + 1}</span>`;
-    }).join("") + `<span class="seat-now${G.side === "q" ? " sq" : ""}">${G.side === me() ? "Your turn" : heroName(G.side).replace(/^The /, "")}</span>`;
+      return `<span class="${cls}" title="${folk(sd)} — ${heroName(sd)}${sd === me() ? " (you)" : isBot(sd) ? " (AI)" : ""}${isOut(sd) ? " (fallen)" : ""}${ai >= 0 && away[ai] ? " (away)" : ""}">${i + 1}</span>`;
+    }).join("") + (G.ffa ? `<span class="ffa-left" title="Surviving realms in Free-For-All">${aliveN}/4 left</span>` : "") + `<span class="seat-now${sCls}">${G.side === me() ? "Your turn" : (G.ffa ? folk(G.side) : heroName(G.side)).replace(/^The /, "")}</span>`;
   }
   function maLine(u) {
     const mv = !u.moved && !(u.stun > 0), ac = !u.acted, k = actKind(u);
@@ -5842,7 +6132,7 @@
       const isWrenUnit = !!(u.captive || /wren/i.test(uname(u)));
       const pKey = !G.lc && isWrenUnit ? "wren" : (!G.lc && u.type === "hero" ? (facOf(u.side) || "humans") : "");
       const img = pKey
-        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u75" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
+        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u76" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
         : (u.type === "heart" ? "" : tokenImg(u.side, u.type));
       const eqTitle = u.type === "hero" && mine && window.OnyxHall && OnyxHall.equippedTitle ? OnyxHall.equippedTitle() : "";
       h = `<div class="p-head">${img}<div><h3>${uname(u)}</h3>${eqTitle ? `<p class="sub hero-eq-title">⚜ ${eqTitle}</p>` : ""}<p class="sub role-line">${roleTxt(u)}${ownerPillHTML(u)}</p><p class="sub">${who}${status}${lvl}</p></div></div>${mine && !isBld(u) ? maLine(u) : ""}${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
@@ -6098,12 +6388,23 @@
   function setCls(v, ai) { try { localStorage.setItem(ai ? CKEY_AI : CKEY, v); } catch (e) {} renderFacPicks(); }
   function setFac(v, ai) { try { localStorage.setItem(ai ? FKEY_AI : FKEY, v); } catch (e) {} renderFacPicks(); }
   const MSIZE_KEY = "onyx-mapsize";
-  function mapSizePref() { try { return localStorage.getItem(MSIZE_KEY) === "grand" ? "grand" : "classic"; } catch (e) { return "classic"; } }
-  function setMapSize(v) { const val = v === "grand" ? "grand" : "classic"; try { localStorage.setItem(MSIZE_KEY, val); } catch (e) {} renderMapSizePicks(); }
+  function mapSizePref() { try { const v = localStorage.getItem(MSIZE_KEY); return v === "epic" ? "epic" : v === "grand" ? "grand" : "classic"; } catch (e) { return "classic"; } }
+  function setMapSize(v) { const val = v === "epic" ? "epic" : v === "grand" ? "grand" : "classic"; try { localStorage.setItem(MSIZE_KEY, val); } catch (e) {} renderMapSizePicks(); }
   function renderMapSizePicks() {
     const cur = mapSizePref();
     document.querySelectorAll(".mappick .mp-btn").forEach((b) => {
       const on = b.dataset.go === "map-" + cur;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+  const MFMT_KEY = "onyx-matchfmt";
+  function matchFmtPref() { try { return localStorage.getItem(MFMT_KEY) === "ffa" ? "ffa" : "1v1"; } catch (e) { return "1v1"; } }
+  function setMatchFmt(v) { const val = v === "ffa" ? "ffa" : "1v1"; try { localStorage.setItem(MFMT_KEY, val); } catch (e) {} renderMatchFmtPicks(); }
+  function renderMatchFmtPicks() {
+    const cur = matchFmtPref();
+    document.querySelectorAll(".fmtpick .fmt-btn").forEach((b) => {
+      const on = b.dataset.go === "fmt-" + cur;
       b.classList.toggle("on", on);
       b.setAttribute("aria-pressed", on ? "true" : "false");
     });
@@ -6152,7 +6453,7 @@
     if (id && MENU_HOME[id]) menuFrom[id] = MENU_HOME[curScreen] && MENU_SCREENS.includes(menuFrom[curScreen]) ? menuFrom[curScreen] : curScreen;
     if (id === "audio" && curScreen !== "credits") menuFrom.audio = curScreen;
     if (window.OnyxT3 && OnyxT3.ensureAssets) { if (id === "lc") OnyxT3.ensureAssets(true); else if (id === "setup" || id === "skirmish" || id === "missions" || id === "story" || id === "endless" || id === "daily" || id === "forge") OnyxT3.ensureAssets(false); }
-    if (id) { renderFacPicks(); renderMapSizePicks(); renderMutPicks(); renderBfWeatherPicks(); dailyRefreshBadge(); if (window.OnyxHall && OnyxHall.refreshBadge) OnyxHall.refreshBadge(); }
+    if (id) { renderFacPicks(); renderMapSizePicks(); renderMatchFmtPicks(); renderMutPicks(); renderBfWeatherPicks(); dailyRefreshBadge(); if (window.OnyxHall && OnyxHall.refreshBadge) OnyxHall.refreshBadge(); }
     if (id === "audio") renderAudio();
     curScreen = id || null;
     document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("open", s.id === id));
@@ -6234,10 +6535,11 @@
     if (go === "quick") { Dice.quick = !Dice.quick; document.querySelectorAll(".quick-label").forEach((x) => (x.textContent = Dice.quick ? "Dice: Quick" : "Dice: Full roll")); }
     if (go === "menu") { if (G && !G.busy) { const rs = $("#btn-restart"); if (rs) rs.hidden = isOnline(); const sn = $("#save-note"); if (sn) sn.textContent = isOnline() ? "This match is saved in the cloud. Reopen the link if you drop off." : "Your game saves at the start of every turn."; show("menu"); } }
     if (go === "resume") show(null);
-    if (go === "restart") { if (isOnline()) return; if (G && G.lc) { lcStart(lcOpts()); return; } if (G && G.custom && G.custom.scenario && window.OnyxForgeLaunch) { window.OnyxForgeLaunch(G.custom.scenario, { mode: G.mode }); return; } if (G && G.daily) { startDaily(G.daily.dateKey); return; } if (G && G.endless) { renderEndless(); show("endless"); return; } if (G && G.story) { startStory(G.story.f, G.story.i); return; } if (G && G.mission) { startMission(G.mission.id); return; } const d = G ? G.diff : "adventurer"; const fo = G && G.fac && FAC[G.fac.p] && FAC[G.fac.e] ? { fac: G.fac.p, foeFac: G.fac.e } : {}; if (G && G.hcls && HCL[G.hcls.p] && HCL[G.hcls.e]) Object.assign(fo, { cls: G.hcls.p, foeCls: G.hcls.e }); if (G && G.grand) fo.grand = 1; if (G && Array.isArray(G.muts) && G.muts.length) fo.muts = G.muts.slice(); start(d, Object.assign(fo, G && G.sk ? { sk: 1 } : {})); }
+    if (go === "restart") { if (isOnline()) return; if (G && G.lc) { lcStart(lcOpts()); return; } if (G && G.custom && G.custom.scenario && window.OnyxForgeLaunch) { window.OnyxForgeLaunch(G.custom.scenario, { mode: G.mode }); return; } if (G && G.daily) { startDaily(G.daily.dateKey); return; } if (G && G.endless) { renderEndless(); show("endless"); return; } if (G && G.story) { startStory(G.story.f, G.story.i); return; } if (G && G.mission) { startMission(G.mission.id); return; } const d = G ? G.diff : "adventurer"; const fo = G && G.fac && FAC[G.fac.p] && FAC[G.fac.e] ? { fac: G.fac.p, foeFac: G.fac.e } : {}; if (G && G.hcls && HCL[G.hcls.p] && HCL[G.hcls.e]) Object.assign(fo, { cls: G.hcls.p, foeCls: G.hcls.e }); if (G && G.grand) fo.grand = 1; if (G && G.epic) fo.epic = 1; if (G && G.ffa) fo.ffa = 1; if (G && Array.isArray(G.muts) && G.muts.length) fo.muts = G.muts.slice(); start(d, Object.assign(fo, G && G.sk ? { sk: 1 } : {})); }
+    if (go.startsWith("fmt-")) { setMatchFmt(go.slice(4)); return; }
     if (go.startsWith("map-")) { setMapSize(go.slice(4)); return; }
-    if (go.startsWith("sk-")) start(go.slice(3), { sk: 1, grand: mapSizePref() === "grand" ? 1 : 0, muts: mutsPref() });
-    if (go === "skirmish") show("skirmish");
+    if (go.startsWith("sk-")) start(go.slice(3), { sk: 1, grand: mapSizePref() === "grand" ? 1 : 0, epic: mapSizePref() === "epic" ? 1 : 0, ffa: matchFmtPref() === "ffa" ? 1 : 0, muts: mutsPref() });
+    if (go === "skirmish") { renderMatchFmtPicks(); renderMapSizePicks(); show("skirmish"); }
     if (go.startsWith("style-")) setOnlineStyle(go.slice(6));
     if (go === "ew-keep") endWarnClose(false);
     if (go === "ew-end") endWarnClose(true);
@@ -6251,7 +6553,7 @@
     if (go.startsWith("sc-")) { const i = +go.slice(3), p = sprog(); if (i <= (p[storyFac] || 0)) startStory(storyFac, i); return; }
     if (go.startsWith("m-")) { const i = MISSIONS.findIndex((m) => m.id === go.slice(2)); if (i >= 0 && mUnlocked(i)) startMission(MISSIONS[i].id); }
     if (go === "continue") { continueGame(); }
-    if (go.startsWith("diff-")) start(go.slice(5), { grand: mapSizePref() === "grand" ? 1 : 0, muts: mutsPref() });
+    if (go.startsWith("diff-")) start(go.slice(5), { grand: mapSizePref() === "grand" ? 1 : 0, epic: mapSizePref() === "epic" ? 1 : 0, ffa: matchFmtPref() === "ffa" ? 1 : 0, muts: mutsPref() });
   });
   $("#btn-end").addEventListener("click", () => { Snd.play("click"); askEndTurn(); });
   $("#btn-ready").addEventListener("click", () => { Snd.play("click"); if (G && !G.busy) nextUnit(); });
@@ -6262,6 +6564,22 @@
   $("#btn-zin").addEventListener("click", () => { if (G) zoomBy(1.25); });
   $("#btn-zout").addEventListener("click", () => { if (G) zoomBy(0.8); });
   $("#btn-fit").addEventListener("click", () => fitToggle());
+  if ($("#btn-minimap")) $("#btn-minimap").addEventListener("click", () => { Snd.play("click"); toggleMinimap(); });
+  if ($("#btn-mm-close")) $("#btn-mm-close").addEventListener("click", () => { Snd.play("click"); toggleMinimap(false); });
+  if ($("#btn-mm-home")) $("#btn-mm-home").addEventListener("click", () => { if (!G) return; Snd.play("click"); const p = myFocus(); if (cam.z < zDef() * 0.9) camTo(p.x, p.y, zDef()); else camTween(p.x, p.y); });
+  if ($("#minimap")) {
+    const mmEl = $("#minimap");
+    const mmAt = (ev) => {
+      const r = mmEl.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      minimapJump((ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height);
+    };
+    mmEl.addEventListener("pointerdown", (ev) => { ev.preventDefault(); mmDrag = true; try { mmEl.setPointerCapture(ev.pointerId); } catch (e) {} mmAt(ev); });
+    mmEl.addEventListener("pointermove", (ev) => { if (!mmDrag) return; ev.preventDefault(); mmAt(ev); });
+    const mmUp = () => { mmDrag = false; };
+    mmEl.addEventListener("pointerup", mmUp);
+    mmEl.addEventListener("pointercancel", mmUp);
+  }
   // 7.0.2 (u66): coalesce rapid resize bursts (Android URL-bar show/hide) into one layout pass per frame
   let resizeRaf = 0;
   function scheduleResize() {
@@ -6302,6 +6620,7 @@
     if (e.key === "+" || e.key === "=") { e.preventDefault(); zoomBy(1.25); }
     else if (e.key === "-" || e.key === "_") { e.preventDefault(); zoomBy(0.8); }
     else if (e.key === "0") { e.preventDefault(); fitToggle(); }
+    else if (e.key === "m" || e.key === "M") { e.preventDefault(); toggleMinimap(); }
     else { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (PANK[k]) { e.preventDefault(); panKeys.add(k); } }
   });
 
@@ -6758,7 +7077,11 @@
   };
 
   async function start(diff, o) {
-    stopWatch(); newGame(diff, o); G.mode = "ai"; G.localSide = "p"; show(null); await boot(false);
+    stopWatch();
+    if (o && o.ffa) newGame4(Object.assign({}, o, { diff }));
+    else newGame(diff, o);
+    G.mode = "ai"; G.localSide = "p"; show(null); await boot(false);
+    if (G && G.ffa) log("<b>4-Player Free-For-All:</b> 4 rival realms clash — Last Tavern Standing wins!", "quest");
     if (G && Array.isArray(G.muts) && G.muts.length && window.OnyxDaily) {
       const names = G.muts.map((id) => (window.OnyxDaily.MUT_MAP[id] && window.OnyxDaily.MUT_MAP[id].name) || id);
       log("<b>Active Match Mutators:</b> " + names.join(" · ") + ".", "good");
@@ -6774,6 +7097,7 @@
     document.querySelectorAll(".style-note").forEach((n) => { n.textContent = v === "sk" && host ? "Skirmish table: small map, fat purses, 18 turns, then the highest score wins." : ""; n.hidden = !(v === "sk" && host); });
   }
   async function boot(resumed) {
+    syncMinimapVis(true);
     lcSkin(isLC());
     sel = null; mode = null; reachInfo = null; tileInfo = null; panelTab = "train"; FX.float = []; FX.rings = []; FX.shots = []; if (J) J.clear();
     $("#log").innerHTML = "";
@@ -7053,7 +7377,24 @@
       if (type === "sage") extra.blessedBy = [];
       return makeUnit("n", type, sp.c, sp.r, extra);
     };
-    if (G.grand) {
+    if (G.epic) {
+      spawnGuard(5, mid - 4);
+      spawnPeace("peddler", COLS - 6, mid + 4);
+      spawnPeace("alchemist", 5, mid + 4);
+      spawnPeace("sage", COLS - 6, mid - 4);
+      const relicSpots = [
+        ["sunblade", 6, mid - 2],
+        ["hawkeye", COLS - 7, mid - 2],
+        ["aegis", 6, mid + 2],
+        ["haste", COLS - 7, mid + 2],
+        ["trollblood", Math.floor(COLS / 2), mid - 5],
+        ["lantern", Math.floor(COLS / 2), mid + 5],
+      ];
+      for (const [rk, rc, rr] of relicSpots) {
+        const sp = npcSpot(rc, rr, 4);
+        if (sp && !sp.loot) sp.loot = rk;
+      }
+    } else if (G.grand) {
       spawnGuard(4, mid - 2);
       spawnPeace("peddler", COLS - 5, mid + 2);
       spawnPeace("alchemist", 4, mid + 3);
@@ -7900,7 +8241,7 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u75", smithy: "img/smithy-mini.webp?v=u75", larder: "img/cellar-mini.webp?v=u75" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u76", smithy: "img/smithy-mini.webp?v=u76", larder: "img/cellar-mini.webp?v=u76" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================
@@ -9578,6 +9919,7 @@
       focusHex(c, r) { const p = center(c, r); camTween(p.x, p.y); },
       camInfo() { return { z: cam.z, x: cam.x, y: cam.y, fit: zFit(), def: zDef(), min: zMin(), max: zMax(), TS, dpr: view.dpr, hexPx: R * SQ3 * cam.z }; },
       zoomAt, zoomBy, camFit, camTable, fitToggle, panBy, initialCam,
+      cullBounds, minimapJump, toggleMinimap, syncMinimapVis, drawMinimap, newGame4, mapSizePref, setMapSize, matchFmtPref, setMatchFmt, team, enemyPhase, kill, endGame,
     };
   }
 
@@ -9615,7 +9957,7 @@
     }
     if (m === "mission") { const D = MDEF[g.mission.id]; return "Mission · " + ((D && D.name) || g.mission.id); }
     const a = g.fac && facName(g.fac.p), b = g.fac && facName(g.fac.e);
-    const kind = g.local4 ? "3v1 vs Computers" : g.sk ? "Skirmish" : "Versus Computer";
+    const kind = g.ffa ? ((g.epic ? "Epic " : "") + "4P FFA") : g.local4 ? "3v1 vs Computers" : (g.epic ? "Epic " : "") + (g.sk ? "Skirmish" : "Versus Computer");
     if (m === "pass") return "Pass & Play" + (a && b ? " · " + a + " vs " + b : "");
     return kind + (a && b ? " · " + a + " vs " + b : "");
   }

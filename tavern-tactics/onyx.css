@@ -196,10 +196,10 @@ body.their-turn #panel { opacity: .85; }
 .title-wrap { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; max-width: 520px; width: 100%; margin: auto; }
 /* epic tavern hero: a gilt-framed painting of the O'Neills tavern flying the logo flag, with the same dusk scene glowing softly behind the title */
 /* 7.0.2: absolute (not fixed) so no scrolling .screen holds a fixed layer that tears on Android momentum scroll */
-#title::after { content: ""; position: absolute; inset: 0; background: url("img/tavern-hero-640.webp?v=u75") center 30%/cover no-repeat; filter: blur(26px) saturate(1.15) brightness(.42); opacity: .55; pointer-events: none; z-index: -1; transform: translateZ(0); }
+#title::after { content: ""; position: absolute; inset: 0; background: url("img/tavern-hero-640.webp?v=u76") center 30%/cover no-repeat; filter: blur(26px) saturate(1.15) brightness(.42); opacity: .55; pointer-events: none; z-index: -1; transform: translateZ(0); }
 /* 7.0.1: phones skip the heavy 26px blur; a soft dark-emerald wash over the same painting looks nearly identical and costs nothing while scrolling */
 @media (max-width: 768px) {
-  #title::after { filter: none; opacity: 1; background: linear-gradient(180deg, rgba(6, 16, 11, 0.62) 0%, rgba(5, 12, 8, 0.74) 60%, rgba(3, 6, 4, 0.86) 100%), url("img/tavern-hero-640.webp?v=u75") center 30%/cover no-repeat; }
+  #title::after { filter: none; opacity: 1; background: linear-gradient(180deg, rgba(6, 16, 11, 0.62) 0%, rgba(5, 12, 8, 0.74) 60%, rgba(3, 6, 4, 0.86) 100%), url("img/tavern-hero-640.webp?v=u76") center 30%/cover no-repeat; }
 }
 #title { isolation: isolate; }
 #title::before { z-index: -1; }
@@ -330,8 +330,11 @@ h1 span { display: block; font-size: .5em; letter-spacing: .12em; }
 .s-p .dot, #seatbar .s-p { background: radial-gradient(circle at 35% 30%, #4fa573, #1f3a29); border-color: #d2ac5c; }
 .s-q .dot, #seatbar .s-q { background: radial-gradient(circle at 35% 30%, #6cb8ff, #1d4fa8); border-color: #aadcff; color: #eef7ff; }
 #seatbar .seat-now.sq { color: #9fd0ff; }
-.s-e .dot, #seatbar .s-e { background: radial-gradient(circle at 35% 30%, #9a78c4, #2e1d42); border-color: #b8b0c2; }
-.s-f .dot, #seatbar .s-f { background: radial-gradient(circle at 35% 30%, #c0a8e0, #4a3270); border-color: #e6e0ea; }
+.s-e .dot, #seatbar .s-e { background: radial-gradient(circle at 35% 30%, #c084fc, #4c1d95); border-color: #d8b4fe; color: #f5ecff; }
+.s-f .dot, #seatbar .s-f { background: radial-gradient(circle at 35% 30%, #f3cf68, #8c5a10); border-color: #fde69a; color: #fff8de; }
+#seatbar .seat-now.se { color: #d8b4fe; }
+#seatbar .seat-now.sf { color: #f3cf68; }
+#seatbar .ffa-left { font: 600 .68rem var(--cin); letter-spacing: .06em; color: #d2e8d4; padding: 1px 6px; border-radius: 999px; background: rgba(16,46,29,.88); border: 1px solid rgba(232,196,112,.45); margin-left: 2px; white-space: nowrap; }
 #seatbar { position: fixed; left: 50%; transform: translateX(-50%); top: calc(var(--vv-top, 0px) + var(--hud-h, 52px) + 4px); z-index: 9; display: none; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; padding: 4px 10px; border-radius: 999px; background: rgba(15,28,20,.88); border: 1px solid var(--gm); pointer-events: none; max-width: calc(100% - 16px); box-sizing: border-box; }
 body.in-game #seatbar:not([hidden]) { display: flex; }
 #seatbar .pip { width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; font: 600 .7rem var(--cin); color: #fff4cf; opacity: .55; }
@@ -371,6 +374,7 @@ body:has(.screen.open) #dock,
 body:has(.screen.open) #log,
 body:has(.screen.open) #tip,
 body:has(.screen.open) #camtools,
+body:has(.screen.open) #minimap-wrap,
 body:has(.screen.open) #seatbar { visibility: hidden !important; pointer-events: none; }
 /* missions */
 .mcards { display: grid; gap: 10px; margin: 12px 0 16px; grid-template-columns: 1fr; }
@@ -1348,8 +1352,8 @@ body.in-game #fx43light:not(.off) { display: block; }
 .owner-pill.p { background: #14361f; border-color: #f0d48e; color: #eafff0; }
 .owner-pill.q { background: #102a54; border-color: #70bfff; color: #eef7ff; }
 .owner-pill.m { background: #3d2c10; border-color: #e8c46a; color: #fff4cf; }
-.owner-pill.e { background: #2e1d42; border-color: #c0a8e0; color: #f2ecfa; }
-.owner-pill.f { background: #3a2860; border-color: #d8c8f0; color: #f6f2fc; }
+.owner-pill.e { background: #2e1065; border-color: #c084fc; color: #f5ecff; }
+.owner-pill.f { background: #3d2606; border-color: #f3cf68; color: #fff8de; }
 .t31-dot.s-e { background: radial-gradient(circle at 35% 30%, #d2ac5c, #5c451c); border-color: #f0d48e; }
 .t31-dot.s-f { background: radial-gradient(circle at 35% 30%, #98c7a9, #27553b); border-color: #d2ac5c; }
 .t31-tog { display: inline-flex; gap: 4px; flex: none; }
@@ -1657,7 +1661,7 @@ body.in-game #fx43light:not(.off) { display: block; }
   display: none; position: fixed; inset: 0; z-index: 49; pointer-events: none;
   background:
     linear-gradient(180deg, rgba(8, 24, 18, 0.80) 0%, rgba(10, 28, 21, 0.87) 55%, rgba(7, 19, 14, 0.94) 100%),
-    url("img/bg/tavern-interior.webp?v=u75") center top / cover no-repeat,
+    url("img/bg/tavern-interior.webp?v=u76") center top / cover no-repeat,
     #081812;
 }
 body.has-tavern-bg #tavern-bg { display: block; }
@@ -1962,3 +1966,45 @@ body.has-tavern-bg #tavern-bg { display: block; }
 @keyframes dlyLoadPulse { 0%, 100% { opacity: .55; transform: scale(.94); } 50% { opacity: 1; transform: scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { .dly-load-die { animation: none; } }
 #daily-root .btn.dly-starting, #daily-root .btn.dly-starting:disabled { opacity: .9; cursor: progress; }
+
+/* OT² 7.6 (u76): Match Format selector & Tap-to-Jump Emerald/Gold Mini-Map (0% red) */
+.fmtpick { margin: 8px 0 10px; text-align: left; }
+.fmt-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fmt-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 9px 11px; border-radius: 10px; border: 1px solid rgba(210,172,92,.38); background: linear-gradient(180deg, rgba(13,34,23,.86), rgba(8,20,14,.92)); color: #e8e2d0; text-align: left; cursor: pointer; transition: border-color .15s, background .15s, transform .1s; }
+.fmt-btn b { font: 700 .88rem var(--cin); color: #f0d48e; letter-spacing: .04em; }
+.fmt-btn span { font-size: .78rem; color: #b9cdb9; line-height: 1.25; }
+.fmt-btn.on { border-color: #f0d48e; background: linear-gradient(180deg, rgba(22,64,41,.94), rgba(11,34,22,.96)); box-shadow: inset 0 0 0 1px rgba(240,212,142,.45); }
+.fmt-btn:active { transform: scale(.98); }
+
+#camtools .ib.on { border-color: #f0d48e; color: #f6dc98; background: rgba(18,54,34,.94); }
+#minimap-wrap {
+  position: fixed;
+  right: 50px;
+  top: calc(var(--vv-top, 0px) + var(--hud-h, 56px) + 8px);
+  z-index: 9;
+  display: none;
+  flex-direction: column;
+  width: 136px;
+  padding: 4px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(9,26,18,.94), rgba(5,14,10,.96));
+  border: 1.5px solid rgba(232,196,112,.72);
+  box-shadow: 0 8px 20px rgba(0,0,0,.55);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+body.in-game #minimap-wrap:not([hidden]) { display: flex; }
+#minimap-wrap .mm-head { display: flex; align-items: center; justify-content: space-between; padding: 1px 3px 4px; gap: 4px; }
+#minimap-wrap .mm-title { font: 700 .66rem var(--cin); letter-spacing: .09em; text-transform: uppercase; color: #f0d48e; }
+#minimap-wrap .mm-acts { display: flex; align-items: center; gap: 3px; }
+#minimap-wrap .mm-btn { width: 20px; height: 20px; padding: 0; border-radius: 5px; border: 1px solid rgba(210,172,92,.45); background: rgba(15,40,27,.9); color: #f0d48e; font-size: .82rem; line-height: 1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+#minimap-wrap .mm-btn:hover { border-color: #f6dc98; background: rgba(24,64,42,.95); }
+#minimap { display: block; width: 126px; height: auto; border-radius: 6px; border: 1px solid rgba(210,172,92,.35); background: #07130d; cursor: crosshair; touch-action: none; }
+@media (min-width: 760px) and (orientation: landscape) {
+  #minimap-wrap { right: calc(min(320px, 42vw) + 52px); }
+}
+@media (min-width: 1120px) {
+  #minimap-wrap { right: 454px; width: 152px; }
+  #minimap { width: 142px; }
+}

@@ -23,6 +23,16 @@
 
   const PATCH_NOTES = [
     {
+      id: "u76", version: "7.6", date: "2026-12-28", title: "OT² 7.6: Epic Realm (25×29), Mini-Map & 4-Player Free-For-All", tag: "Feature",
+      summary: "Battle across a 2× larger 25×29 Epic Realm with 4 rival realms in Free-For-All, smooth viewport culling, and a tap-to-jump Mini-Map.",
+      bullets: [
+        "<b>4-Player Free-For-All:</b> Pick <b>4-Player FFA</b> in Versus or Skirmish setup to clash against 3 independent AI realms in the 4 corners — Emerald (P1), Sapphire (P2), Royal Lilac (P3), and Burnished Antique Gold (P4). Every realm fights for itself until Last Tavern Standing!",
+        "<b>Epic Realm (25×29):</b> Choose <b>Epic Realm</b> in Map Size for a vast 725-hex frontier with 4 symmetric corners, rich gold rings, all 4 Neutral NPCs, and all 6 board Relics.",
+        "<b>Tap-to-Jump Mini-Map &amp; Viewport Culling:</b> Opens automatically on Grand &amp; Epic Realms (toggle anytime with the map icon or M). Tap or drag on the Mini-Map to pan anywhere, or tap ⌂ Home to snap right back to your Tavern/Hero. Off-screen hexes and units are culled for silky 60fps mobile play."
+      ],
+      lesson: "epic-ffa"
+    },
+    {
       id: "u75", version: "7.5.1", date: "2026-12-28", title: "OT² 7.5.1: Daily Tavern Challenge Starts Without the Freeze", tag: "Fix",
       summary: "Fixed the Daily Tavern Challenge feeling frozen on phones: the Play button now answers instantly with a 'Setting today's table…' message while the match loads, and the Daily board is prepared with less repeated work.",
       bullets: [
@@ -1028,6 +1038,34 @@
         added: "u74",
         body: "O'Neill's Tavern, Barracks, Smithy, Watchtower, the Last Call Workshop, and all 6 board Relics (<b>Sunforged Blade</b>, <b>Hawk-Eye Scope</b>, <b>Aegis Charm</b>, <b>Haste Draught</b>, <b>Trollblood Vial</b>, and <b>Wayfarer Lantern</b>) now appear as painted emerald-and-gold tabletop miniatures right on the hex board.",
         tip: "Claim dropped Relics with your Hero — especially with Forager's Favor for an instant +8 Gold bonus!"
+      }
+    ]
+  });
+
+  TUTORIAL_LESSONS.push({
+    id: "epic-ffa",
+    icon: "fit",
+    title: "Epic Realm, Mini-Map & 4-Player FFA",
+    blurb: "4-way Free-For-All, the 25×29 Epic Realm, and tap-to-jump Mini-Map.",
+    added: "u76",
+    steps: [
+      {
+        title: "4-Player Free-For-All (Last Tavern Standing)",
+        added: "u76",
+        body: "Select <b>4-Player FFA</b> in <b>Play Solo → New Game</b> or <b>Skirmish</b> to enter a 4-corner clash where every realm is its own team:<br>• <b>P1 (Emerald):</b> Your realm in the southwest corner.<br>• <b>P2 (Sapphire), P3 (Royal Lilac), P4 (Antique Gold):</b> Three independent AI realms that fight both you and each other!<br>Topple a rival's Tavern to eliminate their realm from the table. Outlast all three rivals to claim victory!",
+        tip: "Watch the top seat bar to track whose turn it is and how many realms remain standing (X/4 left)."
+      },
+      {
+        title: "Epic Realm (25×29 Frontier)",
+        added: "u76",
+        body: "Choose <b>Epic Realm</b> under <b>Map size</b> for a 725-hex tabletop frontier (over 2× larger than Classic) built for longer multi-front wars. All 4 Neutral NPCs (<b>Peddler</b>, <b>Alchemist</b>, <b>Sage</b>, and <b>Relic Guardian</b>) and all <b>6 board Relics</b> spawn across the contested mid-map.",
+        tip: "Expand toward your nearest Gold Mines and claim mid-map Relics early while rivals clash over the central Mother Lode."
+      },
+      {
+        title: "Tap-to-Jump Mini-Map & Home Snap",
+        added: "u76",
+        body: "On <b>Grand Realm</b> and <b>Epic Realm</b>, the emerald-and-gold <b>Realm Map</b> opens automatically in the corner (toggle anytime with the map button or <b>M</b>).<br>• <b>Tap or drag</b> anywhere on the Mini-Map to jump the camera straight there.<br>• Tap the <b>⌂ Home</b> button to snap right back to your Hero or Tavern.",
+        tip: "Keep an eye on the glowing gold viewport rectangle and colored Tavern squares on the Mini-Map to spot rival advances across the board."
       }
     ]
   });

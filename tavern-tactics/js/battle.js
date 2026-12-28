@@ -79,7 +79,7 @@
   B.base = "img/scenes/";
   function bgImg(t) {
     const n = LCB ? BG_LC[t] || "lc-street" : BG[t] || "meadow";
-    if (!BGI[n] && !window.__onyxNoArt) { const im = new Image(); im.decoding = "async"; BGI[n] = { im, ok: false }; im.onload = () => { BGI[n].ok = true; }; im.onerror = () => { BGI[n].fail = true; }; im.src = B.base + n + ".webp?v=u75"; }
+    if (!BGI[n] && !window.__onyxNoArt) { const im = new Image(); im.decoding = "async"; BGI[n] = { im, ok: false }; im.onload = () => { BGI[n].ok = true; }; im.onerror = () => { BGI[n].fail = true; }; im.src = B.base + n + ".webp?v=u76"; }
     return BGI[n] && BGI[n].ok ? BGI[n].im : null;
   }
   B.prime = (ts) => { (ts || Object.keys(LCB ? BG_LC : BG)).forEach(bgImg); };
@@ -178,11 +178,11 @@
     return (SHADOW_SP = sp);
   }
   // ---------------- HUD plates ----------------
-  const TEAMC = { p: ["#f0d48e", "#2f6c47", "#d2ac5c", "#163a26"], e: ["#e6e0ea", "#4a3566", "#b8b0c2", "#241a33"], n: ["#e8e0cc", "#4a4a40", "#b0a68e", "#22231e"], q: ["#d6ecff", "#2364cc", "#70bfff", "#0a2150"] }; // 7.2.1: q = Player 2 sapphire blue
+  const TEAMC = { p: ["#f0d48e", "#2f6c47", "#d2ac5c", "#163a26"], e: ["#e6d4ff", "#6b38b5", "#c084fc", "#2e1065"], n: ["#e8e0cc", "#4a4a40", "#b0a68e", "#22231e"], q: ["#d6ecff", "#2364cc", "#70bfff", "#0a2150"], f: ["#fff1be", "#c88a1e", "#f3cf68", "#3d2606"] }; // 7.6: 4 distinct zero-red seat colors
   // a little Celtic triquetra-ish knot for the plate corners
   function knot(c, x, y, r, col) { c.save(); c.strokeStyle = col; c.lineWidth = 1.3; for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2 - Math.PI / 2; c.beginPath(); c.arc(x + Math.cos(a) * r * 0.45, y + Math.sin(a) * r * 0.45, r * 0.55, a + 2.2, a + 2.2 + 3.3); c.stroke(); } c.beginPath(); c.arc(x, y, r * 0.95, 0, 7); c.stroke(); c.restore(); }
   function bakePlate(w, U, flip) {
-    const T = (U.seat === "q" && U.team === "p" && TEAMC.q) || TEAMC[U.team] || TEAMC.n, ph = W < 700, h = ph ? 82 : 72, pad = 4;
+    const T = (U.seat && TEAMC[U.seat]) || TEAMC[U.team] || TEAMC.n, ph = W < 700, h = ph ? 82 : 72, pad = 4;
     const cvp = document.createElement("canvas"); cvp.width = Math.round((w + pad * 2) * kScale); cvp.height = Math.round((h + pad * 2) * kScale);
     const c = cvp.getContext("2d"); c.scale(kScale, kScale); c.translate(pad, pad);
     const bg = c.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, "rgba(16,34,24,0.94)"); bg.addColorStop(1, "rgba(6,14,10,0.94)");

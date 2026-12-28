@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
 <link rel="preload" href="../assets/fonts/cinzel-decorative-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/cinzel-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="onyx.css?v=u75">
+<link rel="stylesheet" href="onyx.css?v=u76">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -94,7 +94,7 @@
     <button type="button" class="btn gold" data-go="stats-close">Back to the table</button>
   </div>
 </div>
-<div id="mombacard" hidden role="dialog" aria-label="Warrior Black Momba joins"><div class="mc-in"><img src="img/momba-mini.webp?v=u75" alt="" loading="lazy" decoding="async"><div><small>A champion kneels</small><b>Warrior Black Momba</b><span class="mc-army">joins your army</span><i>Respawn him at your Tavern for 100 gold if he falls.</i></div></div></div>
+<div id="mombacard" hidden role="dialog" aria-label="Warrior Black Momba joins"><div class="mc-in"><img src="img/momba-mini.webp?v=u76" alt="" loading="lazy" decoding="async"><div><small>A champion kneels</small><b>Warrior Black Momba</b><span class="mc-army">joins your army</span><i>Respawn him at your Tavern for 100 gold if he falls.</i></div></div></div>
 <div id="hall-toast" hidden role="status" aria-live="polite"></div>
 <div id="endwarn" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="ew-title">
   <div class="modal-card">
@@ -111,7 +111,18 @@
   <button id="btn-zin" class="ib" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24"><use href="#i-plus"/></svg></button>
   <button id="btn-zout" class="ib" aria-label="Zoom out" title="Zoom out (−)"><svg viewBox="0 0 24 24"><use href="#i-minus"/></svg></button>
   <button id="btn-fit" class="ib" aria-label="Whole board / back to the table" title="Whole board / back to the table (0)"><svg viewBox="0 0 24 24"><use href="#i-fit"/></svg></button>
-  <button id="btn-home" class="ib" aria-label="Find my hero"><svg viewBox="0 0 24 24"><use href="#i-home"/></svg></button>
+  <button id="btn-home" class="ib" aria-label="Jump to my Tavern / Hero" title="Jump to my Tavern / Hero"><svg viewBox="0 0 24 24"><use href="#i-home"/></svg></button>
+  <button id="btn-minimap" class="ib" aria-label="Toggle Mini-Map" title="Toggle Mini-Map (M)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20V6.5zM9 4v13.5M15 6.5V20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></button>
+</div>
+<div id="minimap-wrap" class="game-ui" hidden aria-label="Battlefield Mini-Map">
+  <div class="mm-head">
+    <span class="mm-title">Realm Map</span>
+    <span class="mm-acts">
+      <button type="button" id="btn-mm-home" class="mm-btn" aria-label="Jump to home Tavern" title="Jump to your Tavern / Hero">⌂</button>
+      <button type="button" id="btn-mm-close" class="mm-btn" aria-label="Hide Mini-Map" title="Hide Mini-Map">×</button>
+    </span>
+  </div>
+  <canvas id="minimap" width="128" height="148" aria-label="Tap or drag to pan camera"></canvas>
 </div>
 <div id="log" class="game-ui" aria-live="polite"></div>
 <div id="banner" class="game-ui"></div>
@@ -143,7 +154,7 @@
 <section id="title" class="screen open">
   <div class="title-wrap">
     <figure class="t-hero">
-      <img src="img/tavern-hero.webp?v=u75" srcset="img/tavern-hero-640.webp?v=u75 720w, img/tavern-hero.webp?v=u75 1024w" sizes="(min-width: 900px) and (min-height: 561px) min(560px, 44vw), min(340px, 86vw)" alt="The O'Neills tavern at dusk, flying the O'Neills on Wheels Tavern Tactics flag" width="1024" height="1024" decoding="async" fetchpriority="high">
+      <img src="img/tavern-hero.webp?v=u76" srcset="img/tavern-hero-640.webp?v=u76 720w, img/tavern-hero.webp?v=u76 1024w" sizes="(min-width: 900px) and (min-height: 561px) min(560px, 44vw), min(340px, 86vw)" alt="The O'Neills tavern at dusk, flying the O'Neills on Wheels Tavern Tactics flag" width="1024" height="1024" decoding="async" fetchpriority="high">
     </figure>
     <h1><span>O'Neills</span> Tavern Tactics</h1>
     <p class="t-sub">A tabletop skirmish of dice, heroes and hot suppers</p>
@@ -221,7 +232,8 @@
     <label class="clan-field mini"><span class="t-note">Their clan / army name <i>(optional)</i></span><input class="clan-in" data-for="ai" maxlength="24" placeholder="Leave blank for the faction name" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="The computer's clan or army name"></label>
     <div class="wxpick" role="group" aria-label="Table conditions"><p class="t-note">Table conditions</p><label class="chk"><input type="checkbox" data-wx="dn" checked> <span>Day &amp; night</span></label><label class="chk"><input type="checkbox" data-wx="w" checked> <span>Weather</span></label></div>
     <div class="bfwxpick" role="group" aria-label="Battlefield weather"><p class="t-note">Battlefield weather</p><div class="bfwx-row"><button type="button" class="bfwx-btn on" data-go="bfwx-dynamic" aria-pressed="true"><b>✦ Dynamic</b><span>Shifts every 4 turns</span></button><button type="button" class="bfwx-btn" data-go="bfwx-clear" aria-pressed="false"><b>☀ Clear</b><span>Balanced table</span></button><button type="button" class="bfwx-btn" data-go="bfwx-mist" aria-pressed="false"><b>🌫 Mist</b><span>-1 long range, +1 cover AC</span></button><button type="button" class="bfwx-btn" data-go="bfwx-storm" aria-pressed="false"><b>⚡ Storm</b><span>Casters +1, Cav/Fly -1 mv</span></button><button type="button" class="bfwx-btn" data-go="bfwx-moonlit" aria-pressed="false"><b>🌙 Moonlit</b><span>Flank +2 DMG, Hero +1 HP</span></button></div></div>
-    <div class="mappick" role="group" aria-label="Map size"><p class="t-note">Map size</p><div class="map-row"><button type="button" class="mp-btn on" data-go="map-classic" aria-pressed="true"><b>Classic</b><span>Standard table · 2 neutral NPCs</span></button><button type="button" class="mp-btn" data-go="map-grand" aria-pressed="false"><b>Grand Realm</b><span>19×23 frontier · extra mines, ruins &amp; all 4 NPCs</span></button></div></div>
+    <div class="fmtpick" role="group" aria-label="Match format"><p class="t-note">Match format</p><div class="fmt-row"><button type="button" class="fmt-btn on" data-go="fmt-1v1" aria-pressed="true"><b>1v1 Duel</b><span>Classic head-to-head battle</span></button><button type="button" class="fmt-btn" data-go="fmt-ffa" aria-pressed="false"><b>4-Player FFA</b><span>4 rival realms · Last Tavern Standing</span></button></div></div>
+    <div class="mappick" role="group" aria-label="Map size"><p class="t-note">Map size</p><div class="map-row"><button type="button" class="mp-btn on" data-go="map-classic" aria-pressed="true"><b>Classic</b><span>Standard table · 2 neutral NPCs</span></button><button type="button" class="mp-btn" data-go="map-grand" aria-pressed="false"><b>Grand Realm</b><span>19×23 frontier · extra mines &amp; all 4 NPCs</span></button><button type="button" class="mp-btn" data-go="map-epic" aria-pressed="false"><b>Epic Realm</b><span>25×29 vast map · 6 relics, all 4 NPCs &amp; Mini-Map</span></button></div></div>
     <div class="mutpick" role="group" aria-label="Match mutators"><p class="t-note">Match mutators <i>(optional)</i></p><div class="mut-row"><button type="button" class="mut-btn" data-go="mut-gold_rush" aria-pressed="false"><b>◈ Gold Rush</b><span>+40g &amp; +2g mines</span></button><button type="button" class="mut-btn" data-go="mut-relic_hunt" aria-pressed="false"><b>✦ Relic Hunt</b><span>+2 Relic Guardians</span></button><button type="button" class="mut-btn" data-go="mut-fogless" aria-pressed="false"><b>☀ Fogless Blitz</b><span>Full map visible</span></button><button type="button" class="mut-btn" data-go="mut-iron_heroes" aria-pressed="false"><b>⛨ Ironclad Heroes</b><span>Heroes +8 HP, +1 AC</span></button><button type="button" class="mut-btn" data-go="mut-swift_march" aria-pressed="false"><b>» Swift March</b><span>+1 Move Turn 1</span></button></div></div>
     <div class="diffs">
       <button class="diff" data-go="sk-apprentice"><b>Apprentice</b><span>The Court is slow to gather and short on coin.</span></button>
@@ -277,7 +289,7 @@
 <!-- difficulty -->
 <section id="lastcall" class="screen">
   <div class="sheet lc-sheet">
-    <img class="lc-art" src="img/lc/title.webp?v=u75" loading="lazy" decoding="async" alt="O'Neills boarded up at night in a bayou town, survivors on the porch and the dead coming up the road" width="1280" height="720">
+    <img class="lc-art" src="img/lc/title.webp?v=u76" loading="lazy" decoding="async" alt="O'Neills boarded up at night in a bayou town, survivors on the porch and the dead coming up the road" width="1280" height="720">
     <h2>OT²: Last Call</h2>
     <p class="lead">The power is out across the parish and the dead are walking. Board up O'Neills, scavenge the town, and hold out until dawn, or get the radio working and call the chopper.</p>
     <p class="t-note">Players: who's with you?</p>
@@ -312,7 +324,8 @@
     <div class="clspick mini" data-for="ai"></div>
     <label class="clan-field mini"><span class="t-note">Their clan / army name <i>(optional)</i></span><input class="clan-in" data-for="ai" maxlength="24" placeholder="Leave blank for the faction name" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="The computer's clan or army name"></label>
     <div class="wxpick" role="group" aria-label="Table conditions"><p class="t-note">Table conditions</p><label class="chk"><input type="checkbox" data-wx="dn" checked> <span>Day &amp; night</span></label><label class="chk"><input type="checkbox" data-wx="w" checked> <span>Weather</span></label></div>
-    <div class="mappick" role="group" aria-label="Map size"><p class="t-note">Map size</p><div class="map-row"><button type="button" class="mp-btn on" data-go="map-classic" aria-pressed="true"><b>Classic</b><span>Standard table · 2 neutral NPCs</span></button><button type="button" class="mp-btn" data-go="map-grand" aria-pressed="false"><b>Grand Realm</b><span>19×23 frontier · extra mines, ruins &amp; all 4 NPCs</span></button></div></div>
+    <div class="fmtpick" role="group" aria-label="Match format"><p class="t-note">Match format</p><div class="fmt-row"><button type="button" class="fmt-btn on" data-go="fmt-1v1" aria-pressed="true"><b>1v1 Duel</b><span>Classic head-to-head battle</span></button><button type="button" class="fmt-btn" data-go="fmt-ffa" aria-pressed="false"><b>4-Player FFA</b><span>4 rival realms · Last Tavern Standing</span></button></div></div>
+    <div class="mappick" role="group" aria-label="Map size"><p class="t-note">Map size</p><div class="map-row"><button type="button" class="mp-btn on" data-go="map-classic" aria-pressed="true"><b>Classic</b><span>Standard table · 2 neutral NPCs</span></button><button type="button" class="mp-btn" data-go="map-grand" aria-pressed="false"><b>Grand Realm</b><span>19×23 frontier · extra mines &amp; all 4 NPCs</span></button><button type="button" class="mp-btn" data-go="map-epic" aria-pressed="false"><b>Epic Realm</b><span>25×29 vast map · 6 relics, all 4 NPCs &amp; Mini-Map</span></button></div></div>
     <div class="mutpick" role="group" aria-label="Match mutators"><p class="t-note">Match mutators <i>(optional)</i></p><div class="mut-row"><button type="button" class="mut-btn" data-go="mut-gold_rush" aria-pressed="false"><b>◈ Gold Rush</b><span>+40g &amp; +2g mines</span></button><button type="button" class="mut-btn" data-go="mut-relic_hunt" aria-pressed="false"><b>✦ Relic Hunt</b><span>+2 Relic Guardians</span></button><button type="button" class="mut-btn" data-go="mut-fogless" aria-pressed="false"><b>☀ Fogless Blitz</b><span>Full map visible</span></button><button type="button" class="mut-btn" data-go="mut-iron_heroes" aria-pressed="false"><b>⛨ Ironclad Heroes</b><span>Heroes +8 HP, +1 AC</span></button><button type="button" class="mut-btn" data-go="mut-swift_march" aria-pressed="false"><b>» Swift March</b><span>+1 Move Turn 1</span></button></div></div>
     <div class="diffs">
       <button class="diff" data-go="diff-apprentice"><b>Apprentice</b><span>A gentle supper. The Court is slow to gather and short on coin.</span></button>
@@ -655,25 +668,25 @@
 </section>
 
 <!-- 5.4.1: Supabase realtime SDK is lazy-loaded by js/net.js only when entering an online room -->
-<script src="js/juice.js?v=u75"></script>
-<script src="js/audio.js?v=u75"></script>
-<script src="js/dice.js?v=u75"></script>
-<script src="js/art.js?v=u75"></script>
-<script src="js/terrain3d.js?v=u75"></script>
-<script src="js/figs.js?v=u75"></script>
-<script src="js/battle.js?v=u75"></script>
-<script src="js/fx43.js?v=u75"></script>
-<script src="js/net.js?v=u75"></script>
-<script src="js/pad.js?v=u75"></script>
-<script src="js/hall.js?v=u75"></script>
-<script src="js/tavern-time.js?v=u75"></script>
-<script src="js/tavern-hub.js?v=u75"></script>
-<script src="js/saveslots.js?v=u75"></script>
-<script src="js/endless.js?v=u75"></script>
-<script src="js/daily.js?v=u75"></script>
-<script src="js/forge.js?v=u75"></script>
-<script src="js/game.js?v=u75"></script>
-<script src="js/guide.js?v=u75"></script>
-<script src="js/guide-ui.js?v=u75"></script>
+<script src="js/juice.js?v=u76"></script>
+<script src="js/audio.js?v=u76"></script>
+<script src="js/dice.js?v=u76"></script>
+<script src="js/art.js?v=u76"></script>
+<script src="js/terrain3d.js?v=u76"></script>
+<script src="js/figs.js?v=u76"></script>
+<script src="js/battle.js?v=u76"></script>
+<script src="js/fx43.js?v=u76"></script>
+<script src="js/net.js?v=u76"></script>
+<script src="js/pad.js?v=u76"></script>
+<script src="js/hall.js?v=u76"></script>
+<script src="js/tavern-time.js?v=u76"></script>
+<script src="js/tavern-hub.js?v=u76"></script>
+<script src="js/saveslots.js?v=u76"></script>
+<script src="js/endless.js?v=u76"></script>
+<script src="js/daily.js?v=u76"></script>
+<script src="js/forge.js?v=u76"></script>
+<script src="js/game.js?v=u76"></script>
+<script src="js/guide.js?v=u76"></script>
+<script src="js/guide-ui.js?v=u76"></script>
 </body>
 </html>
