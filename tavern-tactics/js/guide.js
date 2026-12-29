@@ -23,6 +23,15 @@
 
   const PATCH_NOTES = [
     {
+      id: "u79", version: "7.7.2", date: "2026-12-29", title: "OT² 7.7.2: Realm Map Clears the Buttons", tag: "Fix",
+      summary: "On a phone, the Realm Map now sits below the Ready, Save and Load buttons instead of on top of them.",
+      bullets: [
+        "<b>Realm Map on phones:</b> 7.7.1 moved the Realm Map to the left, where it could cover the Ready, Save and Load buttons. It now opens just below that row.",
+        "Rules stay OT² v23 / Last Call v19. Saves and online rooms are fully compatible."
+      ],
+      lesson: "epic-ffa"
+    },
+    {
       id: "u78", version: "7.7.1", date: "2026-12-29", title: "OT² 7.7.1: Enemy Tavern Visible Again", tag: "Fix",
       summary: "The enemy base building is drawn again, hills fade into the meadow instead of ending in a hard cut, and on a phone the Realm Map sits on the left so it no longer covers the enemy base.",
       bullets: [
@@ -1090,7 +1099,7 @@
       {
         title: "Tap-to-Jump Mini-Map & Home Snap",
         added: "u76",
-        body: "On <b>Grand Realm</b> and <b>Epic Realm</b>, the emerald-and-gold <b>Realm Map</b> opens automatically in the top-left corner on a phone and the top-right corner on a wider screen (toggle anytime with the map button or <b>M</b>).<br>• <b>Tap or drag</b> anywhere on the Mini-Map to jump the camera straight there.<br>• Tap the <b>⌂ Home</b> button to snap right back to your Hero or Tavern.",
+        body: "On <b>Grand Realm</b> and <b>Epic Realm</b>, the emerald-and-gold <b>Realm Map</b> opens automatically on the left, under the Ready and Save buttons, on a phone and the top-right corner on a wider screen (toggle anytime with the map button or <b>M</b>).<br>• <b>Tap or drag</b> anywhere on the Mini-Map to jump the camera straight there.<br>• Tap the <b>⌂ Home</b> button to snap right back to your Hero or Tavern.",
         tip: "Keep an eye on the glowing gold viewport rectangle and colored Tavern squares on the Mini-Map to spot rival advances across the board."
       }
     ]
