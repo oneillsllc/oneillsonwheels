@@ -582,7 +582,7 @@
     const im = new Image(); im.decoding = "async";
     im.onload = () => { LATL.img = im; LATL.ok = true; for (const k in PROP) delete PROP[k]; fireTileReady(); };
     im.onerror = () => { LATL.busy = false; };
-    im.src = "img/lc-terrain-props.webp?v=u77";
+    im.src = "img/lc-terrain-props.webp?v=u78";
   }
   let atlBusy = false;
   function loadOt2Atlas() {
@@ -590,7 +590,7 @@
     const im = new Image(); im.decoding = "async";
     im.onload = () => { ATL.img = im; ATL.ok = true; for (const k in PROP) delete PROP[k]; for (const k in CAMP) delete CAMP[k]; fireTileReady(); };
     im.onerror = () => { atlBusy = false; };
-    im.src = "img/terrain-props.webp?v=u77";
+    im.src = "img/terrain-props.webp?v=u78";
   }
   // 7.0: Painted tabletop board prop sprites (lazy WebP with transparent alpha, 0% red)
   const PROP_IM = {}, PROP_BUSY = {}, PROP_KEYS = ["tavern", "mine", "keep", "shrine", "forest"];
@@ -603,7 +603,7 @@
       const im = new Image(); im.decoding = "async";
       im.onload = () => { PROP_IM[n] = im; PROP_REV++; for (const k in PROP) delete PROP[k]; fireTileReady(); };
       im.onerror = () => { PROP_BUSY[n] = false; };
-      im.src = "img/props/" + n + ".webp?v=u77";
+      im.src = "img/props/" + n + ".webp?v=u78";
     }
   }
   T3.propImg = function (name) {
@@ -805,7 +805,9 @@
       block(ctx, h, R, sc, sh);
       if (isFlat(h.t)) matPatches(ctx, h, R, sc);
       const top = Math.max(EL[h.t] || 0, 0);
-      propShadows(ctx, h.t, (h.c * 7 + h.r * 13) % 4, h.x, h.y - top, R);
+      // 7.7.1: an OT2 hill sits flush on the meadow, so its contact shadow spills onto the hexes in front,
+      // which are painted later and cut it off along their hex edges (the hard chopped lower/right edge).
+      if (LCT || h.t !== "h") propShadows(ctx, h.t, (h.c * 7 + h.r * 13) % 4, h.x, h.y - top, R);
       if (top >= 3 && h.t !== "h") { // keep a copy of the block to lay over pieces standing behind it
         const bw = R * 2.2, bh = R * 2 * K + SLAB + top + 8, s = mk(bw * sc, bh * sc), sx = s.getContext("2d");
         sx.scale(sc, sc); sx.translate(bw / 2 - h.x, R * K + 3 - (h.y - top));

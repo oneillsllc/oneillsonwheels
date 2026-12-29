@@ -4666,7 +4666,7 @@
   function ensureGameArt() {
     if (gameArtLoaded) return;
     gameArtLoaded = true;
-    Art.load({ tavern: "img/tavern-mini.webp?v=u77", flag: "img/oneills-flag-logo.webp?v=u77", smithy: "img/smithy-mini.webp?v=u77", cellar: "img/cellar-mini.webp?v=u77", momba: "img/momba-mini.webp?v=u77", ntav: "img/roadside-tavern-mini.webp?v=u77" });
+    Art.load({ tavern: "img/tavern-mini.webp?v=u78", flag: "img/oneills-flag-logo.webp?v=u78", smithy: "img/smithy-mini.webp?v=u78", cellar: "img/cellar-mini.webp?v=u78", momba: "img/momba-mini.webp?v=u78", ntav: "img/roadside-tavern-mini.webp?v=u78" });
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
@@ -4804,6 +4804,7 @@
   function pennant(x, y, side) {
     const px = x + R * 0.42, py = y - R * 0.62;
     ctx.strokeStyle = "rgba(0,0,0,0.6)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(px + 1, py + 2); ctx.lineTo(px + 1, py + 22); ctx.stroke();
+    const tm = team(side); // 7.7.1: 7.6 dropped this line, so every claimed mine/farm pennant threw and aborted the frame before later rows (the enemy base) were drawn
     ctx.strokeStyle = side === "q" ? "#9fd4ff" : side === "e" ? "#d8b4fe" : "#e2c06e"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py + 20); ctx.stroke();
     const g = ctx.createLinearGradient(px, py, px + 14, py + 10);
     if (side === "q") { g.addColorStop(0, "#70bfff"); g.addColorStop(1, "#1d4fa8"); }
@@ -6132,7 +6133,7 @@
       const isWrenUnit = !!(u.captive || /wren/i.test(uname(u)));
       const pKey = !G.lc && isWrenUnit ? "wren" : (!G.lc && u.type === "hero" ? (facOf(u.side) || "humans") : "");
       const img = pKey
-        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u77" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
+        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u78" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
         : (u.type === "heart" ? "" : tokenImg(u.side, u.type));
       const eqTitle = u.type === "hero" && mine && window.OnyxHall && OnyxHall.equippedTitle ? OnyxHall.equippedTitle() : "";
       h = `<div class="p-head">${img}<div><h3>${uname(u)}</h3>${eqTitle ? `<p class="sub hero-eq-title">⚜ ${eqTitle}</p>` : ""}<p class="sub role-line">${roleTxt(u)}${ownerPillHTML(u)}</p><p class="sub">${who}${status}${lvl}</p></div></div>${mine && !isBld(u) ? maLine(u) : ""}${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
@@ -8241,7 +8242,7 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u77", smithy: "img/smithy-mini.webp?v=u77", larder: "img/cellar-mini.webp?v=u77" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u78", smithy: "img/smithy-mini.webp?v=u78", larder: "img/cellar-mini.webp?v=u78" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================

@@ -23,6 +23,17 @@
 
   const PATCH_NOTES = [
     {
+      id: "u78", version: "7.7.1", date: "2026-12-29", title: "OT² 7.7.1: Enemy Tavern Visible Again", tag: "Fix",
+      summary: "The enemy base building is drawn again, hills fade into the meadow instead of ending in a hard cut, and on a phone the Realm Map sits on the left so it no longer covers the enemy base.",
+      bullets: [
+        "<b>Enemy Tavern / Keep is visible again:</b> since 7.6, drawing the little flag on a claimed mine or farm threw an error and stopped the rest of that frame. Anything drawn later, including the enemy base (and often your own Tavern, Barracks, Smithy and Watchtower), vanished. The missing piece is restored, so bases and buildings show for every faction and seat, on Classic, Grand and Epic maps, in a new game and in a loaded save.",
+        "<b>Hills fade into the meadow:</b> grassy Hills no longer end in a hard, chopped-off lower or right edge. Their edges feather into the grass, and the contact shadow that was being cut off by the hexes in front is no longer drawn on OT² hills.",
+        "<b>Realm Map on phones:</b> on a phone-width screen the Realm Map now opens in the top-left corner, so it no longer covers the enemy base when the camera jumps to it. It still opens automatically on Grand and Epic Realms, and tap, drag and Home work the same.",
+        "Rules stay OT² v23 / Last Call v19. Saves and online rooms are fully compatible. The Title screen keeps its 5 buttons."
+      ],
+      lesson: "epic-ffa"
+    },
+    {
       id: "u77", version: "7.7", date: "2026-12-28", title: "OT² 7.7: One Cohesive Painted Board", tag: "Art",
       summary: "The whole OT² board is repainted as one cohesive painted tabletop: every terrain and landmark shares the same meadow grass, miniature bases and water shores feather into the ground, and the hex seams fade to a whisper.",
       bullets: [
@@ -1079,7 +1090,7 @@
       {
         title: "Tap-to-Jump Mini-Map & Home Snap",
         added: "u76",
-        body: "On <b>Grand Realm</b> and <b>Epic Realm</b>, the emerald-and-gold <b>Realm Map</b> opens automatically in the corner (toggle anytime with the map button or <b>M</b>).<br>• <b>Tap or drag</b> anywhere on the Mini-Map to jump the camera straight there.<br>• Tap the <b>⌂ Home</b> button to snap right back to your Hero or Tavern.",
+        body: "On <b>Grand Realm</b> and <b>Epic Realm</b>, the emerald-and-gold <b>Realm Map</b> opens automatically in the top-left corner on a phone and the top-right corner on a wider screen (toggle anytime with the map button or <b>M</b>).<br>• <b>Tap or drag</b> anywhere on the Mini-Map to jump the camera straight there.<br>• Tap the <b>⌂ Home</b> button to snap right back to your Hero or Tavern.",
         tip: "Keep an eye on the glowing gold viewport rectangle and colored Tavern squares on the Mini-Map to spot rival advances across the board."
       }
     ]
