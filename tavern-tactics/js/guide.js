@@ -23,6 +23,16 @@
 
   const PATCH_NOTES = [
     {
+      id: "u80", version: "7.7.3", date: "2026-12-29", title: "OT² 7.7.3: Heroes Stand on the Map", tag: "Art",
+      summary: "Heroes on the map are full standing figures now, instead of a round portrait coin.",
+      bullets: [
+        "<b>Standing Heroes on the map:</b> your Hero, and every rival Hero, now shows as the full figure with weapon and gear, matching their class, just like in combat. This covers all 8 factions and all 8 Hero classes.",
+        "<b>Still easy to spot:</b> Heroes stand taller than regular troops and keep their double gold ring and level badge.",
+        "Rules stay OT² v23 / Last Call v19. Saves and online rooms are fully compatible."
+      ],
+      lesson: "visual-overhaul"
+    },
+    {
       id: "u79", version: "7.7.2", date: "2026-12-29", title: "OT² 7.7.2: Realm Map Clears the Buttons", tag: "Fix",
       summary: "On a phone, the Realm Map now sits below the Ready, Save and Load buttons instead of on top of them.",
       bullets: [
@@ -1019,10 +1029,10 @@
   });
 
   TUTORIAL_LESSONS.push({
-    id: "visual-overhaul", icon: "star", title: "Grand Visual Overhaul & Living Board", blurb: "Painted portraits, O'Neill's Tavern interior, tabletop props, Hero medallions, and combat FX.", added: "u64",
+    id: "visual-overhaul", icon: "star", title: "Grand Visual Overhaul & Living Board", blurb: "Painted portraits, O'Neill's Tavern interior, tabletop props, standing Heroes, and combat FX.", added: "u64",
     steps: [
       { title: "Painted Portraits & O'Neill's Tavern", added: "u64", body: "Every <b>Faction Hero</b> and all 5 <b>Tavern Regulars</b> (Bram, Wren, Hilda, Pip, and Sera) now appear with custom hand-painted emerald-and-gold portraits in <b>Tavern Time</b>, the <b>Story Campaign Hub</b>, <b>Endless Tavern Run</b>, <b>Daily Tavern Challenge</b>, and the in-match <b>Unit Inspector</b> when you tap a Hero or Wren!", tip: "All 19 painted WebP assets stream lazily in the background so the game boots fast on mobile." },
-      { title: "Tabletop Landmarks & Living Atmosphere", added: "u64", body: "On the board, painted <b>Taverns</b>, <b>Keeps</b>, <b>Gold Mines</b>, <b>Relic Shrines</b>, and <b>Forests</b> rise off the hexes, while <b>Heroes</b> stand on beveled antique-gold portrait medallions. Watch for glowing lantern halos, drifting emerald mist over mires and water, and golden weapon slash arcs when units strike!", tip: "Every visual upgrade keeps the classic emerald-and-gold tabletop palette with zero red and zero slowdown." },
+      { title: "Tabletop Landmarks & Living Atmosphere", added: "u64", body: "On the board, painted <b>Taverns</b>, <b>Keeps</b>, <b>Gold Mines</b>, <b>Relic Shrines</b>, and <b>Forests</b> rise off the hexes, while <b>Heroes</b> stand as full figures, taller than regular troops, with a double gold ring and a level badge. Watch for glowing lantern halos, drifting emerald mist over mires and water, and golden weapon slash arcs when units strike!", tip: "Every visual upgrade keeps the classic emerald-and-gold tabletop palette with zero red and zero slowdown." },
       { title: "Painted Neutral NPCs & Punchier Animations", added: "u68", body: "The four <b>Neutral NPCs</b> — the <b>Wandering Peddler</b> with his pack of trinkets and lantern staff, the armored <b>Relic Guardian</b>, the hooded <b>Hedge Alchemist</b>, and the bearded <b>Wayfarer Sage</b> — now stand as hand-painted miniatures like the rest of the army. Board fights sweep glowing <b>slash smears</b> and spark streaks, crits burst into <b>shockwave rings</b> and gold starbursts, marches <b>squash and stretch</b> with dust puffs, and casters spin <b>rune circles</b>. In battle scenes, attackers crouch, stretch through the lunge and knock the defender back, arrows trail feathered contrails, and spells bloom from a rotating magic circle.", tip: "Prefer calmer motion? Switch <b>Graphics</b> to <b>Reduced</b> and the extra flourishes step aside." }
     ],
   });
