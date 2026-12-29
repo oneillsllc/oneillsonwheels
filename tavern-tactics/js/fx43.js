@@ -16,8 +16,9 @@
     for (const h of o.tiles) { const P6 = T3.pts(h.x, h.y, r); c.moveTo(P6[0][0], P6[0][1]); for (let i = 1; i < 6; i++) c.lineTo(P6[i][0], P6[i][1]); c.closePath(); }
     // 5.4: delicate recessed antique-gold etched hairlines so hand-painted terrain breathes while every hex stays crisp
     c.lineJoin = "round";
-    c.lineWidth = 1.7; c.strokeStyle = o.lc ? "rgba(4,8,6,0.20)" : "rgba(8,16,8,0.18)"; c.stroke();
-    c.lineWidth = 0.85; c.strokeStyle = o.lc ? "rgba(206,218,192,0.22)" : "rgba(232,198,118,0.25)"; c.stroke();
+    // 7.7: OT2 hairlines fade to a whisper so neighbouring hexes read as one continuous painted board (still cached with the scene)
+    c.lineWidth = 1.4; c.strokeStyle = o.lc ? "rgba(4,8,6,0.20)" : "rgba(8,16,8,0.07)"; c.stroke();
+    c.lineWidth = 0.7; c.strokeStyle = o.lc ? "rgba(206,218,192,0.22)" : "rgba(232,198,118,0.09)"; c.stroke();
     c.restore();
   };
   X.water = function (o) {
@@ -34,8 +35,8 @@
       }
       if (h.t !== "m") { // 5.1: shoreline foam breathing along the bank
         const fa = 0.2 + 0.12 * Math.sin(t * 1.1 + h.v * 1.7);
-        c.strokeStyle = (o.lc ? "rgba(196,224,200," : "rgba(236,250,240,") + fa + ")"; c.lineWidth = 1.6;
-        c.beginPath(); const P6 = T3.pts(W.x, W.y, W.r * (0.97 + 0.02 * Math.sin(t * 0.8 + h.v))); P6.forEach(([px, py], i) => (i ? c.lineTo(px, py) : c.moveTo(px, py))); c.closePath(); c.stroke();
+        if (o.lc) { c.strokeStyle = "rgba(196,224,200," + fa + ")"; c.lineWidth = 1.6;
+        c.beginPath(); const P6 = T3.pts(W.x, W.y, W.r * (0.97 + 0.02 * Math.sin(t * 0.8 + h.v))); P6.forEach(([px, py], i) => (i ? c.lineTo(px, py) : c.moveTo(px, py))); c.closePath(); c.stroke(); }
       }
       const gx = W.x - W.r * 0.3 + Math.sin(t * 0.7 + h.v) * W.r * 0.25, ga = 0.18 + 0.12 * Math.sin(t * 1.3 + h.v * 2); // a glint that wanders
       const g = c.createRadialGradient(gx, W.y - W.r * k * 0.2, 0, gx, W.y - W.r * k * 0.2, W.r * 0.35); g.addColorStop(0, (o.lc ? "rgba(210,230,240," : "rgba(255,250,230,") + ga + ")"); g.addColorStop(1, "rgba(255,250,230,0)");

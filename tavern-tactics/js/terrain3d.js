@@ -8,7 +8,7 @@
   const K = (T3.K = 0.9); // 5.1: less squashed, rows breathe // vertical foreshortening of the tabletop (4.3: a touch more top-down so rows breathe)
   const SLAB = (T3.SLAB = 9); // thickness of every terrain block above the onyx slab
   // tile top height above the meadow level, in board px (negative = sunken)
-  const EL = (T3.EL = { ".": 0, p: 0, f: 0, m: -3, d: -5, w: -8, r: 2, g: 4, G: 5, h: 24, x: 16 });
+  const EL = (T3.EL = { ".": 0, p: 0, f: 0, m: -3, d: -5, w: -8, r: 0, g: 0, G: 0, h: 24, x: 0 }); // 7.7: OT2 crags lie flush with the meadow too // 7.7: OT2 landmarks lie flush with the meadow (Last Call restores 2/4/5 in setTheme)
   T3.TOP = 30; // headroom above row 0 for peaks and trees
   const mk = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
   let seed = 9;
@@ -16,7 +16,8 @@
   const reseed = (s) => (seed = (Math.abs(s | 0) % 2147483646) + 1);
   const lerp = (a, b, t) => a + (b - a) * t;
   const lerpCol = (a, b, t) => { const A = [1, 3, 5].map((i) => parseInt(a.substr(i, 2), 16)), B = [1, 3, 5].map((i) => parseInt(b.substr(i, 2), 16)); return "rgb(" + A.map((v, i) => Math.round(lerp(v, B[i], t))).join(",") + ")"; };
-  const FLAT = (T3.FLAT = { ".": 1, f: 1, p: 1, h: 1 }); // the flocked battle-mat tiles that blend into one another
+  const FLAT = (T3.FLAT = { ".": 1, f: 1, p: 1, h: 1 });
+  const isFlat = (t) => !!FLAT[t] || (!LCT && (t === "g" || t === "G" || t === "r" || t === "x" || t === "w" || t === "d" || t === "m")); // 7.7: OT2 pools lie in the meadow with a soft painted shore, no carved hex rim // 7.7: OT2 landmarks blend into the meadow too // the flocked battle-mat tiles that blend into one another
 
   // ---------- geometry ----------
   // pointy-top hex, squashed: v0 upper-right, v1 lower-right, v2 bottom, v3 lower-left, v4 upper-left, v5 top
@@ -55,7 +56,7 @@
 
   // 5.4: hand-painted seamless world-space terrain textures (0% red, pre-baked WebP)
   const TILE_VER = "u51";
-  const TILE_OT2 = { ".": "ot2-meadow", f: "ot2-forest", w: "ot2-water", d: "ot2-water", m: "ot2-marsh", h: "ot2-hills", x: "ot2-stone", r: "ot2-stone", g: "ot2-stone", G: "ot2-stone", p: "ot2-farm" };
+  const TILE_OT2 = { ".": "ot2-meadow", f: "ot2-meadow", w: "ot2-water", d: "ot2-water", m: "ot2-marsh", h: "ot2-meadow", x: "ot2-meadow", r: "ot2-meadow", g: "ot2-meadow", G: "ot2-meadow", p: "ot2-meadow" }; // 7.7: landmarks sit on the same meadow grass as the open ground
   const TILE_LC  = { ".": "lc-street",  f: "lc-lot",     w: "lc-bayou",  d: "lc-bayou",  m: "lc-swamp",  h: "lc-levee",  x: "lc-levee",  r: "lc-lot",    g: "lc-lot",    G: "lc-lot",    p: "lc-lot" };
   const TILE_IM = {}, TILE_BUSY = {};
   let tileFire = 0;
@@ -109,9 +110,12 @@
     return true;
   }
 
+  // 7.7: in OT2 the landmark hexes (mines, Mother Lode, ruins) lie flush with the meadow instead of standing as raised stone blocks
+  const EL_LC_LANDMARK = { g: 4, G: 5, r: 2, x: 16 };
   T3.setTheme = function (th) {
     const lc = th === "lc"; if (lc === LCT) return false;
-    LCT = lc; for (const C of [TEX, PROP, CAMP, MIST]) for (const k in C) delete C[k];
+    LCT = lc;
+    for (const k of ["g", "G", "r", "x"]) EL[k] = lc ? EL_LC_LANDMARK[k] : 0; for (const C of [TEX, PROP, CAMP, MIST]) for (const k in C) delete C[k];
     T3.ensureAssets(lc);
     return true;
   };
@@ -236,7 +240,7 @@
   // draw one terrain block: cliff faces, top (or sunken basin), bevel, cast shadows from taller neighbours
   // T = {t, x, y (flat centre), c, r}, sh = [{dx, dy, d}] shadows from taller neighbours (offsets of their centres)
   function block(ctx, T, R, sc, sh) {
-    const t = T.t, el = EL[t] || 0, top = t === "h" ? 0 : Math.max(el, 0), mat = !!FLAT[t], r = mat ? R + 0.7 : R - 1.3;
+    const t = T.t, el = EL[t] || 0, top = t === "h" ? 0 : Math.max(el, 0), mat = isFlat(t), r = mat ? R + 0.7 : R - 1.3;
     const cx = T.x, cy = T.y - top;
     const P = pts(cx, cy, r), depth = SLAB + top;
     // cliff faces: lower-left (lit a little) and lower-right (in shadow)
@@ -299,7 +303,60 @@
     if (!pImg && (t === "." || t === "f")) tufts(ctx, cx, cy, r, LCT ? (t === "f" ? 6 : 4) : t === "f" ? 8 : 16, t);
     if (t === "m") reeds(ctx, cx, cy, r);
   }
+  // 7.7: OT2 water is a painted pool whose shore feathers into the meadow (built once into the cached board, no shadowBlur)
+  function shorePool(ctx, T, cx, cy, r, R) {
+    const ford = T.t === "d", marsh = T.t === "m";
+    const wImg = tileImgFor(T.t);
+    reseed(T.c * 613 + T.r * 271 + 11);
+    const ph = [rnd() * 6.28, rnd() * 6.28, rnd() * 6.28];
+    const base = marsh ? 0.9 : 0.8;
+    const N = 48, P = [];
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * 6.2832;
+      const k = base * (1 + 0.07 * Math.sin(3 * a + ph[0]) + 0.045 * Math.sin(5 * a + ph[1]) + 0.03 * Math.sin(8 * a + ph[2]));
+      P.push([cx + Math.cos(a) * r * k, cy + Math.sin(a) * r * k * K]);
+    }
+    const trace = (sc) => { ctx.beginPath(); P.forEach(([px, py], i) => { const X = cx + (px - cx) * sc, Y = cy + (py - cy) * sc; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.closePath(); };
+    // damp mossy bank: soft olive-emerald ring that fades out into the grass
+    ctx.save(); ctx.lineJoin = "round";
+    for (const [sc, w, al] of [[1.2, 0.2, 0.1], [1.13, 0.15, 0.14], [1.07, 0.1, 0.18], [1.02, 0.06, 0.2]]) {
+      trace(sc); ctx.strokeStyle = `rgba(34,62,30,${al})`; ctx.lineWidth = r * w; ctx.stroke();
+    }
+    ctx.restore();
+    // water on its own layer so the shoreline can feather out without erasing the meadow beneath
+    const pad = r * 1.4, sc0 = ctx.getTransform ? ctx.getTransform().a || 1 : 1;
+    const ow = Math.ceil(pad * 2 * sc0), oh = Math.ceil(pad * 2 * K * sc0);
+    const oc = mk(ow, oh), o = oc.getContext("2d");
+    o.setTransform(sc0, 0, 0, sc0, 0, 0); o.translate(pad - cx, pad * K - cy);
+    o.save(); o.beginPath(); P.forEach(([px, py], i) => (i ? o.lineTo(px, py) : o.moveTo(px, py))); o.closePath(); o.clip();
+    if (wImg) fillWorldTile(o, wImg, cx, cy, r, R || r);
+    else { o.fillStyle = ford ? "#3b7a70" : "#0b4a40"; o.fillRect(cx - r, cy - r, r * 2, r * 2); }
+    // depth: deeper emerald centre, lighter shallows toward the shore, lit from the top-left
+    const dg = o.createRadialGradient(cx - r * 0.12, cy - r * K * 0.12, r * 0.1, cx, cy, r * base);
+    dg.addColorStop(0, ford ? "rgba(150,190,150,0.10)" : marsh ? "rgba(10,30,20,0.10)" : "rgba(4,22,20,0.22)");
+    dg.addColorStop(0.7, "rgba(8,32,26,0.06)");
+    dg.addColorStop(1, "rgba(120,170,120,0.16)");
+    o.fillStyle = dg; o.fillRect(cx - r * 1.2, cy - r * 1.2, r * 2.4, r * 2.4);
+    o.restore();
+    // feather the water edge (destination-out only on this layer)
+    o.save(); o.lineJoin = "round";
+    for (const [w, al] of [[0.2, 0.16], [0.15, 0.2], [0.1, 0.26], [0.06, 0.34], [0.03, 0.45]]) {
+      o.beginPath(); P.forEach(([px, py], i) => (i ? o.lineTo(px, py) : o.moveTo(px, py))); o.closePath();
+      o.globalCompositeOperation = "destination-out"; o.strokeStyle = `rgba(0,0,0,${al})`; o.lineWidth = r * w; o.stroke();
+    }
+    o.restore();
+    ctx.drawImage(oc, cx - pad, cy - pad * K, pad * 2, pad * 2 * K);
+    if (ford) {
+      for (const [ox, oy, sr] of [[-0.36, -0.04, 0.1], [-0.12, 0.08, 0.095], [0.12, -0.06, 0.105], [0.34, 0.06, 0.09]]) {
+        const px = cx + ox * r, py = cy + oy * r * K, s = r * sr;
+        ctx.fillStyle = "rgba(4,12,10,0.4)"; ctx.beginPath(); ctx.ellipse(px + 1, py + 1.4, s, s * 0.65 * K, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = "#8f967c"; ctx.beginPath(); ctx.ellipse(px, py, s, s * 0.65 * K, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = "rgba(236,230,196,0.38)"; ctx.beginPath(); ctx.ellipse(px - s * 0.22, py - s * 0.14 * K, s * 0.45, s * 0.25 * K, 0, 0, 7); ctx.fill();
+      }
+    }
+  }
   function basin(ctx, T, cx, cy, r, d, R) {
+    if (!LCT) return shorePool(ctx, T, cx, cy, r, R);
     const ford = T.t === "d", marsh = T.t === "m";
     const wImg = tileImgFor(T.t);
     const rr = marsh ? r * 0.94 : r * 0.88, dd = marsh ? d * 0.45 : d * 0.72;
@@ -525,7 +582,7 @@
     const im = new Image(); im.decoding = "async";
     im.onload = () => { LATL.img = im; LATL.ok = true; for (const k in PROP) delete PROP[k]; fireTileReady(); };
     im.onerror = () => { LATL.busy = false; };
-    im.src = "img/lc-terrain-props.webp?v=u76";
+    im.src = "img/lc-terrain-props.webp?v=u77";
   }
   let atlBusy = false;
   function loadOt2Atlas() {
@@ -533,7 +590,7 @@
     const im = new Image(); im.decoding = "async";
     im.onload = () => { ATL.img = im; ATL.ok = true; for (const k in PROP) delete PROP[k]; for (const k in CAMP) delete CAMP[k]; fireTileReady(); };
     im.onerror = () => { atlBusy = false; };
-    im.src = "img/terrain-props.webp?v=u76";
+    im.src = "img/terrain-props.webp?v=u77";
   }
   // 7.0: Painted tabletop board prop sprites (lazy WebP with transparent alpha, 0% red)
   const PROP_IM = {}, PROP_BUSY = {}, PROP_KEYS = ["tavern", "mine", "keep", "shrine", "forest"];
@@ -546,7 +603,7 @@
       const im = new Image(); im.decoding = "async";
       im.onload = () => { PROP_IM[n] = im; PROP_REV++; for (const k in PROP) delete PROP[k]; fireTileReady(); };
       im.onerror = () => { PROP_BUSY[n] = false; };
-      im.src = "img/props/" + n + ".webp?v=u76";
+      im.src = "img/props/" + n + ".webp?v=u77";
     }
   }
   T3.propImg = function (name) {
@@ -616,7 +673,7 @@
     const mkS = () => (t === "h" ? propCanvas(R, sc, 3.2, 3.6, 0.68) : propCanvas(R, sc));
     // 7.0: Painted tabletop miniature landmarks (Mine, Relic Shrine, Forest canopy) when loaded (OT2 only)
     if (!LCT) {
-      const pName = (t === "g" || t === "G") ? "mine" : t === "r" ? "shrine" : t === "f" ? "forest" : null;
+      const pName = null; // 7.7: mines, Mother Lode, ruins and forests use the painted terrain-props atlas set (same brushwork as the farmstead, hills and camps); the 7.0 props carried rocky bases and teal crystals that clashed with the meadow
       const pIm = pName && PROP_IM[pName];
       if (pIm) {
         const [c, x] = mkS();
@@ -698,7 +755,7 @@
       ctx.restore(); return;
     }
     // 5.4: warm hand-painted packed-earth & cobblestone road with soft grass edge
-    for (const [col, w] of [["rgba(28,38,20,0.22)", 0.36], ["rgba(118,96,60,0.44)", 0.24], ["rgba(182,156,108,0.24)", 0.11]]) { all(); ctx.strokeStyle = col; ctx.lineWidth = R * w; ctx.stroke(); }
+    for (const [col, w] of [["rgba(36,58,28,0.16)", 0.40], ["rgba(52,74,34,0.14)", 0.32], ["rgba(112,98,62,0.40)", 0.22], ["rgba(168,150,100,0.22)", 0.10]]) { all(); ctx.strokeStyle = col; ctx.lineWidth = R * w; ctx.stroke(); } // 7.7: mossy feathered road edge melts into the meadow
     // cobbles and wheel ruts sampled along each ribbon
     for (let li = 0; li < L.length; li++) {
       const P = L[li]; reseed(li * 131 + P.length * 17 + Math.round(P[0][0]));
@@ -746,7 +803,7 @@
     for (const h of order) {
       const sh = shadowsFor(h);
       block(ctx, h, R, sc, sh);
-      if (FLAT[h.t]) matPatches(ctx, h, R, sc);
+      if (isFlat(h.t)) matPatches(ctx, h, R, sc);
       const top = Math.max(EL[h.t] || 0, 0);
       propShadows(ctx, h.t, (h.c * 7 + h.r * 13) % 4, h.x, h.y - top, R);
       if (top >= 3 && h.t !== "h") { // keep a copy of the block to lay over pieces standing behind it

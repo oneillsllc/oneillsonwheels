@@ -23,6 +23,20 @@
 
   const PATCH_NOTES = [
     {
+      id: "u77", version: "7.7", date: "2026-12-28", title: "OT² 7.7: One Cohesive Painted Board", tag: "Art",
+      summary: "The whole OT² board is repainted as one cohesive painted tabletop: every terrain and landmark shares the same meadow grass, miniature bases and water shores feather into the ground, and the hex seams fade to a whisper.",
+      bullets: [
+        "<b>Landmarks sit on the meadow:</b> Gold Mines, the Mother Lode and Old Ruins used to stand on raised grey stone blocks, and Farmsteads sat on their own yellow-brown field tiles. All of them now lie flush on the same hand-painted meadow grass as the open ground, so the board reads as one continuous painted table.",
+        "<b>One matching set of miniatures:</b> Gold Mines, the Mother Lode, Old Ruins and Forests now use the same painted tabletop miniature set as the Farmsteads, Hills and camps, with the same brushwork, top-left light and soft contact shadows. The rocky ring bases and teal crystals that made Forests, Mines and Ruins look pasted on are gone.",
+        "<b>Forests, Hills and Crags blend in:</b> Forest groves and grassy Hills share the meadow ground, and impassable Crags now rise as painted grey peaks straight out of the grass instead of standing on cobblestone blocks with dark sides.",
+        "<b>Miniature bases melt into the grass:</b> the painted bases under Mines, Farmsteads, Ruins, trees, Crags and camps now feather softly into the meadow with a mossy fringe, and the Hills are repainted in the same emerald meadow green, so nothing looks like a sticker laid on top.",
+        "<b>Soft shorelines and seams:</b> Water pools no longer sit in hard hexagonal frames. Each pool now has a gently irregular painted shore that fades into the grass through a damp mossy bank. The hex grid lines are now a whisper, and the dirt roads fade into the meadow with a soft mossy edge. All of this is painted once into the cached board, so play stays smooth on phones.",
+        "<b>Still easy to read:</b> every landmark keeps its own shape (mine mouth, farmhouse, standing stones, trees, hill, peak), units standing on them stay clearly visible, and nothing about movement, income or combat changed. Last Call keeps its own bayou board.",
+        "Rules stay OT² v23 / Last Call v19. Saves and online rooms are fully compatible. The Title screen keeps its 5 buttons."
+      ],
+      lesson: "board"
+    },
+    {
       id: "u76", version: "7.6", date: "2026-12-28", title: "OT² 7.6: Epic Realm (25×29), Mini-Map & 4-Player Free-For-All", tag: "Feature",
       summary: "Battle across a 2× larger 25×29 Epic Realm with 4 rival realms in Free-For-All, smooth viewport culling, and a tap-to-jump Mini-Map.",
       bullets: [
@@ -824,7 +838,8 @@
     {
       id: "board", icon: "fit", title: "Larger Board, Zoom & Controls", blurb: "Wheel, pinch, drag, keys, controller and fast hand-painted board.", added: "u49",
       steps: [
-        { title: "A roomier table (5.1)", added: "u43", body: "In 5.1 the hexes are drawn <b>larger and less squashed</b>, and pieces sit a little smaller on them, so the table feels spread out and easy to read. Nothing about movement, range or game length changed.", tip: "Pinch or use the + and − buttons to zoom; the Whole board button shows everything at once. On phones the bottom panel is shorter and scrolls." },
+        { title: "One cohesive painted board (7.7)", added: "u77", body: "Every landmark now sits on the same painted meadow grass as the open ground, drawn as one matching set of painted miniatures. <b>Gold Mine</b>: a rocky mine mouth with a timber frame and an ore cart, worth +8 gold each turn to whoever holds it. <b>The Mother Lode</b>: the bigger mine in the centre, +15 gold each turn, where the Moss Troll sleeps. <b>Farmstead</b>: a little thatched farmhouse with hay bales, +5 provisions each turn. <b>Old Ruins</b>: a broken stone arch and standing stones; end a move there to search them with a d20. <b>Old Forest</b>: clusters of pines and oaks that give +2 Armor. <b>Hills</b>: grassy mounds that give archers and mages +1 range and +1 to hit. <b>Crag</b>: grey mountain peaks that nobody can cross. <b>Water</b>: deep teal pools with soft painted shores that fade into the meadow. In 7.7 the bases of the miniatures, the pool shores and the dirt roads all feather into the same grass, and the hex lines are very faint, so the whole board reads as one painted table.", tip: "Only the look changed in 7.7. Terrain rules, saves and online rooms are exactly the same." },
+      { title: "A roomier table (5.1)", added: "u43", body: "In 5.1 the hexes are drawn <b>larger and less squashed</b>, and pieces sit a little smaller on them, so the table feels spread out and easy to read. Nothing about movement, range or game length changed.", tip: "Pinch or use the + and − buttons to zoom; the Whole board button shows everything at once. On phones the bottom panel is shorter and scrolls." },
         { title: "A bigger tabletop", body: "The board opens <b>up close around your Tavern</b>. You don't need to see it all at once: zoom out to the whole board, then back in to the miniatures.", added: "u29" },
         { title: "Desktop", body: "<b>Mouse wheel</b> zooms toward your cursor; <b>click and drag</b> to pan. Keys: <b>+</b> / <b>−</b> zoom, <b>0</b> whole board, <b>arrows</b> or <b>WASD</b> pan, <b>N</b> next piece, <b>Enter</b> end turn.", added: "u29" },
         { title: "Phone", body: "<b>Pinch</b> to zoom and <b>drag one finger</b> to pan. The buttons on the right: <b>+</b>, <b>−</b>, <b>whole board / back to the table</b>, and <b>find my hero</b>.", added: "u29" },
