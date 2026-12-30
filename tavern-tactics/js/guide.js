@@ -23,6 +23,18 @@
 
   const PATCH_NOTES = [
     {
+      id: "u84", version: "7.8.3", date: "2026-12-30", title: "OT² 7.8.3: Brighter, Clearer Battle Cutscenes", tag: "Art",
+      summary: "Battle fight cutscenes are tuned after player feedback: brighter painted arenas, crisp gold-and-emerald hit and crit effects that keep the fighters visible, and big punchy Critical! lettering and damage numbers.",
+      bullets: [
+        "<b>Brighter Arenas:</b> Lightened the weather grading, ground shading, haze, and vignette so every painted battleground reads bright and clear, while keeping the richer painted backdrops, parallax depth, and weather moods. Letterbox bars are thinner on wide screens and removed on phone portrait so the arena gets more room.",
+        "<b>Crisp Hit &amp; Crit Effects:</b> Replaced the blown-out white crit burst with a crisp four-point antique-gold star with an emerald glint, gave crescent slashes a clean gold arc with an ivory core, trimmed sparks, and toned down the crit screen flash and spell glows so the fighters stay visible through every impact. Hit flashes are shorter so the defender's painted figure stays readable.",
+        "<b>Bigger Text:</b> <b>Critical!</b> and <b>Parry!</b> are large gold lettering again, and damage and heal numbers are back to their big pre-7.8.2 size, all kept fully inside the frame on phones and desktop. HP numbers on the name plates are larger too.",
+        "<b>Painted Fighters Every Time:</b> If a fighter's painted miniature sheet is still loading when a battle scene starts, the scene now waits briefly for it, so enemies always appear as their painted figures instead of the plain fallback sculpt.",
+        "Visual only. Rules stay OT² v23 / Last Call v19, and all saves remain compatible."
+      ],
+      lesson: "battle-cutscenes",
+    },
+    {
       id: "u83", version: "7.8.2", date: "2026-12-30", title: "OT² 7.8.2: Cinematic Battle Cutscenes Overhaul", tag: "Art",
       summary: "Combat cutscenes are twice as dramatic and ~15% snappier: newly painted meadow, crystal mine, and lantern-lit tavern backdrops, 3-layer parallax, weather lighting, rim-lit fighters, tapered crescent slashes, class-specific spells and heals, and cleaner emerald-and-gold name plates.",
       bullets: [
@@ -1162,18 +1174,18 @@
     icon: "act-sword",
     title: "Cinematic Battle Cutscenes",
     blurb: "Painted terrain arenas, weather lighting, rim-lit fighters, and crisp combat effects.",
-    added: "u83",
+    added: "u84",
     steps: [
       {
         title: "Painted Arenas & 3-Layer Parallax",
-        added: "u83",
+        added: "u84",
         body: "Every fight opens in a painted arena matching the hexes you stand on — including the sunlit <b>Meadow</b>, glowing <b>Emerald Crystal Mine</b> on Gold Mines, and lantern-lit <b>O'Neill's Tavern Courtyard</b> when battling at Taverns or buildings — with 3-layer parallax depth and volumetric light shafts.",
         tip: "Active Battlefield Weather (Tavern Mist, Emerald Storm, Moonlit Siege) shifts the lighting and atmosphere inside every combat scene too."
       },
       {
         title: "Crits, Parries, Spells & Quick Skip",
-        added: "u83",
-        body: "Watch for tapered golden crescent slashes, glowing arrow and spell trails, rotating runic casting circles, and slow-mo <b>CRITICAL!</b> starbursts. Living troops dissolve into antique-gold spirit embers on defeat while undead and infected fall as emerald-green ichor.<br>• <b>Tap anywhere</b> (or press any key/button) to skip straight to the result.<br>• Adjust <b>Scene speed</b> or turn scenes off anytime under <b>Guide &amp; Settings</b>.",
+        added: "u84",
+        body: "Watch for clean golden crescent slashes, glowing arrow and spell trails, rotating runic casting circles, and slow-mo <b>Critical!</b> gold stars. Since 7.8.3 the arenas are brighter, the hit effects are crisp antique gold and emerald, and the Critical! lettering and damage numbers are big and easy to read on a phone. Living troops dissolve into antique-gold spirit embers on defeat while undead and infected fall as emerald-green ichor.<br>• <b>Tap anywhere</b> (or press any key/button) to skip straight to the result.<br>• Adjust <b>Scene speed</b> or turn scenes off anytime under <b>Guide &amp; Settings</b>.",
         tip: "Battle scenes are 100% visual — your dice roll is already locked in, so skipping never changes the outcome."
       }
     ]

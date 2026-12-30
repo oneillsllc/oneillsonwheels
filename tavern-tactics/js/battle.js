@@ -1,4 +1,4 @@
-/* O'Neills Onyx: Fire Emblem style battle scenes (7.8.2 Cinematic Overhaul).
+/* O'Neills Onyx: Fire Emblem style battle scenes (7.8.3 Cinematic Overhaul, tuned).
    Purely presentational: the attack is already resolved when a scene starts, and the scene reveals that result
    (the d20 first, then the swing, then damage and HP). Never touches game state or Math.random, so dice, online
    sync, replays, ranked, Undo and sims are unchanged. Any tap, click, key or controller button skips it.
@@ -68,7 +68,7 @@
       BGI[n] = { im, ok: false };
       im.onload = () => { BGI[n].ok = true; };
       im.onerror = () => { BGI[n].fail = true; };
-      im.src = B.base + n + ".webp?v=u83";
+      im.src = B.base + n + ".webp?v=u84";
     }
     return BGI[n] && BGI[n].ok ? BGI[n].im : null;
   }
@@ -155,11 +155,12 @@
       x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(t, 0, 0); x.setTransform(kScale, 0, 0, kScale, 0, 0);
     }
     // Weather & time-of-day grading (0% red: emerald, antique gold, silver-teal)
+    // 7.8.3: lighter weather grading so painted arenas stay as bright and clear as before 7.8.2
     if (s.night) {
       x.globalCompositeOperation = "multiply";
-      x.fillStyle = "#486178"; x.fillRect(0, 0, PW, H);
+      x.fillStyle = "#8ea6b8"; x.fillRect(0, 0, PW, H);
       x.globalCompositeOperation = "source-over";
-      x.fillStyle = "rgba(8,20,26,0.26)"; x.fillRect(0, 0, PW, H);
+      x.fillStyle = "rgba(8,20,26,0.08)"; x.fillRect(0, 0, PW, H);
       const m = x.createRadialGradient(PW * 0.78, 66, 6, PW * 0.78, 66, 155);
       m.addColorStop(0, "rgba(232,244,226,0.58)");
       m.addColorStop(0.22, "rgba(170,224,204,0.22)");
@@ -168,31 +169,33 @@
       x.fillStyle = "#f2f5e4"; x.beginPath(); x.arc(PW * 0.78, 66, 14, 0, 7); x.fill();
     } else if (s.storm) {
       x.globalCompositeOperation = "multiply";
-      x.fillStyle = "#6c867e"; x.fillRect(0, 0, PW, H);
+      x.fillStyle = "#b4c6be"; x.fillRect(0, 0, PW, H);
       x.globalCompositeOperation = "source-over";
       const sg = x.createLinearGradient(0, 0, 0, H);
-      sg.addColorStop(0, "rgba(14,32,28,0.42)");
-      sg.addColorStop(0.55, "rgba(22,48,40,0.22)");
-      sg.addColorStop(1, "rgba(10,20,16,0.36)");
+      sg.addColorStop(0, "rgba(14,32,28,0.16)");
+      sg.addColorStop(0.55, "rgba(22,48,40,0.06)");
+      sg.addColorStop(1, "rgba(10,20,16,0.12)");
       x.fillStyle = sg; x.fillRect(0, 0, PW, H);
     } else if (s.mist) {
       const mg = x.createLinearGradient(0, 0, 0, H);
-      mg.addColorStop(0, "rgba(182,216,198,0.28)");
-      mg.addColorStop(0.65, "rgba(196,226,210,0.24)");
-      mg.addColorStop(1, "rgba(16,32,24,0.16)");
+      mg.addColorStop(0, "rgba(206,228,216,0.12)");
+      mg.addColorStop(0.65, "rgba(214,232,222,0.08)");
+      mg.addColorStop(1, "rgba(16,32,24,0.04)");
       x.fillStyle = mg; x.fillRect(0, 0, PW, H);
     } else {
       const cg = x.createLinearGradient(0, 0, 0, H);
-      cg.addColorStop(0, "rgba(255,236,184,0.10)");
-      cg.addColorStop(0.6, "rgba(18,36,24,0.03)");
-      cg.addColorStop(1, "rgba(10,18,12,0.16)");
+      cg.addColorStop(0, "rgba(255,240,196,0.08)");
+      cg.addColorStop(0.6, "rgba(255,244,210,0.02)");
+      cg.addColorStop(1, "rgba(10,18,12,0.03)");
       x.fillStyle = cg; x.fillRect(0, 0, PW, H);
+      // gentle lift: brighten the painted backdrop slightly without washing out its colours
+      x.save(); x.globalCompositeOperation = "lighter"; x.fillStyle = "rgba(255,246,222,0.07)"; x.fillRect(0, 0, PW, H); x.restore();
     }
     // Subtle ground darkening so fighters & shadows read crisply
     const gd = x.createLinearGradient(0, GYL - 56, 0, H);
     gd.addColorStop(0, "rgba(4,10,6,0)");
-    gd.addColorStop(0.55, "rgba(4,10,6,0.18)");
-    gd.addColorStop(1, "rgba(4,10,6,0.52)");
+    gd.addColorStop(0.55, "rgba(4,10,6,0.06)");
+    gd.addColorStop(1, "rgba(4,10,6,0.22)");
     x.fillStyle = gd; x.fillRect(0, GYL - 56, PW, H - (GYL - 56));
     return { img: c, w: PW };
   }
@@ -206,7 +209,7 @@
     const hz = x.createLinearGradient(0, GYL - 120, 0, GYL + 10);
     if (s.night) { hz.addColorStop(0, "rgba(140,210,190,0)"); hz.addColorStop(0.7, "rgba(140,210,190,0.08)"); hz.addColorStop(1, "rgba(140,210,190,0)"); }
     else if (s.storm) { hz.addColorStop(0, "rgba(110,215,160,0)"); hz.addColorStop(0.7, "rgba(110,215,160,0.10)"); hz.addColorStop(1, "rgba(110,215,160,0)"); }
-    else if (s.mist) { hz.addColorStop(0, "rgba(210,234,220,0)"); hz.addColorStop(0.65, "rgba(210,234,220,0.18)"); hz.addColorStop(1, "rgba(210,234,220,0)"); }
+    else if (s.mist) { hz.addColorStop(0, "rgba(210,234,220,0)"); hz.addColorStop(0.65, "rgba(210,234,220,0.08)"); hz.addColorStop(1, "rgba(210,234,220,0)"); }
     else { hz.addColorStop(0, "rgba(255,232,168,0)"); hz.addColorStop(0.7, "rgba(255,232,168,0.09)"); hz.addColorStop(1, "rgba(255,232,168,0)"); }
     x.fillStyle = hz; x.fillRect(0, GYL - 120, PW, 130);
 
@@ -234,7 +237,7 @@
     c.width = Math.round(PW * kScale); c.height = Math.round(H * kScale);
     const x = c.getContext("2d"); x.scale(kScale, kScale); const R = rng(41);
     const half = (t, x0, x1) => {
-      const col = s.night ? "rgba(5,12,10,0.88)" : "rgba(10,20,12,0.78)";
+      const col = s.night ? "rgba(5,12,10,0.62)" : "rgba(10,20,12,0.52)";
       x.fillStyle = col; x.strokeStyle = col;
       if (t === "w" || t === "d") {
         for (let i = 0; i < 6; i++) { const cx0 = x0 + R() * (x1 - x0); x.beginPath(); x.ellipse(cx0, H - 4, 28 + R() * 34, 8 + R() * 5, 0, 0, 7); x.fill(); }
@@ -277,8 +280,8 @@
     const vx = vig.getContext("2d"); vx.scale(kScale, kScale);
     const vg = vx.createRadialGradient(W / 2, H * 0.48, H * 0.38, W / 2, H * 0.5, W * 0.72);
     vg.addColorStop(0, "rgba(0,0,0,0)");
-    vg.addColorStop(0.75, "rgba(4,10,6,0.16)");
-    vg.addColorStop(1, "rgba(3,8,5,0.52)");
+    vg.addColorStop(0.8, "rgba(4,10,6,0.05)");
+    vg.addColorStop(1, "rgba(3,8,5,0.22)");
     vx.fillStyle = vg; vx.fillRect(0, 0, W, H);
     return { img: c, back, mid, front, vig, ...s };
   }
@@ -459,7 +462,7 @@
       c.restore();
     }
     c.textAlign = flip ? "left" : "right"; c.textBaseline = "alphabetic";
-    c.font = `700 ${Math.round(14.5 * cache.pf)}px Cinzel, Georgia, serif`;
+    c.font = `700 ${Math.round(16 * cache.pf)}px Cinzel, Georgia, serif`;
     const hpTxt = `${Math.max(0, Math.round(hp.now))}/${U.mhp}`;
     c.fillStyle = "rgba(0,0,0,0.8)"; c.fillText(hpTxt, (flip ? x + 14 : x + w - 12) + 1, by + bh + 0.5);
     c.fillStyle = "#f5eed9"; c.fillText(hpTxt, flip ? x + 14 : x + w - 12, by + bh - 0.5);
@@ -580,9 +583,11 @@
     };
     c.save();
     c.globalCompositeOperation = "lighter";
-    drawLayer(1.65, `rgba(${outerRgb},0.55)`, 0.72);
-    drawLayer(1.0, "rgba(248,218,132,0.92)", 0.92);
-    drawLayer(0.45, "rgba(255,253,240,1)", 1.0);
+    // 7.8.3: normal blending with a crisp antique-gold edge and an ivory core, so the arc reads cleanly over the fighter
+    c.globalCompositeOperation = "source-over";
+    drawLayer(1.25, `rgba(${outerRgb},0.85)`, 0.8);
+    drawLayer(0.85, "rgba(246,212,124,0.95)", 0.95);
+    drawLayer(0.32, "rgba(255,252,236,1)", 1.0);
     c.restore();
   }
 
@@ -591,19 +596,22 @@
     if (alpha <= 0.01) return;
     c.save(); c.translate(x, y); c.rotate(rot);
     c.globalCompositeOperation = "lighter";
-    for (let i = 0; i < 8; i++) {
-      const an = (i / 8) * Math.PI * 2;
-      const major = i % 2 === 0;
-      const len = r * (major ? 1.0 : 0.56);
-      const wid = r * (major ? 0.13 : 0.075);
-      c.save(); c.rotate(an);
-      c.fillStyle = major ? `rgba(248,214,120,${0.88 * alpha})` : `rgba(255,252,235,${0.92 * alpha})`;
-      c.beginPath();
-      c.moveTo(0, -wid); c.lineTo(len, 0); c.lineTo(0, wid); c.lineTo(-wid * 0.4, 0);
-      c.closePath(); c.fill();
+    // 7.8.3: a crisp four-point antique-gold star with an emerald inner glint, open enough to keep the fighter visible
+    c.globalCompositeOperation = "source-over";
+    const star = (R, col, rot2) => {
+      c.save(); c.rotate(rot2); c.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const an = (i / 8) * Math.PI * 2 - Math.PI / 2, rr2 = i % 2 ? R * 0.2 : R;
+        const px = Math.cos(an) * rr2, py = Math.sin(an) * rr2;
+        if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+      }
+      c.closePath(); c.fillStyle = col; c.fill();
+      c.strokeStyle = "rgba(52,36,8," + (0.6 * alpha) + ")"; c.lineWidth = 1.2; c.stroke();
       c.restore();
-    }
-    glowC(c, 0, 0, r * 0.65, "255,248,220", alpha * 0.85);
+    };
+    star(r * 0.78, "rgba(244,204,104," + (0.92 * alpha) + ")", 0);
+    star(r * 0.46, "rgba(255,246,214," + (0.95 * alpha) + ")", 0);
+    star(r * 0.2, "rgba(120,222,156," + (0.9 * alpha) + ")", Math.PI / 4);
     c.restore();
   }
 
@@ -611,8 +619,8 @@
   function drawRuneCircle(c, x, y, rx, ry, rot, rgb, alpha) {
     if (alpha <= 0.01) return;
     c.save(); c.translate(x, y); c.scale(1, ry / rx);
-    c.globalCompositeOperation = "lighter";
-    c.strokeStyle = `rgba(${rgb},${0.82 * alpha})`; c.lineWidth = 2.4;
+    c.globalCompositeOperation = "source-over";
+    c.strokeStyle = `rgba(${rgb},${0.85 * alpha})`; c.lineWidth = 2.2;
     c.beginPath(); c.arc(0, 0, rx, 0, 7); c.stroke();
     c.strokeStyle = `rgba(255,246,214,${0.75 * alpha})`; c.lineWidth = 1.4;
     c.beginPath(); c.arc(0, 0, rx * 0.78, 0, 7); c.stroke();
@@ -749,7 +757,7 @@
       zig(c, x - 34, y - 140, x, y + 6, R, 7, 30); c.stroke();
       c.strokeStyle = `rgba(255,252,236,${0.95 * a})`; c.lineWidth = 1.8 * a;
       zig(c, x - 34, y - 140, x, y + 6, R, 7, 16); c.stroke();
-      glowC(c, x, y, 70, "150,242,188", 0.75 * a);
+      glowC(c, x, y, 56, "150,242,188", 0.42 * a);
     } else if (dt === "holy") {
       c.globalCompositeOperation = "lighter";
       const pg = c.createLinearGradient(x - 36, 0, x + 36, 0);
@@ -854,8 +862,12 @@
   }
 
   // ---------------- main battle scene player ----------------
-  B.play = function (info) {
+  // 7.8.3: figure sheets load lazily. If a fighter's painted sheet is still streaming in, wait briefly (max ~600 ms)
+  // so the scene bakes the painted miniature instead of the plain fallback sculpt.
+  const artPending = (U) => { try { const s = U && U.art && U.art(null); return !!s && s.art === false; } catch (e) { return false; } };
+  B.play = async function (info) {
     setup();
+    for (let i = 0; i < 12 && (artPending(info.a) || artPending(info.d)); i++) await new Promise((r) => setTimeout(r, 50));
     return new Promise((resolve) => {
       const spd = Math.max(0.5, info.speed || 1);
       size();
@@ -928,7 +940,7 @@
       const mistBands = scene.mist ? Array.from({ length: 6 }, (_, i) => { const R = rng(i * 13 + 1); return [R() * W, 185 + R() * 135, 130 + R() * 140, R()]; }) : null;
 
       const hx0 = DX - 26, hy0 = GY - 98;
-      const sparks = hit ? mkBurst(17, JL ? 16 : (crit ? 52 : 32), hx0, hy0, T.imp, { v: crit ? 13.5 : 9.8, r: 2.8, life: 500, streak: true, a0: -Math.PI * 1.15, spread: Math.PI * 1.65 }) : [];
+      const sparks = hit ? mkBurst(17, JL ? 8 : (crit ? 14 : 12), hx0, hy0, T.imp, { v: crit ? 13.5 : 9.8, r: 2.8, life: 500, streak: true, a0: -Math.PI * 1.15, spread: Math.PI * 1.65 }) : [];
       const chargeP = mkBurst(19, JL ? 6 : 14, AX + 18, GY - 90, T.wind - 200, { v: 3.4, r: 2.6, life: 250, a0: -Math.PI * 0.9, spread: Math.PI * 0.8, jx: 38, jy: 46, stagger: 80 });
       const ichorHit = hit && info.d.ichor ? mkBurst(23, JL ? 12 : (crit ? 36 : 22), hx0 + 10, hy0, T.imp, { v: crit ? 9.2 : 6.6, r: 3.6, life: 620, a0: -Math.PI * 1.1, spread: Math.PI * 1.5, jx: 18, jy: 22 }) : [];
       const gunSmoke = M === "gun" ? mkBurst(25, 14, AX + 74, GY - 142, T.imp - 100, { v: 3.2, r: 13, life: 580, a0: -Math.PI * 0.5, spread: Math.PI * 0.9, grow: 1.5, al: 0.42 }) : [];
@@ -995,7 +1007,7 @@
           c.save();
           for (const mb of mistBands) {
             const mx = ((mb[0] + now * (0.012 + mb[3] * 0.01)) % (W + 240)) - 120;
-            glowC(c, mx, mb[1], mb[2], "205,232,218", 0.22);
+            glowC(c, mx, mb[1], mb[2], "205,232,218", 0.10);
           }
           c.restore();
         }
@@ -1039,7 +1051,7 @@
         // Defender motion (crisp recoil + squash-stretch on hit, dodge sidestep + afterimage on miss, lift on heal)
         let dx = DX, dy = GY, drot = 0, dal = 1, white = false, dsx = 1, dsy = 1, dAir = 0;
         dsx -= idleBreath * 0.4; dsy += idleBreath * 0.8;
-        if (hit && t >= T.imp && t < T.imp + 75) white = true;
+        if (hit && t >= T.imp && t < T.imp + 45) white = true; // 7.8.3: shorter flash so the painted defender stays readable
         if (hit) {
           const k = seg(tAnim, T.imp, T.imp + 340);
           const rk = seg(tAnim, T.imp, T.imp + 130);
@@ -1125,8 +1137,8 @@
             c.strokeStyle = "rgba(255,252,236,0.92)"; c.lineWidth = 1.4;
             zig(c, bx0, by0, px, py, R, 6, 9); c.stroke();
             c.restore();
-            glowC(c, px, py, 32, spellRgb, 0.95);
-            glowC(c, px, py, 14, "255,252,238", 1.0);
+            glowC(c, px, py, 26, spellRgb, 0.8);
+            glowC(c, px, py, 10, "255,252,238", 0.8);
           } else if (M === "heal") {
             // Rising sanctuary motes arcing from healer to ally
             const bx0 = ax + 24, by0 = GY - 106, bx1 = DX, by1 = GY - 92;
@@ -1198,11 +1210,11 @@
           // Spell / acid / lob layered runic detonation rings
           if ((M === "spell" || M === "acid" || M === "lob") && e < 540) {
             const cols = M === "acid" ? ["150,236,110", "214,255,180", "120,210,90"] : [spellRgb, "246,214,126", "255,252,236"];
-            c.save(); c.globalCompositeOperation = "lighter";
+            c.save(); c.globalCompositeOperation = "source-over";
             for (let i = 0; i < 3; i++) {
               const rk = (e - i * 60) / 380; if (rk < 0 || rk > 1) continue;
               const rr3 = 16 + (crit ? 115 : 82) * eOut(rk);
-              c.strokeStyle = `rgba(${cols[i]},${0.88 * (1 - rk)})`; c.lineWidth = (4.5 - i) * (1 - rk) + 0.6;
+              c.strokeStyle = `rgba(${cols[i]},${0.8 * (1 - rk)})`; c.lineWidth = (3.2 - i * 0.7) * (1 - rk) + 0.6;
               c.beginPath(); c.arc(hx0 + 10, hy0, rr3, 0, 7); c.stroke();
             }
             c.restore();
@@ -1210,13 +1222,9 @@
           }
 
           // Clean 8-point diamond crit starburst + expanding shockwave
-          if (crit && e < 340) {
-            const ck = e / 340, fd = 1 - ck;
-            drawCritStarburst(c, hx0, hy0, 28 + 66 * eOut(ck), ck * 0.4, fd);
-            c.save(); c.globalCompositeOperation = "lighter";
-            c.strokeStyle = `rgba(255,242,192,${0.85 * fd})`; c.lineWidth = 4 * fd + 0.6;
-            c.beginPath(); c.arc(hx0, hy0, 20 + 96 * eOut(ck), 0, 7); c.stroke();
-            c.restore();
+          if (crit && e < 260) {
+            const ck = e / 260, fd = 1 - ck;
+            drawCritStarburst(c, hx0, hy0, 30 + 50 * eOut(ck), ck * 0.4, fd);
           }
 
           // Parry hexagonal ward & crossed-gold clang
@@ -1236,7 +1244,7 @@
             burst(c, psparks, t, "255,244,200", 0.28, true);
           }
 
-          burst(c, sparks, t, crit ? "255,248,216" : "248,218,136", 0.32, true);
+          burst(c, sparks, t, crit ? "250,222,140" : "240,206,120", 0.32, false);
           if (ichorHit.length) burst(c, ichorHit, t, "142,236,104", 0.26, false);
         }
 
@@ -1265,11 +1273,11 @@
           const fk = 1 - (t - T.imp) / 200;
           c.save(); c.setTransform(kScale, 0, 0, kScale, 0, 0);
           c.globalCompositeOperation = "lighter";
-          c.fillStyle = `rgba(255,240,192,${0.22 * fk})`;
+          c.fillStyle = `rgba(255,240,192,${0.08 * fk})`;
           c.fillRect(0, 0, W, H);
-          c.strokeStyle = `rgba(255,244,204,${0.32 * fk})`; c.lineWidth = 2;
-          for (let i = 0; i < 16; i++) {
-            const an = (i / 16) * Math.PI * 2 + 0.1;
+          c.strokeStyle = `rgba(255,244,204,${0.16 * fk})`; c.lineWidth = 1.5;
+          for (let i = 0; i < 10; i++) {
+            const an = (i / 10) * Math.PI * 2 + 0.1;
             c.beginPath();
             c.moveTo(W / 2 + Math.cos(an) * W * 0.34, H / 2 + Math.sin(an) * H * 0.34);
             c.lineTo(W / 2 + Math.cos(an) * W * 0.62, H / 2 + Math.sin(an) * H * 0.62);
@@ -1318,7 +1326,7 @@
         }
 
         // Sleek cinematic letterbox bars (top & bottom, widen slightly on Crits!)
-        const barBase = W < 700 ? 14 : 18;
+        const barBase = W < 700 ? 0 : 8; // 7.8.3: thinner bars; none on phone portrait so the arena gets the space
         const barIn = ease(seg(t, 0, T.in + 80));
         const barCrit = crit ? 8 * Math.sin(seg(t, T.imp - 100, T.imp + 520) * Math.PI) : 0;
         const bh = Math.round((barBase + barCrit) * barIn);
@@ -1327,7 +1335,7 @@
           c.fillRect(0, 0, W, bh);
           c.fillRect(0, H - bh, W, bh);
           c.fillStyle = "rgba(240,212,142,0.58)";
-          c.fillRect(0, bh - 1.2, W, 1.2);
+          c.fillRect(0, Math.max(0, bh - 1.2), W, 1.2);
           c.fillRect(0, H - bh, W, 1.2);
         }
 
@@ -1336,9 +1344,12 @@
           const dk = seg(t, T.imp, T.imp + 840);
           const pop = 1 - seg(t, T.imp, T.imp + 200);
           const tx = MIR ? W - DX : DX;
-          const baseY = clamp(GY - 178 - 22 * eOut(dk), bh + 54, H - 140);
+          const phone = W < 700;
           const txt = isHeal ? ("+" + info.dmg) : hit ? String(info.dmg) : info.kind === "fumble" ? "FUMBLE" : "MISS";
-          const fs = isHeal ? 52 * (1 + 0.35 * pop * pop) : hit ? (crit ? 66 : 52) * (1 + 0.45 * pop * pop) : 34;
+          // 7.8.3: big punchy numbers again (at least the pre-7.8.2 size), kept fully inside the frame
+          const fs = isHeal ? 58 * (1 + 0.35 * pop * pop) : hit ? (crit ? 84 : 62) * (1 + 0.5 * pop * pop) : 40;
+          const labH = (crit || (hit && info.parry)) ? (phone ? 40 : 44) : 0;
+          const baseY = clamp(GY - 172 - 22 * eOut(dk), bh + 8 + labH + fs * 0.5, H - 150);
           c.save();
           c.globalAlpha = 1 - seg(t, T.imp + 640, T.imp + 840) * 0.55;
           c.textAlign = "center"; c.textBaseline = "middle";
@@ -1351,15 +1362,17 @@
           else { tg.addColorStop(0, "#f5efde"); tg.addColorStop(1, "#c4baa0"); }
           c.fillStyle = tg; c.fillText(txt, tx, baseY);
 
-          // Crisp CRITICAL! / PARRIED ribbon tucked cleanly above the number (never clipped!)
+          // 7.8.3: big "Critical!" / "Parry!" lettering like before 7.8.2, safely below the top edge
           if (crit || (hit && info.parry)) {
-            const label = crit ? "CRITICAL!" : "PARRIED";
-            const ry = Math.max(bh + 20, baseY - fs * 0.58 - 10);
-            c.font = `700 ${W < 700 ? 15 : 17}px Cinzel, Georgia, serif`;
-            const rw = c.measureText(label).width + 26, rh = 24;
-            c.fillStyle = "rgba(8,20,13,0.92)"; rr(c, tx - rw / 2, ry - rh / 2, rw, rh, 6); c.fill();
-            c.strokeStyle = "#f4d786"; c.lineWidth = 1.6; rr(c, tx - rw / 2, ry - rh / 2, rw, rh, 6); c.stroke();
-            c.fillStyle = "#fff3c4"; c.fillText(label, tx, ry + 1);
+            const label = crit ? "Critical!" : "Parry!";
+            const lfs = (phone ? 34 : 38) * (1 + 0.2 * pop);
+            const ry = Math.max(bh + 6 + lfs * 0.55, baseY - fs * 0.5 - lfs * 0.62);
+            const ltx = clamp(tx, 120, W - 120);
+            c.font = `700 ${Math.round(lfs)}px Cinzel, Georgia, serif`;
+            c.lineWidth = 7; c.strokeStyle = "rgba(4,12,8,0.94)"; c.strokeText(label, ltx, ry);
+            const lg = c.createLinearGradient(0, ry - lfs / 2, 0, ry + lfs / 2);
+            lg.addColorStop(0, "#fff6d2"); lg.addColorStop(1, "#e2b04a");
+            c.fillStyle = lg; c.fillText(label, ltx, ry);
           }
           c.restore();
         }
