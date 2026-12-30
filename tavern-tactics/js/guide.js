@@ -23,6 +23,17 @@
 
   const PATCH_NOTES = [
     {
+      id: "u85", version: "7.8.4", date: "2026-12-30", title: "OT² 7.8.4: Painted Arenas Every Fight", tag: "Art",
+      summary: "Audited every battle arena, effect and figure. All 16 painted arenas, the battle effects and the painted figures hold the painterly standard, but a backdrop that was still loading could leave a fight on the old flat drawn scenery. That stand-in is now retired.",
+      bullets: [
+        "<b>No More Flat Drawn Scenery:</b> If a battle arena backdrop is still downloading, or fails to load, the scene now borrows another painted arena (one close in mood, such as the Meadow, Forest or Tavern) instead of the plain drawn hills, triangle pines and block ruins. If no painted arena has loaded at all, a small built-in copy of the painted Meadow stands in.",
+        "<b>Arenas Load Ahead:</b> Every painted arena, including the Last Call bayou, swamp, street, levee and junkyard, now streams in quietly in the background shortly after the game opens, and a battle scene waits a little longer for its own backdrop before it starts.",
+        "<b>Arena Audit:</b> Checked all 16 battle backdrops side by side with the Meadow, Mine, Tavern and the story backdrops, plus every battle effect and painted figure. None needed repainting.",
+        "Visual only. Rules stay OT² v23 / Last Call v19, and all saves remain compatible."
+      ],
+      lesson: "battle-cutscenes",
+    },
+    {
       id: "u84", version: "7.8.3", date: "2026-12-30", title: "OT² 7.8.3: Brighter, Clearer Battle Cutscenes", tag: "Art",
       summary: "Battle fight cutscenes are tuned after player feedback: brighter painted arenas, crisp gold-and-emerald hit and crit effects that keep the fighters visible, and big punchy Critical! lettering and damage numbers.",
       bullets: [
@@ -1174,17 +1185,17 @@
     icon: "act-sword",
     title: "Cinematic Battle Cutscenes",
     blurb: "Painted terrain arenas, weather lighting, rim-lit fighters, and crisp combat effects.",
-    added: "u84",
+    added: "u85",
     steps: [
       {
         title: "Painted Arenas & 3-Layer Parallax",
-        added: "u84",
-        body: "Every fight opens in a painted arena matching the hexes you stand on — including the sunlit <b>Meadow</b>, glowing <b>Emerald Crystal Mine</b> on Gold Mines, and lantern-lit <b>O'Neill's Tavern Courtyard</b> when battling at Taverns or buildings — with 3-layer parallax depth and volumetric light shafts.",
+        added: "u85",
+        body: "Every fight opens in a painted arena matching the hexes you stand on — including the sunlit <b>Meadow</b>, glowing <b>Emerald Crystal Mine</b> on Gold Mines, and lantern-lit <b>O'Neill's Tavern Courtyard</b> when battling at Taverns or buildings — with 3-layer parallax depth and volumetric light shafts. The game loads every painted arena in the background, and if one is ever still loading, the scene borrows another painted arena rather than showing plain drawn scenery.",
         tip: "Active Battlefield Weather (Tavern Mist, Emerald Storm, Moonlit Siege) shifts the lighting and atmosphere inside every combat scene too."
       },
       {
         title: "Crits, Parries, Spells & Quick Skip",
-        added: "u84",
+        added: "u85",
         body: "Watch for clean golden crescent slashes, glowing arrow and spell trails, rotating runic casting circles, and slow-mo <b>Critical!</b> gold stars. Since 7.8.3 the arenas are brighter, the hit effects are crisp antique gold and emerald, and the Critical! lettering and damage numbers are big and easy to read on a phone. Living troops dissolve into antique-gold spirit embers on defeat while undead and infected fall as emerald-green ichor.<br>• <b>Tap anywhere</b> (or press any key/button) to skip straight to the result.<br>• Adjust <b>Scene speed</b> or turn scenes off anytime under <b>Guide &amp; Settings</b>.",
         tip: "Battle scenes are 100% visual — your dice roll is already locked in, so skipping never changes the outcome."
       }
