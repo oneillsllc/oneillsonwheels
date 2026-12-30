@@ -1989,7 +1989,8 @@
       window.OnyxHub.render({ slSaved: slAnySaved(), STORY, FAC, MDEF, DIFF, HCL, HCLS, MAGE_ELEMS, DTN, foeText, storyFac, prog: p, myCls, myHeroElem, playSfx: (s) => Snd.play(s) });
     }
   }
-  function playScene(lines, title) {
+  function playScene(lines, title, meta) {
+    if (window.OnyxScene && window.OnyxScene.play) return window.OnyxScene.play(lines, title, meta);
     return new Promise((res) => {
       const sc = $("#scene"); if (!sc || !lines || !lines.length) { res(); return; }
       let i = 0;
@@ -2006,7 +2007,7 @@
     const c = STORY[f] && STORY[f].ch[i]; if (!c) return;
     const p = sprog();
     const hub = window.OnyxHub ? window.OnyxHub.prepareLaunch(f, i, { done: p[f] || 0, defCls: myCls(), defElem: myHeroElem() }) : null;
-    show(null); await playScene(c.pre, 'Chapter ' + (i + 1) + ' · ' + c.title);
+    show(null); await playScene(c.pre, 'Chapter ' + (i + 1) + ' · ' + c.title, { fac: f, foe: c.foe, m: c.m, chIdx: i, chTitle: c.title, storyName: STORY[f].name, phase: "pre" });
     stopWatch(); newMission(c.m, { fac: f, foe: c.foe, diff: c.diff, flip: !!c.flip, i, title: c.title, hub }); show(null); await boot(false);
     if (hub && window.OnyxHub) {
       const buffs = window.OnyxHub.buffSummaryList(hub);
@@ -2020,7 +2021,7 @@
     if (!G || !G.story) return;
     const f = G.story.f, i = G.story.i, c = STORY[f].ch[i];
     if (G.winner === "p") {
-      await playScene(c.post, i === STORY[f].ch.length - 1 ? (STORY[f].name + ' · The End') : ('Chapter ' + (i + 1) + ' · ' + c.title));
+      await playScene(c.post, i === STORY[f].ch.length - 1 ? (STORY[f].name + ' · The End') : ('Chapter ' + (i + 1) + ' · ' + c.title), { fac: f, foe: c.foe, m: i === STORY[f].ch.length - 1 ? "tavern" : c.m, chIdx: i, chTitle: c.title, storyName: STORY[f].name, phase: "post", finale: i === STORY[f].ch.length - 1 });
     }
     storyFac = f; renderStory(); show("story");
   }
@@ -4668,7 +4669,7 @@
   function ensureGameArt() {
     if (gameArtLoaded) return;
     gameArtLoaded = true;
-    Art.load({ tavern: "img/tavern-mini.webp?v=u81", flag: "img/oneills-flag-logo.webp?v=u81", smithy: "img/smithy-mini.webp?v=u81", cellar: "img/cellar-mini.webp?v=u81", momba: "img/momba-mini.webp?v=u81", ntav: "img/roadside-tavern-mini.webp?v=u81" });
+    Art.load({ tavern: "img/tavern-mini.webp?v=u82", flag: "img/oneills-flag-logo.webp?v=u82", smithy: "img/smithy-mini.webp?v=u82", cellar: "img/cellar-mini.webp?v=u82", momba: "img/momba-mini.webp?v=u82", ntav: "img/roadside-tavern-mini.webp?v=u82" });
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
@@ -6170,7 +6171,7 @@
       const isWrenUnit = !!(u.captive || /wren/i.test(uname(u)));
       const pKey = !G.lc && isWrenUnit ? "wren" : (!G.lc && u.type === "hero" ? (facOf(u.side) || "humans") : "");
       const img = pKey
-        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u81" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
+        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u82" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
         : (u.type === "heart" ? "" : tokenImg(u.side, u.type));
       const eqTitle = u.type === "hero" && mine && window.OnyxHall && OnyxHall.equippedTitle ? OnyxHall.equippedTitle() : "";
       h = `<div class="p-head">${img}<div><h3>${uname(u)}</h3>${eqTitle ? `<p class="sub hero-eq-title">⚜ ${eqTitle}</p>` : ""}<p class="sub role-line">${roleTxt(u)}${ownerPillHTML(u)}</p><p class="sub">${who}${status}${lvl}</p></div></div>${mine && !isBld(u) ? maLine(u) : ""}${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
@@ -8279,7 +8280,7 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u81", smithy: "img/smithy-mini.webp?v=u81", larder: "img/cellar-mini.webp?v=u81" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u82", smithy: "img/smithy-mini.webp?v=u82", larder: "img/cellar-mini.webp?v=u82" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================

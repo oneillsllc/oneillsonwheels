@@ -23,6 +23,18 @@
 
   const PATCH_NOTES = [
     {
+      id: "u82", version: "7.8.1", date: "2026-12-30", title: "OT² 7.8.1: Cinematic Story Cutscenes & Title Polish", tag: "Art",
+      summary: "Story Campaign cutscenes now play on a full-screen painted theatrical stage with location backdrops, expressive character portraits, atmospheric particles, typewriter dialogue, and polished Title hearth embers.",
+      bullets: [
+        "<b>6 Painted Story Backdrops:</b> Every campaign location — <b>The Millrace Ford</b>, <b>Hearthhill Beacon Pass</b>, <b>Lantern Isle</b>, <b>The Troll King's Cavern</b>, <b>The Mire of Lost Lanterns</b>, and <b>The Thornwood Maze</b> (plus <b>O'Neill's Tavern Hearth</b> for campaign finales) — now opens with a hand-painted emerald-and-gold backdrop with slow cinematic pan, drifting mist, and letterbox framing.",
+        "<b>16 Expressive Character Portraits:</b> All 8 faction leaders and their 8 companions now stand staged on the left and right of the scene, stepping forward with an antique-gold lantern highlight when speaking and dimming gently when listening.",
+        "<b>Chronicle Narrator &amp; Typewriter Dialogue:</b> Deluxe emerald-and-gold dialogue boxes feature raised speaker nameplates, chapter progress pips, smooth typewriter text (tap or press Space/Enter once to finish a line, again to advance), and a centered Chronicle mode for Narrator lines.",
+        "<b>Smooth on Phones &amp; Title Polish:</b> Lightweight fireflies, embers, and woodland pollen particles (zero shadowBlur, capped for phones, and honoring <b>prefers-reduced-motion</b>), plus gentle hearth embers and gilded button sheen on the 5-button Title screen.",
+        "Rules stay OT² v23 / Last Call v19. All existing saves remain 100% compatible.",
+      ],
+      lesson: "story-cutscenes",
+    },
+    {
       id: "u81", version: "7.8", date: "2026-12-30", title: "OT² 7.8: Grand Painted Board & Living Miniatures", tag: "Art",
       summary: "A full graphics leap for the hex board and every building and unit on it: 2× sharper painted ground and buildings, cobblestone roads, warm tavern lantern light, softer mist, and units with idle life and crisp highlights.",
       bullets: [
@@ -1129,6 +1141,28 @@
         added: "u76",
         body: "On <b>Grand Realm</b> and <b>Epic Realm</b>, the emerald-and-gold <b>Realm Map</b> opens automatically on the left, under the Ready and Save buttons, on a phone and the top-right corner on a wider screen (toggle anytime with the map button or <b>M</b>).<br>• <b>Tap or drag</b> anywhere on the Mini-Map to jump the camera straight there.<br>• Tap the <b>⌂ Home</b> button to snap right back to your Hero or Tavern.",
         tip: "Keep an eye on the glowing gold viewport rectangle and colored Tavern squares on the Mini-Map to spot rival advances across the board."
+      }
+    ]
+  });
+
+  TUTORIAL_LESSONS.push({
+    id: "story-cutscenes",
+    icon: "star",
+    title: "Cinematic Story Cutscenes",
+    blurb: "Painted backdrops, staged hero & companion portraits, and dialogue controls.",
+    added: "u82",
+    steps: [
+      {
+        title: "Painted Locations & Staged Characters",
+        added: "u82",
+        body: "Start any chapter in <b>Play Solo → Story Campaign</b> to enter the new full-screen cutscene stage. Each chapter opens on a painted backdrop matching the battlefield — from <b>The Millrace Ford</b> to <b>The Thornwood Maze</b> — with your faction's Hero and Companion staged left and right. Whoever is speaking steps forward in antique-gold lantern light while the other listens.",
+        tip: "All 8 factions have their own unique Hero and Companion portraits across 32 story chapters."
+      },
+      {
+        title: "Typewriter Controls & Skipping",
+        added: "u82",
+        body: "Dialogue reveals with a smooth typewriter cadence:<br>• <b>First tap / Space / Enter:</b> Instantly completes the current line if it is still typing.<br>• <b>Second tap / Next ›:</b> Advances to the next line or launches straight into battle.<br>• <b>Skip / Escape:</b> Smoothly fades out of the scene whenever you want to jump right onto the hex board.",
+        tip: "If your device has Reduced Motion enabled, cutscenes automatically disable camera pan, particles, and typewriter pacing."
       }
     ]
   });
