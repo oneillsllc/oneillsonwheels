@@ -23,6 +23,18 @@
 
   const PATCH_NOTES = [
     {
+      id: "u81", version: "7.8", date: "2026-12-30", title: "OT² 7.8: Grand Painted Board & Living Miniatures", tag: "Art",
+      summary: "A full graphics leap for the hex board and every building and unit on it: 2× sharper painted ground and buildings, cobblestone roads, warm tavern lantern light, softer mist, and units with idle life and crisp highlights.",
+      bullets: [
+        "<b>2× sharper painted terrain &amp; macro lighting:</b> Meadow grass, forest floors, rocky hills, and emerald-teal water now use high-detail 512×512 seamless painted tiles with baked sunlit clearings and shaded hollows so repeating patterns disappear.",
+        "<b>Grand painted buildings &amp; warm lantern glow:</b> O'Neill's Tavern, Barracks, Smithy, and Watchtower are repainted at twice the detail with glowing antique-gold windows, emerald-slate roofs, and warm amber lantern light spilling onto the grass.",
+        "<b>Lusher forests, cobblestone roads &amp; shimmering water:</b> Forests have fuller layered canopies with soft ground shadows underneath, roads are packed earth with worn flagstones, water sparkles with golden glints, and Fog of War fades into softer enchanted emerald mist.",
+        "<b>Living miniatures &amp; punchier highlights:</b> Standing troops gently breathe on the board, Heroes shimmer with a subtle gold aura, unit pedestals have deeper cast shadows and rim highlights so they pop off the grass, claimed mine/farm flags flutter in the breeze, and selection rings, move hexes, HP bars, and action pips are crisper on phones.",
+        "<b>Still fast on phones:</b> Static ground lighting and shadows are baked once into the cached board with zero <code>shadowBlur</code> in the draw loop. Rules stay OT² v23 / Last Call v19, saves and online rooms stay compatible, and the Title screen keeps its 5 buttons."
+      ],
+      lesson: "perks-weather", step: 3
+    },
+    {
       id: "u80", version: "7.7.3", date: "2026-12-29", title: "OT² 7.7.3: Heroes Stand on the Map", tag: "Art",
       summary: "Heroes on the map are full standing figures now, instead of a round portrait coin.",
       bullets: [
@@ -1083,6 +1095,12 @@
         added: "u74",
         body: "O'Neill's Tavern, Barracks, Smithy, Watchtower, the Last Call Workshop, and all 6 board Relics (<b>Sunforged Blade</b>, <b>Hawk-Eye Scope</b>, <b>Aegis Charm</b>, <b>Haste Draught</b>, <b>Trollblood Vial</b>, and <b>Wayfarer Lantern</b>) now appear as painted emerald-and-gold tabletop miniatures right on the hex board.",
         tip: "Claim dropped Relics with your Hero — especially with Forager's Favor for an instant +8 Gold bonus!"
+      },
+      {
+        title: "Grand Painted Board & Living Miniatures",
+        added: "u81",
+        body: "The hex board uses high-detail 512×512 seamless painted ground, fuller forests, worn cobblestone tavern roads, sparkling water, and warm lantern pools around your Tavern, Smithy, and Watchtower. Standing troops gently breathe on the map, claimed flags wave in the wind, and Heroes glow with an antique-gold aura.",
+        tip: "Want to save battery on an older phone? Toggle <b>Graphics: Reduced</b> in Guide &amp; Settings to pause idle animations while keeping all the painted art."
       }
     ]
   });

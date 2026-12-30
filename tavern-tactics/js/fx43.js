@@ -38,9 +38,15 @@
         if (o.lc) { c.strokeStyle = "rgba(196,224,200," + fa + ")"; c.lineWidth = 1.6;
         c.beginPath(); const P6 = T3.pts(W.x, W.y, W.r * (0.97 + 0.02 * Math.sin(t * 0.8 + h.v))); P6.forEach(([px, py], i) => (i ? c.lineTo(px, py) : c.moveTo(px, py))); c.closePath(); c.stroke(); }
       }
-      const gx = W.x - W.r * 0.3 + Math.sin(t * 0.7 + h.v) * W.r * 0.25, ga = 0.18 + 0.12 * Math.sin(t * 1.3 + h.v * 2); // a glint that wanders
-      const g = c.createRadialGradient(gx, W.y - W.r * k * 0.2, 0, gx, W.y - W.r * k * 0.2, W.r * 0.35); g.addColorStop(0, (o.lc ? "rgba(210,230,240," : "rgba(255,250,230,") + ga + ")"); g.addColorStop(1, "rgba(255,250,230,0)");
-      c.fillStyle = g; c.beginPath(); c.ellipse(gx, W.y - W.r * k * 0.2, W.r * 0.35, W.r * 0.35 * k * 0.4, 0, 0, 7); c.fill();
+      // 7.8: animated caustic sun-glint + tiny golden diamond sparkle on water
+      const gx = W.x - W.r * 0.28 + Math.sin(t * 0.7 + h.v) * W.r * 0.26, gy = W.y - W.r * k * 0.18 + Math.cos(t * 0.55 + h.v) * W.r * k * 0.1, ga = 0.22 + 0.16 * Math.sin(t * 1.3 + h.v * 2);
+      c.drawImage(spr(o.lc ? "204,234,236" : "255,248,214", 0.55, false), gx - W.r * 0.42, gy - W.r * 0.22, W.r * 0.84, W.r * 0.44);
+      const sp = Math.max(0, Math.sin(t * 2.4 + h.v * 3.1));
+      if (sp > 0.65) {
+        const sr = 2.2 * ((sp - 0.65) / 0.35);
+        c.fillStyle = o.lc ? "rgba(220,246,240,0.85)" : "rgba(255,250,224,0.92)";
+        c.beginPath(); c.moveTo(gx, gy - sr * 1.5); c.lineTo(gx + sr, gy); c.lineTo(gx, gy + sr * 1.5); c.lineTo(gx - sr, gy); c.closePath(); c.fill();
+      }
     }
     c.restore();
   };

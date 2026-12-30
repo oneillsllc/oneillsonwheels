@@ -4668,7 +4668,7 @@
   function ensureGameArt() {
     if (gameArtLoaded) return;
     gameArtLoaded = true;
-    Art.load({ tavern: "img/tavern-mini.webp?v=u80", flag: "img/oneills-flag-logo.webp?v=u80", smithy: "img/smithy-mini.webp?v=u80", cellar: "img/cellar-mini.webp?v=u80", momba: "img/momba-mini.webp?v=u80", ntav: "img/roadside-tavern-mini.webp?v=u80" });
+    Art.load({ tavern: "img/tavern-mini.webp?v=u81", flag: "img/oneills-flag-logo.webp?v=u81", smithy: "img/smithy-mini.webp?v=u81", cellar: "img/cellar-mini.webp?v=u81", momba: "img/momba-mini.webp?v=u81", ntav: "img/roadside-tavern-mini.webp?v=u81" });
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
@@ -4792,29 +4792,34 @@
     const x0 = x - w / 2, h = 5.5, fillW = w * clamp(f, 0, 1);
     ctx.save();
     ctx.fillStyle = "rgba(4,8,6,0.88)"; ctx.beginPath(); ctx.roundRect(x0 - 2, y - 2, w + 4, h + 4, 3.5); ctx.fill();
-    ctx.strokeStyle = "rgba(232,196,112,0.78)"; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.roundRect(x0 - 1, y - 1, w + 2, h + 2, 2.5); ctx.stroke();
-    ctx.fillStyle = "#121510"; ctx.beginPath(); ctx.roundRect(x0, y, w, h, 2); ctx.fill();
+    ctx.fillStyle = "rgba(4,10,6,0.78)"; ctx.beginPath(); ctx.roundRect(x0 - 1.8, y - 1.8, w + 3.6, h + 3.6, 3.2); ctx.fill();
+    ctx.strokeStyle = "rgba(240,210,132,0.88)"; ctx.lineWidth = 1.15; ctx.beginPath(); ctx.roundRect(x0 - 1, y - 1, w + 2, h + 2, 2.5); ctx.stroke();
+    ctx.fillStyle = "#0e1510"; ctx.beginPath(); ctx.roundRect(x0, y, w, h, 2); ctx.fill();
     if (fillW > 0.5) {
       ctx.fillStyle = (own && OWN_HP[own]) || HPC(f); ctx.beginPath(); ctx.roundRect(x0, y, fillW, h, 2); ctx.fill();
-      ctx.fillStyle = "rgba(255,250,232,0.34)"; ctx.fillRect(x0 + 1, y + 0.5, Math.max(0, fillW - 2), 1.6);
+      ctx.fillStyle = "rgba(255,252,236,0.42)"; ctx.fillRect(x0 + 1, y + 0.6, Math.max(0, fillW - 2), 1.7);
     }
     ctx.fillStyle = "rgba(4,8,6,0.52)"; for (let i = 1; i < 4; i++) ctx.fillRect(x0 + (w * i) / 4 - 0.5, y, 1, h);
+    ctx.fillStyle = "#f0d48e"; ctx.fillRect(x0 - 1.4, y + 0.5, 1.4, h - 1); ctx.fillRect(x0 + w, y + 0.5, 1.4, h - 1);
     ctx.restore();
   }
   const hexP = (c2, x, y, r) => (T3 ? T3.hexPath(c2, x, y, r) : Art.hexPath(c2, x, y, r));
   function hexOutline(x, y, r, fill, stroke, lw) { hexP(ctx, x, y, r); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 2; ctx.stroke(); } }
-  function pennant(x, y, side) {
+  function pennant(x, y, side, now) {
     const px = x + R * 0.42, py = y - R * 0.62;
-    ctx.strokeStyle = "rgba(0,0,0,0.6)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(px + 1, py + 2); ctx.lineTo(px + 1, py + 22); ctx.stroke();
-    const tm = team(side); // 7.7.1: 7.6 dropped this line, so every claimed mine/farm pennant threw and aborted the frame before later rows (the enemy base) were drawn
-    ctx.strokeStyle = side === "q" ? "#9fd4ff" : side === "e" ? "#d8b4fe" : "#e2c06e"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py + 20); ctx.stroke();
-    const g = ctx.createLinearGradient(px, py, px + 14, py + 10);
+    const wave = (!J || J.on()) ? Math.sin((now || 0) / 340 + x * 0.05 + y * 0.04) * 2.2 : 0;
+    ctx.strokeStyle = "rgba(0,0,0,0.58)"; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.moveTo(px + 1.2, py + 2); ctx.lineTo(px + 1.2, py + 22); ctx.stroke();
+    const tm = team(side); // 7.7.1: keep team(side) defined so claimed mine/farm pennants never abort later rows
+    ctx.strokeStyle = side === "q" ? "#9fd4ff" : side === "e" ? "#d8b4fe" : "#e6c674"; ctx.lineWidth = 1.7; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py + 20); ctx.stroke();
+    const g = ctx.createLinearGradient(px, py, px + 16, py + 10);
     if (side === "q") { g.addColorStop(0, "#70bfff"); g.addColorStop(1, "#1d4fa8"); }
     else if (side === "e") { g.addColorStop(0, "#c084fc"); g.addColorStop(1, "#4c1d95"); }
     else if (side === "f") { g.addColorStop(0, "#f3cf68"); g.addColorStop(1, "#8c5a10"); }
-    else { g.addColorStop(0, "#34d399"); g.addColorStop(1, "#0e5a38"); }
-    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + 15, py + 4); ctx.lineTo(px, py + 9); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = tm === "p" ? "rgba(240,212,142,0.8)" : "rgba(220,212,230,0.7)"; ctx.lineWidth = 0.8; ctx.stroke();
+    else { g.addColorStop(0, "#4ade80"); g.addColorStop(1, "#0e5a38"); }
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.quadraticCurveTo(px + 8, py + 1.5 + wave * 0.5, px + 16, py + 4 + wave); ctx.quadraticCurveTo(px + 8, py + 7.5 + wave * 0.4, px, py + 10); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = tm === "p" ? "rgba(246,220,152,0.88)" : "rgba(226,216,240,0.78)"; ctx.lineWidth = 0.9; ctx.stroke();
+    ctx.fillStyle = "#fff0be"; ctx.beginPath(); ctx.arc(px, py - 0.8, 1.8, 0, 7); ctx.fill();
   }
   // action pips: a boot (move left) and a sword, bow or staff (action left) at the token's lower corners; dim once used
   const PIPG = {
@@ -4827,9 +4832,11 @@
   const actKind = (u) => (u.type === "forager" || u.type === "cart" ? "sack" : ub(u.side, u.type).magic ? "staff" : st(u).rng > 1 ? "bow" : "sword");
   function pip(x, y, g, on, k) {
     ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-    ctx.beginPath(); ctx.arc(0, 0, 7.6, 0, 7); ctx.fillStyle = on ? "#0f1c14" : "rgba(15,22,18,0.78)"; ctx.fill();
-    ctx.lineWidth = on ? 1.6 : 1.1; ctx.strokeStyle = on ? "#f0d48e" : "rgba(150,142,118,0.55)"; ctx.stroke();
-    ctx.fillStyle = ctx.strokeStyle = on ? "#fff0c0" : "rgba(176,168,140,0.42)";
+    ctx.beginPath(); ctx.arc(0.8, 1.2, 7.8, 0, 7); ctx.fillStyle = "rgba(2,8,4,0.55)"; ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, 7.2, 0, 7); ctx.fillStyle = on ? "#0b2418" : "rgba(12,20,15,0.72)"; ctx.fill();
+    ctx.lineWidth = on ? 1.55 : 1.0; ctx.strokeStyle = on ? "#e8c46a" : "rgba(148,142,120,0.48)"; ctx.stroke();
+    if (on) { ctx.beginPath(); ctx.arc(0, -0.3, 5.7, Math.PI * 1.1, Math.PI * 1.9); ctx.lineWidth = 0.7; ctx.strokeStyle = "rgba(255,248,216,0.42)"; ctx.stroke(); }
+    ctx.fillStyle = ctx.strokeStyle = on ? "#fff4ce" : "rgba(176,168,140,0.42)";
     PIPG[g](ctx);
     ctx.restore();
   }
@@ -4924,9 +4931,9 @@
     if (!shadowSpr) { shadowSpr = Art.mk(64, 64); const s = shadowSpr.getContext("2d"), g = s.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "rgba(0,0,0,0.62)"); g.addColorStop(0.55, "rgba(0,0,0,0.3)"); g.addColorStop(1, "rgba(0,0,0,0)"); s.fillStyle = g; s.fillRect(0, 0, 64, 64); }
     const big = u.type === "heart" ? 1.9 : isCamp(u) ? 1.5 : u.type === "barracks" ? 1.75 : UT[u.type] && UT[u.type].tt ? 1.45 : u.type === "wall" ? 1.6 : u.type === "watch" ? 1.2 : figR(u) / 21;
     const w = 46 * big, h = 20 * big;
-    // directional: thrown to the lower right, away from the warm top-left light
-    ctx.drawImage(shadowSpr, x - w / 2 + 6 * big, y - h / 2 + 3 * big, w, h);
-    ctx.drawImage(shadowSpr, x - w * 0.36, y - h * 0.36, w * 0.72, h * 0.72);
+    // 7.8: directional sun-cast shadow + deeper AO contact shadow anchoring miniatures & buildings to the meadow
+    ctx.drawImage(shadowSpr, x - w * 0.56 + 7.5 * big, y - h * 0.48 + 3.8 * big, w * 1.18, h * 1.12);
+    ctx.drawImage(shadowSpr, x - w * 0.4, y - h * 0.38, w * 0.8, h * 0.76);
   }
   // 4.3: a team-coloured rim round every piece's base (emerald, lilac, teal or ivory: never red) and a gold chevron
   // on the rim pointing the way the piece faces, so facing reads even zoomed right out
@@ -5228,10 +5235,12 @@
         if (t.owner) {
           ovAt(c, r, () => {
             const p = center(c, r);
-            hexOutline(p.x, p.y, R - 4, null, "rgba(0,0,0,0.6)", 4.5);
-            hexOutline(p.x, p.y, R - 4, null, ownCol(t.owner), 2.4);
+            const tint = t.owner === "q" ? "rgba(64,148,238,0.11)" : t.owner === "e" ? "rgba(168,108,240,0.11)" : t.owner === "f" ? "rgba(236,192,84,0.11)" : "rgba(68,196,128,0.11)";
+            hexOutline(p.x, p.y, R - 4, tint, "rgba(6,14,9,0.56)", 4.2);
+            hexOutline(p.x, p.y, R - 4, null, ownCol(t.owner), 1.9);
+            hexOutline(p.x, p.y, R - 6.8, null, "rgba(255,248,218,0.28)", 0.9);
           });
-          LATE[r].push(() => { const p = center(c, r); pennant(p.x, p.y, t.owner); });
+          LATE[r].push(() => { const p = center(c, r); pennant(p.x, p.y, t.owner, now); });
         }
         if (rv19() && t.tav) ovAt(c, r, () => drawNeutralTav(t, now));
         if (t.t === "r" && t.searched) ovAt(c, r, () => { const p = center(c, r); ctx.fillStyle = "rgba(0,0,0,0.35)"; hexP(ctx, p.x, p.y, R - 4); ctx.fill(); });
@@ -5300,7 +5309,7 @@
       });
     }
     const myTurn = G.side === me() && !G.busy;
-    if (sel && reachInfo && myTurn) for (const [k] of reachInfo.res) { const c = k % COLS, r = (k / COLS) | 0; ovAt(c, r, () => { const p = center(c, r); hexOutline(p.x, p.y, R - 4, "rgba(240,212,142,0.34)", "rgba(0,0,0,0.5)", 4.5); hexOutline(p.x, p.y, R - 4, null, "rgba(255,236,170,0.98)", 2.4); }); }
+    if (sel && reachInfo && myTurn) for (const [k] of reachInfo.res) { const c = k % COLS, r = (k / COLS) | 0; ovAt(c, r, () => { const p = center(c, r); hexOutline(p.x, p.y, R - 4, `rgba(116,220,156,${0.18 + 0.08 * pulse})`, "rgba(6,16,10,0.52)", 4.2); hexOutline(p.x, p.y, R - 4, null, `rgba(246,222,148,${0.82 + 0.16 * pulse})`, 2.2); hexOutline(p.x, p.y, R - 7.5, null, "rgba(164,244,194,0.48)", 1.0); }); }
     const tgts = sel && isMine(sel) && !sel.acted && myTurn && UT[sel.type].atk && !isBld(sel) ? (mode && mode.kind === "hab" ? (habFoes(sel, mode.ab) ? habTargets(sel, mode.ab) : []) : mode && mode.kind === "uab" ? uabTargets(sel, mode.ab) : targetsFrom(sel)) : [];
     const list = G.units.filter((u) => unitSeen(u)).sort((a, b) => a.r - b.r || a.c - b.c || (a.tw ? 1 : 0) - (b.tw ? 1 : 0));
     // rules v15: a hidden rogue shows as a faint ghost to its own side
@@ -5312,10 +5321,33 @@
       try { drawU0(u); ownerBadge(u, x, y); } finally { ctx.restore(); }
     };
     const drawU0 = (u) => {
-      const base = center(u.c, u.r), x = u.ax !== undefined ? u.ax : base.x, y = (u.ay !== undefined ? u.ay : base.y) - (u.tw && u.ay === undefined ? 38 : 0);
-      contactShadow(u, x, y);
-      if (u === sel) stampGlow(x, y, R, R * KZ, [[0, "rgba(240,212,142,1)"], [1, "rgba(240,212,142,0)"]], 4 / R, 0.3 + 0.2 * pulse);
-      if (!isBld(u) && !isCamp(u)) teamRim(u, x, y);
+      const base = center(u.c, u.r), x = u.ax !== undefined ? u.ax : base.x;
+      const anim = u.ax !== undefined || u.ay !== undefined;
+      const bob = (!anim && !isBld(u) && !isCamp(u) && (!J || J.on())) ? Math.sin(now / 620 + u.id * 1.9) * 1.15 : 0;
+      const y = (u.ay !== undefined ? u.ay : base.y) - (u.tw && u.ay === undefined ? 38 : 0) + bob;
+      contactShadow(u, x, y - bob);
+      if (u === sel) {
+        // 7.8: punchy rotating antique-gold + emerald selection medallion (zero shadowBlur)
+        stampGlow(x, y - bob, R * 1.18, R * 1.18 * KZ, [[0, "rgba(246,220,148,1)"], [0.55, "rgba(116,228,162,0.45)"], [1, "rgba(240,212,142,0)"]], 4 / R, 0.36 + 0.22 * pulse);
+        ctx.save();
+        const rot = (now / 1200) % 6.283, sr = R * 0.78;
+        ctx.strokeStyle = `rgba(255,244,198,${0.75 + 0.22 * pulse})`; ctx.lineWidth = 2.2;
+        ctx.setLineDash([8, 5]); ctx.beginPath(); ctx.ellipse(x, y - bob + 1.5, sr, sr * 0.6, 0, rot, rot + 6.283); ctx.stroke(); ctx.setLineDash([]);
+        ctx.restore();
+      }
+      if (!isBld(u) && !isCamp(u)) {
+        teamRim(u, x, y - bob);
+        // 7.8: subtle shimmering antique-gold ground aura + orbiting motes for Heroes
+        if (u.type === "hero" && (!J || J.on())) {
+          stampGlow(x, y - bob, R * 0.92, R * 0.62, [[0, "rgba(246,218,136,0.9)"], [0.6, "rgba(108,224,158,0.35)"], [1, "rgba(246,218,136,0)"]], 4 / R, 0.22 + 0.12 * pulse);
+          for (let mi = 0; mi < 2; mi++) {
+            const ma = now / 900 + u.id + mi * Math.PI;
+            const mx = x + Math.cos(ma) * R * 0.64, my = y - 14 + Math.sin(ma) * R * 0.22 - (mi ? 8 : 0);
+            ctx.fillStyle = mi ? "rgba(156,246,192,0.82)" : "rgba(255,244,198,0.88)";
+            ctx.beginPath(); ctx.arc(mx, my, 1.8, 0, 7); ctx.fill();
+          }
+        }
+      }
       if (u.cl) venomRim(x, y, now);
       if (u.nac) nacAura(x, y, now);
       if (G.lc && lcPiece(u, x, y)) return;
@@ -5323,7 +5355,9 @@
         const pTav = !G.lc && T3 && T3.propImg && T3.propImg("tavern");
         const pKeep = !G.lc && T3 && T3.propImg && T3.propImg("keep");
         if (team(u.side) === "p") {
-          stampGlow(x, y - 6, R * 1.5, R * 1.5, [[0, "rgba(60,170,105,1)"], [1, "rgba(60,170,105,0)"]], 4 / (R * 1.5), 0.26 + 0.14 * pulse);
+          const flk = 0.88 + 0.12 * Math.sin(now / 180 + u.id);
+          stampGlow(x, y + R * 0.08, R * 1.75, R * 1.25, [[0, "rgba(255,222,128,1)"], [0.45, "rgba(232,188,88,0.42)"], [1, "rgba(232,188,88,0)"]], 4 / (R * 1.75), 0.34 * flk);
+          stampGlow(x, y - 6, R * 1.45, R * 1.45, [[0, "rgba(60,185,116,1)"], [1, "rgba(60,185,116,0)"]], 4 / (R * 1.45), 0.22 + 0.1 * pulse);
           if (window.OnyxFigs && OnyxFigs.drawBuilding && OnyxFigs.drawBuilding(ctx, "tavern", x, y + R * 0.34, R * 2.2)) {
             /* 7.5 painted O'Neill's Tavern miniature */
           } else if (pTav) {
@@ -5387,6 +5421,7 @@
         return;
       }
       if (u.type === "momba" && Art.images.momba) { mombaPiece(u, x, y, isMine(u) && G.side === me() && !G.over ? uState(u) : null); return; }
+      if (u.type === "smithy" && !G.lc) stampGlow(x, y + R * 0.08, R * 1.25, R * 0.88, [[0, "rgba(255,220,118,1)"], [0.55, "rgba(238,184,78,0.35)"], [1, "rgba(238,184,78,0)"]], 4 / (R * 1.25), 0.26 + 0.08 * Math.sin(now / 160 + u.id));
       if (u.type === "smithy" && window.OnyxFigs && OnyxFigs.drawBuilding && OnyxFigs.drawBuilding(ctx, G.lc ? "workshop" : "smithy", x, y + R * 0.34, R * 2.0)) {
         if (u.hp < u.mhp || u === sel) hpBar(x, y + R * 0.6, 40, u.hp / u.mhp, ownerSide(u));
         return;
@@ -6135,7 +6170,7 @@
       const isWrenUnit = !!(u.captive || /wren/i.test(uname(u)));
       const pKey = !G.lc && isWrenUnit ? "wren" : (!G.lc && u.type === "hero" ? (facOf(u.side) || "humans") : "");
       const img = pKey
-        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u80" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
+        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u81" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
         : (u.type === "heart" ? "" : tokenImg(u.side, u.type));
       const eqTitle = u.type === "hero" && mine && window.OnyxHall && OnyxHall.equippedTitle ? OnyxHall.equippedTitle() : "";
       h = `<div class="p-head">${img}<div><h3>${uname(u)}</h3>${eqTitle ? `<p class="sub hero-eq-title">⚜ ${eqTitle}</p>` : ""}<p class="sub role-line">${roleTxt(u)}${ownerPillHTML(u)}</p><p class="sub">${who}${status}${lvl}</p></div></div>${mine && !isBld(u) ? maLine(u) : ""}${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
@@ -8244,7 +8279,7 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u80", smithy: "img/smithy-mini.webp?v=u80", larder: "img/cellar-mini.webp?v=u80" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u81", smithy: "img/smithy-mini.webp?v=u81", larder: "img/cellar-mini.webp?v=u81" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================
@@ -9916,7 +9951,12 @@
       get dims() { return { COLS, ROWS, WW, WH }; }, get sel() { return sel; }, get mode() { return mode; }, tapScreen: (x, y) => tap(x, y), boot,
       setAuto(v) { autoplayP = !!v; if (v && G && G.side === me() && !G.busy) autoTurn(); },
       tapHex(c, r) { if (R3()) return tap(0, 0, { c, r }); const p = center(c, r), s = toScreen(p.x, p.y); return tap(s.x, s.y); },
-      revealAll() { for (let i = 0; i < vis.length; i++) { vis[i] = 1; G.explored[i] = 1; } fogDirty = true; },
+      benchDraw(t) {
+      const prevRaf = window.requestAnimationFrame;
+      window.requestAnimationFrame = () => 0;
+      try { frame(t || performance.now()); } finally { window.requestAnimationFrame = prevRaf; }
+    },
+    revealAll() { for (let i = 0; i < vis.length; i++) { vis[i] = 1; G.explored[i] = 1; } fogDirty = true; },
       pick: (x, y) => pick(x, y), toWorld, flatC, elevOf, heal, floatText,
       screenOf(c, r) { const p = center(c, r); return toScreen(p.x, p.y); },
       focusHex(c, r) { const p = center(c, r); camTween(p.x, p.y); },

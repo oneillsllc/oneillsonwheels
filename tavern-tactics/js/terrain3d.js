@@ -582,7 +582,7 @@
     const im = new Image(); im.decoding = "async";
     im.onload = () => { LATL.img = im; LATL.ok = true; for (const k in PROP) delete PROP[k]; fireTileReady(); };
     im.onerror = () => { LATL.busy = false; };
-    im.src = "img/lc-terrain-props.webp?v=u80";
+    im.src = "img/lc-terrain-props.webp?v=u81";
   }
   let atlBusy = false;
   function loadOt2Atlas() {
@@ -590,7 +590,7 @@
     const im = new Image(); im.decoding = "async";
     im.onload = () => { ATL.img = im; ATL.ok = true; for (const k in PROP) delete PROP[k]; for (const k in CAMP) delete CAMP[k]; fireTileReady(); };
     im.onerror = () => { atlBusy = false; };
-    im.src = "img/terrain-props.webp?v=u80";
+    im.src = "img/terrain-props.webp?v=u81";
   }
   // 7.0: Painted tabletop board prop sprites (lazy WebP with transparent alpha, 0% red)
   const PROP_IM = {}, PROP_BUSY = {}, PROP_KEYS = ["tavern", "mine", "keep", "shrine", "forest"];
@@ -603,7 +603,7 @@
       const im = new Image(); im.decoding = "async";
       im.onload = () => { PROP_IM[n] = im; PROP_REV++; for (const k in PROP) delete PROP[k]; fireTileReady(); };
       im.onerror = () => { PROP_BUSY[n] = false; };
-      im.src = "img/props/" + n + ".webp?v=u80";
+      im.src = "img/props/" + n + ".webp?v=u81";
     }
   }
   T3.propImg = function (name) {
@@ -637,10 +637,15 @@
     if (t === "G") return { back: [P("mine", 0.04, 0.24, 1.72)], front: [], gold: 1 };
     if (t === "p") return { back: [P("farm", -0.12, 0.06, 1.4)], front: [] };
     if (t === "r") return { back: [P("ruins", 0.04, 0.16, 1.45)], front: [] };
-    if (t === "f") { // clumps hug the rim so a piece in the middle of the wood stays in view
-      const a = v % 3, back = [P("pines", 0.02, -0.6, 0.58), P(a === 1 ? "oak" : "pines", -0.5, -0.32, 0.74), P(a === 2 ? "oak" : "mixed", 0.5, -0.36, 0.8)];
+    if (t === "f") { // 7.8: lusher, layered emerald woodland canopy hugging the rim so units standing inside stay clear
+      const a = v % 3, back = [
+        P("pines", 0.04, -0.64, 0.74),
+        P(a === 1 ? "oak" : "pines", -0.54, -0.34, 0.92),
+        P(a === 2 ? "oak" : "mixed", 0.52, -0.38, 0.96),
+        P(a === 0 ? "mixed" : "pines", -0.18, -0.54, 0.68)
+      ];
       if (v % 2) back.reverse();
-      return { back, front: [P("pines", -0.68, 0.46, 0.46), P(a ? "mixed" : "oak", 0.7, 0.42, 0.44)] };
+      return { back, front: [P("pines", -0.72, 0.48, 0.56), P(a ? "mixed" : "oak", 0.72, 0.44, 0.54)] };
     }
     return null;
   }
@@ -708,8 +713,15 @@
   // ground shadows thrown by props (baked into the board so pieces stand on top of them)
   function propShadows(ctx, t, v, x, y, R) {
     const r = R - 1.3, pp = (LCT ? LATL.ok : ATL.ok) && painted(t, v);
-    if (pp) { // soft contact shadow under each painted base, thrown to the lower right
-      for (const q of [...pp.back, ...pp.front]) { const w = q.w * R, n = q.n.startsWith("L:") ? LATL.idx[q.n.slice(2)] : ATL.idx[q.n]; if (!n) continue; const h = w * n[3] / n[2]; groundShadow(ctx, x + q.x * R + w * 0.16, y + q.y * R - h * 0.08, w * (t === "f" ? 0.62 : 0.66), w * 0.22, t === "f" ? 0.5 : 0.55); }
+    if (pp) { // 7.8: soft baked ambient occlusion + directional sun-cast shadow under every painted prop
+      if (t === "f") groundShadow(ctx, x, y + R * 0.04, R * 0.94, R * 0.52, 0.34);
+      for (const q of [...pp.back, ...pp.front]) {
+        const w = q.w * R, n = q.n.startsWith("L:") ? LATL.idx[q.n.slice(2)] : ATL.idx[q.n]; if (!n) continue; const h = w * n[3] / n[2];
+        // tight dark AO directly beneath the prop foot
+        groundShadow(ctx, x + q.x * R + w * 0.04, y + q.y * R - h * 0.06, w * 0.52, w * 0.18, t === "f" ? 0.56 : 0.62);
+        // softer directional shadow cast down-right away from warm top-left sun
+        groundShadow(ctx, x + q.x * R + w * 0.22, y + q.y * R - h * 0.04, w * (t === "f" ? 0.68 : 0.74), w * 0.25, t === "f" ? 0.42 : 0.46);
+      }
       return;
     }
     if (t === "f") { const L = forestTrees(R, v); for (const tr of [...L.back, ...L.front]) groundShadow(ctx, x + tr.x + tr.s * 0.5, y + tr.y + 1.5, tr.s * 0.75, tr.s * 0.28, 0.5); }
@@ -754,17 +766,23 @@
       all(); ctx.setLineDash([R * 0.17, R * 0.21]); ctx.strokeStyle = "rgba(222,190,104,0.52)"; ctx.lineWidth = R * 0.028; ctx.stroke(); ctx.setLineDash([]);
       ctx.restore(); return;
     }
-    // 5.4: warm hand-painted packed-earth & cobblestone road with soft grass edge
-    for (const [col, w] of [["rgba(36,58,28,0.16)", 0.40], ["rgba(52,74,34,0.14)", 0.32], ["rgba(112,98,62,0.40)", 0.22], ["rgba(168,150,100,0.22)", 0.10]]) { all(); ctx.strokeStyle = col; ctx.lineWidth = R * w; ctx.stroke(); } // 7.7: mossy feathered road edge melts into the meadow
-    // cobbles and wheel ruts sampled along each ribbon
+    // 7.8: rich painted tavern trade road — mossy recessed verge, warm sunlit packed earth & worn flagstones
+    for (const [col, w] of [["rgba(24,44,18,0.24)", 0.46], ["rgba(48,68,30,0.22)", 0.36], ["rgba(116,98,60,0.56)", 0.25], ["rgba(176,154,104,0.36)", 0.15], ["rgba(218,198,142,0.20)", 0.07]]) { all(); ctx.strokeStyle = col; ctx.lineWidth = R * w; ctx.stroke(); }
+    // worn flagstones, sunlit pebbles & grassy verge tufts along each road
     for (let li = 0; li < L.length; li++) {
       const P = L[li]; reseed(li * 131 + P.length * 17 + Math.round(P[0][0]));
       for (let i = 0; i < P.length - 1; i++) {
         const [ax, ay] = P[i], [bx, by] = P[i + 1], len = Math.hypot(bx - ax, by - ay), nx = -(by - ay) / (len || 1), ny = (bx - ax) / (len || 1);
-        for (let s = 0; s < len; s += 5) {
-          const f = s / len, x = lerp(ax, bx, f), y = lerp(ay, by, f), o = (rnd() - 0.5) * R * 0.22;
-          if (rnd() < 0.45) { const px = x + nx * o, py = y + ny * o * K, w = 1.2 + rnd() * 1.6; ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.beginPath(); ctx.ellipse(px + 0.6, py + 0.7, w, w * 0.6, 0, 0, 7); ctx.fill(); ctx.fillStyle = rnd() < 0.5 ? "rgba(190,178,146,0.75)" : "rgba(128,116,92,0.75)"; ctx.beginPath(); ctx.ellipse(px, py, w, w * 0.62, 0, 0, 7); ctx.fill(); }
-          if (rnd() < 0.2) { ctx.fillStyle = "rgba(86,120,58,0.5)"; ctx.beginPath(); ctx.arc(x + nx * R * 0.14 * (rnd() < 0.5 ? -1 : 1), y, 1.1, 0, 7); ctx.fill(); }
+        for (let s = 0; s < len; s += 4.2) {
+          const f = s / len, x = lerp(ax, bx, f), y = lerp(ay, by, f), o = (rnd() - 0.5) * R * 0.24;
+          if (rnd() < 0.58) {
+            const px = x + nx * o, py = y + ny * o * K, w = 1.4 + rnd() * 2.1;
+            ctx.fillStyle = "rgba(18,22,12,0.34)"; ctx.beginPath(); ctx.ellipse(px + 0.7, py + 0.8, w, w * 0.62, 0, 0, 7); ctx.fill();
+            ctx.fillStyle = rnd() < 0.45 ? "rgba(208,194,154,0.82)" : rnd() < 0.75 ? "rgba(164,150,116,0.78)" : "rgba(122,112,86,0.76)";
+            ctx.beginPath(); ctx.ellipse(px, py, w, w * 0.62, 0, 0, 7); ctx.fill();
+            ctx.fillStyle = "rgba(248,240,210,0.35)"; ctx.beginPath(); ctx.ellipse(px - w * 0.2, py - w * 0.16, w * 0.45, w * 0.26, 0, 0, 7); ctx.fill();
+          }
+          if (rnd() < 0.28) { ctx.fillStyle = rnd() < 0.5 ? "rgba(74,116,48,0.58)" : "rgba(124,158,66,0.48)"; ctx.beginPath(); ctx.arc(x + nx * R * (0.15 + rnd() * 0.05) * (rnd() < 0.5 ? -1 : 1), y, 1.3 + rnd() * 0.9, 0, 7); ctx.fill(); }
         }
       }
     }
@@ -815,6 +833,22 @@
         s.ox = bw / 2; s.oy = R * K + 3; s.w = bw; s.h = bh; bodies[h.c + "," + h.r] = s;
       }
     }
+    if (!LCT) {
+      // 7.8: bake organic macro sunlit clearings & cool emerald hollows across the whole board so tiling vanishes (0 ms per frame)
+      ctx.save();
+      reseed(hexes.length * 37 + Math.round(W));
+      for (let i = 0; i < Math.max(10, Math.round(hexes.length / 18)); i++) {
+        const h0 = hexes[(rnd() * hexes.length) | 0];
+        if (!h0 || h0.t === "w" || h0.t === "d") continue;
+        const rad = R * (2.6 + rnd() * 2.8);
+        const warm = rnd() < 0.56;
+        const g = ctx.createRadialGradient(h0.x, h0.y, rad * 0.08, h0.x, h0.y, rad);
+        if (warm) { g.addColorStop(0, "rgba(232,216,120,0.11)"); g.addColorStop(0.55, "rgba(166,196,86,0.06)"); g.addColorStop(1, "rgba(166,196,86,0)"); }
+        else { g.addColorStop(0, "rgba(10,42,26,0.13)"); g.addColorStop(0.55, "rgba(16,52,32,0.06)"); g.addColorStop(1, "rgba(16,52,32,0)"); }
+        ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(h0.x, h0.y, rad, rad * K, 0, 0, 7); ctx.fill();
+      }
+      ctx.restore();
+    }
     trails(ctx, B.trails || [], R, hexes);
     return { img: c, pad, bodies };
   };
@@ -828,17 +862,19 @@
     const cx = W / 2, cy = H * 0.55;
     x.save(); x.filter = "blur(" + (kind ? 6 : 4) * sc + "px)";
     // a soft hex that also drapes the cliff face below
-    x.fillStyle = kind ? "rgba(7,10,11,0.95)" : "rgba(8,14,20,0.5)";
-    const rr = kind ? R * 1.14 : R * 1.02;
+    // 7.8: softer deep forest-emerald enchanted mist instead of stark flat black
+    x.fillStyle = kind ? "rgba(7,16,13,0.91)" : "rgba(10,22,19,0.46)";
+    const rr = kind ? R * 1.15 : R * 1.03;
     path(x, pts(cx, cy, rr)); x.fill();
     x.fillRect(cx - rr * SQ3 / 2 * 0.98, cy, rr * SQ3 * 0.98, R * K + SLAB + (kind ? 14 : 4));
     x.restore();
-    if (typeof x.filter !== "string" || x.filter === "none") { /* no canvas filter: hard-edged fallback already drawn */ }
-    // drifting mist puffs
-    const n = kind ? 7 : 4;
+    // layered parchment-emerald mist puffs for painterly fog edges
+    const n = kind ? 9 : 5;
     for (let i = 0; i < n; i++) {
-      const px = cx + (rnd() - 0.5) * R * 1.5, py = cy + (rnd() - 0.6) * R * K * 1.4, rr = R * (0.35 + rnd() * 0.3);
-      const g = x.createRadialGradient(px, py, 0, px, py, rr); const a = kind ? 0.13 : 0.1; g.addColorStop(0, `rgba(150,165,170,${a})`); g.addColorStop(1, "rgba(150,165,170,0)");
+      const px = cx + (rnd() - 0.5) * R * 1.55, py = cy + (rnd() - 0.58) * R * K * 1.45, rr = R * (0.38 + rnd() * 0.36);
+      const g = x.createRadialGradient(px, py, 0, px, py, rr); const a = kind ? 0.17 : 0.12;
+      const col = i % 3 === 0 ? "214,202,158" : "138,184,166";
+      g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`);
       x.save(); x.translate(px, py); x.scale(1, 0.55); x.translate(-px, -py); x.fillStyle = g; x.beginPath(); x.arc(px, py, rr, 0, 7); x.fill(); x.restore();
     }
     c.ox = cx; c.oy = cy; c.w = W; c.h = H;
