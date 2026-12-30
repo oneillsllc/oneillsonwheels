@@ -23,6 +23,18 @@
 
   const PATCH_NOTES = [
     {
+      id: "u83", version: "7.8.2", date: "2026-12-30", title: "OT² 7.8.2: Cinematic Battle Cutscenes Overhaul", tag: "Art",
+      summary: "Combat cutscenes are twice as dramatic and ~15% snappier: newly painted meadow, crystal mine, and lantern-lit tavern backdrops, 3-layer parallax, weather lighting, rim-lit fighters, tapered crescent slashes, class-specific spells and heals, and cleaner emerald-and-gold name plates.",
+      bullets: [
+        "<b>New Painted Arenas &amp; 3-Layer Parallax:</b> Repainted the golden-hour <b>Meadow</b> and added two brand-new painted battlegrounds — the glowing <b>Emerald Crystal Mine</b> (for Gold Mines and the Mother Lode) and the lantern-lit <b>O'Neill's Tavern Courtyard</b> (when fighting at Taverns or buildings) — layered with volumetric sunbeams, drifting mist, and foreground foliage.",
+        "<b>Dynamic Weather Lighting in Combat:</b> Active Battlefield Weather now transforms every combat scene — <b>Tavern Mist</b> rolls jade fog across the arena, <b>Emerald Storm</b> brings diagonal rain and impact sky-flashes, and <b>Moonlit Siege</b> bathes the field in silver-emerald moonlight.",
+        "<b>Rim-Lit Fighters &amp; Grounded Shadows:</b> Units are pre-lit with warm key highlights, team-colored silhouette rim lighting (Emerald P1, Sapphire P2, Royal Lilac foes, Burnished Gold Seat 4), and multi-layer grounded shadows with idle breathing, anticipation crouches, and dodge afterimages on Miss.",
+        "<b>Sharper Slashes, Spells, Heals &amp; Crits:</b> Replaced boxy swings with tapered golden crescent blade arcs, clean 8-point diamond crit starbursts with hit-stop and slow-mo, glowing projectile trails, rotating runic casting circles, emerald-and-gold sanctuary heal pillars, and green-ichor / gold-ember defeats (zero red anywhere).",
+        "<b>Upgraded Name Plates &amp; Snappier Pace:</b> Beveled emerald-and-gold plates with crest diamonds and smooth damage-drain HP bars, safe-framed <code>CRITICAL!</code> and damage numbers that never clip at the top on phones, and ~15% faster timing while keeping tap-to-skip and scene speed settings intact. Rules stay OT² v23 / Last Call v19."
+      ],
+      lesson: "battle-cutscenes",
+    },
+    {
       id: "u82", version: "7.8.1", date: "2026-12-30", title: "OT² 7.8.1: Cinematic Story Cutscenes & Title Polish", tag: "Art",
       summary: "Story Campaign cutscenes now play on a full-screen painted theatrical stage with location backdrops, expressive character portraits, atmospheric particles, typewriter dialogue, and polished Title hearth embers.",
       bullets: [
@@ -1141,6 +1153,28 @@
         added: "u76",
         body: "On <b>Grand Realm</b> and <b>Epic Realm</b>, the emerald-and-gold <b>Realm Map</b> opens automatically on the left, under the Ready and Save buttons, on a phone and the top-right corner on a wider screen (toggle anytime with the map button or <b>M</b>).<br>• <b>Tap or drag</b> anywhere on the Mini-Map to jump the camera straight there.<br>• Tap the <b>⌂ Home</b> button to snap right back to your Hero or Tavern.",
         tip: "Keep an eye on the glowing gold viewport rectangle and colored Tavern squares on the Mini-Map to spot rival advances across the board."
+      }
+    ]
+  });
+
+  TUTORIAL_LESSONS.push({
+    id: "battle-cutscenes",
+    icon: "act-sword",
+    title: "Cinematic Battle Cutscenes",
+    blurb: "Painted terrain arenas, weather lighting, rim-lit fighters, and crisp combat effects.",
+    added: "u83",
+    steps: [
+      {
+        title: "Painted Arenas & 3-Layer Parallax",
+        added: "u83",
+        body: "Every fight opens in a painted arena matching the hexes you stand on — including the sunlit <b>Meadow</b>, glowing <b>Emerald Crystal Mine</b> on Gold Mines, and lantern-lit <b>O'Neill's Tavern Courtyard</b> when battling at Taverns or buildings — with 3-layer parallax depth and volumetric light shafts.",
+        tip: "Active Battlefield Weather (Tavern Mist, Emerald Storm, Moonlit Siege) shifts the lighting and atmosphere inside every combat scene too."
+      },
+      {
+        title: "Crits, Parries, Spells & Quick Skip",
+        added: "u83",
+        body: "Watch for tapered golden crescent slashes, glowing arrow and spell trails, rotating runic casting circles, and slow-mo <b>CRITICAL!</b> starbursts. Living troops dissolve into antique-gold spirit embers on defeat while undead and infected fall as emerald-green ichor.<br>• <b>Tap anywhere</b> (or press any key/button) to skip straight to the result.<br>• Adjust <b>Scene speed</b> or turn scenes off anytime under <b>Guide &amp; Settings</b>.",
+        tip: "Battle scenes are 100% visual — your dice roll is already locked in, so skipping never changes the outcome."
       }
     ]
   });
