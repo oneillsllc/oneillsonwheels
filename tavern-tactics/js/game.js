@@ -2354,7 +2354,7 @@
     const after = d.hp - (R.hit ? R.dmg : 0);
     const info = {
       a: unitInfo(a, a.hp, a.hp), d: unitInfo(d, d.hp, after), kind: R.kind, dmg: R.dmg, crit: R.crit, killed: R.hit && after <= 0,
-      motion: motionOf(a, d), terrain: { a: tileAt(a.c, a.r).t, d: tileAt(d.c, d.r).t }, wx: rv7() ? wxNow() : null, speed,
+      motion: motionOf(a, d), terrain: { a: isBld(a) ? "t" : tileAt(a.c, a.r).t, d: isBld(d) ? "t" : tileAt(d.c, d.r).t }, wx: rv7() ? wxNow() : null, bfWx: bfWeather(), speed,
       glow: GLOW[facOf(a.side)] || "255,214,140", fallText: isBld(d) ? "Destroyed" : d.type === "hero" ? "Falls!" : "Defeated",
       sfx: (n) => Snd.play(n),
       roll: R.roll, need: Math.max(1, (R.ac || 0) - (R.bonus || 0)), bonus: R.bonus, ac: R.ac, auto: R.auto, adv: R.adv, r1: R.r1, r2: R.r2, tint: R.tint,
@@ -2376,7 +2376,7 @@
         const K = R.ct, aAfter = a.hp - (K.hit ? K.dmg : 0);
         const info2 = {
           a: unitInfo(d, after, after), d: unitInfo(a, a.hp, aAfter), kind: K.kind, dmg: K.dmg, crit: K.crit, killed: K.hit && aAfter <= 0,
-          motion: motionOf(d, a), terrain: { a: tileAt(d.c, d.r).t, d: tileAt(a.c, a.r).t }, wx: info.wx, speed: speed * 1.15,
+          motion: motionOf(d, a), terrain: { a: isBld(d) ? "t" : tileAt(d.c, d.r).t, d: isBld(a) ? "t" : tileAt(a.c, a.r).t }, wx: info.wx, bfWx: info.bfWx, speed: speed * 1.15,
           glow: GLOW[facOf(d.side)] || "255,214,140", fallText: a.type === "hero" ? "Falls!" : "Defeated", sfx: info.sfx,
           roll: K.roll, need: Math.max(1, (K.ac || 0) - (K.bonus || 0)), bonus: K.bonus, ac: K.ac, auto: K.auto, tint: K.tint,
           parry: !!K.py, mirror: true, chained: true, title: "Counterattack!",
