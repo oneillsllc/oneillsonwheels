@@ -23,6 +23,15 @@
 
   const PATCH_NOTES = [
     {
+      id: "u91", version: "7.9.5", date: "2026-12-30", title: "OT² 7.9.5: Faction Taverns & Visible Building Upgrades", tag: "Art",
+      summary: "Every faction's base is now a bespoke hand-painted Tavern miniature — from the Elven Tree-Tavern and Dwarven Stone Hall to the Orc War-Lodge and Goblin Tinkers' Inn — with visible upgrades on the board.",
+      changes: [
+        "8 Faction-Styled Painted Taverns: Humans Timber Inn, Elves Sylvan Tree-Tavern, Dwarves Ironhearth Stone Hall, Orcs Ironjaw War-Lodge, Undead Gloombarrow Crypt-Inn, Lizardfolk Sunscale Ziggurat, Dragonborn Stormspire Guildhall, and Goblins Scrapspark Tinkers' Inn (0% red).",
+        "Visible Tavern & Smithy Upgrades: Brewery ale casks, Hot Kitchen chimney wisps, Minstrel Stage lanterns, Hearth Oven gilded battlements, and Smithy forge pips appear right on the building as you upgrade.",
+        "Faction-Styled Barracks & Crests: each faction's Barracks uses its own painted miniature, and Smithies and Watchtowers fly your faction's crest banner."
+      ]
+    },
+    {
       id: "u90", version: "7.9.4", date: "2026-12-30", title: "OT² 7.9.4: Last Call Painted Parish Glow-Up", tag: "Art",
       summary: "Brings Last Call's zombie siege board, fortified O'Neill's Tavern, living miniatures, moonlit night lighting, horde effects, and victory/defeat scenes up to the 7.8–7.9 painted tabletop standard — brighter, sharper, and easier to read on both desktop and phone.",
       bullets: [
@@ -1361,6 +1370,28 @@
         added: "u89",
         body: "Prefer instant tabletop moves? Toggle <b>Graphics: Reduced</b> inside <b>Guide &amp; Settings</b> — or enable Reduce Motion on your phone — to turn off walking hops, lunges, staggers, and defeat embers.",
         tip: "Board animations are 100% visual and never alter rules or dice outcomes."
+      }
+    ]
+  });
+
+  TUTORIAL_LESSONS.push({
+    id: "faction-taverns",
+    icon: "tavern",
+    title: "Faction Taverns & Visible Upgrades",
+    blurb: "Unique painted headquarters for all 8 factions and upgrades you can spot on the board.",
+    added: "u91",
+    steps: [
+      {
+        title: "Eight Faction Headquarters",
+        added: "u91",
+        body: "Every faction now commands its own hand-painted Tavern miniature on the hex board — Elves gather in a living <b>Sylvan Tree-Tavern</b>, Dwarves fortify an <b>Ironhearth Stone Hall</b>, Orcs rally at a tusked <b>War-Lodge</b>, Undead haunt a <b>Gothic Crypt-Inn</b>, Lizardfolk hold a <b>Stepped Ziggurat</b>, Dragonborn rule a <b>Gilded Guildhall</b>, and Goblins tinker inside a <b>Brass Gear-Inn</b>.",
+        tip: "Enemy bases also display their faction's painted Tavern with a Royal Lilac ground aura so every seat is unmistakable."
+      },
+      {
+        title: "Upgrades Show Right on the Building",
+        added: "u91",
+        body: "As you invest in Tavern and Smithy upgrades, watch your base evolve on the board: the <b>Brewery</b> sets out a gilded ale cask, the <b>Kitchen</b> sends warm hearth wisps from the chimney, the <b>Minstrel Stage</b> lights a golden eave lantern, the <b>Hearth Oven</b> adds a fortified gold stone ring, and upgraded <b>Smithies</b> display golden forge pips.",
+        tip: "Tap your Tavern or Smithy anytime to inspect and buy available upgrades."
       }
     ]
   });

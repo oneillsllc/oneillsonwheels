@@ -4741,7 +4741,7 @@
   function ensureGameArt() {
     if (gameArtLoaded) return;
     gameArtLoaded = true;
-    Art.load({ tavern: "img/tavern-mini.webp?v=u90", flag: "img/oneills-flag-logo.webp?v=u90", smithy: "img/smithy-mini.webp?v=u90", cellar: "img/cellar-mini.webp?v=u90", momba: "img/momba-mini.webp?v=u90", ntav: "img/roadside-tavern-mini.webp?v=u90" });
+    Art.load({ tavern: "img/tavern-mini.webp?v=u91", flag: "img/oneills-flag-logo.webp?v=u91", smithy: "img/smithy-mini.webp?v=u91", cellar: "img/cellar-mini.webp?v=u91", momba: "img/momba-mini.webp?v=u91", ntav: "img/roadside-tavern-mini.webp?v=u91" });
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
@@ -5451,22 +5451,32 @@
       if (u.type === "heart") {
         const pTav = !G.lc && T3 && T3.propImg && T3.propImg("tavern");
         const pKeep = !G.lc && T3 && T3.propImg && T3.propImg("keep");
-        if (team(u.side) === "p") {
-          const flk = 0.88 + 0.12 * Math.sin(now / 180 + u.id);
-          stampGlow(x, y + R * 0.08, R * 1.75, R * 1.25, [[0, "rgba(255,222,128,1)"], [0.45, "rgba(232,188,88,0.42)"], [1, "rgba(232,188,88,0)"]], 4 / (R * 1.75), 0.34 * flk);
-          stampGlow(x, y - 6, R * 1.45, R * 1.45, [[0, "rgba(60,185,116,1)"], [1, "rgba(60,185,116,0)"]], 4 / (R * 1.45), 0.22 + 0.1 * pulse);
-          if (window.OnyxFigs && OnyxFigs.drawBuilding && OnyxFigs.drawBuilding(ctx, "tavern", x, y + R * 0.34, R * 2.2)) {
-            /* 7.5 painted O'Neill's Tavern miniature */
-          } else if (pTav) {
-            const sz = R * 2.25;
-            ctx.fillStyle = "rgba(4,12,8,0.42)"; ctx.beginPath(); ctx.ellipse(x + 3, y + R * 0.26, sz * 0.42, sz * 0.18, 0, 0, Math.PI * 2); ctx.fill();
-            ctx.drawImage(pTav, x - sz / 2, y - sz * 0.74, sz, sz);
-          } else if (Art.images.tavern) tavernPiece(x, y, now);
-          else { const im = Art.images.logo, h = R * 2.25, w = im ? (h * im.width) / im.height : h * 0.75;
-            if (im) ctx.drawImage(im, x - w / 2, y - h * 0.62, w, h); }
-        } else {
-          stampGlow(x, y, R * 1.4, R * 1.4, [[0, "rgba(130,90,170,1)"], [1, "rgba(130,90,170,0)"]], 4 / (R * 1.4), 0.22 + 0.1 * pulse);
-          if (pKeep) {
+        const hf = facOf(u.side);
+        const flk = 0.88 + 0.12 * Math.sin(now / 180 + u.id);
+        const auraCol = u.side === "q" ? "80,165,255" : u.side === "f" ? "240,200,90" : team(u.side) === "p" ? "60,185,116" : "166,110,226";
+        // Grounded team aura + warm hearth lantern pool so every faction base reads clearly on any region
+        stampGlow(x, y + R * 0.08, R * 1.75, R * 1.25, [[0, "rgba(255,222,128,1)"], [0.45, "rgba(232,188,88,0.42)"], [1, "rgba(232,188,88,0)"]], 4 / (R * 1.75), (team(u.side) === "p" ? 0.34 : 0.24) * flk);
+        stampGlow(x, y - 4, R * 1.5, R * 1.5, [[0, `rgba(${auraCol},1)`], [1, `rgba(${auraCol},0)`]], 4 / (R * 1.5), 0.26 + 0.1 * pulse);
+        // Visible Hearth Oven fortification ring when upgraded
+        if (hasUp(u.side, "oven")) {
+          ctx.save();
+          ctx.strokeStyle = "rgba(246,216,132,0.88)"; ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.ellipse(x, y + R * 0.22, R * 0.96, R * 0.56, 0, 0, 7); ctx.stroke();
+          ctx.strokeStyle = "rgba(24,36,28,0.75)"; ctx.lineWidth = 1.2;
+          ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.ellipse(x, y + R * 0.22, R * 1.03, R * 0.61, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+          ctx.restore();
+        }
+        // 7.9.4: Faction-styled painted Tavern for all 8 factions (both player & foe), with guaranteed fallbacks
+        const drewFacTav = !G.lc && window.OnyxFigs && OnyxFigs.drawFactionTavern && OnyxFigs.drawFactionTavern(ctx, hf || "humans", x, y + R * 0.36, R * 2.24);
+        if (!drewFacTav) {
+          if (team(u.side) === "p") {
+            if (pTav) {
+              const sz = R * 2.25;
+              ctx.fillStyle = "rgba(4,12,8,0.42)"; ctx.beginPath(); ctx.ellipse(x + 3, y + R * 0.26, sz * 0.42, sz * 0.18, 0, 0, Math.PI * 2); ctx.fill();
+              ctx.drawImage(pTav, x - sz / 2, y - sz * 0.74, sz, sz);
+            } else if (Art.images.tavern) tavernPiece(x, y, now);
+            else { const im = Art.images.logo, h = R * 2.25, w = im ? (h * im.width) / im.height : h * 0.75; if (im) ctx.drawImage(im, x - w / 2, y - h * 0.62, w, h); }
+          } else if (pKeep) {
             const sz = R * 2.2;
             ctx.fillStyle = "rgba(4,12,8,0.42)"; ctx.beginPath(); ctx.ellipse(x + 3, y + R * 0.26, sz * 0.42, sz * 0.18, 0, 0, Math.PI * 2); ctx.fill();
             ctx.drawImage(pKeep, x - sz / 2, y - sz * 0.74, sz, sz);
@@ -5475,10 +5485,40 @@
             ctx.drawImage(sp, x - sp.ox, y - sp.oy - 6, sp.width / TS, sp.height / TS);
           }
         }
+        // 7.9.4: Visible Tavern upgrades on the building (0% red, zero shadowBlur)
+        if (hasUp(u.side, "brewery")) {
+          // Gilded ale cask resting by the front entrance
+          const bx = x + R * 0.56, by = y + R * 0.22;
+          ctx.save();
+          ctx.fillStyle = "#4d3518"; ctx.strokeStyle = "#f0d48e"; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.ellipse(bx, by, 6.2, 4.6, 0, 0, 7); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#7fe3a2"; ctx.beginPath(); ctx.arc(bx, by - 2.6, 2.2, 0, 7); ctx.fill();
+          ctx.restore();
+        }
+        if (hasUp(u.side, "kitchen") && (!J || J.on())) {
+          // Warm rising hearth chimney wisps
+          ctx.save();
+          for (let wi = 0; wi < 3; wi++) {
+            const ph = ((now / 1500 + wi * 0.33 + u.id * 0.11) % 1);
+            const wx = x + R * 0.28 + Math.sin(ph * 5 + wi) * 4, wy = y - R * 1.48 - ph * 18;
+            ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.58;
+            ctx.fillStyle = "#f6ebd0";
+            ctx.beginPath(); ctx.arc(wx, wy, 2.4 + ph * 3.2, 0, 7); ctx.fill();
+          }
+          ctx.restore();
+        }
+        if (hasUp(u.side, "stage")) {
+          // Shimmering minstrel lantern banner at the roof eave
+          const sx = x - R * 0.56, sy = y - R * 0.32;
+          ctx.save();
+          ctx.fillStyle = "#f6dc90"; ctx.beginPath(); ctx.arc(sx, sy, 3.4, 0, 7); ctx.fill();
+          ctx.strokeStyle = "rgba(255,248,214,0.85)"; ctx.lineWidth = 1.1;
+          ctx.beginPath(); ctx.arc(sx, sy, 5.4 + pulse * 1.4, 0, 7); ctx.stroke();
+          ctx.restore();
+        }
         hpBar(x, y + R * 0.74, 58, u.hp / u.mhp, ownerSide(u));
         if (rv19()) drawTierSign(u, x, y, now);
-        if (clanOf(u.side) || facOf(u.side)) PLQL.push([x, y - R * (team(u.side) === "p" && Art.images.tavern ? 2.62 : 2.25), folk(u.side), team(u.side)]); // drawn over the terrain, after the pieces
-        const hf = facOf(u.side);
+        if (clanOf(u.side) || hf) PLQL.push([x, y - R * (team(u.side) === "p" && Art.images.tavern ? 2.62 : 2.25), folk(u.side), team(u.side)]); // drawn over the terrain, after the pieces
         if (hf) { const fb = Art.facBanner(hf, TS), k = 0.42, tv = team(u.side) === "p" && Art.images.tavern; ctx.drawImage(fb, tv ? x - R * 0.98 - fb.w * k : x + R * 0.62, y - R * (tv ? 0.95 : 1.22), fb.w * k, fb.h * k); }
         return;
       }
@@ -5495,10 +5535,15 @@
         return;
       }
       if (u.type === "barracks") {
-        if (!(window.OnyxFigs && OnyxFigs.drawBuilding && OnyxFigs.drawBuilding(ctx, "barracks", x, y + R * 0.34, R * 2.0))) {
-          const bd = BKD[u.side + (facOf(u.side) || "")] || (BKD[u.side + (facOf(u.side) || "")] = { ...figDesc(u.side, "barracks"), noBase: true });
+        const bfac = facOf(u.side);
+        if (bfac && bfac !== "humans" && window.OnyxFigs && OnyxFigs.has && OnyxFigs.has("barracks", bfac)) {
+          const bd = BKD[u.side + bfac] || (BKD[u.side + bfac] = { ...figDesc(u.side, "barracks"), noBase: true });
+          OnyxFigs.draw(ctx, bd, x, y + 4, 32, TS, null);
+        } else if (!(window.OnyxFigs && OnyxFigs.drawBuilding && OnyxFigs.drawBuilding(ctx, "barracks", x, y + R * 0.34, R * 2.0))) {
+          const bd = BKD[u.side + (bfac || "")] || (BKD[u.side + (bfac || "")] = { ...figDesc(u.side, "barracks"), noBase: true });
           OnyxFigs.draw(ctx, bd, x, y + 4, 31, TS, null);
         }
+        if (bfac) { const fb = Art.facBanner(bfac, TS), k = 0.30; ctx.drawImage(fb, x + R * 0.44, y - R * 0.96, fb.w * k, fb.h * k); }
         hpBar(x, y + R * (T3 ? 0.62 : 0.78), 50, u.hp / u.mhp, ownerSide(u));
         return;
       }
@@ -5510,7 +5555,10 @@
         return;
       }
       if (u.type === "wall" || u.type === "watch") {
-        if (!(u.type === "watch" && window.OnyxFigs && OnyxFigs.drawBuilding && OnyxFigs.drawBuilding(ctx, "tower", x, y + R * 0.34, R * 2.08))) {
+        if (u.type === "watch" && window.OnyxFigs && OnyxFigs.drawBuilding && OnyxFigs.drawBuilding(ctx, "tower", x, y + R * 0.34, R * 2.08)) {
+          const wfac = !G.lc && facOf(u.side);
+          if (wfac) { const fb = Art.facBanner(wfac, TS), k = 0.26; ctx.drawImage(fb, x + R * 0.32, y - R * 1.12, fb.w * k, fb.h * k); }
+        } else {
           const sp = u.type === "wall" ? Art.wallSprite(u.side, TS) : Art.towerSprite(u.side, TS), k = u.type === "watch" ? 0.8 : 0.9;
           ctx.drawImage(sp, x - sp.ox * k, y - sp.oy * k, sp.w * k, sp.h * k);
         }
@@ -5520,6 +5568,19 @@
       if (u.type === "momba" && Art.images.momba) { mombaPiece(u, x, y, isMine(u) && G.side === me() && !G.over ? uState(u) : null); return; }
       if (u.type === "smithy" && !G.lc) stampGlow(x, y + R * 0.08, R * 1.25, R * 0.88, [[0, "rgba(255,220,118,1)"], [0.55, "rgba(238,184,78,0.35)"], [1, "rgba(238,184,78,0)"]], 4 / (R * 1.25), 0.26 + 0.08 * Math.sin(now / 160 + u.id));
       if (u.type === "smithy" && window.OnyxFigs && OnyxFigs.drawBuilding && OnyxFigs.drawBuilding(ctx, G.lc ? "workshop" : "smithy", x, y + R * 0.34, R * 2.0)) {
+        const sfac = !G.lc && facOf(u.side);
+        if (sfac) { const fb = Art.facBanner(sfac, TS), k = 0.28; ctx.drawImage(fb, x - R * 0.72, y - R * 0.88, fb.w * k, fb.h * k); }
+        // Visible upgrade pips when forge/smithy upgrades are unlocked
+        const Ps = G.P[u.side];
+        const upCnt = Ps ? ((Ps.forge ? 1 : 0) + (Ps.upg ? Object.keys(Ps.upg).length : 0)) : 0;
+        if (upCnt > 0) {
+          const nP = Math.min(4, upCnt);
+          for (let pi = 0; pi < nP; pi++) {
+            const px = x - (nP - 1) * 4 + pi * 8, py = y - R * 1.12;
+            ctx.fillStyle = "#101e16"; ctx.beginPath(); ctx.arc(px, py, 3.2, 0, 7); ctx.fill();
+            ctx.fillStyle = "#f6dc90"; ctx.beginPath(); ctx.arc(px, py, 2.1, 0, 7); ctx.fill();
+          }
+        }
         if (u.hp < u.mhp || u === sel) hpBar(x, y + R * 0.6, 40, u.hp / u.mhp, ownerSide(u));
         return;
       }
@@ -6315,7 +6376,7 @@
       const isWrenUnit = !!(u.captive || /wren/i.test(uname(u)));
       const pKey = !G.lc && isWrenUnit ? "wren" : (!G.lc && u.type === "hero" ? (facOf(u.side) || "humans") : "");
       const img = pKey
-        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u90" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
+        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u91" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
         : (u.type === "heart" ? "" : tokenImg(u.side, u.type));
       const eqTitle = u.type === "hero" && mine && window.OnyxHall && OnyxHall.equippedTitle ? OnyxHall.equippedTitle() : "";
       h = `<div class="p-head">${img}<div><h3>${uname(u)}</h3>${eqTitle ? `<p class="sub hero-eq-title">⚜ ${eqTitle}</p>` : ""}<p class="sub role-line">${roleTxt(u)}${ownerPillHTML(u)}</p><p class="sub">${who}${status}${lvl}</p></div></div>${mine && !isBld(u) ? maLine(u) : ""}${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
@@ -8527,7 +8588,7 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u90", smithy: "img/smithy-mini.webp?v=u90", larder: "img/cellar-mini.webp?v=u90" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u91", smithy: "img/smithy-mini.webp?v=u91", larder: "img/cellar-mini.webp?v=u91" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================
