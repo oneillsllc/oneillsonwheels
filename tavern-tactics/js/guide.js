@@ -23,6 +23,19 @@
 
   const PATCH_NOTES = [
     {
+      id: "u93", version: "7.9.7", date: "2026-12-31", title: "OT² 7.9.7: Last Call Bright & Clear", tag: "Art",
+      summary: "Last Call is much brighter and easier to read on phone and desktop, day or night: lighter painted parish tiles, no dark vignette, a clearer hex grid, and zombies that stand out from your crew.",
+      bullets: [
+        "<b>Brighter parish board:</b> the Last Call street, lot, bayou, swamp and levee tiles are repainted lighter and richer, so bayou water reads as teal, the swamp as green, and the streets as warm stone instead of grey gravel.",
+        "<b>No more murk:</b> the dark vignette over the Last Call board is gone, the night wash is a faint moonlight tint, and the drifting mist is thinner. Night, and nights when the generator runs out of fuel, stay as readable as day, with warm lantern light kept around the Tavern and your crew.",
+        "<b>Clearer hexes and fog:</b> Last Call hex lines are drawn as a fine antique-gold line with a dark edge, and unexplored land is a dark teal mist instead of near-black.",
+        "<b>Zombies stand out:</b> zombies now stand on pale bone-green bases with a dark rim, while your crew keeps emerald bases with gold rims (sapphire for Player 2). Every piece gets a dark contrast ring so it lifts off the ground, and zombie eyes glow by day and night.",
+        "<b>Battle scenes and the defeat screen:</b> Last Call battle arenas are brighter with a lighter edge vignette, and the painted defeat scene is lifted so the moonlit shack and the horde are easy to see.",
+        "<b>Visual only:</b> Last Call rules stay v19 and OT² rules stay v25. Older saves and online rooms load unchanged."
+      ],
+      lesson: "lastcall", step: 0,
+    },
+    {
       id: "u92", version: "7.9.6", date: "2026-12-31", title: "OT² 7.9.6: Ben Hameen retired from new games", tag: "Rules",
       summary: "Ben Hameen retired from new games (too random for a fair match); older saves and rooms unchanged.",
       bullets: [
@@ -1072,8 +1085,9 @@
       ],
     },
     {
-      id: "lastcall", icon: "moon", title: "Last Call: Zombie Mode", blurb: "Survive the night at O'Neills: 19 classes, recruiting, bites, amputation, the vaccine and the radio", added: "u90",
+      id: "lastcall", icon: "moon", title: "Last Call: Zombie Mode", blurb: "Survive the night at O'Neills: 19 classes, recruiting, bites, amputation, the vaccine and the radio", added: "u93",
       steps: [
+        { title: "Bright &amp; Clear Board", added: "u93", body: "Last Call is lit for easy reading on a phone, <b>day or night</b>. The parish tiles are brighter and richer, the dark vignette and heavy night wash are gone, and warm <b>lantern light</b> and soft moonlight set the mood instead of darkness. Hex lines are a fine <b>antique-gold line with a dark edge</b>, and unexplored land is a dark teal mist. <b>Zombies</b> stand on pale bone-green bases with a dark rim, so they never look like your crew on emerald bases with gold rims (sapphire for Player 2). Last Call battle scenes and the defeat screen are brighter too.", tip: "Even when the generator runs out of fuel, the board stays readable." },
         { title: "Painted Parish, Lanterns &amp; Night Readability", added: "u90", body: "Last Call now plays on <b>512px seamless painted parish tiles</b> with soft bayou shorelines, a <b>2x fortified O'Neill's Tavern</b>, and <b>living miniatures</b> with subtle breathing and zombie shambling sway. At night, a clean moonlit emerald wash and wide <b>warm-gold lantern pools</b> around the Tavern, towers and your crew keep every unit and tile crisp and bright. Night waves announce with a <b>Horde Banner</b>, zombie hits spray dark-emerald ichor (0% red), and victory or defeat opens a <b>painted widescreen end scene</b>.", tip: "All particle bursts and idle sway respect Reduced Graphics and your phone's Reduce Motion setting." },
         { title: "Who controls which survivor?", added: "u70", body: "In <b>Last Call co-op</b> (an AI ally or hot-seat with a friend), <b>Player 1</b> stands on <b>emerald green</b> bases and <b>Player 2</b> on vivid <b>sapphire blue</b> bases, with matching health bars. Every survivor also wears a small <b>P1</b> or <b>P2</b> badge beside its health bar, and the unit panel shows the same pill next to <i>Survivors</i>. The same badges appear in 2v2 and 3v1 team games." },
         { title: "Sharing the Tavern in co-op", added: "u71", body: "In <b>Last Call co-op</b>, O'Neill's Tavern belongs to both survivors. On your turn, tap the <b>Tavern</b> to open its <b>Train</b> and <b>Build</b> tabs, whether you are Player 1 or Player 2. Survivors you recruit join <b>your</b> crew (emerald for Player 1, sapphire blue with a <b>P2</b> badge for Player 2), and you pay from <b>your own</b> scrap, food and supply. A <b>Workshop</b> built by either player unlocks Workshop recruits for both.", tip: "You can only move and command your own survivors." },

@@ -55,7 +55,7 @@
   let LCT = false;
 
   // 5.4: hand-painted seamless world-space terrain textures (0% red, pre-baked WebP)
-  const TILE_VER = "u88";
+  const TILE_VER = "u93";
   const TILE_OT2 = { ".": "ot2-meadow", f: "ot2-meadow", w: "ot2-water", d: "ot2-water", m: "ot2-marsh", h: "ot2-meadow", x: "ot2-meadow", r: "ot2-meadow", g: "ot2-meadow", G: "ot2-meadow", p: "ot2-meadow" }; // 7.7: landmarks sit on the same meadow grass as the open ground
   const TILE_REGIONS = { wheat: "ot2-wheat", autumn: "ot2-autumn", highland: "ot2-highland" }; // 7.9.1: varied painted board regions (0% red)
   const TILE_LC  = { ".": "lc-street",  f: "lc-lot",     w: "lc-bayou",  d: "lc-bayou",  m: "lc-swamp",  h: "lc-levee",  x: "lc-levee",  r: "lc-lot",    g: "lc-lot",    G: "lc-lot",    p: "lc-lot" };
@@ -583,7 +583,7 @@
     const im = new Image(); im.decoding = "async";
     im.onload = () => { LATL.img = im; LATL.ok = true; for (const k in PROP) delete PROP[k]; fireTileReady(); };
     im.onerror = () => { LATL.busy = false; };
-    im.src = "img/lc-terrain-props.webp?v=u92";
+    im.src = "img/lc-terrain-props.webp?v=u93";
   }
   let atlBusy = false;
   function loadOt2Atlas() {
@@ -591,7 +591,7 @@
     const im = new Image(); im.decoding = "async";
     im.onload = () => { ATL.img = im; ATL.ok = true; for (const k in PROP) delete PROP[k]; for (const k in CAMP) delete CAMP[k]; fireTileReady(); };
     im.onerror = () => { atlBusy = false; };
-    im.src = "img/terrain-props.webp?v=u92";
+    im.src = "img/terrain-props.webp?v=u93";
   }
   // 7.0: Painted tabletop board prop sprites (lazy WebP with transparent alpha, 0% red)
   const PROP_IM = {}, PROP_BUSY = {}, PROP_KEYS = ["tavern", "mine", "keep", "shrine", "forest"];
@@ -604,7 +604,7 @@
       const im = new Image(); im.decoding = "async";
       im.onload = () => { PROP_IM[n] = im; PROP_REV++; for (const k in PROP) delete PROP[k]; fireTileReady(); };
       im.onerror = () => { PROP_BUSY[n] = false; };
-      im.src = "img/props/" + n + ".webp?v=u92";
+      im.src = "img/props/" + n + ".webp?v=u93";
     }
   }
   T3.propImg = function (name) {

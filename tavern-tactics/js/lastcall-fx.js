@@ -63,13 +63,13 @@
       const g = ctx.createRadialGradient(h0.x, h0.y, rad * 0.08, h0.x, h0.y, rad);
       if (warm) {
         // Soft sunlit/lantern-lit moss clearing for bright readability
-        g.addColorStop(0, "rgba(230,218,136,0.10)");
-        g.addColorStop(0.55, "rgba(156,196,108,0.05)");
+        g.addColorStop(0, "rgba(240,226,146,0.13)");
+        g.addColorStop(0.55, "rgba(170,206,116,0.06)");
         g.addColorStop(1, "rgba(156,196,108,0)");
       } else {
         // Cool moonlit emerald bayou hollow
-        g.addColorStop(0, "rgba(10,44,32,0.11)");
-        g.addColorStop(0.55, "rgba(18,60,42,0.05)");
+        g.addColorStop(0, "rgba(214,226,150,0.06)");
+        g.addColorStop(0.55, "rgba(150,190,110,0.03)");
         g.addColorStop(1, "rgba(18,60,42,0)");
       }
       ctx.fillStyle = g;
@@ -93,7 +93,7 @@
     x.globalCompositeOperation = "source-over";
     x.clearRect(0, 0, w, h);
     // Crisp moonlit emerald-slate wash (lighter than old 0.56 so tiles & units stay bright & readable!)
-    x.fillStyle = "rgba(8,22,20," + (T3 ? 0.34 : 0.30) + ")";
+    x.fillStyle = "rgba(10,26,34," + (T3 ? 0.11 : 0.10) + ")";
     x.fillRect(0, 0, w, h);
 
     // Cut out generous lantern pools
@@ -111,8 +111,8 @@
       const p = center(u.c, u.r);
       const cx = p.x * sc, cy = (p.y - (T3 ? 6 : 0)) * sc, rr = rad * R * SQ3 * sc;
       const g = x.createRadialGradient(cx, cy, rr * 0.14, cx, cy, rr);
-      g.addColorStop(0, "rgba(0,0,0,0.96)");
-      g.addColorStop(0.58, "rgba(0,0,0,0.58)");
+      g.addColorStop(0, "rgba(0,0,0,0.85)");
+      g.addColorStop(0.58, "rgba(0,0,0,0.45)");
       g.addColorStop(1, "rgba(0,0,0,0)");
       x.fillStyle = g;
       x.beginPath();
@@ -126,7 +126,7 @@
     // Subtle warm antique-gold lantern warmth on lit structures & heroes (no hazy white blobs)
     const now = performance.now();
     const flk = reducedMotion() ? 1 : 0.94 + 0.06 * Math.sin(now * 0.006);
-    const goldSpr = glowSpr("255,214,124", 0.16, 96);
+    const goldSpr = glowSpr("255,214,124", 0.24, 96);
     for (const s of lanternSpots) {
       const rr = s.r * (s.big ? 1.05 : 0.85) * flk;
       ctx.drawImage(goldSpr, s.x - rr, s.y - rr * 0.82, rr * 2, rr * 1.64);
@@ -206,14 +206,19 @@
     ctx.drawImage(ao, x - sw * 0.44, y - sh * 0.44, sw * 0.88, sh * 0.86);
 
     // Polished beveled tabletop miniature base
-    const baseCol = zombie ? "#3b4e38" : u.side === "q" ? "#2668c8" : "#258850";
-    const rimCol = zombie ? "#9be07a" : u.side === "q" ? "#c2e2ff" : "#ebd07a";
+    const baseCol = zombie ? "#b9c98a" : u.side === "q" ? "#2f78e0" : "#2fae66";
+    const rimCol = zombie ? "#10180c" : u.side === "q" ? "#d8eeff" : "#f6dc8a";
     ctx.save();
+    ctx.strokeStyle = "rgba(3,10,6,0.55)";
+    ctx.lineWidth = 4.6;
+    ctx.beginPath();
+    ctx.ellipse(x, y + 1.8, R * 0.66, R * 0.34, 0, 0, 7);
+    ctx.stroke();
     ctx.fillStyle = baseCol;
     ctx.strokeStyle = rimCol;
-    ctx.lineWidth = hero ? 2.4 : 2.0;
+    ctx.lineWidth = hero ? 2.8 : zombie ? 2.6 : 2.4;
     ctx.beginPath();
-    ctx.ellipse(x, y + 1.5, R * 0.61, R * 0.31, 0, 0, 7);
+    ctx.ellipse(x, y + 1.5, R * 0.63, R * 0.32, 0, 0, 7);
     ctx.fill();
     ctx.stroke();
     // Subtle top-left metallic catchlight crescent on base rim
@@ -240,9 +245,9 @@
       ctx.ellipse(x, y + 1.5, R * 0.74, R * 0.37, 0, 0, 7);
       ctx.stroke();
       ctx.restore();
-    } else if (zombie && night) {
-      // Subtle eerie emerald moonlight catchlight behind zombies at night so they pop clearly
-      const zSpr = glowSpr("136,230,132", 0.16, 48);
+    } else if (zombie) {
+      // Eerie pale ichor-green catchlight behind zombies so they pop clearly from the crew, day or night
+      const zSpr = glowSpr("150,236,140", night ? 0.26 : 0.2, 48);
       const zr = hBase * 0.48;
       ctx.drawImage(zSpr, x - zr, y - hBase * 0.48 - zr, zr * 2, zr * 2);
     }
@@ -282,8 +287,8 @@
     }
     ctx.restore();
 
-    // Crisp glowing emerald zombie eyes at night
-    if (zombie && night) {
+    // Crisp glowing emerald zombie eyes
+    if (zombie) {
       const ey = y + 4 + bob - hBase * 0.825;
       ctx.fillStyle = "rgba(164,255,132,0.96)";
       ctx.beginPath();

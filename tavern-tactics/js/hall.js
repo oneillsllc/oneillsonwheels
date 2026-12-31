@@ -402,14 +402,14 @@
     const facChips = FACTION_META.map(function (f) {
       const won = s.factionsWon.indexOf(f.id) !== -1;
       return '<div class="hall-fac' + (won ? " won" : "") + '">' +
-        '<img class="ot-portrait ot-portrait-sm" src="img/portraits/' + esc(f.id) + '.webp?v=u92" alt="' + esc(f.name) + '" loading="lazy" onerror="this.style.display=\'none\'">' +
+        '<img class="ot-portrait ot-portrait-sm" src="img/portraits/' + esc(f.id) + '.webp?v=u93" alt="' + esc(f.name) + '" loading="lazy" onerror="this.style.display=\'none\'">' +
         '<span>' + esc(f.name) + '</span>' +
         '<i>' + (won ? "✓" : "◇") + '</i>' +
       '</div>';
     }).join("");
 
     return '<div class="hall-hero-card">' +
-        '<img class="ot-portrait ot-portrait-md" src="img/portraits/bram.webp?v=u92" alt="Tavern Crest" loading="lazy" onerror="this.style.display=\'none\'">' +
+        '<img class="ot-portrait ot-portrait-md" src="img/portraits/bram.webp?v=u93" alt="Tavern Crest" loading="lazy" onerror="this.style.display=\'none\'">' +
         '<div class="hall-hero-info">' +
           '<small>Equipped Hero Title</small>' +
           '<b>' + esc(eq ? eq.name : "No Title Equipped") + '</b>' +

@@ -68,7 +68,7 @@
       BGI[n] = { im, ok: false };
       im.onload = () => { BGI[n].ok = true; };
       im.onerror = () => { BGI[n].fail = true; };
-      im.src = B.base + n + ".webp?v=u92";
+      im.src = B.base + n + ".webp?v=u93";
     }
     return BGI[n] && BGI[n].ok ? BGI[n].im : null;
   }
@@ -240,11 +240,13 @@
       // gentle lift: brighten the painted backdrop slightly without washing out its colours
       x.save(); x.globalCompositeOperation = "lighter"; x.fillStyle = "rgba(255,246,222,0.07)"; x.fillRect(0, 0, PW, H); x.restore();
     }
+    // 7.9.7: Last Call arenas get a gentle warm lift so the painted bayou stays clear
+    if (LCB) { x.save(); x.globalCompositeOperation = "lighter"; x.fillStyle = "rgba(255,244,214,0.06)"; x.fillRect(0, 0, PW, H); x.restore(); }
     // Subtle ground darkening so fighters & shadows read crisply
     const gd = x.createLinearGradient(0, GYL - 56, 0, H);
     gd.addColorStop(0, "rgba(4,10,6,0)");
-    gd.addColorStop(0.55, "rgba(4,10,6,0.06)");
-    gd.addColorStop(1, "rgba(4,10,6,0.22)");
+    gd.addColorStop(0.55, LCB ? "rgba(4,10,6,0.03)" : "rgba(4,10,6,0.06)");
+    gd.addColorStop(1, LCB ? "rgba(4,10,6,0.12)" : "rgba(4,10,6,0.22)");
     x.fillStyle = gd; x.fillRect(0, GYL - 56, PW, H - (GYL - 56));
     return { img: c, w: PW };
   }
@@ -330,7 +332,7 @@
     const vg = vx.createRadialGradient(W / 2, H * 0.48, H * 0.38, W / 2, H * 0.5, W * 0.72);
     vg.addColorStop(0, "rgba(0,0,0,0)");
     vg.addColorStop(0.8, "rgba(4,10,6,0.05)");
-    vg.addColorStop(1, "rgba(3,8,5,0.22)");
+    vg.addColorStop(1, LCB ? "rgba(3,8,5,0.10)" : "rgba(3,8,5,0.22)");
     vx.fillStyle = vg; vx.fillRect(0, 0, W, H);
     return { img: c, back, mid, front, vig, ...s };
   }

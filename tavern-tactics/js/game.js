@@ -4741,7 +4741,7 @@
   function ensureGameArt() {
     if (gameArtLoaded) return;
     gameArtLoaded = true;
-    Art.load({ tavern: "img/tavern-mini.webp?v=u92", flag: "img/oneills-flag-logo.webp?v=u92", smithy: "img/smithy-mini.webp?v=u92", cellar: "img/cellar-mini.webp?v=u92", momba: "img/momba-mini.webp?v=u92", ntav: "img/roadside-tavern-mini.webp?v=u92" });
+    Art.load({ tavern: "img/tavern-mini.webp?v=u93", flag: "img/oneills-flag-logo.webp?v=u93", smithy: "img/smithy-mini.webp?v=u93", cellar: "img/cellar-mini.webp?v=u93", momba: "img/momba-mini.webp?v=u93", ntav: "img/roadside-tavern-mini.webp?v=u93" });
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
@@ -4768,7 +4768,7 @@
     for (const t of G.map) {
       const k = key(t.c, t.r); if (vis[k]) continue;
       const p = center(t.c, t.r);
-      f.fillStyle = G.explored[k] ? "rgba(3,5,4,0.58)" : "rgba(3,5,4,0.93)";
+      f.fillStyle = G.lc ? (G.explored[k] ? "rgba(16,40,36,0.40)" : "rgba(14,34,34,0.84)") : G.explored[k] ? "rgba(3,5,4,0.58)" : "rgba(3,5,4,0.93)";
       hexP(f, p.x, p.y, R * 1.03); f.fill();
     }
     fogDirty = false;
@@ -6376,7 +6376,7 @@
       const isWrenUnit = !!(u.captive || /wren/i.test(uname(u)));
       const pKey = !G.lc && isWrenUnit ? "wren" : (!G.lc && u.type === "hero" ? (facOf(u.side) || "humans") : "");
       const img = pKey
-        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u92" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
+        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u93" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
         : (u.type === "heart" ? "" : tokenImg(u.side, u.type));
       const eqTitle = u.type === "hero" && mine && window.OnyxHall && OnyxHall.equippedTitle ? OnyxHall.equippedTitle() : "";
       h = `<div class="p-head">${img}<div><h3>${uname(u)}</h3>${eqTitle ? `<p class="sub hero-eq-title">⚜ ${eqTitle}</p>` : ""}<p class="sub role-line">${roleTxt(u)}${ownerPillHTML(u)}</p><p class="sub">${who}${status}${lvl}</p></div></div>${mine && !isBld(u) ? maLine(u) : ""}${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
@@ -8597,12 +8597,12 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u92", smithy: "img/smithy-mini.webp?v=u92", larder: "img/cellar-mini.webp?v=u92" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u93", smithy: "img/smithy-mini.webp?v=u93", larder: "img/cellar-mini.webp?v=u93" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================
   const rv17 = () => !!(G && G.rv >= 17);
-  const LC_SAVE = "onyx-lastcall-v1", LC_OPT = "onyx-lc-opts", LCV = "u90";
+  const LC_SAVE = "onyx-lastcall-v1", LC_OPT = "onyx-lc-opts", LCV = "u93";
   const isLC = () => !!(G && G.lc);
   const LCC = ["soldier", "medic", "mechanic", "scavenger", "hunter", "firefighter", "preacher", "chef"];
   const LCZ = { walker: 1, runner: 1, zbrute: 1, spitter: 1, screamer: 1 };

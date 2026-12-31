@@ -17,8 +17,8 @@
     // 5.4: delicate recessed antique-gold etched hairlines so hand-painted terrain breathes while every hex stays crisp
     c.lineJoin = "round";
     // 7.7: OT2 hairlines fade to a whisper so neighbouring hexes read as one continuous painted board (still cached with the scene)
-    c.lineWidth = 1.3; c.strokeStyle = o.lc ? "rgba(4,10,8,0.11)" : "rgba(8,16,8,0.07)"; c.stroke();
-    c.lineWidth = 0.7; c.strokeStyle = o.lc ? "rgba(222,208,146,0.13)" : "rgba(232,198,118,0.09)"; c.stroke();
+    c.lineWidth = o.lc ? 2.2 : 1.3; c.strokeStyle = o.lc ? "rgba(4,12,8,0.34)" : "rgba(8,16,8,0.07)"; c.stroke();
+    c.lineWidth = o.lc ? 1.0 : 0.7; c.strokeStyle = o.lc ? "rgba(246,226,160,0.46)" : "rgba(232,198,118,0.09)"; c.stroke();
     c.restore();
   };
   X.water = function (o) {
@@ -81,7 +81,7 @@
       const f = e / p.life, a = Math.sin(f * Math.PI), s = e / 1000;
       const x = p.x + p.vx * s + Math.sin(s * 0.9 + p.ph) * 6, y = p.y + p.vy * s + Math.cos(s * 0.7 + p.ph) * 4;
       if (p.kind === "mist") {
-        c.globalAlpha = a * (o.lc ? 1 : 0.7); c.drawImage(spr(o.lc ? "170,196,190" : "236,232,214", 0.1, true), x - p.s * 1.8, y - p.s * 0.45, p.s * 3.6, p.s * 0.9);
+        c.globalAlpha = a * (o.lc ? 0.45 : 0.7); c.drawImage(spr(o.lc ? "170,196,190" : "236,232,214", 0.1, true), x - p.s * 1.8, y - p.s * 0.45, p.s * 3.6, p.s * 0.9);
       } else {
         const blink = p.kind === "fly" ? 0.35 + 0.65 * Math.max(0, Math.sin(o.now / 380 + p.ph * 3)) : 1;
         const col = p.kind === "fly" ? (o.lc ? "196,255,150" : "232,246,150") : p.kind === "ember" ? "255,196,96" : "255,244,214";
@@ -148,7 +148,7 @@
       for (let i = 0; i < 3; i++) {
         const mx = v.x0 + ((t * (10 + i * 4) + i * 310) % (w + 360)) - 180;
         const my = v.y0 + h * (0.2 + i * 0.3);
-        c.globalAlpha = o.lc ? 0.14 : 0.11;
+        c.globalAlpha = o.lc ? 0.06 : 0.11;
         c.drawImage(spr(o.lc ? "168,208,194" : "196,216,238", 0.38, true), mx - 220, my - 70, 440, 140);
       }
     }
