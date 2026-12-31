@@ -17,8 +17,8 @@
     // 5.4: delicate recessed antique-gold etched hairlines so hand-painted terrain breathes while every hex stays crisp
     c.lineJoin = "round";
     // 7.7: OT2 hairlines fade to a whisper so neighbouring hexes read as one continuous painted board (still cached with the scene)
-    c.lineWidth = 1.4; c.strokeStyle = o.lc ? "rgba(4,8,6,0.20)" : "rgba(8,16,8,0.07)"; c.stroke();
-    c.lineWidth = 0.7; c.strokeStyle = o.lc ? "rgba(206,218,192,0.22)" : "rgba(232,198,118,0.09)"; c.stroke();
+    c.lineWidth = 1.3; c.strokeStyle = o.lc ? "rgba(4,10,8,0.11)" : "rgba(8,16,8,0.07)"; c.stroke();
+    c.lineWidth = 0.7; c.strokeStyle = o.lc ? "rgba(222,208,146,0.13)" : "rgba(232,198,118,0.09)"; c.stroke();
     c.restore();
   };
   X.water = function (o) {
@@ -35,8 +35,7 @@
       }
       if (h.t !== "m") { // 5.1: shoreline foam breathing along the bank
         const fa = 0.2 + 0.12 * Math.sin(t * 1.1 + h.v * 1.7);
-        if (o.lc) { c.strokeStyle = "rgba(196,224,200," + fa + ")"; c.lineWidth = 1.6;
-        c.beginPath(); const P6 = T3.pts(W.x, W.y, W.r * (0.97 + 0.02 * Math.sin(t * 0.8 + h.v))); P6.forEach(([px, py], i) => (i ? c.lineTo(px, py) : c.moveTo(px, py))); c.closePath(); c.stroke(); }
+        // 7.9.4: Last Call now uses feathered organic bayou shores (no hexagonal water rim)
       }
       // 7.8: animated caustic sun-glint + tiny golden diamond sparkle on water
       const gx = W.x - W.r * 0.28 + Math.sin(t * 0.7 + h.v) * W.r * 0.26, gy = W.y - W.r * k * 0.18 + Math.cos(t * 0.55 + h.v) * W.r * k * 0.1, ga = 0.22 + 0.16 * Math.sin(t * 1.3 + h.v * 2);

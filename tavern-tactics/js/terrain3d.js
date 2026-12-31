@@ -17,7 +17,7 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const lerpCol = (a, b, t) => { const A = [1, 3, 5].map((i) => parseInt(a.substr(i, 2), 16)), B = [1, 3, 5].map((i) => parseInt(b.substr(i, 2), 16)); return "rgb(" + A.map((v, i) => Math.round(lerp(v, B[i], t))).join(",") + ")"; };
   const FLAT = (T3.FLAT = { ".": 1, f: 1, p: 1, h: 1 });
-  const isFlat = (t) => !!FLAT[t] || (!LCT && (t === "g" || t === "G" || t === "r" || t === "x" || t === "w" || t === "d" || t === "m")); // 7.7: OT2 pools lie in the meadow with a soft painted shore, no carved hex rim // 7.7: OT2 landmarks blend into the meadow too // the flocked battle-mat tiles that blend into one another
+  const isFlat = (t) => !!FLAT[t] || t === "g" || t === "G" || t === "r" || t === "x" || t === "w" || t === "d" || t === "m"; // 7.7: OT2 pools lie in the meadow with a soft painted shore, no carved hex rim // 7.7: OT2 landmarks blend into the meadow too // the flocked battle-mat tiles that blend into one another
 
   // ---------- geometry ----------
   // pointy-top hex, squashed: v0 upper-right, v1 lower-right, v2 bottom, v3 lower-left, v4 upper-left, v5 top
@@ -112,7 +112,7 @@
   }
 
   // 7.7: in OT2 the landmark hexes (mines, Mother Lode, ruins) lie flush with the meadow instead of standing as raised stone blocks
-  const EL_LC_LANDMARK = { g: 4, G: 5, r: 2, x: 16 };
+  const EL_LC_LANDMARK = { g: 0, G: 0, r: 0, x: 0 };
   T3.setTheme = function (th) {
     const lc = th === "lc"; if (lc === LCT) return false;
     LCT = lc;
@@ -357,7 +357,7 @@
     }
   }
   function basin(ctx, T, cx, cy, r, d, R) {
-    if (!LCT) return shorePool(ctx, T, cx, cy, r, R);
+    return shorePool(ctx, T, cx, cy, r, R);
     const ford = T.t === "d", marsh = T.t === "m";
     const wImg = tileImgFor(T.t);
     const rr = marsh ? r * 0.94 : r * 0.88, dd = marsh ? d * 0.45 : d * 0.72;
@@ -583,7 +583,7 @@
     const im = new Image(); im.decoding = "async";
     im.onload = () => { LATL.img = im; LATL.ok = true; for (const k in PROP) delete PROP[k]; fireTileReady(); };
     im.onerror = () => { LATL.busy = false; };
-    im.src = "img/lc-terrain-props.webp?v=u89";
+    im.src = "img/lc-terrain-props.webp?v=u90";
   }
   let atlBusy = false;
   function loadOt2Atlas() {
@@ -591,7 +591,7 @@
     const im = new Image(); im.decoding = "async";
     im.onload = () => { ATL.img = im; ATL.ok = true; for (const k in PROP) delete PROP[k]; for (const k in CAMP) delete CAMP[k]; fireTileReady(); };
     im.onerror = () => { atlBusy = false; };
-    im.src = "img/terrain-props.webp?v=u89";
+    im.src = "img/terrain-props.webp?v=u90";
   }
   // 7.0: Painted tabletop board prop sprites (lazy WebP with transparent alpha, 0% red)
   const PROP_IM = {}, PROP_BUSY = {}, PROP_KEYS = ["tavern", "mine", "keep", "shrine", "forest"];
@@ -604,7 +604,7 @@
       const im = new Image(); im.decoding = "async";
       im.onload = () => { PROP_IM[n] = im; PROP_REV++; for (const k in PROP) delete PROP[k]; fireTileReady(); };
       im.onerror = () => { PROP_BUSY[n] = false; };
-      im.src = "img/props/" + n + ".webp?v=u89";
+      im.src = "img/props/" + n + ".webp?v=u90";
     }
   }
   T3.propImg = function (name) {
@@ -863,6 +863,9 @@
         block(sx, h, R, sc, sh);
         s.ox = bw / 2; s.oy = R * K + 3; s.w = bw; s.h = bh; bodies[h.c + "," + h.r] = s;
       }
+    }
+    if (LCT) {
+      if (window.OnyxLCFX && OnyxLCFX.macroBoard) OnyxLCFX.macroBoard(ctx, hexes, R, K, W);
     }
     if (!LCT) {
       // 7.9.1: Varied Painted Board Regions — deterministic from map seed, smoothly feathered across hexes (0 ms per frame, 0% red)

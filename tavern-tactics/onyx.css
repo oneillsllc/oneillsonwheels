@@ -196,10 +196,10 @@ body.their-turn #panel { opacity: .85; }
 .title-wrap { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; max-width: 520px; width: 100%; margin: auto; }
 /* epic tavern hero: a gilt-framed painting of the O'Neills tavern flying the logo flag, with the same dusk scene glowing softly behind the title */
 /* 7.0.2: absolute (not fixed) so no scrolling .screen holds a fixed layer that tears on Android momentum scroll */
-#title::after { content: ""; position: absolute; inset: 0; background: url("img/tavern-hero-640.webp?v=u89") center 30%/cover no-repeat; filter: blur(26px) saturate(1.15) brightness(.42); opacity: .55; pointer-events: none; z-index: -1; transform: translateZ(0); }
+#title::after { content: ""; position: absolute; inset: 0; background: url("img/tavern-hero-640.webp?v=u90") center 30%/cover no-repeat; filter: blur(26px) saturate(1.15) brightness(.42); opacity: .55; pointer-events: none; z-index: -1; transform: translateZ(0); }
 /* 7.0.1: phones skip the heavy 26px blur; a soft dark-emerald wash over the same painting looks nearly identical and costs nothing while scrolling */
 @media (max-width: 768px) {
-  #title::after { filter: none; opacity: 1; background: linear-gradient(180deg, rgba(6, 16, 11, 0.62) 0%, rgba(5, 12, 8, 0.74) 60%, rgba(3, 6, 4, 0.86) 100%), url("img/tavern-hero-640.webp?v=u89") center 30%/cover no-repeat; }
+  #title::after { filter: none; opacity: 1; background: linear-gradient(180deg, rgba(6, 16, 11, 0.62) 0%, rgba(5, 12, 8, 0.74) 60%, rgba(3, 6, 4, 0.86) 100%), url("img/tavern-hero-640.webp?v=u90") center 30%/cover no-repeat; }
 }
 #title { isolation: isolate; }
 #title::before { z-index: -1; }
@@ -1915,7 +1915,7 @@ body.in-game #fx43light:not(.off) { display: block; }
   display: none; position: fixed; inset: 0; z-index: 49; pointer-events: none;
   background:
     linear-gradient(180deg, rgba(8, 24, 18, 0.80) 0%, rgba(10, 28, 21, 0.87) 55%, rgba(7, 19, 14, 0.94) 100%),
-    url("img/bg/tavern-interior.webp?v=u89") center top / cover no-repeat,
+    url("img/bg/tavern-interior.webp?v=u90") center top / cover no-repeat,
     #081812;
 }
 body.has-tavern-bg #tavern-bg { display: block; }
@@ -2632,3 +2632,100 @@ body.in-game #minimap-wrap:not([hidden]) { display: flex; }
   #result.ec-on, #result.ec-on #result-sheet, #result.ec-on .ec-portrait-wrap { transition: none; }
   #result.ec-on .ec-bg.sc-pan { animation: none; }
 }
+
+/* ---- OT² 7.9.4 Last Call Visual Glow-Up (emerald & antique gold, 0% red) ---- */
+@media (min-width: 641px) {
+  body.lc #lc-res {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: rgba(10, 32, 22, 0.78);
+    border: 1px solid rgba(212, 178, 96, 0.38);
+  }
+}
+body.lc #top {
+  border-bottom-color: rgba(212, 178, 96, 0.42);
+}
+body.lc #panel {
+  border-color: rgba(212, 178, 96, 0.46);
+}
+#lastcall .lc-art {
+  border: 1.5px solid rgba(224, 190, 108, 0.55);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+}
+#lc-wave-banner {
+  position: fixed;
+  top: 66px;
+  left: 50%;
+  transform: translate(-50%, -14px);
+  z-index: 48;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+#lc-wave-banner.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+#lc-wave-banner .lcwb-in {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 9px 22px;
+  border-radius: 12px;
+  background: rgba(8, 26, 18, 0.94);
+  border: 1.5px solid rgba(226, 192, 104, 0.72);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.58);
+  text-align: center;
+}
+#lc-wave-banner .lcwb-k {
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #f3d88c;
+}
+#lc-wave-banner .lcwb-s {
+  font-size: 13px;
+  color: #bfe8c6;
+}
+.lc-res-art {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto 14px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1.5px solid rgba(226, 192, 104, 0.65);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  background: #081812;
+}
+.lc-res-art img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+.lc-res-badge {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(7, 22, 16, 0.88);
+  border: 1px solid rgba(230, 198, 112, 0.68);
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: #f5dc92;
+}
+.lc-res-art.loss .lc-res-badge {
+  border-color: rgba(138, 214, 148, 0.62);
+  color: #c8f2c8;
+}
+

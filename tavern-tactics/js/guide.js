@@ -23,6 +23,18 @@
 
   const PATCH_NOTES = [
     {
+      id: "u90", version: "7.9.4", date: "2026-12-30", title: "OT² 7.9.4: Last Call Painted Parish Glow-Up", tag: "Art",
+      summary: "Brings Last Call's zombie siege board, fortified O'Neill's Tavern, living miniatures, moonlit night lighting, horde effects, and victory/defeat scenes up to the 7.8–7.9 painted tabletop standard — brighter, sharper, and easier to read on both desktop and phone.",
+      bullets: [
+        "<b>512px Seamless Painted Parish Tiles:</b> All five Last Call terrain tiles (courtyard, overgrown lot, moonlit bayou, cypress swamp, and earthen levee) are upgraded from 256px to 512px seamless hand-painted tiles with organic feathered bayou shores, baked macro clearing light, and delicate antique-gold hex hairlines.",
+        "<b>2x Fortified O'Neill's Tavern &amp; Living Miniatures:</b> O'Neill's Tavern is rebuilt as a crisp 2x painted bayou tavern with glowing gold porch lanterns and sandbags. Survivors and zombies gain subtle alive breathing/shambling idle motion, 2-layer AO contact shadows, beveled metallic bases, and warm hero rim-glow.",
+        "<b>Brighter Moonlit Night &amp; Horde Effects:</b> Nightfall uses a cleaner moonlit emerald wash with larger warm-gold lantern pools so units and terrain stay bright and readable. Night waves announce with an emerald-and-gold Horde Banner, and zombie kills spray dark-emerald/black ichor (0% red).",
+        "<b>Painted Victory &amp; Defeat Scenes:</b> Winning or losing a Last Call run now displays a painted widescreen scene (golden dawn &amp; rescue chopper over O'Neill's Tavern, or moonlit emerald fog swallowing the parish) above your match stats.",
+        "Visual only. Last Call rules stay v19 (OT² v24), Title screen keeps its 5 buttons, and all saves remain 100% compatible."
+      ],
+      lesson: "lastcall", step: 0
+    },
+    {
       id: "u89", version: "7.9.3", date: "2026-12-30", title: "OT² 7.9.3: Living Board Miniatures", tag: "Art",
       summary: "Units on the hex board now march with a lively step bob and stride lean, lunge with crescent slashes on attack, stagger when hit, and fade out in golden embers or green ichor on defeat.",
       changes: [
@@ -1043,8 +1055,9 @@
       ],
     },
     {
-      id: "lastcall", icon: "moon", title: "Last Call: Zombie Mode", blurb: "Survive the night at O'Neills: 19 classes, recruiting, bites, amputation, the vaccine and the radio", added: "4.1",
+      id: "lastcall", icon: "moon", title: "Last Call: Zombie Mode", blurb: "Survive the night at O'Neills: 19 classes, recruiting, bites, amputation, the vaccine and the radio", added: "u90",
       steps: [
+        { title: "Painted Parish, Lanterns &amp; Night Readability", added: "u90", body: "Last Call now plays on <b>512px seamless painted parish tiles</b> with soft bayou shorelines, a <b>2x fortified O'Neill's Tavern</b>, and <b>living miniatures</b> with subtle breathing and zombie shambling sway. At night, a clean moonlit emerald wash and wide <b>warm-gold lantern pools</b> around the Tavern, towers and your crew keep every unit and tile crisp and bright. Night waves announce with a <b>Horde Banner</b>, zombie hits spray dark-emerald ichor (0% red), and victory or defeat opens a <b>painted widescreen end scene</b>.", tip: "All particle bursts and idle sway respect Reduced Graphics and your phone's Reduce Motion setting." },
         { title: "Who controls which survivor?", added: "u70", body: "In <b>Last Call co-op</b> (an AI ally or hot-seat with a friend), <b>Player 1</b> stands on <b>emerald green</b> bases and <b>Player 2</b> on vivid <b>sapphire blue</b> bases, with matching health bars. Every survivor also wears a small <b>P1</b> or <b>P2</b> badge beside its health bar, and the unit panel shows the same pill next to <i>Survivors</i>. The same badges appear in 2v2 and 3v1 team games." },
         { title: "Sharing the Tavern in co-op", added: "u71", body: "In <b>Last Call co-op</b>, O'Neill's Tavern belongs to both survivors. On your turn, tap the <b>Tavern</b> to open its <b>Train</b> and <b>Build</b> tabs, whether you are Player 1 or Player 2. Survivors you recruit join <b>your</b> crew (emerald for Player 1, sapphire blue with a <b>P2</b> badge for Player 2), and you pay from <b>your own</b> scrap, food and supply. A <b>Workshop</b> built by either player unlocks Workshop recruits for both.", tip: "You can only move and command your own survivors." },
         { title: "Open the doors", body: "Tap <b>Last Call: Zombie Mode</b> on the title screen. Pick your <b>hero's class</b> (19 to choose from), who's with you (<b>Solo</b>, an <b>AI ally</b> or <b>hot-seat</b> with a friend), how many nights to survive (5, 7 or 10), the map and how bad it is out there.", tip: "Last Call has its own save slot. Your regular game's save is safe." },
@@ -1269,17 +1282,17 @@
     icon: "relic",
     title: "Mirrored Relic Guardians & Neutral Pieces",
     blurb: "How to spot neutral sentinels at a glance and race fairly for relics.",
-    added: "u86",
+    added: "u90",
     steps: [
       {
         title: "Equal Shot at Every Relic",
-        added: "u86",
+        added: "u90",
         body: "Relic Guardians are neutral sentinels that hold powerful relics — whoever defeats one claims its relic. In <b>OT² v24</b>, Guardians spawn mirrored and equidistant for every seat across Classic, Grand, Epic, and 4-Player FFA maps, and each Guardian carries a distinct relic from the pool.",
         tip: "Peaceful NPCs (Peddler, Alchemist, Sage) also spawn on fair mirrored or center-line hexes."
       },
       {
         title: "Stone & Gold Neutral Pedestals",
-        added: "u86",
+        added: "u90",
         body: "Every neutral unit — Relic Guardians, wild beasts, and peaceful NPCs — stands on a <b>carved warm limestone pedestal</b> ringed with a <b>dashed antique-gold circle and diamond pips</b>. Your pieces wear Emerald (or Sapphire for P2) and enemies wear Royal Lilac, so you can always tell a neutral sentinel from an enemy at a glance.",
         tip: "Tap any unit on the board to confirm its side and see which relic it guards."
       }

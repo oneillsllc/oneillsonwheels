@@ -4741,7 +4741,7 @@
   function ensureGameArt() {
     if (gameArtLoaded) return;
     gameArtLoaded = true;
-    Art.load({ tavern: "img/tavern-mini.webp?v=u89", flag: "img/oneills-flag-logo.webp?v=u89", smithy: "img/smithy-mini.webp?v=u89", cellar: "img/cellar-mini.webp?v=u89", momba: "img/momba-mini.webp?v=u89", ntav: "img/roadside-tavern-mini.webp?v=u89" });
+    Art.load({ tavern: "img/tavern-mini.webp?v=u90", flag: "img/oneills-flag-logo.webp?v=u90", smithy: "img/smithy-mini.webp?v=u90", cellar: "img/cellar-mini.webp?v=u90", momba: "img/momba-mini.webp?v=u90", ntav: "img/roadside-tavern-mini.webp?v=u90" });
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
@@ -4953,6 +4953,7 @@
   // Last Call nights: a deeper dark with lantern pools cut out around O'Neill's Tavern, lit towers and the crew
   let lcDark = null;
   function lcNightDraw() {
+    if (window.OnyxLCFX && OnyxLCFX.nightDraw) { OnyxLCFX.nightDraw({ ctx, WW, WH, R, SQ3, T3, G, center, lcSurv, isBld }); return; }
     const H = WH + (T3 ? 14 : 0), k = 0.5;
     if (!lcDark) lcDark = document.createElement("canvas");
     const sc = Math.min(1, 1400 / Math.max(WW, H));
@@ -5728,6 +5729,7 @@
       }
     }
     if (rv7()) wxDraw(now);
+    if (G && G.lc && window.OnyxLCFX && OnyxLCFX.drawParticles) OnyxLCFX.drawParticles(ctx, now);
     drawMinimap(now);
     drawWeather(ctx, view.w, view.h, now);
     if (T3) hearthLight(now);
@@ -6313,7 +6315,7 @@
       const isWrenUnit = !!(u.captive || /wren/i.test(uname(u)));
       const pKey = !G.lc && isWrenUnit ? "wren" : (!G.lc && u.type === "hero" ? (facOf(u.side) || "humans") : "");
       const img = pKey
-        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u89" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
+        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u90" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
         : (u.type === "heart" ? "" : tokenImg(u.side, u.type));
       const eqTitle = u.type === "hero" && mine && window.OnyxHall && OnyxHall.equippedTitle ? OnyxHall.equippedTitle() : "";
       h = `<div class="p-head">${img}<div><h3>${uname(u)}</h3>${eqTitle ? `<p class="sub hero-eq-title">⚜ ${eqTitle}</p>` : ""}<p class="sub role-line">${roleTxt(u)}${ownerPillHTML(u)}</p><p class="sub">${who}${status}${lvl}</p></div></div>${mine && !isBld(u) ? maLine(u) : ""}${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
@@ -8525,12 +8527,12 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u89", smithy: "img/smithy-mini.webp?v=u89", larder: "img/cellar-mini.webp?v=u89" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u90", smithy: "img/smithy-mini.webp?v=u90", larder: "img/cellar-mini.webp?v=u90" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================
   const rv17 = () => !!(G && G.rv >= 17);
-  const LC_SAVE = "onyx-lastcall-v1", LC_OPT = "onyx-lc-opts", LCV = "u51";
+  const LC_SAVE = "onyx-lastcall-v1", LC_OPT = "onyx-lc-opts", LCV = "u90";
   const isLC = () => !!(G && G.lc);
   const LCC = ["soldier", "medic", "mechanic", "scavenger", "hunter", "firefighter", "preacher", "chef"];
   const LCZ = { walker: 1, runner: 1, zbrute: 1, spitter: 1, screamer: 1 };
@@ -8754,6 +8756,7 @@
   }
   function lcKilled(d, a) {
     if (d.cargo && d.cargo.length) lcSpill(d);
+    if (window.OnyxLCFX && OnyxLCFX.ichorBurst) { const p = center(d.c, d.r); OnyxLCFX.ichorBurst(p.x, p.y, isZ(d) ? 12 : 8, !isZ(d)); }
     if (isZ(d) && a && lcSurv(a)) { G.lc.slain++; const s = stOf(a.side); if (s) s.zslain = (s.zslain || 0) + 1; }
     if (d.type === "heart" && lcSurv(d)) G.lc.why = "O'Neill's Tavern has fallen.";
   }
@@ -8864,6 +8867,7 @@
     T = lcPick(z, targetsFrom(z)); if (T && !z.acted) { z.acted = true; await attack(z, T, {}); }
   }
   async function lcHordePhase() {
+    if (window.OnyxLCFX && OnyxLCFX.waveBanner && G && G.lc) { const W = lcWx(G.turn); const zc = G.units.filter(isZ).length; if (W.night) OnyxLCFX.waveBanner("NIGHT " + W.n + " · THE HORDE RISES", zc + " undead stalking the parish"); }
     G.side = "e";
     for (const u of G.units) if (u.side === "e") {
       u.moved = false; u.acted = false; u.buff = {};
@@ -8961,6 +8965,7 @@
     const cd = document.querySelector('#result [data-go="new"], #result [data-go="lastcall"]');
     if (cd) { cd.dataset.go = on ? "lastcall" : "new"; cd.textContent = on ? "Change setup" : "Change difficulty"; }
     const el = $("#lc-res"); if (el) el.hidden = !on;
+    if (!on && window.OnyxLCFX && OnyxLCFX.hideResult) OnyxLCFX.hideResult();
   }
 
   // ================= OT²: Last Call 4.2 (rules v18): 19 classes, and every class is a recruitable troop =================
@@ -9409,6 +9414,10 @@
   function lcPiece(u, x, y) {
     const im = lcImg(lcKey(u.side, u.type)); if (!im) return false;
     const night = wxNow().night;
+    if (window.OnyxLCFX && OnyxLCFX.drawPiece) {
+      const us = !isBld(u) && isMine(u) && G.side === me() && !G.over ? uState(u) : null;
+      return OnyxLCFX.drawPiece({ ctx, u, x, y, R, T3, im, night, G, sel, us, isBld, isZ, lcSurv, lcFace, FACEM, ownerSide, hpBar, groundRing, lcAmpBadge, lc18, bitKnown, stampGlow });
+    }
     if (isBld(u)) {
       const h = R * (u.type === "heart" ? 2.5 : u.type === "wall" ? 1.55 : u.type === "radio" || u.type === "watch" ? 2.45 : u.type === "plot" ? 1.35 : u.type === "efence" ? 1.5 : u.type === "lab" ? 2.1 : 2.0), w = (h * im.width) / im.height;
       if (u.type === "heart" || (night && G.lc.lights && (u.type === "watch" || u.type === "radio"))) {
@@ -9544,6 +9553,7 @@
     $("#result-stats").innerHTML = "<li><b>" + L.night + "</b> nights survived (of " + L.nights + ")</li><li><b>" + L.slain + "</b> zombies slain</li><li><b>" + L.bitten + "</b> bitten · <b>" + L.turned + "</b> turned · <b>" + L.cured + "</b> cured" + (L.amps ? " · <b>" + L.amps + "</b> amputated" : "") + "</li>" + (L.vaxN ? "<li><b>" + Math.min(L.vax || 0, L.vaxN) + "/" + L.vaxN + "</b> vaccine research</li>" : "") + "<li><b>" + L.scav + "</b> resources scavenged</li><li><b>" + G.turn + "</b> turns · <b>" + mins + "</b> min</li>";
     $("#result").classList.toggle("win", iWon);
     const el = $("#result-v4"); if (el) { const b = el.querySelector(".r-banner b"); if (b) b.textContent = winner === "e" ? "The Horde" : "The Survivors"; }
+    if (window.OnyxLCFX && OnyxLCFX.showResult) OnyxLCFX.showResult(iWon, L, LCV);
     try { localStorage.removeItem(LC_SAVE); } catch (e) {}
   }
   // ---- the setup screen ----
