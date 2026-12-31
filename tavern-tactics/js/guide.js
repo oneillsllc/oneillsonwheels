@@ -23,6 +23,15 @@
 
   const PATCH_NOTES = [
     {
+      id: "u88", version: "7.9.2", date: "2026-12-30", title: "OT² 7.9.2: Painted Realm Regions", tag: "Art",
+      summary: "Every battlefield now flows across four hand-painted regions — Emerald Heartlands, Golden Wheatlands, Autumn Amberwood, and Misty Highland Stone — blended seamlessly with zero hard hex seams.",
+      changes: [
+        "Three new 512px seamless painted ground textures (Golden Wheatlands, Autumn Amberwood, and Misty Highland Stone) blended organically with the Emerald Heartlands.",
+        "Regional landmark accents: Autumn Amberwood forests wear burnished antique-gold foliage, and Misty Highland hills and crags show frosted silver-sage crests.",
+        "Deterministic per map seed so both players in online matches see the exact same painted realm, baked once for zero per-frame performance cost (0% red)."
+      ]
+    },
+    {
       id: "u87", version: "7.9.1", date: "2026-12-30", title: "OT² 7.9.1: Painted Victory & Defeat Cinematics", tag: "Art",
       summary: "Every match now closes on a painted theatrical end screen tailored to your faction, with distinct golden Victory and emerald-dusk Defeat tavern halls, your faction hero portrait, match stats, and quick Rematch / Continue / Title controls.",
       bullets: [
@@ -1285,6 +1294,28 @@
         added: "u87",
         body: "Your headline stats (turns, foes defeated, hero level) and extra highlights (units lost, gold earned, buildings, and top Tavern Honour) sit right above the <b>Rematch</b>, <b>Continue</b>, and <b>Title screen</b> buttons so you can jump straight into your next round. Tap <b>Full Match Ledger &amp; Tavern Honours</b> anytime to expand the complete side-by-side breakdown.",
         tip: "Respects Reduced Motion on phones and desktop, pausing camera pan and particles automatically."
+      }
+    ]
+  });
+
+  TUTORIAL_LESSONS.push({
+    id: "realm-regions",
+    icon: "map",
+    title: "Painted Realm Regions",
+    blurb: "Four seamless regions across every battlefield — purely visual, shared by both players.",
+    added: "u88",
+    steps: [
+      {
+        title: "Four Cohesive Biomes",
+        added: "u88",
+        body: "Every OT² map now blends four hand-painted regions across the board: <b>Emerald Heartlands</b>, <b>Golden Wheatlands</b>, <b>Autumn Amberwood</b> (with golden-leaf forest canopies), and <b>Misty Highland Stone</b> (with frosted highland peaks).",
+        tip: "Regions are purely visual — a forest in Autumn Amberwood gives the exact same cover bonus as a forest in the Emerald Heartlands."
+      },
+      {
+        title: "Deterministic & Phone-Fast",
+        added: "u88",
+        body: "The region layout is generated from the map's seed and baked once into the tabletop canvas, so online opponents always see the exact same realm and frame rates stay silky smooth on phones.",
+        tip: "Tap any hex to inspect its terrain type and defense bonus as usual."
       }
     ]
   });

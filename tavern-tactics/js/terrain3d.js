@@ -55,8 +55,9 @@
   let LCT = false;
 
   // 5.4: hand-painted seamless world-space terrain textures (0% red, pre-baked WebP)
-  const TILE_VER = "u51";
+  const TILE_VER = "u88";
   const TILE_OT2 = { ".": "ot2-meadow", f: "ot2-meadow", w: "ot2-water", d: "ot2-water", m: "ot2-marsh", h: "ot2-meadow", x: "ot2-meadow", r: "ot2-meadow", g: "ot2-meadow", G: "ot2-meadow", p: "ot2-meadow" }; // 7.7: landmarks sit on the same meadow grass as the open ground
+  const TILE_REGIONS = { wheat: "ot2-wheat", autumn: "ot2-autumn", highland: "ot2-highland" }; // 7.9.1: varied painted board regions (0% red)
   const TILE_LC  = { ".": "lc-street",  f: "lc-lot",     w: "lc-bayou",  d: "lc-bayou",  m: "lc-swamp",  h: "lc-levee",  x: "lc-levee",  r: "lc-lot",    g: "lc-lot",    G: "lc-lot",    p: "lc-lot" };
   const TILE_IM = {}, TILE_BUSY = {};
   let tileFire = 0;
@@ -582,7 +583,7 @@
     const im = new Image(); im.decoding = "async";
     im.onload = () => { LATL.img = im; LATL.ok = true; for (const k in PROP) delete PROP[k]; fireTileReady(); };
     im.onerror = () => { LATL.busy = false; };
-    im.src = "img/lc-terrain-props.webp?v=u87";
+    im.src = "img/lc-terrain-props.webp?v=u88";
   }
   let atlBusy = false;
   function loadOt2Atlas() {
@@ -590,7 +591,7 @@
     const im = new Image(); im.decoding = "async";
     im.onload = () => { ATL.img = im; ATL.ok = true; for (const k in PROP) delete PROP[k]; for (const k in CAMP) delete CAMP[k]; fireTileReady(); };
     im.onerror = () => { atlBusy = false; };
-    im.src = "img/terrain-props.webp?v=u87";
+    im.src = "img/terrain-props.webp?v=u88";
   }
   // 7.0: Painted tabletop board prop sprites (lazy WebP with transparent alpha, 0% red)
   const PROP_IM = {}, PROP_BUSY = {}, PROP_KEYS = ["tavern", "mine", "keep", "shrine", "forest"];
@@ -603,7 +604,7 @@
       const im = new Image(); im.decoding = "async";
       im.onload = () => { PROP_IM[n] = im; PROP_REV++; for (const k in PROP) delete PROP[k]; fireTileReady(); };
       im.onerror = () => { PROP_BUSY[n] = false; };
-      im.src = "img/props/" + n + ".webp?v=u87";
+      im.src = "img/props/" + n + ".webp?v=u88";
     }
   }
   T3.propImg = function (name) {
@@ -612,7 +613,7 @@
   };
   T3.ensureAssets = function (lc) {
     if (lc) { loadLcAtlas(); loadTileSet(TILE_LC); }
-    else { loadOt2Atlas(); loadTileSet(TILE_OT2); loadPropSprites(); }
+    else { loadOt2Atlas(); loadTileSet(TILE_OT2); loadTileSet(TILE_REGIONS); loadPropSprites(); }
   };
   // placements in R units: n = atlas piece, x/y = where its base sits (y already foreshortened), w = width; foot = bottom of the painted base
   const HILLFOOT = 14;
@@ -672,8 +673,37 @@
     return (CAMP[k] = c);
   };
   // props(t, v, R, sc) -> { back, front } sprites (either may be null); anchor = tile top centre
-  T3.props = function (t, v, R, sc) {
-    const k = t + v + R + "|" + sc + (ATL.ok ? "a" : "") + (LCT ? (LATL.ok ? "L" : "l") : "p" + PROP_REV); if (k in PROP) return PROP[k];
+  T3._regMap = {};
+  T3.regionAt = (c, r) => (LCT ? "meadow" : (T3._regMap[c + "," + r] || "meadow"));
+  function tintPropRegion(c, t, reg) {
+    if (!c || LCT || !reg || reg === "meadow") return c;
+    const x = c.getContext("2d");
+    x.save();
+    x.globalCompositeOperation = "source-atop";
+    if (reg === "autumn" && t === "f") {
+      const g = x.createLinearGradient(0, 0, c.width, c.height);
+      g.addColorStop(0, "rgba(232,190,62,0.42)");
+      g.addColorStop(0.55, "rgba(186,144,38,0.28)");
+      g.addColorStop(1, "rgba(92,74,22,0.12)");
+      x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+    } else if (reg === "highland" && (t === "h" || t === "x")) {
+      const g = x.createLinearGradient(0, 0, 0, c.height * 0.72);
+      g.addColorStop(0, "rgba(226,238,234,0.42)");
+      g.addColorStop(0.5, "rgba(170,196,188,0.20)");
+      g.addColorStop(1, "rgba(170,196,188,0)");
+      x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+    } else if (reg === "wheat" && t === "f") {
+      const g = x.createLinearGradient(0, 0, c.width, c.height);
+      g.addColorStop(0, "rgba(238,216,112,0.22)");
+      g.addColorStop(1, "rgba(238,216,112,0)");
+      x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+    }
+    x.restore();
+    return c;
+  }
+  T3.props = function (t, v, R, sc, reg) {
+    const rg = (!LCT && reg && reg !== "meadow" && (t === "f" || t === "h" || t === "x")) ? reg : "";
+    const k = t + v + R + "|" + sc + (ATL.ok ? "a" : "") + (LCT ? (LATL.ok ? "L" : "l") : "p" + PROP_REV) + rg; if (k in PROP) return PROP[k];
     const r = R - 1.3; let back = null, front = null;
     const mkS = () => (t === "h" ? propCanvas(R, sc, 3.2, 3.6, 0.68) : propCanvas(R, sc));
     // 7.0: Painted tabletop miniature landmarks (Mine, Relic Shrine, Forest canopy) when loaded (OT2 only)
@@ -708,6 +738,7 @@
     else if (t === "g" || t === "G") { const [c, x] = mkS(); reseed(v * 17 + 4); mineProp(x, c.ox, c.oy, r, t === "G"); back = c; }
     else if (t === "p") { const [c, x] = mkS(); reseed(v * 29 + 2); barn(x, c.ox, c.oy, r); back = c; }
     else if (t === "r") { const [c, x] = mkS(); stones(x, c.ox, c.oy, r, v); back = c; }
+    if (rg) { if (back) tintPropRegion(back, t, rg); if (front) tintPropRegion(front, t, rg); }
     return (PROP[k] = back || front ? { back, front } : null);
   };
   // ground shadows thrown by props (baked into the board so pieces stand on top of them)
@@ -834,6 +865,91 @@
       }
     }
     if (!LCT) {
+      // 7.9.1: Varied Painted Board Regions — deterministic from map seed, smoothly feathered across hexes (0 ms per frame, 0% red)
+      const rSeed = ((B.seed || 1) ^ (hexes.length * 2654435761)) >>> 0;
+      reseed(rSeed || 791);
+      const bw = Math.max(1, bx1 - bx0), bh = Math.max(1, by1 - by0);
+      const biomes = ["meadow", "wheat", "autumn", "highland"];
+      for (let i = biomes.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [biomes[i], biomes[j]] = [biomes[j], biomes[i]]; }
+      // 4 broad quadrant zones with organic jitter so every map showcases all 4 regions harmoniously
+      const qCenters = [
+        [bx0 + bw * (0.24 + (rnd() - 0.5) * 0.14), by0 + bh * (0.24 + (rnd() - 0.5) * 0.14)],
+        [bx0 + bw * (0.76 + (rnd() - 0.5) * 0.14), by0 + bh * (0.26 + (rnd() - 0.5) * 0.14)],
+        [bx0 + bw * (0.25 + (rnd() - 0.5) * 0.14), by0 + bh * (0.74 + (rnd() - 0.5) * 0.14)],
+        [bx0 + bw * (0.75 + (rnd() - 0.5) * 0.14), by0 + bh * (0.76 + (rnd() - 0.5) * 0.14)],
+      ];
+      const baseRad = Math.max(R * 3.8, Math.min(bw, bh) * 0.34);
+      const zones = biomes.map((name, idx) => {
+        const [zx, zy] = qCenters[idx];
+        const lobes = [
+          { x: zx, y: zy, rx: baseRad * (0.95 + rnd() * 0.25), ry: baseRad * K * (0.95 + rnd() * 0.25) },
+          { x: zx + (rnd() - 0.5) * baseRad * 0.9, y: zy + (rnd() - 0.5) * baseRad * K * 0.85, rx: baseRad * (0.72 + rnd() * 0.24), ry: baseRad * K * (0.72 + rnd() * 0.24) },
+        ];
+        return { name, x: zx, y: zy, lobes };
+      });
+      // Record dominant region per hex for regional prop highlights (Autumn golden trees, Highland frosted peaks)
+      const regMap = {};
+      for (const h of hexes) {
+        let bestN = "meadow", bestW = 0.08;
+        for (const z of zones) {
+          let w = 0;
+          for (const lb of z.lobes) {
+            const dx = (h.x - lb.x) / lb.rx, dy = (h.y - lb.y) / lb.ry;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < 1.2) w = Math.max(w, Math.max(0, 1 - Math.sqrt(d2)));
+          }
+          if (w > bestW) { bestW = w; bestN = z.name; }
+        }
+        regMap[h.c + "," + h.r] = bestN;
+      }
+      T3._regMap = regMap;
+      // Paint each non-meadow region tile through a soft feathered multi-lobe mask clipped to non-water land hexes
+      ctx.save();
+      ctx.beginPath();
+      for (const h of hexes) {
+        if (h.t === "w" || h.t === "d") continue;
+        const P = pts(h.x, h.y, R + 0.6);
+        P.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+        ctx.closePath();
+      }
+      ctx.clip();
+      for (const z of zones) {
+        if (z.name === "meadow") continue;
+        const im = TILE_IM[TILE_REGIONS[z.name]];
+        if (!im) continue;
+        const rc = mk(c.width, c.height), rx = rc.getContext("2d");
+        rx.scale(sc, sc); rx.translate(pad, pad);
+        const pat = tilePattern(rx, im);
+        if (!pat) continue;
+        const ps = (R * 5.0) / (im.naturalWidth || 512);
+        rx.save(); rx.scale(ps, ps * K); rx.fillStyle = pat;
+        rx.fillRect((bx0 - R) / ps, (by0 - R) / (ps * K), (bw + R * 2) / ps, (bh + R * 2) / (ps * K));
+        rx.restore();
+        // Soft feathered alpha mask so region edges blend organically into the emerald meadow with 0 hard seams
+        const mc = mk(c.width, c.height), mx = mc.getContext("2d");
+        mx.scale(sc, sc); mx.translate(pad, pad);
+        for (const lb of z.lobes) {
+          mx.save();
+          mx.translate(lb.x, lb.y);
+          mx.scale(1, lb.ry / lb.rx);
+          const g = mx.createRadialGradient(0, 0, lb.rx * 0.12, 0, 0, lb.rx);
+          g.addColorStop(0, "rgba(255,255,255,0.88)");
+          g.addColorStop(0.52, "rgba(255,255,255,0.62)");
+          g.addColorStop(0.82, "rgba(255,255,255,0.22)");
+          g.addColorStop(1, "rgba(255,255,255,0)");
+          mx.fillStyle = g;
+          mx.beginPath(); mx.arc(0, 0, lb.rx, 0, 7); mx.fill();
+          mx.restore();
+        }
+        rx.setTransform(1, 0, 0, 1, 0, 0);
+        rx.globalCompositeOperation = "destination-in";
+        rx.drawImage(mc, 0, 0);
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(rc, 0, 0);
+        ctx.restore();
+      }
+      ctx.restore();
       // 7.8: bake organic macro sunlit clearings & cool emerald hollows across the whole board so tiling vanishes (0 ms per frame)
       ctx.save();
       reseed(hexes.length * 37 + Math.round(W));
