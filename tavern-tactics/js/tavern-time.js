@@ -1574,7 +1574,7 @@
           '</button>';
       }).join("");
 
-      const spkImg = spk ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + esc(spk.id) + '.webp?v=u91" alt="' + esc(spk.name) + '" loading="lazy" onerror="this.style.display=\'none\'">' : '<span class="tt-spk-ic">🍺</span>';
+      const spkImg = spk ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + esc(spk.id) + '.webp?v=u92" alt="' + esc(spk.name) + '" loading="lazy" onerror="this.style.display=\'none\'">' : '<span class="tt-spk-ic">🍺</span>';
       eventHtml =
         '<div class="tt-card">' +
           '<div class="tt-card-head">' +
@@ -1601,7 +1601,7 @@
       }).join("");
 
       const outSpk = ev && ev.speaker ? charById(ev.speaker) : null;
-      const outImg = outSpk ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + esc(outSpk.id) + '.webp?v=u91" alt="' + esc(outSpk.name) + '" loading="lazy" onerror="this.style.display=\'none\'">' : '<span class="tt-spk-ic">' + esc(out.speakerIcon) + '</span>';
+      const outImg = outSpk ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + esc(outSpk.id) + '.webp?v=u92" alt="' + esc(outSpk.name) + '" loading="lazy" onerror="this.style.display=\'none\'">' : '<span class="tt-spk-ic">' + esc(out.speakerIcon) + '</span>';
       eventHtml =
         '<div class="tt-card resolved tier-' + out.tier + '">' +
           '<div class="tt-card-head">' +
@@ -1626,7 +1626,7 @@
 
     // 4. Story Characters Roster
     const chatBox = tt.activeChat
-      ? '<div class="tt-chat-box"><img class="ot-portrait ot-portrait-sm" src="img/portraits/' + esc(tt.activeChat.id || "bram") + '.webp?v=u91" alt="' + esc(tt.activeChat.name) + '" loading="lazy" onerror="this.style.display=\'none\'"><div><b>' + esc(tt.activeChat.name) + '</b><p>“' + esc(tt.activeChat.line) + '”</p></div></div>'
+      ? '<div class="tt-chat-box"><img class="ot-portrait ot-portrait-sm" src="img/portraits/' + esc(tt.activeChat.id || "bram") + '.webp?v=u92" alt="' + esc(tt.activeChat.name) + '" loading="lazy" onerror="this.style.display=\'none\'"><div><b>' + esc(tt.activeChat.name) + '</b><p>“' + esc(tt.activeChat.line) + '”</p></div></div>'
       : "";
 
     // 4a. Active Heirlooms Strip (7.4)
@@ -1658,7 +1658,7 @@
         arcModalHtml =
           '<div class="tt-card tt-arc-card">' +
             '<div class="tt-card-head">' +
-              '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + esc(arc.regId) + '.webp?v=u91" alt="' + esc(spk ? spk.name : arc.regId) + '" loading="lazy" onerror="this.style.display=\'none\'">' +
+              '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + esc(arc.regId) + '.webp?v=u92" alt="' + esc(spk ? spk.name : arc.regId) + '" loading="lazy" onerror="this.style.display=\'none\'">' +
               '<div><span class="tt-tag">★ Personal Story Arc · ' + esc(arc.arcTitle) + '</span><h3>' + esc(ch.title) + '</h3>' +
               '<small>' + esc(spk ? spk.name : "") + ' · Chapter ' + ch.ch + ' of 3</small></div>' +
             '</div>' +
@@ -1674,7 +1674,7 @@
       arcModalHtml =
         '<div class="tt-card resolved tt-arc-card tier-' + ao.tier + '">' +
           '<div class="tt-card-head">' +
-            '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + esc(ao.regId) + '.webp?v=u91" alt="' + esc(ao.speakerName) + '" loading="lazy" onerror="this.style.display=\'none\'">' +
+            '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + esc(ao.regId) + '.webp?v=u92" alt="' + esc(ao.speakerName) + '" loading="lazy" onerror="this.style.display=\'none\'">' +
             '<div><span class="tt-tag">Story Arc Complete · Ch. ' + ao.ch + '/3</span><h3>' + esc(ao.arcTitle) + '</h3>' +
             '<small>' + esc(ao.chTitle) + ' · ' + esc(ao.choiceLabel) + '</small></div>' +
           '</div>' +
@@ -1701,7 +1701,7 @@
       }
       return '<div class="tt-char' + (lv >= 2 ? " trusted" : "") + (lv >= 3 ? " sworn" : "") + '">' +
         '<div class="tt-char-top">' +
-          '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + esc(c.id) + '.webp?v=u91" alt="' + esc(c.name) + '" loading="lazy" onerror="this.style.display=\'none\'">' +
+          '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + esc(c.id) + '.webp?v=u92" alt="' + esc(c.name) + '" loading="lazy" onerror="this.style.display=\'none\'">' +
           '<div class="tt-char-id"><b>' + esc(c.name) + '</b><small>' + esc(c.role) + '</small></div>' +
           '<span class="tt-loy"><span class="tt-pips">' + pips + '</span><small>' + esc(LOYALTY_LABELS[lv]) + '</small></span>' +
         '</div>' +

@@ -23,6 +23,16 @@
 
   const PATCH_NOTES = [
     {
+      id: "u92", version: "7.9.6", date: "2026-12-31", title: "OT² 7.9.6: Ben Hameen retired from new games", tag: "Rules",
+      summary: "Ben Hameen retired from new games (too random for a fair match); older saves and rooms unchanged.",
+      bullets: [
+        "<b>Ben Hameen retired (OT² rules v25):</b> New games in every mode no longer have the invisible wanderer, his d20 encounter, or his random army-wide blessing. The Moss Troll remains the center boss, and The Troll's Boon is unchanged.",
+        "<b>Match Stats:</b> The Ben encounters row is removed from new games.",
+        "<b>Older saves and rooms unchanged:</b> Saved games and online rooms on rules v24 or earlier keep their original rules, including any blessings already earned. Last Call stays on rules v19."
+      ],
+      lesson: "wanderers",
+    },
+    {
       id: "u91", version: "7.9.5", date: "2026-12-30", title: "OT² 7.9.5: Faction Taverns & Visible Building Upgrades", tag: "Art",
       summary: "Every faction's base is now a bespoke hand-painted Tavern miniature — from the Elven Tree-Tavern and Dwarven Stone Hall to the Orc War-Lodge and Goblin Tinkers' Inn — with visible upgrades on the board.",
       changes: [
@@ -473,7 +483,7 @@
       bullets: [
         "<b>The Na'Coby removed (OT² rules v22):</b> The Na'Coby no longer spawns or roams on new OT² tables — no more venom claims, unkillable wanderers, or surprise conversions.",
         "<b>Center Moss Troll restored:</b> the classic <b>Moss Troll</b> (32 HP, AC 13, weak to Fire) is back where he belongs right on <b>The Mother Lode</b> (+15 gold/turn) in the exact center of the map. Bring him down for <b>45 gold</b>, <b>90 hero XP</b>, and <b>The Troll's Boon</b> lasting army blessing.",
-        "<b>Ben Hameen &amp; all modern OT² features intact:</b> invisible Ben Hameen still wanders near the middle, and Roadside Taverns, Tavern tiers, Buy a Round, Tavern Brawl, Overwatch, Mage Element Specialization, 5.4 hand-painted terrain, 5.4.1 fast loads, and 5.4.2 smooth battles stay untouched. Last Call stays on rules v19, and older saved games/rooms keep their original rules.",
+        "<b>Modern OT² features intact:</b> Roadside Taverns, Tavern tiers, Buy a Round, Tavern Brawl, Overwatch, Mage Element Specialization, 5.4 hand-painted terrain, 5.4.1 fast loads, and 5.4.2 smooth battles stay untouched. Last Call stays on rules v19, and older saved games/rooms keep their original rules. Ben Hameen was retired from new games in 7.9.6.",
       ],
       lesson: "wanderers",
     },
@@ -651,7 +661,7 @@
         "<b>Match Stats:</b> tap the new bars button in the top bar (or <b>Match Stats</b> in the pause menu) for units raised, gold earned and spent, foes slain, units lost, buildings raised and razed, damage dealt and more, for every seat.",
         "<b>A proper end screen:</b> a winner banner, a stat card for every army, and Tavern honours: Most Kills, Richest Purse, Drill Sergeant, Master Mason, Heaviest Hitter and Ironhide.",
         "<b>3v1 Siege:</b> a new title button. Three seats gang up on one <b>Lone Champion</b>, who gets <b>double income, +120 gold, extra guards and +40 keep HP</b> to make it a fair fight. Works with computers in empty seats.",
-        "<b>Ben Hameen:</b> an invisible wanderer near the middle of the table. Step next to him and roll a d20: <b>1-10</b> your piece vanishes, <b>11-20</b> you pick a blessing for your whole army (Defense, Health, Attack or Crit). Then he slips away.",
+        "<b>Ben Hameen:</b> an invisible wanderer near the middle of the table. Step next to him and roll a d20: <b>1-10</b> your piece vanishes, <b>11-20</b> you pick a blessing for your whole army (Defense, Health, Attack or Crit). Then he slips away. Retired from new games in 7.9.6; older saves and rooms keep this encounter.",
         "<b>Warrior Black Momba:</b> a champion who roams the middle, always a little stronger than the strongest piece on the table. Slay him and he <b>joins your army</b>; if he falls, respawn him at your Tavern for <b>100 gold</b>. The Moss Troll and Momba now start on either side of the center.",
         "<b>Damage types:</b> every attack is Slashing, Piercing, Blunt or Magic (Fire, Frost, Lightning, Holy, Shadow). Units resist some (<b>-25%</b>, shown as <b>Resisted</b>) and are weak to others (<b>+25%</b>, <b>Weak!</b>). Plate resists slashing but dents to blunt, the undead fear holy light, trolls hate fire.",
         "<b>Smithy upgrades:</b> with a Smithy built, the Tavern's Build tab sells per-troop upgrades in three tiers: <b>Attack</b>, <b>Armor</b> (each hit deals less) and a <b>Ward</b> against the damage type you choose. The computer buys them too.",
@@ -1037,13 +1047,11 @@
       ],
     },
     {
-      id: "wanderers", icon: "boot", title: "Center Boss & Wanderer: Moss Troll & Ben Hameen", blurb: "The Moss Troll on the Mother Lode, plus invisible Ben Hameen.", added: "5.5",
+      id: "wanderers", icon: "boot", title: "Center Boss: Moss Troll", blurb: "The Moss Troll on the Mother Lode and The Troll's Boon.", added: "u92",
       steps: [
         { title: "The Moss Troll (Center)", body: "A towering <b>Moss Troll</b> (32 HP, AC 13) sleeps right on <b>The Mother Lode</b> (+15 gold each turn) in the exact center of the map. It hits hard in melee, resists <b>Blunt</b> (−25%), and is weak to <b>Fire</b> (+25%).", tip: "Bring a Fire mage or flank with melee and archers before rushing the center.", added: "5.5" },
         { title: "The Troll's Boon", body: "Land the killing blow on the Moss Troll to claim its <b>45 gold bounty</b>, <b>90 hero XP</b>, and <b>The Troll's Boon</b> — pick one lasting blessing for your whole army (<b>Defense, Health, Attack, or Crit</b>) that stays active for the rest of the match.", added: "5.5" },
-        { title: "Ben Hameen", body: "Ben is <b>invisible</b>. He starts near the middle of the table and wanders a hex or two every round. You never see him; you only find him.", added: "4.0" },
-        { title: "Ben's Encounter", body: "Move a piece <b>next to Ben</b> (or onto his hex) and an Encounter starts: roll a <b>d20</b>. On <b>1-10</b> that piece vanishes. On <b>11-20</b> you choose a blessing for your whole army: <b>Defense, Health, Attack or Crit</b>, which stacks with the Troll's Boon.", tip: "After an Encounter Ben slips away to somewhere quiet, so the same piece can't meet him twice in a row.", added: "4.0" },
-        { title: "Older tables (pre-5.5)", body: "Saved games and online rooms created before 5.5 keep their original center rules so in-progress matches are never disrupted.", added: "5.5" },
+        { title: "Older tables", body: "Saved games and online rooms created before 5.5 keep their original center rules so in-progress matches are never disrupted. Ben Hameen was retired in 7.9.6 (rules v25) and never appears in new games; older saves and online rooms where he is present, including any blessings already earned, keep their original rules.", added: "u92" },
       ],
     },
     {
@@ -1058,7 +1066,7 @@
     {
       id: "stats", icon: "gold", title: "Match Stats & the End Screen", blurb: "Who raised, earned, spent and slew the most.", added: "4.0",
       steps: [
-        { title: "Match Stats", body: "Tap the <b>bars button</b> in the top bar, or <b>Match Stats</b> in the pause menu, any time during a match: units raised, gold earned and spent, foes slain, units lost, buildings raised and razed, damage dealt, Ben encounters, army size and hero level for every seat.", added: "4.0" },
+        { title: "Match Stats", body: "Tap the <b>bars button</b> in the top bar, or <b>Match Stats</b> in the pause menu, any time during a match: units raised, gold earned and spent, foes slain, units lost, buildings raised and razed, damage dealt (plus Ben encounters in older games), army size and hero level for every seat.", added: "4.0" },
         { title: "The end screen", body: "When the table is won you get a <b>winner banner</b>, a stat card for every army, and <b>Tavern honours</b>: Most Kills, Richest Purse, Drill Sergeant, Master Mason, Heaviest Hitter and Ironhide.", added: "4.0" },
         { title: "Smithy & Provision Cellar", body: "The <b>Smithy</b> and the <b>Provision Cellar</b> (the old Larder: +6 supply, +3 provisions a turn) are now painted miniatures on the board.", added: "4.0" },
       ],
