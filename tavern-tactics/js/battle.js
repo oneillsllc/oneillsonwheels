@@ -68,7 +68,7 @@
       BGI[n] = { im, ok: false };
       im.onload = () => { BGI[n].ok = true; };
       im.onerror = () => { BGI[n].fail = true; };
-      im.src = B.base + n + ".webp?v=u85";
+      im.src = B.base + n + ".webp?v=u86";
     }
     return BGI[n] && BGI[n].ok ? BGI[n].im : null;
   }

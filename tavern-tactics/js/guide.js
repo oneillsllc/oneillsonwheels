@@ -23,6 +23,16 @@
 
   const PATCH_NOTES = [
     {
+      id: "u86", version: "7.9", date: "2026-12-30", title: "OT² 7.9: Fair Relic Guardians & Neutral Stone Pedestals", tag: "Balance",
+      summary: "Mirrored Relic Guardian spawns so every seat gets an equal shot at relics, plus unmistakable carved stone-and-gold pedestals for neutral units.",
+      changes: [
+        "Mirrored Relic Guardians (rules v24): Classic, Grand, and Epic maps now spawn symmetric, equidistant Relic Guardians for every side instead of a single off-center sentinel.",
+        "Split Relic Pool: each Guardian draws a distinct relic from the pool, and Epic floor relics are balanced symmetrically across the map.",
+        "Stone & Antique-Gold Neutral Pedestals: Relic Guardians, wild beasts, and peaceful NPCs now stand on carved limestone pedestals with dashed antique-gold rings and diamond pips so they never read as enemy pieces.",
+        "Full Backward Compatibility: older v23 saves and online rooms keep their original rules untouched."
+      ]
+    },
+    {
       id: "u85", version: "7.8.4", date: "2026-12-30", title: "OT² 7.8.4: Painted Arenas Every Fight", tag: "Art",
       summary: "Audited every battle arena, effect and figure. All 16 painted arenas, the battle effects and the painted figures hold the painterly standard, but a backdrop that was still loading could leave a fight on the old flat drawn scenery. That stand-in is now retired.",
       bullets: [
@@ -1220,6 +1230,28 @@
         added: "u82",
         body: "Dialogue reveals with a smooth typewriter cadence:<br>• <b>First tap / Space / Enter:</b> Instantly completes the current line if it is still typing.<br>• <b>Second tap / Next ›:</b> Advances to the next line or launches straight into battle.<br>• <b>Skip / Escape:</b> Smoothly fades out of the scene whenever you want to jump right onto the hex board.",
         tip: "If your device has Reduced Motion enabled, cutscenes automatically disable camera pan, particles, and typewriter pacing."
+      }
+    ]
+  });
+
+  TUTORIAL_LESSONS.push({
+    id: "relic-guardians-fair",
+    icon: "relic",
+    title: "Mirrored Relic Guardians & Neutral Pieces",
+    blurb: "How to spot neutral sentinels at a glance and race fairly for relics.",
+    added: "u86",
+    steps: [
+      {
+        title: "Equal Shot at Every Relic",
+        added: "u86",
+        body: "Relic Guardians are neutral sentinels that hold powerful relics — whoever defeats one claims its relic. In <b>OT² v24</b>, Guardians spawn mirrored and equidistant for every seat across Classic, Grand, Epic, and 4-Player FFA maps, and each Guardian carries a distinct relic from the pool.",
+        tip: "Peaceful NPCs (Peddler, Alchemist, Sage) also spawn on fair mirrored or center-line hexes."
+      },
+      {
+        title: "Stone & Gold Neutral Pedestals",
+        added: "u86",
+        body: "Every neutral unit — Relic Guardians, wild beasts, and peaceful NPCs — stands on a <b>carved warm limestone pedestal</b> ringed with a <b>dashed antique-gold circle and diamond pips</b>. Your pieces wear Emerald (or Sapphire for P2) and enemies wear Royal Lilac, so you can always tell a neutral sentinel from an enemy at a glance.",
+        tip: "Tap any unit on the board to confirm its side and see which relic it guards."
       }
     ]
   });

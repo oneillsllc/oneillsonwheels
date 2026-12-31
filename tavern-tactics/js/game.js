@@ -1547,7 +1547,7 @@
     const epic = !!(o && o.epic);
     const grand = !epic && !!(o && o.grand);
     idSeq = 1; setDims(epic ? 25 : grand ? 19 : skm ? 11 : 13, epic ? 29 : grand ? 23 : skm ? 15 : 21);
-    G = { v: 1, rv: 23, wx: wxSeed(), wxo: wxOpts(), weather: "clear", weatherMode: "dynamic", cols: COLS, rows: ROWS, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G = { v: 1, rv: 24, wx: wxSeed(), wxo: wxOpts(), weather: "clear", weatherMode: "dynamic", cols: COLS, rows: ROWS, diff: diff || "adventurer", turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     initBfWeather(o && o.weather ? o.weather : bfWeatherPref());
     if (skm) { G.sk = 1; G.cap = SK.cap; }
     if (grand) G.grand = 1;
@@ -1641,7 +1641,7 @@
     const diff = (o && o.diff && DIFF[o.diff]) ? o.diff : ((typeof net4 !== "undefined" && net4 && net4.diff) || "adventurer");
     const seats = ffa ? ["p", "q", "e", "f"] : ["p", "e", "q", "f"];
     const bots = ffa ? ["q", "e", "f"] : botsFromNet(typeof net4 !== "undefined" ? net4 : null);
-    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 23, wx: wxSeed(), wxo: wxOpts(), weather: "clear", weatherMode: "dynamic", cols: COLS, rows: ROWS, order: seats, out: [], bots, map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
+    G = { v: 1, diff, turn: 1, side: "p", over: false, busy: false, mode: "ai", localSide: "p", rv: 24, wx: wxSeed(), wxo: wxOpts(), weather: "clear", weatherMode: "dynamic", cols: COLS, rows: ROWS, order: seats, out: [], bots, map: [], units: [], P: {}, explored: [], log: [], quests: [], stats: { trained: 0, kills: 0, crits: 0, creeps: 0, ruins: 0, lost: 0, t0: Date.now() }, rumor: Math.floor(Math.random() * RUMORS.length) };
     if (ffa) G.ffa = 1;
     if (grand) G.grand = 1;
     if (epic) G.epic = 1;
@@ -4669,7 +4669,7 @@
   function ensureGameArt() {
     if (gameArtLoaded) return;
     gameArtLoaded = true;
-    Art.load({ tavern: "img/tavern-mini.webp?v=u85", flag: "img/oneills-flag-logo.webp?v=u85", smithy: "img/smithy-mini.webp?v=u85", cellar: "img/cellar-mini.webp?v=u85", momba: "img/momba-mini.webp?v=u85", ntav: "img/roadside-tavern-mini.webp?v=u85" });
+    Art.load({ tavern: "img/tavern-mini.webp?v=u86", flag: "img/oneills-flag-logo.webp?v=u86", smithy: "img/smithy-mini.webp?v=u86", cellar: "img/cellar-mini.webp?v=u86", momba: "img/momba-mini.webp?v=u86", ntav: "img/roadside-tavern-mini.webp?v=u86" });
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
@@ -4938,11 +4938,24 @@
   }
   // 4.3: a team-coloured rim round every piece's base (emerald, lilac, teal or ivory: never red) and a gold chevron
   // on the rim pointing the way the piece faces, so facing reads even zoomed right out
-  const RIMC = { p: ["52,211,153", "240,212,142"], e: ["192,132,252", "226,204,255"], q: ["112,191,255", "186,228,255"], f: ["243,207,104", "255,240,180"], n: ["200,196,180", "246,240,220"] };
+  const RIMC = { p: ["52,211,153", "240,212,142"], e: ["192,132,252", "226,204,255"], q: ["112,191,255", "186,228,255"], f: ["243,207,104", "255,240,180"], n: ["226,216,192", "244,214,136"] };
   function teamRim(u, x, y) {
     const tm = u.side === "n" || u.peace ? "n" : (RIMC[u.side] ? u.side : team(u.side)), C = RIMC[tm] || RIMC.n;
     const r = (G.lc ? R * 0.62 : (u.type === "hero" || u.type === "troll" ? 26 : 21) + 4), ry = r * (G.lc ? 0.5 : 0.6), cy = y + 1.5;
     ctx.save();
+    if (tm === "n") {
+      // 7.9: distinct carved limestone & antique-gold neutral ring (never confused with enemy lilac)
+      ctx.lineWidth = 4.2; ctx.strokeStyle = "rgba(18,16,12,0.68)"; ctx.beginPath(); ctx.ellipse(x, cy, r, ry, 0, 0, 7); ctx.stroke();
+      ctx.lineWidth = 2.2; ctx.strokeStyle = "rgba(232,222,198,0.92)"; ctx.beginPath(); ctx.ellipse(x, cy, r, ry, 0, 0, 7); ctx.stroke();
+      ctx.lineWidth = 1.4; ctx.strokeStyle = "rgba(242,208,122,0.92)"; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.ellipse(x, cy, r - 2.0, ry - 1.2, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+      for (const sgn of [-1, 1]) {
+        const dx = x + sgn * r, dy = cy;
+        ctx.fillStyle = "rgba(18,16,12,0.75)"; ctx.beginPath(); ctx.moveTo(dx + sgn * 4.5, dy); ctx.lineTo(dx, dy - 3.6); ctx.lineTo(dx - sgn * 3.2, dy); ctx.lineTo(dx, dy + 3.6); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#f2d27a"; ctx.beginPath(); ctx.moveTo(dx + sgn * 3.2, dy); ctx.lineTo(dx, dy - 2.3); ctx.lineTo(dx - sgn * 2.1, dy); ctx.lineTo(dx, dy + 2.3); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+      return;
+    }
     ctx.lineWidth = 3.6; ctx.strokeStyle = "rgba(4,10,6,0.52)"; ctx.beginPath(); ctx.ellipse(x, cy, r, ry, 0, 0, 7); ctx.stroke();
     ctx.lineWidth = 1.9; ctx.strokeStyle = "rgba(" + C[0] + ",0.88)"; ctx.beginPath(); ctx.ellipse(x, cy, r, ry, 0, 0, 7); ctx.stroke();
     ctx.lineWidth = 0.7; ctx.strokeStyle = "rgba(255,244,207,0.42)"; ctx.beginPath(); ctx.ellipse(x, cy, r - 1.3, ry - 0.8, 0, 0, 7); ctx.stroke();
@@ -6171,7 +6184,7 @@
       const isWrenUnit = !!(u.captive || /wren/i.test(uname(u)));
       const pKey = !G.lc && isWrenUnit ? "wren" : (!G.lc && u.type === "hero" ? (facOf(u.side) || "humans") : "");
       const img = pKey
-        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u85" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
+        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u86" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
         : (u.type === "heart" ? "" : tokenImg(u.side, u.type));
       const eqTitle = u.type === "hero" && mine && window.OnyxHall && OnyxHall.equippedTitle ? OnyxHall.equippedTitle() : "";
       h = `<div class="p-head">${img}<div><h3>${uname(u)}</h3>${eqTitle ? `<p class="sub hero-eq-title">⚜ ${eqTitle}</p>` : ""}<p class="sub role-line">${roleTxt(u)}${ownerPillHTML(u)}</p><p class="sub">${who}${status}${lvl}</p></div></div>${mine && !isBld(u) ? maLine(u) : ""}${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
@@ -7028,7 +7041,7 @@
     setDims(sc.cols || 15, sc.rows || 17);
     const diff = DIFF[rr.diff] ? rr.diff : "adventurer";
     G = {
-      v: 1, rv: 23, wx: wxSeed(), wxo: wxOpts(), weather: (rr.weather && BF_WEATHER[rr.weather]) ? rr.weather : "clear", weatherMode: rr.weather || "clear", cols: COLS, rows: ROWS, diff,
+      v: 1, rv: 24, wx: wxSeed(), wxo: wxOpts(), weather: (rr.weather && BF_WEATHER[rr.weather]) ? rr.weather : "clear", weatherMode: rr.weather || "clear", cols: COLS, rows: ROWS, diff,
       turn: 1, side: "p", over: false, busy: false,
       mode: opts && opts.mode === "local" ? "local" : "ai", localSide: "p",
       map: [], units: [], P: {}, explored: [], log: [], quests: [],
@@ -7319,6 +7332,7 @@
   const rv22 = () => !!(G && !G.lc && G.rv >= 22);
   // 6.3 (rules v23): Grand Realm (19x23), Unit-Held Relics & Drop-on-Death Loot, 4 Neutral NPCs (non-building)
   const rv23 = () => !!(G && !G.lc && G.rv >= 23);
+  const rv24 = () => !!(G && !G.lc && G.rv >= 24);
   const RELICS = {
     sunblade:   { name: "Sunforged Blade",  kind: "Weapon", desc: "+2 Damage, +1 to Hit", atk: 1, dmg: 2, price: 55, col: "#f0d48e" },
     hawkeye:    { name: "Hawk-Eye Scope",   kind: "Item",   desc: "+1 Range (ranged) or +1 to Hit (melee), +1 Sight", sight: 1, price: 45, col: "#a8e6c0" },
@@ -7402,11 +7416,12 @@
   function placeNPCs() {
     if (!rv23() || G.mission) return;
     const mid = Math.floor((ROWS - 1) / 2);
+    const midC = Math.floor((COLS - 1) / 2);
     const gRelics = ["sunblade", "aegis", "hawkeye"];
-    const spawnGuard = (pc, pr) => {
+    const spawnGuard = (pc, pr, forcedRelic) => {
       const sp = npcSpot(pc, pr, 4); if (!sp) return null;
       const u = makeUnit("n", "guardian", sp.c, sp.r);
-      equipRelic(u, gRelics[Math.floor(Math.random() * gRelics.length)], { noHeal: true });
+      equipRelic(u, forcedRelic || gRelics[Math.floor(Math.random() * gRelics.length)], { noHeal: true });
       return u;
     };
     const spawnPeace = (type, pc, pr) => {
@@ -7416,6 +7431,85 @@
       if (type === "sage") extra.blessedBy = [];
       return makeUnit("n", type, sp.c, sp.r, extra);
     };
+    // 7.9 (rules v24): mirrored, equidistant Relic Guardians with a split relic pool
+    if (rv24()) {
+      const pool = ["sunblade", "aegis", "hawkeye", "lantern"];
+      for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+      let pi = 0;
+      const nextRelic = () => pool[pi++ % pool.length];
+      const spawnMirroredGuards = (pc, pr) => {
+        const g1 = spawnGuard(pc, pr, nextRelic());
+        const mc = g1 ? (COLS - 1 - g1.c) : (COLS - 1 - pc);
+        const mr = g1 ? (ROWS - 1 - g1.r) : (ROWS - 1 - pr);
+        const hearts = G.units.filter((u) => u.type === "heart");
+        let g2 = null;
+        if (g1 && hearts.length === 2) {
+          const d0 = hexDist(g1, hearts[0]), d1 = hexDist(g1, hearts[1]);
+          let best = null, bestS = 1e9;
+          for (const t of G.map) {
+            if (TER[t.t].cost >= 9 || t.t === "g" || t.t === "G" || t.tav || unitAt(t.c, t.r)) continue;
+            if (hearts.some((h) => hexDist(h, t) < 4)) continue;
+            const s = Math.abs(hexDist(t, hearts[0]) - d1) * 10 + Math.abs(hexDist(t, hearts[1]) - d0) * 10 + hexDist({ c: mc, r: mr }, t);
+            if (s < bestS) { bestS = s; best = t; }
+          }
+          if (best) {
+            g2 = makeUnit("n", "guardian", best.c, best.r);
+            equipRelic(g2, nextRelic(), { noHeal: true });
+          }
+        }
+        if (!g2) g2 = spawnGuard(mc, mr, nextRelic());
+        return [g1, g2];
+      };
+      const is4P = !!(G.ffa || (G.order && G.order.length >= 4));
+      if (G.epic) {
+        if (is4P) {
+          spawnMirroredGuards(5, mid);
+          spawnPeace("peddler", midC, mid - 4);
+          spawnPeace("alchemist", midC, mid + 4);
+          spawnPeace("sage", midC, mid);
+          const relicSpots = [
+            ["sunblade", 6, mid - 3],
+            ["hawkeye", COLS - 7, mid - 3],
+            ["aegis", 6, mid + 3],
+            ["haste", COLS - 7, mid + 3],
+          ];
+          for (const [rk, rc, rr] of relicSpots) { const sp = npcSpot(rc, rr, 4); if (sp && !sp.loot) sp.loot = rk; }
+        } else {
+          spawnMirroredGuards(5, mid - 4);
+          spawnPeace("peddler", COLS - 6, mid - 4);
+          spawnPeace("alchemist", 5, mid + 4);
+          spawnPeace("sage", midC, mid);
+          const relicSpots = [
+            ["sunblade", 6, mid - 2],
+            ["hawkeye", COLS - 7, mid + 2],
+            ["trollblood", midC, mid - 5],
+            ["lantern", midC, mid + 5],
+          ];
+          for (const [rk, rc, rr] of relicSpots) { const sp = npcSpot(rc, rr, 4); if (sp && !sp.loot) sp.loot = rk; }
+        }
+      } else if (G.grand) {
+        if (is4P) {
+          spawnMirroredGuards(4, mid);
+          spawnPeace("peddler", midC, mid - 3);
+          spawnPeace("alchemist", midC, mid + 3);
+          spawnPeace("sage", midC, mid);
+        } else {
+          spawnMirroredGuards(4, mid - 2);
+          spawnPeace("peddler", COLS - 5, mid - 2);
+          spawnPeace("alchemist", 4, mid + 2);
+          spawnPeace("sage", midC, mid);
+        }
+      } else if (is4P) {
+        spawnMirroredGuards(3, mid);
+        const peaceful = ["peddler", "alchemist", "sage"];
+        spawnPeace(peaceful[Math.floor(Math.random() * peaceful.length)], midC, mid);
+      } else {
+        spawnMirroredGuards(2, Math.max(2, mid - 2));
+        const peaceful = ["peddler", "alchemist", "sage"];
+        spawnPeace(peaceful[Math.floor(Math.random() * peaceful.length)], midC, mid);
+      }
+      return;
+    }
     if (G.epic) {
       spawnGuard(5, mid - 4);
       spawnPeace("peddler", COLS - 6, mid + 4);
@@ -8280,7 +8374,7 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u85", smithy: "img/smithy-mini.webp?v=u85", larder: "img/cellar-mini.webp?v=u85" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u86", smithy: "img/smithy-mini.webp?v=u86", larder: "img/cellar-mini.webp?v=u86" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================
@@ -9937,7 +10031,7 @@
   if (/[?&]test=1(?:&|$)/.test(location.search) || (function () { try { return sessionStorage.getItem("onyx-test") === "1"; } catch (e) { return false; } })()) {
     window.__onyx75 = { HERO_PERKS, HERO_PERK_LIST, hasPerk, applyHeroPerk, perkChoicesFor, queueHeroPerk, openNextPerkModal, BF_WEATHER, BF_WEATHER_KEYS, bfWeather, bfWeatherPref, setBfWeatherPref, setBattlefieldWeather, rotateBattlefieldWeather, bfWeatherHud, drawWeather, critOf, dmgMods, finishDmg, atkCalc };
     window.__onyxOW73 = { get spawnMode() { return spawnMode; }, spawnSpots, beginSpawn, tap, train, barracksSpot, spawnSpot, mombaRespawn, mercSpots, nearSpots };
-    window.__onyxOW = { rvOW, rv21, rv22, rv23, RELICS, equipRelic, pickupLoot, placeNPCs, npcBuyRelic, npcBuyAlchemist, npcSageBless, mapSizePref, setMapSize, canOverwatch, armOverwatch, owCanTrigger, setHeroElem, myHeroElem, dtOf, train, setTrainElem: (e) => { if (MAGE_ELEMS.includes(e)) trainMageElem = e; } };
+    window.__onyxOW = { rvOW, rv21, rv22, rv23, rv24, RELICS, equipRelic, pickupLoot, placeNPCs, npcBuyRelic, npcBuyAlchemist, npcSageBless, mapSizePref, setMapSize, canOverwatch, armOverwatch, owCanTrigger, setHeroElem, myHeroElem, dtOf, train, setTrainElem: (e) => { if (MAGE_ELEMS.includes(e)) trainMageElem = e; } };
   window.__onyx = {
       get G() { return G; }, endTurn, start, nextUnit, heart, kill, endGame, center, toScreen, reach, unitAt, cam,
       lc: { select: (u) => selectUnit(u), setTab: (t) => { panelTab = t; updateUI(); }, LCC2, LCK, SVU, lcAmputate, lcResearch, lcLOS, lcMotion, motionOf: (a, d) => motionOf(a, d), lcSniff, lcFloorIt, floorPaths, lcTraits, lcFenceZap, lcAllyRecruit, lcDogFor, lcFace, habReady: (u, A) => habReady(u, A), habTargets: (u, id) => habTargets(u, id), habSpots: (u, A) => habSpots(u, A), heroMoves: (u) => heroMoves(u), train: (s, t) => train(s, t), reach: (u) => reach(u), st: (u) => st(u), canTarget: (a, d) => canTarget(a, d), lcRender, lcClassDetail, fbList: (u) => fbList(u), lcNew,lcStart, lcOpts, lcLoad, lcHasSave, lcSpawn, lcHordePhase, lcAfterStart, lcBite, lcTurnZ, lcScavenge, lcWx, lcFlow, lcArt, lcBuy, lcResults, lcRandomMap, get G() { return G; }, endTurn: () => endTurn(), endGame: (w) => endGame(w), useAbility: (u, id, t) => useAbility(u, id, t), attack: (a, d, o) => attack(a, d, o), kill: (d, a) => kill(d, a), renderPanel: () => renderPanel(), save: () => save(), heart, makeUnit, openStats },

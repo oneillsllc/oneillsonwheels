@@ -311,23 +311,37 @@
     if (ty < 1) {
       const th = 3.8 * 0.92 / ty;
       const wg = X.createLinearGradient(-r, 0, r, 0);
-      wg.addColorStop(0, "#5e4a22"); wg.addColorStop(0.32, "#c8a352"); wg.addColorStop(0.68, "#4a3818"); wg.addColorStop(1, "#1a140a");
+      if (s === "n") {
+        wg.addColorStop(0, "#6d675a"); wg.addColorStop(0.32, "#cbc2ae"); wg.addColorStop(0.68, "#585347"); wg.addColorStop(1, "#221f19");
+      } else {
+        wg.addColorStop(0, "#5e4a22"); wg.addColorStop(0.32, "#c8a352"); wg.addColorStop(0.68, "#4a3818"); wg.addColorStop(1, "#1a140a");
+      }
       X.fillStyle = wg; X.beginPath(); X.ellipse(0, 1 + th, r * 1.02, r * 0.94, 0, 0, Math.PI); X.lineTo(-r * 1.02, 1); X.ellipse(0, 1, r * 1.02, r * 0.94, 0, Math.PI, 0, true); X.closePath(); X.fill();
     }
-    // outer metallic antique-gold beveled rim
+    // outer metallic antique-gold beveled rim (7.9: carved warm limestone + gold inlay for neutrals)
     const mg = X.createLinearGradient(-r, -r, r, r);
     // 7.2.1: Player 2 (q) gets a cool sapphire-silver rim so its base reads apart from Player 1's antique gold at phone zoom
     if (s === "q") { mg.addColorStop(0, "#f2f9ff"); mg.addColorStop(0.28, "#b9dcff"); mg.addColorStop(0.65, "#5f86b8"); mg.addColorStop(1, "#14284a"); }
     else if (s === "f") { mg.addColorStop(0, "#fff7d6"); mg.addColorStop(0.28, "#f3cf68"); mg.addColorStop(0.65, "#c88a1e"); mg.addColorStop(1, "#3d2606"); }
+    else if (s === "n") { mg.addColorStop(0, "#f7f1e3"); mg.addColorStop(0.3, "#d8cfba"); mg.addColorStop(0.68, "#948c7a"); mg.addColorStop(1, "#3c382f"); }
     else { mg.addColorStop(0, "#fff2c2"); mg.addColorStop(0.28, "#e2bf6b"); mg.addColorStop(0.65, "#9c7932"); mg.addColorStop(1, "#3f2e10"); }
     X.fillStyle = mg; X.beginPath(); X.ellipse(0, 1, r * 1.02, r * 0.94, 0, 0, 7); X.fill();
+    if (s === "n") {
+      // 7.9: carved stone notches + inlaid antique-gold ring so neutral bases read immediately at 390px phone zoom
+      X.strokeStyle = "rgba(42,36,26,0.55)"; X.lineWidth = 1.0;
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * 6.283;
+        X.beginPath(); X.moveTo(Math.cos(a) * r * 0.85, 0.8 + Math.sin(a) * r * 0.78); X.lineTo(Math.cos(a) * r * 1.0, 0.8 + Math.sin(a) * r * 0.92); X.stroke();
+      }
+      X.strokeStyle = "rgba(242,210,126,0.92)"; X.lineWidth = 1.4; X.beginPath(); X.ellipse(0, 0.7, r * 0.88, r * 0.81, 0, 0, 7); X.stroke();
+    }
     // 7.8: crisp top-left sunlit rim gleam & lower-right bounce rim so units pop off the meadow
-    X.strokeStyle = s === "q" ? "rgba(190,232,255,0.95)" : "rgba(255,250,224,0.92)"; X.lineWidth = 1.45; X.beginPath(); X.ellipse(0, 0.6, r * 0.97, r * 0.89, 0, Math.PI * 1.02, Math.PI * 1.82); X.stroke();
-    X.strokeStyle = s === "e" ? "rgba(216,180,254,0.45)" : s === "q" ? "rgba(112,191,255,0.45)" : "rgba(136,230,168,0.42)"; X.lineWidth = 0.9; X.beginPath(); X.ellipse(0, 1.1, r * 0.96, r * 0.88, 0, Math.PI * 0.1, Math.PI * 0.85); X.stroke();
+    X.strokeStyle = s === "q" ? "rgba(190,232,255,0.95)" : s === "n" ? "rgba(255,252,240,0.94)" : "rgba(255,250,224,0.92)"; X.lineWidth = 1.45; X.beginPath(); X.ellipse(0, 0.6, r * 0.97, r * 0.89, 0, Math.PI * 1.02, Math.PI * 1.82); X.stroke();
+    X.strokeStyle = s === "e" ? "rgba(216,180,254,0.45)" : s === "q" ? "rgba(112,191,255,0.45)" : s === "n" ? "rgba(242,210,126,0.58)" : "rgba(136,230,168,0.42)"; X.lineWidth = 0.9; X.beginPath(); X.ellipse(0, 1.1, r * 0.96, r * 0.88, 0, Math.PI * 0.1, Math.PI * 0.85); X.stroke();
     // recessed inner groove
     X.strokeStyle = "rgba(12,10,6,0.72)"; X.lineWidth = 1.2; X.beginPath(); X.ellipse(0, 0.5, r * 0.86, r * 0.79, 0, 0, 7); X.stroke();
-    // crisp team-color inner enamel medallion (0% red: emerald you, lilac foe, sapphire-blue Player 2, ivory neutral)
-    const EN = { p: ["#58b878", "#226b42", "#0b2617"], e: ["#c084fc", "#7c3aed", "#2e1065"], n: ["#8e968c", "#48504b", "#181d1b"], q: ["#70bfff", "#2364cc", "#0a2150"], f: ["#f3cf68", "#c88a1e", "#3d2606"], m: ["#c29c56", "#6c4e24", "#261909"] }[s];
+    // crisp team-color inner enamel medallion (0% red: emerald you, lilac foe, sapphire-blue Player 2, warm carved stone neutral)
+    const EN = { p: ["#58b878", "#226b42", "#0b2617"], e: ["#c084fc", "#7c3aed", "#2e1065"], n: ["#e8e0cd", "#a49a84", "#4a4438"], q: ["#70bfff", "#2364cc", "#0a2150"], f: ["#f3cf68", "#c88a1e", "#3d2606"], m: ["#c29c56", "#6c4e24", "#261909"] }[s];
     const ri = r * 0.81, g = X.createRadialGradient(-ri * 0.35, -ri * 0.4, ri * 0.08, 0, 0, ri * 1.12); g.addColorStop(0, EN[0]); g.addColorStop(0.55, EN[1]); g.addColorStop(1, EN[2]);
     X.fillStyle = g; X.beginPath(); X.ellipse(0, 0.2, ri, ri * 0.9, 0, 0, 7); X.fill();
     X.save(); X.beginPath(); X.ellipse(0, 0.2, ri, ri * 0.9, 0, 0, 7); X.clip(); X.globalAlpha = 0.22; X.globalCompositeOperation = "overlay"; X.drawImage(Art.noise(), 0, 0, 50, 50, -ri, -ri, ri * 2, ri * 2); X.restore();
@@ -376,7 +390,7 @@
     a.img.decoding = "async";
     a.img.onload = () => { a.ok = true; for (const k in cache) delete cache[k]; F.rev++; try { window.dispatchEvent(new Event("onyx-figs")); } catch (e) { /* old browsers */ } };
     a.img.onerror = () => { a.fail = true; };
-    a.img.src = F.base + (fac === "summons" ? "hero-summons" : fac.startsWith("h_") ? "heroes-" + fac.slice(2) : fac) + ".webp?v=u85";
+    a.img.src = F.base + (fac === "summons" ? "hero-summons" : fac.startsWith("h_") ? "heroes-" + fac.slice(2) : fac) + ".webp?v=u86";
     return a;
   };
   F.ready = (fac) => !!(AT[fac] && AT[fac].ok);
