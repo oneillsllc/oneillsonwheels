@@ -5,7 +5,7 @@
 (() => {
   "use strict";
 
-  const VER = "u82";
+  const VER = "u87";
   const q = (s, r = document) => r.querySelector(s);
   const reducedMotion = () =>
     typeof window !== "undefined" &&
@@ -20,6 +20,8 @@
     mire:   { img: "img/story/bg-mire.webp?v=" + VER,   label: "The Mire of Lost Lanterns", fx: "fireflies" },
     maze:   { img: "img/story/bg-maze.webp?v=" + VER,   label: "The Thornwood Maze",        fx: "pollen" },
     tavern: { img: "img/bg/tavern-interior.webp?v=" + VER, label: "O'Neill's Tavern Hearth", fx: "embers" },
+    victory: { img: "img/story/bg-victory.webp?v=" + VER, label: "O'Neill's Great Hall · Victory", fx: "victory" },
+    defeat:  { img: "img/story/bg-defeat.webp?v=" + VER,  label: "O'Neill's Great Hall · Dusk",    fx: "defeat" },
   };
 
   // Complete cast across all 8 faction story campaigns (17 speakers)
@@ -41,6 +43,58 @@
     "Highland Herald":      { side: "right", role: "Highland Standard-Bearer",   fac: "dragonborn", img: "img/story/comp-dragonborn.webp?v=" + VER },
     "Tinker Boss Zik":      { side: "left",  role: "Tinker Guild Boss",          fac: "goblins",    img: "img/story/char-goblins.webp?v=" + VER },
     "Guild Fence":          { side: "right", role: "Tinker Quartermaster",       fac: "goblins",    img: "img/story/comp-goblins.webp?v=" + VER },
+  };
+
+  // All 8 faction heroes for painted Victory / Defeat end-screen cinematics
+  const FAC_HEROES = {
+    humans: {
+      leader: "Captain Brann", role: "Hearthguard Captain", clan: "Hearthguard",
+      img: "img/story/char-humans.webp?v=" + VER,
+      winQuote: "Raise the lanterns — the Hearthguard holds O'Neill's tonight!",
+      loseQuote: "Tend the wounded and bank the coals. The Hearthguard will rally at dawn."
+    },
+    elves: {
+      leader: "Elder Sael", role: "Greenwood Commander", clan: "Greenwood",
+      img: "img/story/char-elves.webp?v=" + VER,
+      winQuote: "By bough and starlight, the Greenwood stands unbroken.",
+      loseQuote: "Even ancient boughs bend in the gale — we return with the next tide."
+    },
+    dwarves: {
+      leader: "Thane Torin", role: "Stonehearth Thane", clan: "Stonehearth",
+      img: "img/story/char-dwarves.webp?v=" + VER,
+      winQuote: "Hammer, hearth, and granite — pour the stout, the hall is ours!",
+      loseQuote: "Our shields are dented, never broken. Back to the forge, kin."
+    },
+    orcs: {
+      leader: "Grukk", role: "Ironjaw Warchief", clan: "Ironjaw",
+      img: "img/story/char-orcs.webp?v=" + VER,
+      winQuote: "Ironjaw takes the table! Bring out the roast and the biggest mugs!",
+      loseQuote: "Hmph. Good scrap. Next round, Ironjaw hits twice as hard."
+    },
+    goblins: {
+      leader: "Tinker Boss Zik", role: "Tinker Guild Boss", clan: "Tinker Guild",
+      img: "img/story/char-goblins.webp?v=" + VER,
+      winQuote: "All gears turning, all pockets jingling — chalk up a Guild triumph!",
+      loseQuote: "Loose bolt! Bad spring! Give me five minutes and a wrench for a rematch."
+    },
+    undead: {
+      leader: "The Lich Sommelier", role: "Hollow Court Lord", clan: "Hollow Court",
+      img: "img/story/char-undead.webp?v=" + VER,
+      winQuote: "A vintage victory, aged to perfection. The Hollow Court claims the cellar.",
+      loseQuote: "A temporary corking. The Hollow Court has all eternity for a rematch."
+    },
+    dragonborn: {
+      leader: "Drake-Lord Kael", role: "Highland Drake-Lord", clan: "Highland Drakes",
+      img: "img/story/char-dragonborn.webp?v=" + VER,
+      winQuote: "Golden scales and emerald banners — the Highlands rule O'Neill's!",
+      loseQuote: "Our wings are scorched, not clipped. The Highlands will soar again."
+    },
+    lizardfolk: {
+      leader: "Chieftain Vex", role: "Sunscale Chieftain", clan: "Sunscale",
+      img: "img/story/char-lizardfolk.webp?v=" + VER,
+      winQuote: "Patient as the bayou, swift as the strike — Sunscale claims the feast!",
+      loseQuote: "Slip back into the reeds. The Sunscale waits for the turn of the tide."
+    }
   };
 
   function inferLocation(meta, title, lines) {
@@ -91,12 +145,12 @@
       pts.push({
         x: Math.random() * W,
         y: Math.random() * H,
-        r: mode === "mist" ? 2.2 + Math.random() * 2.8 : 1.3 + Math.random() * 2.2,
-        vx: (Math.random() - 0.5) * (mode === "mist" ? 14 : 10),
-        vy: mode === "embers" ? -(10 + Math.random() * 18) : mode === "pollen" ? 4 + Math.random() * 10 : (Math.random() - 0.5) * 9,
+        r: mode === "mist" ? 2.2 + Math.random() * 2.8 : mode === "defeat" ? 1.2 + Math.random() * 1.8 : 1.3 + Math.random() * 2.0,
+        vx: mode === "defeat" ? -8 - Math.random() * 10 : (Math.random() - 0.5) * (mode === "mist" ? 14 : 10),
+        vy: (mode === "embers" || mode === "victory") ? -(14 + Math.random() * 22) : mode === "defeat" ? (8 + Math.random() * 14) : mode === "pollen" ? 4 + Math.random() * 10 : (Math.random() - 0.5) * 9,
         ph: Math.random() * Math.PI * 2,
-        sp: 0.9 + Math.random() * 1.6,
-        emerald: Math.random() < (mode === "mist" || mode === "pollen" ? 0.55 : 0.25),
+        sp: mode === "defeat" ? 0.6 + Math.random() * 1.0 : 0.9 + Math.random() * 1.6,
+        emerald: mode === "victory" ? (Math.random() < 0.14) : mode === "defeat" ? (Math.random() < 0.68) : (Math.random() < (mode === "mist" || mode === "pollen" ? 0.55 : 0.25)),
       });
     }
 
@@ -117,21 +171,33 @@
         if (p.x > W + 12) p.x = -10;
 
         const pulse = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(p.ph * 1.6));
-        // Soft outer halo (plain translucent fill, zero shadowBlur)
-        ctx.fillStyle = p.emerald
-          ? "rgba(116, 224, 158, " + (pulse * 0.22).toFixed(3) + ")"
-          : "rgba(240, 212, 142, " + (pulse * 0.24).toFixed(3) + ")";
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r * 2.8, 0, Math.PI * 2);
-        ctx.fill();
+        if (mode === "defeat") {
+          // Crisp drifting ash flake (zero shadowBlur, no hazy blob)
+          ctx.fillStyle = p.emerald
+            ? "rgba(176, 226, 198, " + (pulse * 0.55).toFixed(3) + ")"
+            : "rgba(218, 226, 204, " + (pulse * 0.45).toFixed(3) + ")";
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y, p.r * 1.4, p.r * 0.65, p.ph * 0.5, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          const haloScale = mode === "victory" ? 1.85 : 2.6;
+          const haloAlpha = mode === "victory" ? 0.18 : 0.22;
+          // Crisp outer glint (plain translucent fill, zero shadowBlur)
+          ctx.fillStyle = p.emerald
+            ? "rgba(116, 224, 158, " + (pulse * haloAlpha).toFixed(3) + ")"
+            : "rgba(235, 196, 102, " + (pulse * haloAlpha).toFixed(3) + ")";
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r * haloScale, 0, Math.PI * 2);
+          ctx.fill();
 
-        // Crisp bright core
-        ctx.fillStyle = p.emerald
-          ? "rgba(196, 250, 214, " + (pulse * 0.85).toFixed(3) + ")"
-          : "rgba(255, 244, 207, " + (pulse * 0.92).toFixed(3) + ")";
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fill();
+          // Crisp bright core
+          ctx.fillStyle = p.emerald
+            ? "rgba(196, 250, 214, " + (pulse * 0.88).toFixed(3) + ")"
+            : "rgba(255, 242, 194, " + (pulse * 0.94).toFixed(3) + ")";
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
       raf = requestAnimationFrame(tick);
     };
@@ -395,5 +461,140 @@
     initTitleEmbers();
   }
 
-  window.OnyxScene = { play, LOCATIONS, CAST };
+  // ---- Painted Victory & Defeat End-Screen Cinematics (7.9) ----
+  let stopEndFx = null;
+
+  function clearResult() {
+    if (stopEndFx) { stopEndFx(); stopEndFx = null; }
+    const res = q("#result");
+    if (!res) return;
+    res.classList.remove("ec-on", "ec-enter", "ec-win", "ec-lose");
+    const heroCol = q("#ec-hero-col", res); if (heroCol) heroCol.hidden = true;
+    const badge = q("#ec-badge", res); if (badge) badge.hidden = true;
+    const sum = q("#ec-summary", res); if (sum) sum.hidden = true;
+    const bg = q("#ec-bg", res); if (bg) bg.classList.remove("sc-pan");
+    const ledger = q("#ec-ledger", res); if (ledger) ledger.open = true;
+  }
+
+  function presentResult(info) {
+    const res = q("#result");
+    if (!res) return;
+    if (stopEndFx) { stopEndFx(); stopEndFx = null; }
+
+    const win = !!(info && info.win);
+    const facKey = (info && info.faction && FAC_HEROES[info.faction]) ? info.faction : "humans";
+    const hero = FAC_HEROES[facKey];
+    const loc = win ? LOCATIONS.victory : LOCATIONS.defeat;
+
+    const bg = q("#ec-bg", res);
+    if (bg) {
+      bg.style.backgroundImage = 'url("' + loc.img + '")';
+      bg.classList.remove("sc-pan");
+      if (!reducedMotion()) {
+        void bg.offsetWidth;
+        bg.classList.add("sc-pan");
+      }
+    }
+
+    const heroCol = q("#ec-hero-col", res);
+    const crest = q("#ec-crest", res);
+    const portrait = q("#ec-portrait", res);
+    const leader = q("#ec-leader", res);
+    const role = q("#ec-role", res);
+    const quote = q("#ec-quote", res);
+    const badge = q("#ec-badge", res);
+    const sum = q("#ec-summary", res);
+    const ledger = q("#ec-ledger", res);
+
+    if (crest) crest.textContent = (win ? "★ VICTORIOUS · " : "FALLEN BANNER · ") + hero.clan.toUpperCase();
+    if (portrait) {
+      portrait.src = hero.img;
+      portrait.alt = hero.leader + " — " + hero.clan;
+    }
+    if (leader) leader.textContent = hero.leader;
+    if (role) role.textContent = hero.role + (info && info.heroLv ? " · Lv. " + info.heroLv : "");
+    if (quote) quote.textContent = "\u201C" + (win ? hero.winQuote : hero.loseQuote) + "\u201D";
+    if (heroCol) heroCol.hidden = false;
+
+    if (badge) {
+      badge.textContent = win ? ("O'Neill's Tavern · " + hero.clan + " Triumphs") : ("O'Neill's Tavern · " + hero.clan + " Regroups");
+      badge.hidden = false;
+    }
+
+    // Build crisp highlight strip for extra tracked match stats (Lost, Gold, Buildings, Top Honour/MVP)
+    if (sum && info) {
+      const pills = [];
+      if (typeof info.lost === "number") pills.push("<span><b>" + info.lost + "</b> lost</span>");
+      if (typeof info.gold === "number") pills.push("<span><b>" + info.gold + "g</b> earned</span>");
+      if (typeof info.buildings === "number") pills.push("<span><b>" + info.buildings + "</b> buildings</span>");
+      // Pull top Tavern Honour / MVP from #result-v4 if present
+      const firstAw = q("#result-v4 .aw", res);
+      if (firstAw) {
+        const awB = q("b", firstAw);
+        const awSm = q("small", firstAw);
+        if (awB) pills.push('<span class="ec-mvp"><b>★ ' + awB.textContent + "</b>" + (awSm ? " · " + awSm.textContent : "") + "</span>");
+      } else if (typeof info.dmg === "number" && info.dmg > 0) {
+        pills.push('<span class="ec-mvp"><b>' + info.dmg + "</b> dmg dealt</span>");
+      }
+      sum.innerHTML = pills.join("");
+      sum.hidden = pills.length === 0;
+    }
+
+    if (ledger) ledger.open = false;
+
+    res.classList.remove("ec-enter", "ec-win", "ec-lose");
+    res.classList.add("ec-on", win ? "ec-win" : "ec-lose");
+
+    const fxCanvas = q("#ec-fx", res);
+    requestAnimationFrame(() => {
+      res.classList.add("ec-enter");
+      if (fxCanvas && !reducedMotion()) {
+        stopEndFx = startParticles(fxCanvas, loc.fx);
+      }
+    });
+  }
+
+  // Quietly preload Victory & Defeat backdrops after load so end screens open instantaneously
+  function preloadEndBackdrops() {
+    const go = () => {
+      for (const k of ["victory", "defeat"]) {
+        const im = new Image();
+        im.decoding = "async";
+        im.src = LOCATIONS[k].img;
+      }
+    };
+    if (typeof requestIdleCallback === "function") requestIdleCallback(go, { timeout: 4000 });
+    else setTimeout(go, 2500);
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", preloadEndBackdrops, { once: true });
+  } else {
+    preloadEndBackdrops();
+  }
+
+  // Stop end-screen particles automatically when #result closes or tab hides
+  function watchResultVisibility() {
+    const res = q("#result");
+    if (!res) return;
+    const obs = new MutationObserver(() => {
+      if (!res.classList.contains("open") && stopEndFx) {
+        stopEndFx(); stopEndFx = null;
+      }
+    });
+    obs.observe(res, { attributes: true, attributeFilter: ["class"] });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && stopEndFx) { stopEndFx(); stopEndFx = null; }
+      else if (!document.hidden && res.classList.contains("open") && res.classList.contains("ec-on") && !stopEndFx && !reducedMotion()) {
+        const fxCanvas = q("#ec-fx", res);
+        if (fxCanvas) stopEndFx = startParticles(fxCanvas, res.classList.contains("ec-win") ? "victory" : "defeat");
+      }
+    });
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", watchResultVisibility, { once: true });
+  } else {
+    watchResultVisibility();
+  }
+
+  window.OnyxScene = { play, presentResult, clearResult, LOCATIONS, CAST, FAC_HEROES };
 })();

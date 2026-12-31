@@ -4669,7 +4669,7 @@
   function ensureGameArt() {
     if (gameArtLoaded) return;
     gameArtLoaded = true;
-    Art.load({ tavern: "img/tavern-mini.webp?v=u86", flag: "img/oneills-flag-logo.webp?v=u86", smithy: "img/smithy-mini.webp?v=u86", cellar: "img/cellar-mini.webp?v=u86", momba: "img/momba-mini.webp?v=u86", ntav: "img/roadside-tavern-mini.webp?v=u86" });
+    Art.load({ tavern: "img/tavern-mini.webp?v=u87", flag: "img/oneills-flag-logo.webp?v=u87", smithy: "img/smithy-mini.webp?v=u87", cellar: "img/cellar-mini.webp?v=u87", momba: "img/momba-mini.webp?v=u87", ntav: "img/roadside-tavern-mini.webp?v=u87" });
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
@@ -6184,7 +6184,7 @@
       const isWrenUnit = !!(u.captive || /wren/i.test(uname(u)));
       const pKey = !G.lc && isWrenUnit ? "wren" : (!G.lc && u.type === "hero" ? (facOf(u.side) || "humans") : "");
       const img = pKey
-        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u86" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
+        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u87" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
         : (u.type === "heart" ? "" : tokenImg(u.side, u.type));
       const eqTitle = u.type === "hero" && mine && window.OnyxHall && OnyxHall.equippedTitle ? OnyxHall.equippedTitle() : "";
       h = `<div class="p-head">${img}<div><h3>${uname(u)}</h3>${eqTitle ? `<p class="sub hero-eq-title">⚜ ${eqTitle}</p>` : ""}<p class="sub role-line">${roleTxt(u)}${ownerPillHTML(u)}</p><p class="sub">${who}${status}${lvl}</p></div></div>${mine && !isBld(u) ? maLine(u) : ""}${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
@@ -6512,6 +6512,28 @@
     document.body.classList.toggle("in-game", !id && !!G);
     // 7.0.2 (u66): the painted Tavern interior lives on #tavern-bg, a fixed sibling OUTSIDE every scrolling .screen
     document.body.classList.toggle("has-tavern-bg", id === "story" || id === "endless" || id === "daily" || id === "forge" || id === "hall");
+    if (window.OnyxScene && window.OnyxScene.presentResult) {
+      try {
+        if (id === "result" && G && !G.lc) {
+          const mySide = me(), st0 = stOf(mySide) || {}, hh = G.P[mySide] && G.P[mySide].hero;
+          window.OnyxScene.presentResult({
+            win: $("#result").classList.contains("win"),
+            faction: facOf(mySide) || "humans",
+            army: armyName(mySide),
+            turns: G.turn || 1,
+            kills: st0.kills != null ? st0.kills : (G.stats ? G.stats.kills : 0),
+            lost: st0.lost != null ? st0.lost : (G.stats ? G.stats.lost : 0),
+            gold: st0.gin || 0,
+            buildings: (st0.bld || 0) + (G.units ? G.units.filter((u) => u.side === mySide && isBld(u)).length : 0),
+            dmg: st0.dmg || 0,
+            heroLv: hh ? hh.lv : 1,
+            heroName: hh ? uname(hh) : ""
+          });
+        } else if (window.OnyxScene.clearResult) {
+          window.OnyxScene.clearResult();
+        }
+      } catch (e) { console.error(e); }
+    }
     if (Snd.music) Snd.music(musicFor(id || null));
   }
   let audioFrom = "title";
@@ -8374,7 +8396,7 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u86", smithy: "img/smithy-mini.webp?v=u86", larder: "img/cellar-mini.webp?v=u86" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u87", smithy: "img/smithy-mini.webp?v=u87", larder: "img/cellar-mini.webp?v=u87" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================

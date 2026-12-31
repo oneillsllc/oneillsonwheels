@@ -23,6 +23,17 @@
 
   const PATCH_NOTES = [
     {
+      id: "u87", version: "7.9.1", date: "2026-12-30", title: "OT² 7.9.1: Painted Victory & Defeat Cinematics", tag: "Art",
+      summary: "Every match now closes on a painted theatrical end screen tailored to your faction, with distinct golden Victory and emerald-dusk Defeat tavern halls, your faction hero portrait, match stats, and quick Rematch / Continue / Title controls.",
+      bullets: [
+        "<b>Painted Victory &amp; Defeat Halls:</b> Winning opens O'Neill's Great Hall bathed in warm golden lantern light, sunlit beams, and rising gold embers. Falling in battle shifts the hall to quiet emerald dusk with a fallen clan banner and drifting silver-jade ash.",
+        "<b>All 8 Faction Heroes:</b> Captain Brann, Elder Sael, Thane Torin, Grukk, Tinker Boss Zik, The Lich Sommelier, Drake-Lord Kael, and Chieftain Vex each appear in a beveled crest frame with faction-flavored victory and defeat quotes.",
+        "<b>Crisp Match Stats &amp; Instant Actions:</b> Turns, time, foes defeated, critical hits, troops trained, hero level, units lost, gold earned, buildings, and your top Tavern Honour appear beside Rematch, Continue, and Title buttons right above the fold on phones and desktop, with the Full Match Ledger one tap below.",
+        "<b>Smooth on Phones &amp; Zero Red:</b> Reuses the <code>OnyxScene</code> stage with low particle counts, zero canvas <code>shadowBlur</code>, and full <code>prefers-reduced-motion</code> support. Visual only — rules stay unchanged and all saves remain compatible."
+      ],
+      lesson: "end-cinematics",
+    },
+    {
       id: "u86", version: "7.9", date: "2026-12-30", title: "OT² 7.9: Fair Relic Guardians & Neutral Stone Pedestals", tag: "Balance",
       summary: "Mirrored Relic Guardian spawns so every seat gets an equal shot at relics, plus unmistakable carved stone-and-gold pedestals for neutral units.",
       changes: [
@@ -1252,6 +1263,26 @@
         added: "u86",
         body: "Every neutral unit — Relic Guardians, wild beasts, and peaceful NPCs — stands on a <b>carved warm limestone pedestal</b> ringed with a <b>dashed antique-gold circle and diamond pips</b>. Your pieces wear Emerald (or Sapphire for P2) and enemies wear Royal Lilac, so you can always tell a neutral sentinel from an enemy at a glance.",
         tip: "Tap any unit on the board to confirm its side and see which relic it guards."
+  });
+
+  TUTORIAL_LESSONS.push({
+    id: "end-cinematics",
+    icon: "star",
+    title: "Victory & Defeat Cinematics",
+    blurb: "Painted faction end screens, match highlights, and quick rematch controls.",
+    added: "u87",
+    steps: [
+      {
+        title: "Faction Hero & Tavern Mood",
+        added: "u87",
+        body: "When any OT² match finishes, the painted <b>O'Neill's Great Hall</b> opens behind your faction's Hero portrait and crest. <b>Victory</b> bathes the hall in warm golden light with rising embers and a triumphant crest; <b>Defeat</b> shifts to cool emerald dusk with a fallen banner and drifting ash.",
+        tip: "All 8 factions — Humans, Elves, Dwarves, Orcs, Goblins, Undead, Dragonborn, and Lizardfolk — have their own hero portrait and victory/defeat lines."
+      },
+      {
+        title: "Stats, Ledger & Rematch",
+        added: "u87",
+        body: "Your headline stats (turns, foes defeated, hero level) and extra highlights (units lost, gold earned, buildings, and top Tavern Honour) sit right above the <b>Rematch</b>, <b>Continue</b>, and <b>Title screen</b> buttons so you can jump straight into your next round. Tap <b>Full Match Ledger &amp; Tavern Honours</b> anytime to expand the complete side-by-side breakdown.",
+        tip: "Respects Reduced Motion on phones and desktop, pausing camera pan and particles automatically."
       }
     ]
   });
