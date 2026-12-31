@@ -2159,7 +2159,7 @@
   }
 
   // ---------------- animation & effects ----------------
-  const FX = { float: [], shots: [], rings: [], chairs: [] };
+  const FX = { float: [], shots: [], rings: [], chairs: [], slashes: [], ghosts: [] };
   const J = window.OnyxJuice || null; // js/juice.js: idle, hop, hit-stop, shake, floating numbers, particles (presentation only)
   function tween(ms, fn) {
     return new Promise((res) => {
@@ -2205,24 +2205,71 @@
     const ms = window.__onyxNoAnim ? 0 : (pace === "fast" ? 180 : 750) + (extra || 0);
     return sleep(ms);
   }
+  function isOnScreen(x, y) {
+    const s = toScreen(x, y), w = (board && board.clientWidth) || window.innerWidth || 390, h = (board && board.clientHeight) || window.innerHeight || 844;
+    return s.x >= -48 && s.x <= w + 48 && s.y >= -48 && s.y <= h + 48;
+  }
+  function hitStagger(d, from) {
+    if (!d || isBld(d) || window.__onyxNoAnim || (J && !J.on())) return;
+    const D = center(d.c, d.r);
+    let dx = 1, dy = 0;
+    if (from) {
+      const A = center(from.c, from.r);
+      const vx = D.x - A.x, vy = D.y - A.y, len = Math.hypot(vx, vy) || 1;
+      dx = vx / len; dy = vy / len;
+    }
+    d.stx = dx * 9.5; d.sty = dy * 6.5; d.stT0 = performance.now(); d.stDur = 210;
+    d.flash = Math.max(d.flash || 0, performance.now() + 180);
+  }
+  function spawnDefeatGhost(d) {
+    if (!d || isBld(d) || G.lc || window.__onyxNoAnim || (J && !J.on()) || !window.OnyxFigs) return;
+    const Q = center(d.c, d.r);
+    if (!isOnScreen(Q.x, Q.y)) return;
+    const D = figDesc(d.cl || d.side, d.type, d.peace);
+    const ichor = ["skel", "wight", "wolf", "troll", "trollking"].includes(d.type) || facOf(d.side) === "undead";
+    const pts = [];
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * 6.283 + (Math.random() - 0.5) * 0.45;
+      pts.push({ vx: Math.cos(a) * (10 + Math.random() * 18), vy: ichor ? (Math.sin(a) * 14 - 8) : (-16 - Math.random() * 26), sz: 1.6 + Math.random() * 2.2, ph: Math.random() * 0.25 });
+    }
+    FX.ghosts.push({ D, r: figR(d), x: Q.x, y: Q.y - 2, flip: faceFlip(d, D), turn: faceTurn(d, D), ichor, t0: J ? J.clock() : performance.now(), dur: 480, pts });
+    if (FX.ghosts.length > 10) FX.ghosts.shift();
+  }
   async function animMove(u, path, fast) {
     const show = path.some((p) => seen(p.c, p.r)) || isFriend(u) || G.replaying;
     if (!show || window.__onyxNoAnim || (J && !J.on())) return;
-    // one glide along the whole path (about 180-260 ms): a hop per hex (fliers glide low) and a little dust at every footfall
-    const fl = !!ub(u.side, u.type).fly, plan = J ? J.walkPlan(path.length, fast || pace === "fast", fl) : { step: fast || pace === "fast" ? 90 : (isMine(u) && !G.replaying ? 115 : 200), hop: 6 };
-    const r3 = R3(); if (r3) { await r3.move(u, path, plan.step); return; }
+    // 7.9.3: skip off-screen AI walk animations so AI turns stay snappy on mobile
+    if (!isMine(u) && !G.replaying) {
+      const startP = center(u.c, u.r);
+      const anyVis = isOnScreen(startP.x, startP.y) || path.some((p) => { const q = center(p.c, p.r); return isOnScreen(q.x, q.y); });
+      if (!anyVis) return;
+    }
+    const fl = !!ub(u.side, u.type).fly;
+    const basePlan = J ? J.walkPlan(path.length, fast || pace === "fast", fl) : { step: fast || pace === "fast" ? 90 : (isMine(u) && !G.replaying ? 115 : 150), hop: 8 };
+    // Cap total AI march time at 280 ms so multi-hex AI moves never drag
+    const stepMs = (!isMine(u) && !G.replaying) ? Math.max(45, Math.min(basePlan.step, Math.floor(280 / Math.max(1, path.length)))) : basePlan.step;
+    const hop = fl ? 4 : Math.max(8, basePlan.hop || 8);
+    const r3 = R3(); if (r3) { await r3.move(u, path, stepMs); return; }
     let prev = center(u.c, u.r);
     if (J) J.stats.walks++;
     for (const p of path) {
       const nx = center(p.c, p.r), from = prev;
       Snd.play("step");
       const mdir = Math.atan2(nx.y - from.y, nx.x - from.x);
+      const lDir = nx.x >= from.x ? 1 : -1;
       if (J) J.dust(from.x, from.y, fl ? null : { dir: mdir });
-      await tween(plan.step, (t) => { const e = t * t * (3 - 2 * t); u.ax = from.x + (nx.x - from.x) * e; u.ay = from.y + (nx.y - from.y) * e - Math.sin(t * Math.PI) * plan.hop; u.wk = fl ? undefined : t; }); // 7.1: hop progress drives squash & stretch
+      await tween(stepMs, (t) => {
+        const e = t * t * (3 - 2 * t);
+        u.ax = from.x + (nx.x - from.x) * e;
+        u.ay = from.y + (nx.y - from.y) * e - Math.sin(t * Math.PI) * hop;
+        u.wk = fl ? undefined : t;
+        u.lean = fl ? lDir * 0.06 : lDir * Math.sin(t * Math.PI) * 0.11;
+      });
       prev = nx;
     }
     if (J) J.dust(prev.x, prev.y, fl ? null : { land: 1 });
     u.wk = undefined;
+    u.lean = undefined;
     u.ax = u.ay = undefined;
   }
   function rec(ev) { if (G && G.recording && ev) recEvents.push(ev); }
@@ -2245,23 +2292,47 @@
     return false;
   }
   async function lunge(a, d) {
-    if (window.__onyxNoAnim) return;
+    if (window.__onyxNoAnim || (J && !J.on())) return;
     const A = center(a.c, a.r), D = center(d.c, d.r);
+    if (!isMine(a) && !G.replaying && !isOnScreen(A.x, A.y) && !isOnScreen(D.x, D.y)) return;
     const r3 = R3(); if (r3) { const rngd = effRange(a) > 1 && hexDist(a, d) > 1 && !reachU(a); return r3.attack(a, d, rngd ? motionOf(a, d) : "melee"); }
+    const isAi = !isMine(a) && !G.replaying;
     if (effRange(a) > 1 && hexDist(a, d) > 1 && !reachU(a)) {
       const kind = motionOf(a, d), shot = { x0: A.x, y0: A.y - 16, x1: D.x, y1: D.y - 14, t: 0, side: a.side, kind };
       FX.shots.push(shot);
       if (kind === "gun") Snd.play("gun"); else if (kind === "acid") Snd.play("acid"); else if (kind === "arrow" || kind === "bolt") Snd.play("arrow");
-      await tween(kind === "gun" ? 140 : kind === "lob" ? 400 : kind === "acid" ? 300 : 240, (t) => (shot.t = t));
-      FX.shots.splice(FX.shots.indexOf(shot), 1);
+      const dur = isAi ? 165 : (kind === "gun" ? 140 : kind === "lob" ? 360 : kind === "acid" ? 260 : 220);
+      await tween(dur, (t) => (shot.t = t));
+      const si = FX.shots.indexOf(shot); if (si >= 0) FX.shots.splice(si, 1);
       const iCol = (rv21() && a.elem && ELEM_COL[a.elem]) ? ELEM_COL[a.elem] : kind === "acid" ? "#96ec6e" : "#f6e7b4";
       ring(d.c, d.r, iCol); ring(d.c, d.r, "#d2ac5c");
+      hitStagger(d, a);
       if (J && J.shake) J.shake(kind === "lob" ? 6 : 3.5);
       if (kind === "lob") Snd.play("boom");
     } else {
-      await tween(190, (t) => { const k = Math.sin(t * Math.PI) * 0.48; a.ax = A.x + (D.x - A.x) * k; a.ay = A.y + (D.y - A.y) * k; });
+      const lDir = D.x >= A.x ? 1 : -1;
+      let impacted = false;
+      const dur = isAi ? 155 : 210;
+      await tween(dur, (t) => {
+        let k, hop;
+        if (t < 0.22) {
+          const p = t / 0.22; k = -0.14 * Math.sin(p * Math.PI * 0.5); hop = 0; a.lean = -lDir * 0.10 * p;
+        } else if (t < 0.55) {
+          const p = (t - 0.22) / 0.33; k = -0.14 + 0.70 * (p * (2 - p)); hop = Math.sin(p * Math.PI) * 6.5; a.lean = lDir * 0.16 * p;
+        } else {
+          const p = (t - 0.55) / 0.45; k = 0.56 * (1 - p * p); hop = 0; a.lean = lDir * 0.16 * (1 - p);
+        }
+        a.ax = A.x + (D.x - A.x) * k;
+        a.ay = A.y + (D.y - A.y) * k - hop;
+        if (!impacted && t >= 0.50) {
+          impacted = true;
+          hitStagger(d, a);
+          FX.slashes.push({ x: D.x, y: D.y - 12, ang: Math.atan2(D.y - A.y, D.x - A.x), dir: lDir, t0: J ? J.clock() : performance.now(), dur: 190, col: team(a.side) === "e" ? "#d8b4fe" : "#f6dc90" });
+        }
+      });
       ring(d.c, d.r, "#fff2c2"); ring(d.c, d.r, "#d2ac5c");
       if (J && J.shake) J.shake(4);
+      a.lean = undefined;
       a.ax = a.ay = undefined;
     }
   }
@@ -2679,6 +2750,7 @@
 
   async function kill(d, a) {
     const i = G.units.indexOf(d); if (i < 0) return;
+    if (isFriend(d) || seen(d.c, d.r)) spawnDefeatGhost(d);
     G.units.splice(i, 1);
     if (rv16() && d.type === "momba" && (await mombaFell(d, a))) return;
     if (G.lc) lcKilled(d, a);
@@ -4669,7 +4741,7 @@
   function ensureGameArt() {
     if (gameArtLoaded) return;
     gameArtLoaded = true;
-    Art.load({ tavern: "img/tavern-mini.webp?v=u88", flag: "img/oneills-flag-logo.webp?v=u88", smithy: "img/smithy-mini.webp?v=u88", cellar: "img/cellar-mini.webp?v=u88", momba: "img/momba-mini.webp?v=u88", ntav: "img/roadside-tavern-mini.webp?v=u88" });
+    Art.load({ tavern: "img/tavern-mini.webp?v=u89", flag: "img/oneills-flag-logo.webp?v=u89", smithy: "img/smithy-mini.webp?v=u89", cellar: "img/cellar-mini.webp?v=u89", momba: "img/momba-mini.webp?v=u89", ntav: "img/roadside-tavern-mini.webp?v=u89" });
   }
   function buildBoard() {
     // paint the board cache at the scale it is usually seen at (bigger table = more pixels), capped for phone memory
@@ -5335,10 +5407,20 @@
       try { drawU0(u); ownerBadge(u, x, y); } finally { ctx.restore(); }
     };
     const drawU0 = (u) => {
-      const base = center(u.c, u.r), x = u.ax !== undefined ? u.ax : base.x;
-      const anim = u.ax !== undefined || u.ay !== undefined;
+      const base = center(u.c, u.r);
+      let stOx = 0, stOy = 0, stTilt = 0;
+      if (u.stT0 && u.stDur) {
+        const st = (now - u.stT0) / u.stDur;
+        if (st >= 0 && st < 1) {
+          const amp = Math.sin(st * Math.PI) * (1 - st * 0.45);
+          stOx = (u.stx || 0) * amp; stOy = (u.sty || 0) * amp;
+          stTilt = (u.stx >= 0 ? 1 : -1) * amp * 0.13;
+        } else { u.stT0 = 0; }
+      }
+      const x = (u.ax !== undefined ? u.ax : base.x) + stOx;
+      const anim = u.ax !== undefined || u.ay !== undefined || stOx !== 0;
       const bob = (!anim && !isBld(u) && !isCamp(u) && (!J || J.on())) ? Math.sin(now / 620 + u.id * 1.9) * 1.15 : 0;
-      const y = (u.ay !== undefined ? u.ay : base.y) - (u.tw && u.ay === undefined ? 38 : 0) + bob;
+      const y = (u.ay !== undefined ? u.ay : base.y) - (u.tw && u.ay === undefined ? 38 : 0) + bob + stOy;
       contactShadow(u, x, y - bob);
       if (u === sel) {
         // 7.8: punchy rotating antique-gold + emerald selection medallion (zero shadowBlur)
@@ -5455,9 +5537,10 @@
       else if (window.OnyxFigs) {
         const ij = J ? J.idle(u, jn, us === "spent", !!ub(u.side, u.type).fly) : null; // a gentle breath; held still once the piece has acted
         const sq = u.wk !== undefined && J && J.landSquash ? J.landSquash(u.wk) : null; // 7.1: anticipation crouch, air stretch, landing squash
-        if (ij || sq) { const fy = y - 2 + figR(u) * 0.55; ctx.save(); ctx.translate(x, fy + (ij ? ij.dy : 0)); ctx.scale(sq ? sq.sx : 1, (ij ? ij.sy : 1) * (sq ? sq.sy : 1)); ctx.translate(-x, -fy); }
+        const leanA = (u.lean || 0) + stTilt;
+        if (ij || sq || leanA) { const fy = y - 2 + figR(u) * 0.55; ctx.save(); ctx.translate(x, fy + (ij ? ij.dy : 0)); if (leanA) ctx.rotate(leanA); ctx.scale(sq ? sq.sx : 1, (ij ? ij.sy : 1) * (sq ? sq.sy : 1)); ctx.translate(-x, -fy); }
         { const D = figDesc(u.cl || u.side, u.type, u.peace); OnyxFigs.draw(ctx, D, x, y - 2, figR(u), TS, us === "spent" ? "dim" : u.flash && now < u.flash ? "white" : u.cl ? "venom" : null, faceFlip(u, D), faceTurn(u, D)); }
-        if (ij || sq) ctx.restore();
+        if (ij || sq || leanA) ctx.restore();
         // 7.1: subtle gleaming shimmer motes around Heroes and relic-bearers (throttled, low particle budget)
         if (J && J.gleam && u.ax === undefined && (u.type === "hero" || (u.relic && RELICS[u.relic]))) { const gk = "g" + u.id; if (!(jn - (GLEAM_AT[gk] || 0) < 420)) { GLEAM_AT[gk] = jn; J.gleam(x, y - 2, !!(u.relic && u.type !== "hero")); } }
       }
@@ -5709,6 +5792,52 @@
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fill();
     }
     if (FX.chairs.length) { FX.chairs = FX.chairs.filter((o) => jn - o.t0 < o.dur + o.dl); for (const o of FX.chairs) drawChair(o, jn); }
+    // 7.9.3: Defeat fade ghosts with rising antique-gold embers or emerald-green ichor (0% red, zero shadowBlur)
+    FX.ghosts = FX.ghosts.filter((g) => jn - g.t0 < g.dur);
+    for (const g of FX.ghosts) {
+      const t = Math.max(0, Math.min(1, (jn - g.t0) / g.dur));
+      const a = (1 - t) * (1 - t);
+      if (window.OnyxFigs && a > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = a * 0.9;
+        const scG = 1 - t * 0.14;
+        ctx.translate(g.x, g.y + t * 7);
+        ctx.scale(scG, scG);
+        OnyxFigs.draw(ctx, g.D, 0, 0, g.r, TS, t < 0.25 ? "white" : null, g.flip, g.turn);
+        ctx.restore();
+      }
+      ctx.save();
+      for (const p of g.pts) {
+        const pt = Math.max(0, Math.min(1, (t - p.ph * 0.35) / (1 - p.ph * 0.35)));
+        if (pt <= 0 || pt >= 1) continue;
+        const px = g.x + p.vx * pt, py = g.y - 8 + p.vy * pt + (g.ichor ? pt * pt * 18 : 0);
+        ctx.globalAlpha = (1 - pt) * 0.92;
+        ctx.fillStyle = g.ichor ? (p.sz > 2.6 ? "#8ef0a8" : "#38b86a") : (p.sz > 2.6 ? "#fff4cc" : "#e8c05c");
+        ctx.beginPath(); ctx.arc(px, py, p.sz * (1 - pt * 0.55), 0, 7); ctx.fill();
+      }
+      ctx.restore();
+    }
+    // 7.9.3: Board melee crescent slash arcs (0% red, zero shadowBlur)
+    FX.slashes = FX.slashes.filter((s) => jn - s.t0 < s.dur);
+    for (const s of FX.slashes) {
+      const t = Math.max(0, Math.min(1, (jn - s.t0) / s.dur));
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate(s.ang);
+      ctx.globalAlpha = (1 - t) * 0.95;
+      ctx.strokeStyle = s.col || "#f6dc90";
+      ctx.lineWidth = 4.2 * (1 - t * 0.65);
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.arc(-4, 0, 18 + t * 10, -1.05 * s.dir, 1.05 * s.dir, s.dir < 0);
+      ctx.stroke();
+      ctx.strokeStyle = "#fff8dc";
+      ctx.lineWidth = 1.6 * (1 - t * 0.5);
+      ctx.beginPath();
+      ctx.arc(-2, 0, 16 + t * 9, -0.82 * s.dir, 0.82 * s.dir, s.dir < 0);
+      ctx.stroke();
+      ctx.restore();
+    }
     FX.rings = FX.rings.filter((o) => jn - o.t0 < o.dur);
     for (const o of FX.rings) { const t = Math.max(0, (jn - o.t0) / o.dur); ctx.strokeStyle = o.col; ctx.globalAlpha = 1 - t; ctx.lineWidth = 3 * (1 - t) + 0.5; ctx.beginPath(); ctx.arc(o.x, o.y, 10 + t * 34, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
     if (SLASH_FX.length) {
@@ -6184,7 +6313,7 @@
       const isWrenUnit = !!(u.captive || /wren/i.test(uname(u)));
       const pKey = !G.lc && isWrenUnit ? "wren" : (!G.lc && u.type === "hero" ? (facOf(u.side) || "humans") : "");
       const img = pKey
-        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u88" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
+        ? '<img class="ot-portrait ot-portrait-md" src="img/portraits/' + pKey + '.webp?v=u89" alt="' + uname(u) + '" loading="lazy" onerror="this.style.display=\'none\'">'
         : (u.type === "heart" ? "" : tokenImg(u.side, u.type));
       const eqTitle = u.type === "hero" && mine && window.OnyxHall && OnyxHall.equippedTitle ? OnyxHall.equippedTitle() : "";
       h = `<div class="p-head">${img}<div><h3>${uname(u)}</h3>${eqTitle ? `<p class="sub hero-eq-title">⚜ ${eqTitle}</p>` : ""}<p class="sub role-line">${roleTxt(u)}${ownerPillHTML(u)}</p><p class="sub">${who}${status}${lvl}</p></div></div>${mine && !isBld(u) ? maLine(u) : ""}${statChips(u)}${tileLine(tileAt(u.c, u.r), { standing: true })}`;
@@ -7173,7 +7302,7 @@
   async function boot(resumed) {
     syncMinimapVis(true);
     lcSkin(isLC());
-    sel = null; mode = null; reachInfo = null; tileInfo = null; panelTab = "train"; FX.float = []; FX.rings = []; FX.shots = []; if (J) J.clear();
+    sel = null; mode = null; reachInfo = null; tileInfo = null; panelTab = "train"; FX.float = []; FX.rings = []; FX.shots = []; FX.slashes = []; FX.ghosts = []; if (J) J.clear();
     $("#log").innerHTML = "";
     resize(); computeVis(); updateUI(); initialCam(); buildBoard();
     if (resumed) { log(`Welcome back. Turn ${G.turn}.`); await banner(`Turn ${G.turn}`, G.lc ? lcWho() : "Your move, adventurer", 900); return; }
@@ -8396,7 +8525,7 @@
     if (aw.length) h += '<p class="c-group">Tavern honours</p><div class="r-awards">' + aw.join("") + "</div>";
     el.innerHTML = h; el.hidden = false;
   }
-  const MINI_IMG = { momba: "img/momba-mini.webp?v=u88", smithy: "img/smithy-mini.webp?v=u88", larder: "img/cellar-mini.webp?v=u88" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
+  const MINI_IMG = { momba: "img/momba-mini.webp?v=u89", smithy: "img/smithy-mini.webp?v=u89", larder: "img/cellar-mini.webp?v=u89" }, MINI_K = { momba: "momba", smithy: "smithy", larder: "cellar" };
 
 
   // ================= OT²: Last Call (rules v17): zombie survival mode, its own setup screen and save slot =================
@@ -10073,6 +10202,7 @@
       window.requestAnimationFrame = () => 0;
       try { frame(t || performance.now()); } finally { window.requestAnimationFrame = prevRaf; }
     },
+    hitStagger, spawnDefeatGhost, FX,
     revealAll() { for (let i = 0; i < vis.length; i++) { vis[i] = 1; G.explored[i] = 1; } fogDirty = true; },
       pick: (x, y) => pick(x, y), toWorld, flatC, elevOf, heal, floatText,
       screenOf(c, r) { const p = center(c, r); return toScreen(p.x, p.y); },

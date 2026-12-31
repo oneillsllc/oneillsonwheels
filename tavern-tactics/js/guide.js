@@ -23,6 +23,16 @@
 
   const PATCH_NOTES = [
     {
+      id: "u89", version: "7.9.3", date: "2026-12-30", title: "OT² 7.9.3: Living Board Miniatures", tag: "Art",
+      summary: "Units on the hex board now march with a lively step bob and stride lean, lunge with crescent slashes on attack, stagger when hit, and fade out in golden embers or green ichor on defeat.",
+      changes: [
+        "Lively Hex-to-Hex Marching: ground units step hex by hex with a crisp hop, forward stride lean, and footfall dust.",
+        "Dynamic Attack Lunges & Hit Stagger: melee attackers wind up, lunge with an antique-gold crescent slash, and knock targets back in a brief stagger and flash.",
+        "Defeat Fade & Embers: fallen pieces fade out smoothly in rising golden embers (or luminous green ichor for undead and wild beasts, 0% red).",
+        "Phone-Fast & Accessible: respects Reduced Graphics and OS Reduced Motion, skips off-screen AI tweens, caps AI march time, and uses zero shadowBlur."
+      ]
+    },
+    {
       id: "u88", version: "7.9.2", date: "2026-12-30", title: "OT² 7.9.2: Painted Realm Regions", tag: "Art",
       summary: "Every battlefield now flows across four hand-painted regions — Emerald Heartlands, Golden Wheatlands, Autumn Amberwood, and Misty Highland Stone — blended seamlessly with zero hard hex seams.",
       changes: [
@@ -1316,6 +1326,28 @@
         added: "u88",
         body: "The region layout is generated from the map's seed and baked once into the tabletop canvas, so online opponents always see the exact same realm and frame rates stay silky smooth on phones.",
         tip: "Tap any hex to inspect its terrain type and defense bonus as usual."
+      }
+    ]
+  });
+
+  TUTORIAL_LESSONS.push({
+    id: "living-board-units",
+    icon: "sword",
+    title: "Living Board Miniatures",
+    blurb: "Hex-by-hex marches, attack lunges, hit staggers, and defeat embers on the tabletop.",
+    added: "u89",
+    steps: [
+      {
+        title: "Every Action Reads on the Board",
+        added: "u89",
+        body: "Watch your miniatures come alive between battle scenes: units march hex-to-hex with a lively step bob and lean, wind up and lunge with a golden slash when attacking, flinch and flash when struck, and dissolve into rising golden embers (or emerald ichor for undead and beasts) when defeated.",
+        tip: "Off-screen AI moves automatically skip animations and long AI marches are time-capped so enemy turns stay brisk."
+      },
+      {
+        title: "Reduced Graphics & Motion",
+        added: "u89",
+        body: "Prefer instant tabletop moves? Toggle <b>Graphics: Reduced</b> inside <b>Guide &amp; Settings</b> — or enable Reduce Motion on your phone — to turn off walking hops, lunges, staggers, and defeat embers.",
+        tip: "Board animations are 100% visual and never alter rules or dice outcomes."
       }
     ]
   });
