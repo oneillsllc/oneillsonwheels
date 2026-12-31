@@ -1263,6 +1263,8 @@
         added: "u86",
         body: "Every neutral unit — Relic Guardians, wild beasts, and peaceful NPCs — stands on a <b>carved warm limestone pedestal</b> ringed with a <b>dashed antique-gold circle and diamond pips</b>. Your pieces wear Emerald (or Sapphire for P2) and enemies wear Royal Lilac, so you can always tell a neutral sentinel from an enemy at a glance.",
         tip: "Tap any unit on the board to confirm its side and see which relic it guards."
+      }
+    ]
   });
 
   TUTORIAL_LESSONS.push({
